@@ -43,14 +43,15 @@ def ears(p):
 
 
 class Machine:
-    def __init__(self, S, name, dens):
+    def __init__(self, S, name, dens, seed=None):
         S.piece(name)
         S.frame()
         self.S, self.name, self.dens = S, name, dens
-        self.rng = np.random.default_rng(609 + len(name))
+        self.rng = np.random.default_rng(609 + len(name) if seed is None else seed)
+        self.off = 0.0                                                # how far a part has been slid along x: its paint goes with it
 
     def opts(self, tag, o):
-        return dict(dict(dens=self.dens, tag=tag, name=self.name, dirt=0.55, dust=0.35, damp=0.35), **o)
+        return dict(dict(off=self.off, dens=self.dens, tag=tag, name=self.name, dirt=0.55, dust=0.35, damp=0.35), **o)
 
     def face(self, polys, out, tag, up=Y, outline=None, **o):
         """Flat polygons in one plane looking to `out`, painted as one picture (see depot_stops_shapes.Stop.face)."""
@@ -159,6 +160,7 @@ class Machine:
 # ---------------------------------------------------------------- the lathe
 
 def lathe(S):
+    """The accepted one (#609). The defaults of every part below are its numbers: do not change them."""
     m = Machine(S, "lathe", 1.9)
     pedestals(m)
     bed(m)
@@ -169,7 +171,35 @@ def lathe(S):
     swarf(m)
 
 
-def pedestals(m):
+def lathe_b(S):
+    """Stripped and tidied once: nothing in the chuck but its key, splash guard torn off, carriage run back to the tailstock, cabinet ajar."""
+    m = Machine(S, "lathe_b", 1.9, 71)
+    pedestals(m, ajar=True)
+    bed(m)
+    headstock(m, levers=(62, 128, 160), feed=(-110, -62), jaw=0.024, work="key", lid=-3.0)
+    carriage(m, cx=1.97, turned=(80, 78, 15), tool=-20)
+    tailstock(m, dx=0.23, turned=40)
+    back(m, guard="torn", hose=((1.95, 0.53, 0.24), (2.02, 0.98, 0.30), (2.16, 0.80, 0.24), (2.22, 0.59, 0.30)))
+    swarf(m, heaps=((1.45, 2.25, 0.72, 1.07, 0.075, 6, 4), (1.05, 1.60, 0.22, 0.50, 0.10, 4, 3)), curls=(((1.86, 0.590, 0.98), 0.22, 0.016, -15), ((1.60, 0.595, 0.90), 0.22, 0.017, 35)),
+          hangs=((2.05, 0.590, 1.105),), loose=3, nest=(2.05, 1.36))
+    for x, z, y, r in ((1.18, 0.93, 0.535, 0.026), (1.10, 1.00, 0.532, 0.022)):       # bars laid ready in the tray
+        m.tube([(x, y, z), (x + 1.05, y + 0.035, z + 0.02)], r, 6, "raw", front=True, dens=1.6)
+
+
+def lathe_c(S):
+    """Left in the damp longest: gear cover gone, guard buckled down over the bed, a short flange in the chuck, much more rust."""
+    m = Machine(S, "lathe_c", 1.9, 88)
+    pedestals(m)
+    bed(m)
+    headstock(m, levers=(95, 25, -20), feed=(-80, -125), work="flange", cover=False, lid=0.6)
+    carriage(m, cx=1.72, turned=(5, 100, 55), tool=52)
+    tailstock(m, dx=0.30, turned=10)
+    back(m, guard="buckled", hose=((1.88, 0.53, 0.24), (1.90, 1.12, 0.33), (1.84, 1.17, 0.50), (1.76, 1.12, 0.60)))
+    swarf(m, heaps=((1.00, 1.70, 0.76, 1.08, 0.11, 5, 4), (1.70, 2.50, 0.22, 0.46, 0.06, 5, 3)), curls=(((1.05, 0.620, 0.97), 0.24, 0.018, 30), ((1.35, 0.605, 1.00), 0.18, 0.015, -10)),
+          hangs=((1.12, 0.590, 1.105), (1.62, 0.585, 1.10)), loose=5, nest=(1.75, 1.33))
+
+
+def pedestals(m, ajar=False):
     m.prism([(0.05, 0), (0.97, 0), (0.97, 0.09), (0.92, 0.13), (0.90, 0.62), (0.12, 0.62), (0.10, 0.13), (0.05, 0.09)], "z", 0.26, 0.90, "cast", cap="cabinet", skip=(0, 4))
     m.prism([(2.25, 0), (2.91, 0), (2.91, 0.09), (2.86, 0.13), (2.80, 0.50), (2.36, 0.50), (2.30, 0.13), (2.25, 0.09)], "z", 0.27, 0.89, "cast", cap="leg", skip=(0, 4))
     # chip tray: a pan of thin sheet, its front lip pressed down where people leaned on it
@@ -182,6 +212,9 @@ def pedestals(m):
     m.sheet([top, foot], "pan", back="tray_side")
     m.sheet([[A(x1 + 0.02, y1, z1 + 0.03), A(x1 + 0.02, y1, z0)], [A(x1, y0, z1), A(x1, y0, z0)]], "pan", back="tray_side")
     m.box((2.58, 0.56, 0.60), (0.40, 0.125, 0.33), "cast", skip="+y-y")
+    if ajar:                                                              # its opening is painted black (paint.OPEN)
+        B = turn(ry=-27)
+        m.box(A(0.21, 0.36, 0.905) + B @ A(0.29, 0, 0.006), (0.58, 0.39, 0.014), "door", rot=B)
 
 
 def bed(m):
@@ -193,19 +226,23 @@ def bed(m):
     m.box((2.855, 0.685, 0.835), (0.07, 0.15, 0.12), "cast")
 
 
-def headstock(m):
+def headstock(m, levers=(118, 62, 200), feed=(-68, -105), jaw=0.0, work="shaft", cover=True, lid=1.7):
     m.prism([(0.34, 0.62), (0.88, 0.62), (0.88, 1.10), (0.845, 1.175), (0.78, 1.212), (0.42, 1.212), (0.36, 1.18), (0.34, 1.12)], "x", 0.13, 0.90, "cast", skip=(0,), tags={1: "hs_front", 2: "hs_brow"})
-    m.box((0.52, 1.226, 0.60), (0.68, 0.030, 0.41), "lid", rot=(0, 1.7, 0), skip="-y")
-    # the gear cover on its left end hangs a little open
-    m.prism([(0.30, 0.30), (0.82, 0.30), (0.90, 0.40), (0.90, 1.00), (0.80, 1.15), (0.44, 1.15), (0.31, 1.02), (0.27, 0.42)], "x", 0.045, 0.125, "cast", cap="cover",
-            rot=(0, 2.2, 0), pivot=(0.125, 0, 0.28))
+    m.box((0.52, 1.226, 0.60), (0.68, 0.030, 0.41), "lid", rot=(0, lid, 0), skip="-y")
+    if cover:                                                             # the gear cover on its left end hangs a little open
+        m.prism([(0.30, 0.30), (0.82, 0.30), (0.90, 0.40), (0.90, 1.00), (0.80, 1.15), (0.44, 1.15), (0.31, 1.02), (0.27, 0.42)], "x", 0.045, 0.125, "cast", cap="cover",
+                rot=(0, 2.2, 0), pivot=(0.125, 0, 0.28))
+    else:                                                                 # gone: the change gears stand open
+        for z, y, r, x in ((0.60, 1.05, 0.088, 0.075), (0.665, 0.822, 0.150, 0.062), (0.560, 0.575, 0.118, 0.078)):
+            m.tube([(0.135, y, z), (x - 0.014, y, z)], 0.022, 5, "boss", front=True)
+            m.tube([(x + 0.034, y, z), (x, y, z)], r, 14, "gear", cap="gear_face", front=True, dens=1.9)
     # feed box under it, with its numbers plate and two levers
     m.prism([(0.86, 0.635), (0.965, 0.635), (0.995, 0.665), (0.995, 0.845), (0.955, 0.885), (0.86, 0.885)], "x", 0.17, 0.89, "cast", skip=(5,), tags={2: "feed_front"})
-    m.lever((0.27, 1.02, 0.88), 118)
-    m.lever((0.50, 1.02, 0.88), 62)
-    m.lever((0.76, 0.99, 0.88), 200, length=0.035, knob=False)              # broken off
-    m.lever((0.33, 0.75, 0.995), -68, length=0.085)
-    m.lever((0.72, 0.75, 0.995), -105, length=0.085)
+    m.lever((0.27, 1.02, 0.88), levers[0])
+    m.lever((0.50, 1.02, 0.88), levers[1])
+    m.lever((0.76, 0.99, 0.88), levers[2], length=0.035, knob=False)              # broken off
+    m.lever((0.33, 0.75, 0.995), feed[0], length=0.085)
+    m.lever((0.72, 0.75, 0.995), feed[1], length=0.085)
     # spindle, three-jaw chuck, the shaft somebody never finished
     ax = lambda x: A(x, AXIS_Y, AXIS_Z)
     m.tube([ax(0.88), ax(0.96)], 0.078, 7, "oily", caps=False)
@@ -213,47 +250,60 @@ def headstock(m):
     for k in range(3):
         B = turn(rx=22 + 120 * k)
         r = B @ Y
-        m.box(ax(1.108) + r * 0.066, (0.058, 0.044, 0.034), "jaw", rot=B, skip="-x", dens=2.2)
-        m.box(ax(1.093) + r * 0.106, (0.030, 0.040, 0.034), "jaw", rot=B, skip="-x-y", dens=2.2)
-    m.tube([ax(1.083), ax(1.525), ax(1.532)], [0.046, 0.046, 0.037], 8, "raw", caps=False, dens=2.0)
-    m.tube([ax(1.532), ax(1.83), ax(1.836), ax(2.062)], [0.0365, 0.0365, 0.028, 0.028], 7, "turned", caps=False, dens=2.0)
+        m.box(ax(1.108) + r * (0.066 + jaw), (0.058, 0.044, 0.034), "jaw", rot=B, skip="-x", dens=2.2)
+        m.box(ax(1.093) + r * (0.106 + jaw), (0.030, 0.040, 0.034), "jaw", rot=B, skip="-x-y", dens=2.2)
+    if work == "shaft":
+        m.tube([ax(1.083), ax(1.525), ax(1.532)], [0.046, 0.046, 0.037], 8, "raw", caps=False, dens=2.0)
+        m.tube([ax(1.532), ax(1.83), ax(1.836), ax(2.062)], [0.0365, 0.0365, 0.028, 0.028], 7, "turned", caps=False, dens=2.0)
+    elif work == "flange":
+        m.tube([ax(1.083), ax(1.150), ax(1.152), ax(1.205)], [0.046, 0.046, 0.122, 0.122], 12, "raw", caps=False, dens=2.0)
+        m.tube([ax(1.200), ax(1.206)], [0.122, 0.119], 12, "turned", cap="blank", front=True, dens=2.0)
+        m.tube([ax(1.206), ax(1.265)], 0.055, 8, "turned", front=True, dens=2.0)
+    else:                                                                 # the key, left in: every foreman shouted about it
+        c = ax(1.012)
+        m.tube([c + Y * 0.12, c + Y * 0.275], 0.013, 5, "rubbed", caps=False)
+        m.tube([c + A(0.02, 0.268, -0.085), c + A(-0.02, 0.268, 0.085)], 0.010, 5, "rubbed")
 
 
-def carriage(m):
-    m.box((CX, 0.884, 0.60), (0.36, 0.048, 0.47), "slide", skip="-y")
-    m.prism([(0.79, 0.60), (0.93, 0.585), (0.96, 0.61), (0.96, 0.845), (0.935, 0.872), (0.79, 0.872)], "x", CX - 0.20, CX + 0.20, "cast", skip=(5,), tags={2: "apron", 4: "slide"})
-    m.box((CX, 0.930, 0.635), (0.15, 0.046, 0.55), "slide", skip="-y")
-    m.crank((CX, 0.930, 0.972), Z, 0.062, 35)
-    m.wheel((CX - 0.115, 0.745, 1.012), Z, 0.088, turned=33)
-    m.lever((CX + 0.045, 0.775, 0.96), 74, length=0.085)
-    m.lever((CX + 0.14, 0.70, 0.96), -60, length=0.075)
-    B = turn(ry=28)
-    c = A(CX + 0.005, 0.976, 0.725)
+def carriage(m, cx=CX, turned=(35, 33, 80), tool=28):
+    m.off = cx - CX
+    m.box((cx, 0.884, 0.60), (0.36, 0.048, 0.47), "slide", skip="-y")
+    m.prism([(0.79, 0.60), (0.93, 0.585), (0.96, 0.61), (0.96, 0.845), (0.935, 0.872), (0.79, 0.872)], "x", cx - 0.20, cx + 0.20, "cast", skip=(5,), tags={2: "apron", 4: "slide"})
+    m.box((cx, 0.930, 0.635), (0.15, 0.046, 0.55), "slide", skip="-y")
+    m.crank((cx, 0.930, 0.972), Z, 0.062, turned[0])
+    m.wheel((cx - 0.115, 0.745, 1.012), Z, 0.088, turned=turned[1])
+    m.lever((cx + 0.045, 0.775, 0.96), 74, length=0.085)
+    m.lever((cx + 0.14, 0.70, 0.96), -60, length=0.075)
+    B = turn(ry=tool)
+    c = A(cx + 0.005, 0.976, 0.725)
     m.box(c, (0.092, 0.046, 0.235), "slide", rot=B, skip="-y")
-    m.crank(c + B @ A(0, 0, 0.182), B @ Z, 0.048, 80)
-    post = A(CX - 0.01, 1.030, 0.722)
+    m.crank(c + B @ A(0, 0, 0.182), B @ Z, 0.048, turned[2])
+    post = A(cx - 0.01, 1.030, 0.722)
     m.box(post, (0.105, 0.066, 0.105), "post", rot=(0, 9, 0), skip="-y", dens=2.2)
     m.box(post + A(-0.040, 0.013, -0.042), (0.018, 0.018, 0.105), "bit", rot=(0, 9, 0), dens=2.4)
     for dx, dz in ((-0.034, -0.03), (-0.034, 0.03), (0.034, 0.0)):
         m.tube([post + A(dx, 0.03, dz), post + A(dx, 0.054, dz)], 0.0095, 4, "rubbed", front=True)
     m.tube([post + A(0, 0.03, 0), post + A(0, 0.072, 0)], 0.016, 5, "boss", front=True)
     m.tube([post + A(0, 0.065, 0), post + A(0.065, 0.10, 0.055)], 0.009, 3, "rubbed", caps=False)
+    m.off = 0.0
 
 
-def tailstock(m):
-    ax = lambda x: A(x, AXIS_Y, AXIS_Z)
-    m.box((2.37, 0.888, 0.60), (0.34, 0.075, 0.35), "cast", skip="-y")
+def tailstock(m, dx=0.0, turned=75):
+    m.off = dx
+    ax = lambda x: A(x + dx, AXIS_Y, AXIS_Z)
+    m.box((2.37 + dx, 0.888, 0.60), (0.34, 0.075, 0.35), "cast", skip="-y")
     m.prism([(0.46, 0.925), (0.74, 0.925), (0.705, 0.965), (0.675, 1.005), (0.675, 1.085), (0.635, 1.125), (0.565, 1.125), (0.525, 1.085), (0.525, 1.005), (0.495, 0.965)],
-            "x", 2.23, 2.51, "cast", skip=(0,))
+            "x", 2.23 + dx, 2.51 + dx, "cast", skip=(0,))
     m.tube([ax(2.048), ax(2.10), ax(2.104), ax(2.24)], [0.003, 0.021, 0.031, 0.031], 6, "quill", caps=False, dens=2.0)
     m.tube([ax(2.50), ax(2.60)], [0.045, 0.024], 6, "oily", caps=False)
-    m.wheel(ax(2.625), X, 0.100, turned=75)
-    m.tube([(2.33, 1.115, 0.60), (2.33, 1.145, 0.60)], 0.020, 5, "boss", front=True)
-    m.tube([(2.33, 1.137, 0.60), (2.275, 1.205, 0.675)], 0.0095, 3, "rubbed", caps=False)
-    m.tube([(2.279, 1.199, 0.669), (2.262, 1.222, 0.692)], [0.017, 0.012], 5, "knob", front=True)
+    m.wheel(ax(2.625), X, 0.100, turned=turned)
+    m.tube([(2.33 + dx, 1.115, 0.60), (2.33 + dx, 1.145, 0.60)], 0.020, 5, "boss", front=True)
+    m.tube([(2.33 + dx, 1.137, 0.60), (2.275 + dx, 1.205, 0.675)], 0.0095, 3, "rubbed", caps=False)
+    m.tube([(2.279 + dx, 1.199, 0.669), (2.262 + dx, 1.222, 0.692)], [0.017, 0.012], 5, "knob", front=True)
+    m.off = 0.0
 
 
-def back(m):
+def back(m, guard="dented", hose=((1.88, 0.53, 0.24), (1.84, 1.17, 0.33), (1.70, 1.185, 0.50), (1.60, 1.12, 0.575))):
     """Splash guard: one bent sheet on two posts, dented, its lower right corner torn loose. The motor sits low behind the cabinet."""
     r = np.random.default_rng(31)
     xs = np.linspace(0.98, 2.86, 7)
@@ -261,21 +311,32 @@ def back(m):
     for y, z in ((1.425, 0.205), (1.475, 0.135), (1.02, 0.125), (0.56, 0.165)):
         row = [A(x + r.normal(0, 0.004), y + r.normal(0, 0.006), z + r.normal(0, 0.008)) for x in xs]
         rows.append(row)
-    rows[2][3] += A(0, 0, -0.045)
-    rows[2][4] += A(0, 0, -0.030)
-    rows[0][5] += A(0, -0.020, 0.012)
-    rows[1][5] += A(0, -0.016, 0)
-    rows[3][6] += A(-0.01, 0.045, 0.085)
+    if guard == "dented":
+        rows[2][3] += A(0, 0, -0.045)
+        rows[2][4] += A(0, 0, -0.030)
+        rows[0][5] += A(0, -0.020, 0.012)
+        rows[1][5] += A(0, -0.016, 0)
+        rows[3][6] += A(-0.01, 0.045, 0.085)
+    elif guard == "buckled":                                              # something heavy came down on its far end
+        for i, down, out in ((3, 0.015, 0.01), (4, 0.10, 0.06), (5, 0.27, 0.14), (6, 0.33, 0.10)):
+            rows[0][i] += A(-0.02, -down * 1.12, out * 1.5)
+            rows[1][i] += A(-0.02, -down, out)
+            rows[2][i] += A(0.0, -down * 0.45, -out * 0.35)
+        rows[3][0] += A(0.02, 0.05, 0.05)
+    else:                                                                 # torn off along the screws: a ragged strip stays
+        rows = [[A(p[0], h, p[2] + 0.012 * k) for k, (p, h) in enumerate(zip(rows[2], (0.93, 0.84, 0.87, 0.71, 0.66, 0.73, 0.64)))], rows[3]]
     m.sheet(rows, "guard", back="guard_back", dens=1.5)
     for x in (1.30, 2.55):
         m.box((x, 0.98, 0.062), (0.045, 0.92, 0.024), "cast", rot=(0, 0, 0.5), dens=1.2)
     m.tube([(0.22, 0.31, 0.148), (0.60, 0.31, 0.148)], 0.112, 9, "motor", cap="motor_end")
     m.box((0.41, 0.10, 0.148), (0.26, 0.20, 0.17), "cast", skip="+y-y", dens=1.2)
     # coolant hose: up from the tray, over the carriage to the tool
-    m.tube([(1.88, 0.53, 0.24), (1.84, 1.17, 0.33), (1.70, 1.185, 0.50), (1.60, 1.12, 0.575)], [0.013, 0.012, 0.012, 0.008], 4, "hose", caps=False, dens=2.0)
+    m.tube(hose, [0.013, 0.012, 0.012, 0.008], 4, "hose", caps=False, dens=2.0)
 
 
-def swarf(m):
+def swarf(m, heaps=((1.03, 2.02, 0.74, 1.08, 0.095, 6, 4), (1.10, 1.95, 0.20, 0.46, 0.08, 5, 3)),
+          curls=(((1.16, 0.605, 0.95), 0.20, 0.017, 10), ((1.42, 0.600, 1.00), 0.24, 0.015, -25), ((1.70, 0.605, 0.93), 0.20, 0.018, 40)),
+          hangs=((1.30, 0.585, 1.105), (1.45, 1.015, 0.655)), loose=4, nest=(1.42, 1.34)):
     r = m.rng
     def heap(x0, x1, z0, z1, y, high, cols, rows):
         g = []
@@ -286,24 +347,25 @@ def swarf(m):
                 row.append(A(x0 + (x1 - x0) * i / (cols - 1) + r.normal(0, 0.015), y - 0.012 if e == 0 else y + high * r.uniform(0.55, 1.0), z0 + (z1 - z0) * k / (rows - 1) + r.normal(0, 0.008)))
             g.append(row)
         m.S.grid(g, "machine", **m.opts("swarf", dict(dens=2.4, dirt=0.3, dust=0.0, damp=0.0)))
-    heap(1.03, 2.02, 0.74, 1.08, 0.50, 0.095, 6, 4)
-    heap(1.10, 1.95, 0.20, 0.46, 0.50, 0.08, 5, 3)
-    for at, ln, q, yaw in (((1.16, 0.605, 0.95), 0.20, 0.017, 10), ((1.42, 0.600, 1.00), 0.24, 0.015, -25), ((1.70, 0.605, 0.93), 0.20, 0.018, 40)):
+    for x0, x1, z0, z1, high, cols, rows in heaps:
+        heap(x0, x1, z0, z1, 0.50, high, cols, rows)
+    for at, ln, q, yaw in curls:
         m.curl(at, ln, q, yaw)
-    m.curl((1.30, 0.585, 1.105), 0.30, 0.014, 20, drop=True)                 # over the lip, down to the floor
-    m.curl((1.45, 1.015, 0.655), 0.20, 0.012, 170, drop=True)                # still on the tool
-    for i in range(4):                                                       # kicked about where he stood
+    for at, ln, q, yaw in zip(hangs, (0.30, 0.20), (0.014, 0.012), (20, 170)):    # over the lip, down to the floor; still on the tool
+        m.curl(at, ln, q, yaw, drop=True)
+    for i in range(loose):                                                       # kicked about where he stood
         m.curl((r.uniform(1.0, 2.35), 0.016, r.uniform(1.16, 1.68)), r.uniform(0.12, 0.26), r.uniform(0.012, 0.018), r.uniform(0, 360))
     ang = np.arange(12) * np.pi / 5.5                                         # swept aside once: a ragged round nest
     rim = [r.uniform(0.75, 1.25) for _ in range(11)]
     rim.append(rim[0])
-    nest = [[A(1.42 + 0.30 * k * q * np.cos(a), h, 1.34 + 0.14 * k * q * np.sin(a)) for a, q in zip(ang, rim)] for k, h in ((0.02, 0.045), (0.6, 0.034), (1.0, 0.001))]
+    nest = [[A(nest[0] + 0.30 * k * q * np.cos(a), h, nest[1] + 0.14 * k * q * np.sin(a)) for a, q in zip(ang, rim)] for k, h in ((0.02, 0.045), (0.6, 0.034), (1.0, 0.001))]
     m.S.grid([row[::-1] for row in nest], "machine", **m.opts("swarf", dict(dens=2.0, dirt=0.3, dust=0.0, damp=0.0)))
 
 
 # ---------------------------------------------------------------- the press
 
 def press(S):
+    """The accepted one (#609). The defaults of every part below are its numbers: do not change them."""
     m = Machine(S, "press", 1.45)
     frame(m)
     drive(m)
@@ -313,7 +375,37 @@ def press(S):
     offcuts(m)
 
 
-def frame(m):
+def press_b(S):
+    """No guard: the whole flywheel shows. No die either, somebody propped the ram with a timber; the rustiest of them."""
+    m = Machine(S, "press_b", 1.45, 75)
+    frame(m)
+    drive(m)
+    m.box((0.575, 0.845, 1.235), (0.84, 0.115, 0.56), "table", dens=1.7)
+    m.box((0.60, 1.108, 1.31), (0.10, 0.415, 0.12), "bearer", rot=(0, 14, 1.5), skip="-y+y", dens=1.9)
+    m.tube([(0.30, 0.925, 1.20), (0.44, 0.925, 1.43)], 0.017, 5, "rubbed")                         # a bar he levered with
+    flywheel(m, hood=None, turned=41)
+    controls(m, treadle=2.0, tilt=-1.6)
+    offcuts(m, crate=True, cups=((0.34, 2.02), (1.42, 1.90), (1.06, 2.22)), strips=((0.30, 2.05, -24, 0.80, 0.002, 0.20), (1.92, 1.05, 96, 0.72, 0.003, 0.20), (0.98, 2.16, 6, 0.55, 0.010, 0.20)))
+
+
+def press_c(S):
+    """Robbed: no motor and no belts, the guard slipped down off its brackets, a sheet still clamped in the die, the lower door ajar."""
+    m = Machine(S, "press_c", 1.45, 93)
+    frame(m, ajar=True)
+    drive(m, motor=False)
+    m.box((0.575, 0.845, 1.235), (0.84, 0.115, 0.56), "table", dens=1.7)
+    m.box((0.575, 0.968, 1.255), (0.60, 0.132, 0.36), "die", skip="-y", dens=1.9)
+    m.box((0.575, 1.186, 1.255), (0.56, 0.270, 0.34), "die", dens=1.9)
+    us, bow = (0.13, 0.34, 0.66, 0.95, 1.20), (-0.055, 0.0, 0.0, -0.025, -0.11)
+    m.sheet([[A(x, 1.042 + b * k + e, z) for x, b in zip(us, bow)] for z, k, e in ((1.09, 0.7, 0.0), (1.42, 1.0, 0.0), (1.63, 1.2, -0.045))], "oxide", back="sheettop", dens=1.6)
+    flywheel(m, hood="slipped", turned=3)
+    controls(m, treadle=10.5, tilt=0.4)
+    m.box((1.33, 0.085, 1.26), (0.40, 0.17, 0.62), "sheets", rot=(0, 3.5, 0), skip="-y", dens=1.7)              # blanks cut ready beside it
+    m.box((1.325, 0.187, 1.24), (0.40, 0.034, 0.60), "sheets", rot=(0, -5, 0), skip="-y", dens=1.7)
+    offcuts(m, crate=False, cups=((0.86, 1.96), (0.16, 2.16)), strips=((1.32, 2.14, 32, 0.70, 0.003, 0.20), (-0.30, 1.40, 82, 0.60, 0.003, 0.20)))
+
+
+def frame(m, ajar=False):
     # two cast side plates, each one big C with its mouth to the operator
     c = [(0.42, 0.09), (1.34, 0.09), (1.34, 0.70), (1.22, 0.79), (0.99, 0.79), (0.89, 0.89), (0.87, 1.36), (0.97, 1.47), (1.37, 1.47), (1.37, 2.33), (1.22, 2.56), (0.72, 2.62), (0.42, 2.34)]
     for x0, x1, a, b in ((0.20, 0.35, "side_in", "side"), (0.80, 0.95, "side", "side_in")):
@@ -325,9 +417,12 @@ def frame(m):
     m.box((0.575, 1.30, 0.48), (0.45, 2.42, 0.05), "spine", skip="+x-x-y", dens=1.0)
     m.box((0.575, 2.44, 1.265), (0.45, 0.26, 0.05), "brow", rot=(-16, 0, 0), skip="+x-x")
     m.box((0.575, 2.585, 0.94), (0.46, 0.03, 0.50), "lid", rot=(4, 0, 0), skip="-y")
+    if ajar:                                                              # its opening is painted black (paint.OPEN)
+        B = turn(ry=-48)
+        m.box(A(0.40, 0.38, 1.300) + B @ A(0.1725, 0, 0.006), (0.345, 0.36, 0.014), "door", rot=B)
 
 
-def drive(m):
+def drive(m, motor=True):
     z, y = CRANK_Z, CRANK_Y
     m.tube([(0.05, y, z), (1.31, y, z)], 0.066, 9, "oily")
     for x0, x1 in ((0.12, 0.205), (0.945, 1.035)):
@@ -342,6 +437,9 @@ def drive(m):
     m.box((0.575, 1.515, 1.335), (0.275, 0.40, 0.20), "ram")
     # motor on a shelf behind, two belts up to the wheel
     m.box((0.62, 1.54, 0.27), (0.56, 0.035, 0.34), "cast", dens=1.0)
+    if not motor:                                                         # the shelf, its slots, and the cable they cut
+        m.tube([(0.36, 1.30, 0.50), (0.42, 1.575, 0.42), (0.60, 1.572, 0.34), (0.74, 1.568, 0.40)], 0.012, 4, "hose", caps=False)
+        return
     m.tube([(0.42, 1.70, 0.25), (0.84, 1.70, 0.25)], 0.128, 12, "motor", cap="motor_end", dens=1.3)
     m.tube([(0.84, 1.70, 0.25), (1.10, 1.70, 0.25)], 0.024, 6, "oily", caps=False)
     m.tube([(1.10, 1.70, 0.25), (1.22, 1.70, 0.25)], 0.074, 10, "oily")
@@ -369,7 +467,7 @@ def tooling(m):
     m.sheet([[A(0.80, 0.905, 1.16), A(1.02, 0.925, 1.13), A(1.08, 0.885, 1.12)], [A(0.80, 0.905, 1.36), A(1.03, 0.92, 1.35), A(1.09, 0.875, 1.35)]], "strip", dens=1.9)
 
 
-def flywheel(m):
+def flywheel(m, hood="kicked", turned=17):
     z, y, r = CRANK_Z, CRANK_Y, 0.50
     n = 20
     ring = lambda x, q, k=n: [A(x, y + q * np.sin(a), z + q * np.cos(a)) for a in np.linspace(0, 2 * np.pi, k + 1)]
@@ -382,58 +480,63 @@ def flywheel(m):
     grid(ring(x1, r - 0.105)[::-1], ring(x0, r - 0.105)[::-1], dens=0.8)
     m.tube([(x0 - 0.02, y, z), (x1 + 0.04, y, z)], 0.115, 11, "bearing", cap="hub")
     for k in range(5):
-        B = turn(rx=17 + 72 * k)
+        B = turn(rx=turned + 72 * k)
         m.box(A((x0 + x1) / 2, y, z) + B @ Y * 0.25, (0.05, 0.32, 0.085), "spoke", rot=B, skip="+y-y")
     # the guard: a riveted sheet hood over the front and the top, kicked in, open below
     g = np.random.default_rng(12)
-    ang = np.radians(np.linspace(-38, 158, 14))
+    ang = np.radians(np.linspace(-38, 158, 14) - (47 if hood == "slipped" else 0))
     rr = 0.60 + g.normal(0, 0.006, 14)
     rr[2] -= 0.050
     rr[3] -= 0.028
     rr[8] -= 0.022
+    if hood == "slipped":
+        rr[10:] += (-0.02, 0.0, -0.03, -0.055)
     at = lambda x, q, a: A(x, y + q * np.sin(a), z + q * np.cos(a))
     side = [1.345 + g.normal(0, 0.005) - (0.035 if i in (2, 3) else 0.0) for i in range(14)]
     outer = [at(x, q, a) for x, q, a in zip(side, rr, ang)]
-    m.sheet([[at(1.045, q, a) for q, a in zip(rr, ang)], outer], "hood", back="hood_in", dens=1.3)
-    m.sheet([outer, [at(x + 0.004, 0.345 + g.normal(0, 0.004), a) for x, a in zip(side, ang)]], "hood_side", back="hood_in", dens=1.5)
+    if hood:
+        m.sheet([[at(1.045, q, a) for q, a in zip(rr, ang)], outer], "hood", back="hood_in", dens=1.3)
+        m.sheet([outer, [at(x + 0.004, 0.345 + g.normal(0, 0.004), a) for x, a in zip(side, ang)]], "hood_side", back="hood_in", dens=1.5)
     for a in (0.15, 1.25, 2.55):
         p = at(1.03, 0.52, a)
         m.box((0.99, p[1], p[2]), (0.11, 0.045, 0.045), "cast", rot=(-np.degrees(a), 0, 0), skip="-x")
 
 
-def controls(m):
+def controls(m, treadle=7.5, tilt=1.4):
     # switch box and the pull rod on the left, treadle in front
     m.box((0.145, 1.20, 0.62), (0.11, 0.34, 0.24), "switch", rot=(0, 0, 0), skip="+x", dens=1.7)
     m.tube([(0.15, 1.03, 0.62), (0.155, 0.60, 0.60), (0.13, 0.10, 0.52)], 0.014, 5, "hose", caps=False)
     m.tube([(0.085, 0.22, 1.36), (0.075, y_brake(), 1.27)], 0.012, 5, "rod", caps=False)
     m.box((0.075, 2.05, 1.265), (0.03, 0.11, 0.055), "boss", rot=(8, 0, 0))
     for x in (0.115, 1.035):
-        m.box((x, 0.185, 1.45), (0.032, 0.055, 0.56), "rubbed", rot=(7.5, 0, 0))
-    m.box((0.575, 0.150, 1.70), (0.95, 0.024, 0.135), "pedal", rot=(9, 0, 1.4), dens=1.8)
+        m.box((x, 0.185, 1.45), (0.032, 0.055, 0.56), "rubbed", rot=(treadle, 0, 0))
+    m.box((0.575, 0.150, 1.70), (0.95, 0.024, 0.135), "pedal", rot=(9, 0, tilt), dens=1.8)
 
 
 def y_brake():
     return CRANK_Y - 0.12
 
 
-def offcuts(m):
+def offcuts(m, crate=True, cups=((0.20, 1.93), (0.44, 2.10), (0.62, 1.98), (1.30, 1.98), (-0.16, 1.62)),
+            strips=((0.55, 2.22, 14, 0.85, 0.002, 0.20), (1.18, 2.10, -52, 0.62, 0.010, 0.20), (-0.28, 1.95, 68, 0.70, 0.003, 0.20), (1.90, 1.35, 78, 0.80, 0.003, 0.20))):
     r = m.rng
     # an open box for the pressed blanks, under the wheel
     x0, x1, z0, z1, h = 1.11, 1.55, 0.92, 1.58, 0.30
-    for z, k in ((z0, 1), (z1, -1)):
+    for z, k in ((z0, 1), (z1, -1)) if crate else ():
         m.box(((x0 + x1) / 2, h / 2 + 0.01, z), (x1 - x0, h - 0.02 * (k > 0), 0.025), "crate", rot=(0, 0, 0.6 * k), skip="-y")
-    for x, dy in ((x0 + 0.012, 0.0), (x1 - 0.012, -0.05)):
+    for x, dy in ((x0 + 0.012, 0.0), (x1 - 0.012, -0.05)) if crate else ():
         m.box((x, h / 2 + dy / 2 + 0.01, (z0 + z1) / 2), (0.022, h + dy, z1 - z0), "crate", skip="-y")
-    m.face([[(x0, 0.13, z0), (x1, 0.13, z0), (x1, 0.13, z1), (x0, 0.13, z1)]], Y, "blankbed", dens=2.0)
+    if crate:
+        m.face([[(x0, 0.13, z0), (x1, 0.13, z0), (x1, 0.13, z1), (x0, 0.13, z1)]], Y, "blankbed", dens=2.0)
     def cup(at, q=0.075, high=0.028, rot=(0, 0, 0), n=9):
         n_ = turn(*rot) @ Y
         at = A(*at)
         m.S.tube([at, at + n_ * high], [q, q * 0.93], n, "machine", solid=False, capmat=("machine", {k: v for k, v in m.opts("blank", {}).items() if k != "dens"}), **m.opts("blank", dict(dens=2.0, dirt=0.3, dust=0.1, damp=0.0)))
         m.S.charts.pop(-2)                                                       # nobody turns them over
-    for at, rot in (((1.23, 0.15, 1.05), (12, 0, 5)), ((1.40, 0.16, 1.14), (-14, 0, -12)), ((1.26, 0.17, 1.24), (30, 0, 20)), ((1.42, 0.15, 1.34), (5, 0, -28)), ((1.25, 0.15, 1.44), (-22, 0, 8))):
+    for at, rot in (((1.23, 0.15, 1.05), (12, 0, 5)), ((1.40, 0.16, 1.14), (-14, 0, -12)), ((1.26, 0.17, 1.24), (30, 0, 20)), ((1.42, 0.15, 1.34), (5, 0, -28)), ((1.25, 0.15, 1.44), (-22, 0, 8))) if crate else ():
         cup(at, rot=rot)
-    for at in ((0.20, 0.0, 1.93), (0.44, 0.0, 2.10), (0.62, 0.0, 1.98), (1.30, 0.0, 1.98), (-0.16, 0.0, 1.62)):
-        cup(at, rot=(0, r.uniform(0, 360), 0), high=0.022)
+    for x, z in cups:
+        cup((x, 0.0, z), rot=(0, r.uniform(0, 360), 0), high=0.022)
     # what is left of the strip when the discs are punched out: lies about, curled at the ends
     def strip(cx, cz, yaw, ln, y, wd=0.20):
         B = turn(ry=yaw)
@@ -441,10 +544,8 @@ def offcuts(m):
         lift = [0.030, 0.006, 0.004, 0.010, 0.005, 0.034]
         rows = [[A(cx, y, cz) + B @ A(u, l * g, v) for u, l in zip(cols, lift)] for v, g in ((-wd / 2, 1.0), (wd / 2, 0.55))]
         m.S.grid(rows, "machine", **m.opts("strip", dict(dens=1.9, dirt=0.3, dust=0.1, damp=0.0)))
-    strip(0.55, 2.22, 14, 0.85, 0.002)
-    strip(1.18, 2.10, -52, 0.62, 0.010)
-    strip(-0.28, 1.95, 68, 0.70, 0.003)
-    strip(1.90, 1.35, 78, 0.80, 0.003)
+    for s in strips:
+        strip(*s)
 
 
 def corners_of(ch):
@@ -533,6 +634,10 @@ def machines(S):
 
 
 def more(S):
+    lathe_b(S)
+    lathe_c(S)
+    press_b(S)
+    press_c(S)
     sheetstack(S)
     sheetstack(S, "sheetstack_b", 58, 0.50, False)
     S.remesh = lambda meshes: remesh(S, meshes)

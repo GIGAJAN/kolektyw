@@ -29,7 +29,32 @@ OIL = {"lathe": [(0.90, 0.86, 1.03, 0.045, 0.60), (0.27, 0.88, 1.00, 0.020, 0.34
                  (0.40, 1.52, 0.90, 0.060, 0.12), (0.52, 1.30, 0.78, 0.070, 0.62), (0.66, 1.30, 0.78, 0.030, 0.36), (0.40, 1.43, 1.98, 0.022, 0.50), (0.75, 1.43, 1.98, 0.022, 0.55)]}
 
 
-def machine(c, tag, name, outline=None, **_):
+def another(spots, seed, size):
+    """The same places on another machine: some never leaked or were never touched, others far more."""
+    r = np.random.default_rng(seed)
+    k = r.uniform(0.55, 1.45, (len(spots), 2))
+    keep = r.random(len(spots)) > 0.22
+    return [s[:3] + (s[3] * a,) + ((s[4] * b,) if size else ()) for s, (a, b), on in zip(spots, k, keep) if on]
+
+
+RUSTED = {"lathe_b": 0.015, "lathe_c": 0.060, "press_b": 0.070, "press_c": 0.0}     # how much more the damp has eaten than on the first two
+NUMBER = {"lathe": "14", "lathe_b": "11", "lathe_c": "17", "press": "7", "press_b": "4", "press_c": "9"}
+CARRIAGE = {"lathe_b": 1.97, "lathe_c": 1.72}
+OPEN = ("lathe_b", "press_c")                                        # a door stands ajar: what it covered is a black hole
+for i, (new, old) in enumerate((("lathe_b", "lathe"), ("lathe_c", "lathe"), ("press_b", "press"), ("press_c", "press"))):
+    SHIFT[new] = (61.3 + 13.7 * i, 3.3 + 5.9 * i, 27.1 + 8.3 * i)
+    HANDS[new], OIL[new] = another(HANDS[old], 21 + i, False), another(OIL[old], 31 + i, True)
+    UNDER[new] = UNDER[old]
+TOP["lathe_b"] = ["GUARD_GREEN_DARK", "GUARD_GREEN_DARK", "GAS_BOTTLE_GREEN", "GAS_BOTTLE_GREEN", "PAINT_GREEN_FADED"]
+TOP["lathe_c"] = ["GRASS_DARK", "GUARD_GREEN_DARK", "GAS_BOTTLE_GREEN", "PAINT_GREEN_FADED", "PAINT_GREEN_FADED"]
+TOP["press_b"] = ["GUARD_GREEN_DARK", "GUARD_GREEN_DARK", "GAS_BOTTLE_GREEN", "PAINT_GREEN_FADED", "PAINT_GREEN_FADED"]
+TOP["press_c"] = ["OIL_GREEN_DARK", "GUARD_GREEN_DARK", "LOCO_GREEN", "LOCO_GREEN", "GAS_BOTTLE_GREEN"]
+
+
+def machine(c, tag, name, outline=None, off=0.0, **_):
+    if off:
+        c.P = c.P - np.array([off, 0.0, 0.0])                       # a part slid along the bed keeps its own plates, bolts and oil
+    c.eaten = RUSTED.get(name, 0.0)
     Q = c.P + np.array(SHIFT[name])
     c.nn = lambda cell, seed, o=2: n3(Q, cell, seed, o)
     edge = c.edge
@@ -80,9 +105,9 @@ def painted(c, keep=0.0):
     y = c.P[..., 1]
     wall = np.abs(c.N[..., 1]).mean() < 0.6
     lost = 0.50 * c.nn(0.27, 14, 3) + 0.26 * c.nn(0.075, 15, 2) + 0.16 * c.spot
-    lost = 0.86 * lost + 0.20 * ss(0.024, 0.0, c.e) + 0.10 * ss(0.11, 0.0, c.e) + 0.22 * near(c, HANDS[c.name]) + 0.16 * ss(0.30, 0.04, y) - keep
+    lost = 0.86 * lost + 0.20 * ss(0.024, 0.0, c.e) + 0.10 * ss(0.11, 0.0, c.e) + 0.22 * near(c, HANDS[c.name]) + 0.16 * ss(0.30, 0.04, y) - keep + c.eaten
     steel = bare(c)
-    rusty = ((c.mid * 0.6 + c.nn(0.05, 17) * 0.4 + 0.30 * ss(0.55, 0.05, y)) > 0.56).astype(float)
+    rusty = ((c.mid * 0.6 + c.nn(0.05, 17) * 0.4 + 0.30 * ss(0.55, 0.05, y)) > 0.56 - 1.6 * c.eaten).astype(float)
     steel = steel * (1 - 0.9 * rusty[..., None]) + brown(c) * 0.9 * rusty[..., None]
     old = ramp(0.5 + 0.6 * (c.mid - 0.5) + 0.3 * (c.fine - 0.5), UNDER[c.name])
     t = 0.56 + 0.62 * (c.big - 0.5) + 0.42 * (c.mid - 0.5) + 0.16 * (c.spot - 0.5) + 0.16 * (c.fine - 0.5)
@@ -134,7 +159,7 @@ def settle(c, rgb):
     rgb = rgb * (0.72 + 0.28 * np.clip(0.6 + 0.8 * up, 0, 1))[..., None]
     low = ss(0.34, 0.03, y + 0.16 * (c.nn(0.13, 32, 3) - 0.5))
     if c.tag not in ("blank", "strip", "crate", "bearer", "sheets"):
-        rust = ((0.85 * low + 0.7 * (c.mid - 0.5) + 0.3 * (c.spot - 0.5)) > 0.50).astype(float)
+        rust = ((0.85 * low + 0.7 * (c.mid - 0.5) + 0.3 * (c.spot - 0.5)) > 0.50 - 2.0 * c.eaten).astype(float)
         rgb = rgb * (1 - 0.72 * rust[..., None]) + brown(c, -0.06) * 0.72 * rust[..., None]
     return mix(rgb, ramp(c.mid, ["MUD", "CINDER"]), ss(0.13, 0.02, y + 0.10 * (c.mid - 0.5)) * 0.55)
 
@@ -213,11 +238,36 @@ def d_cabinet(c, rgb):
         return rgb
     x, y = xy(c)
     rgb = line_box(rgb, c, x, y, (0.21, 0.165, 0.79, 0.555))
+    if c.name in OPEN:
+        return bolts(hole(rgb, c, x, y, (0.21, 0.165, 0.79, 0.555), 0.34), c, x, y, [(0.19, 0.50), (0.19, 0.22), (0.08, 0.05), (0.93, 0.05), (0.84, 0.50), (0.84, 0.20)], 0.013, 0.6)
     rgb = louvres(rgb, c, x, y, (0.30, 0.21, 0.60, 0.33), 6)
     rgb = mix(rgb, "COAL", (np.hypot(x - 0.735, y - 0.38) < 0.022) * 0.9)
     rgb = mix(rgb, "GUARD_ZIP", (np.abs(x - 0.735) < 0.007) * (np.abs(y - 0.38) < 0.030) * 0.9)
-    rgb = stencil(rgb, c, x, y, "14", (0.33, 0.505), 0.052, 0.013, 5, 0.56)
+    rgb = stencil(rgb, c, x, y, NUMBER[c.name], (0.33, 0.505), 0.052, 0.013, 5, 0.56)
     return bolts(rgb, c, x, y, [(0.19, 0.50), (0.19, 0.22), (0.08, 0.05), (0.93, 0.05), (0.84, 0.50), (0.84, 0.20)], 0.013, 0.6)
+
+
+def hole(rgb, c, a, b, r, shelf):
+    """The inside of a cabinet by torchlight: black, a shelf edge, rags and cans on it hardly seen."""
+    a0, b0, a1, b1 = r
+    on = ((a > a0) & (a < a1) & (b > b0) & (b < b1)).astype(float)
+    deep = ramp(0.25 + 0.5 * (c.mid - 0.5) + 0.2 * (c.fine - 0.5) + 0.25 * ss(b0 + 0.10, b0, b), ["NEAR_BLACK", "NEAR_BLACK", "COAL", "GUARD_BOOTS"])
+    k = np.floor((a - a0) / 0.062)
+    tall = 0.02 + 0.075 * kit._hash(k, k * 0, k * 0, 95)
+    deep = mix(deep, ramp(0.6 * kit._hash(k, k, k, 96) + 0.4 * c.mid, ["COAL", "GUARD_BOOTS", "SOOT", "FLOORBOARDS"]), (b > shelf) * (b < shelf + tall) * (kit._hash(k, k * 0, k, 97) > 0.3) * 0.75)
+    deep = mix(deep, "GUARD_LENS_OFF", (np.abs(b - shelf + 0.006) < 0.006) * 0.8)
+    return rgb * (1 - on[..., None]) + deep * on[..., None]
+
+
+def d_door(c, rgb):
+    """A sheet door that stands ajar: outside louvres and a lock, inside bare old paint."""
+    if min(c.w, c.h) < 0.05:
+        return rgb
+    if c.N[..., 2].mean() < 0:
+        return mix(rgb, "COAL", 0.45 + 0.25 * (c.mid > 0.5))
+    rgb = louvres(rgb, c, c.u, c.h - c.v, (c.w * 0.18, c.h * 0.12, c.w * 0.70, c.h * 0.42), 6)
+    rgb = mix(rgb, "COAL", (np.hypot(c.u - c.w * 0.91, c.v - c.h * 0.45) < 0.020) * 0.9)
+    return mix(rgb, "COAL", (np.abs(c.e - 0.022) < 0.004) * 0.6)
 
 
 def d_leg(c, rgb):
@@ -288,7 +338,7 @@ def d_side(c, rgb):
         rgb = stencil(rgb, c, z, y, "63 Т", (0.50, 0.62), 0.105, 0.026, 4, 0.55)
         rgb = stencil(rgb, c, z, y, "МАСЛО", (0.79, 2.43), 0.052, 0.014, 6, 0.50)
     else:                                                          # under the belts: thrown oil and soot, a scrape at trolley height
-        rgb = stencil(rgb, c, z, y, "7", (0.60, 1.36), 0.15, 0.030, 12, 0.55)
+        rgb = stencil(rgb, c, z, y, NUMBER[c.name], (0.60, 1.36), 0.15, 0.030, 12, 0.55)
         fling = ss(0.95, 0.10, np.abs(z - 0.58 - 0.12 * (y - 1.2)) * 2.2 + 0.35 * np.abs(y - 1.75))
         rgb = mix(rgb, "COAL", (0.55 * fling + 0.9 * (c.nn((0.05, 0.30, 0.05), 35, 3) - 0.5) + 0.2 * (c.fine - 0.5) > 0.36) * 0.70)
         rub = (np.abs(y - 0.52 - 0.05 * (z - 0.8)) < 0.045) * (c.nn((0.05, 0.007, 0.16), 36, 2) > 0.55)
@@ -301,6 +351,8 @@ def d_belly(c, rgb):
         return rgb
     x, y = xy(c)
     rgb = line_box(rgb, c, x, y, (0.40, 0.20, 0.745, 0.56))
+    if c.name in OPEN:
+        return bolts(hole(rgb, c, x, y, (0.40, 0.20, 0.745, 0.56), 0.33), c, x, y, [(0.575, 0.71), (0.38, 0.60), (0.77, 0.60)], 0.010, 0.6)
     rgb = stencil(rgb, c, x, y, "НЕ", (0.475, 0.485), 0.062, 0.015, 2, 0.57)
     rgb = stencil(rgb, c, x, y, "ЛЕЗТЬ", (0.425, 0.355), 0.043, 0.012, 3, 0.57)
     return bolts(rgb, c, x, y, [(0.42, 0.22), (0.725, 0.22), (0.42, 0.54), (0.725, 0.54), (0.575, 0.71)], 0.010, 0.6)
@@ -369,7 +421,7 @@ def d_bed(c, rgb):
     return mix(rgb, "COAL", win * 0.72)
 
 
-DETAIL = dict(cabinet=d_cabinet, leg=d_leg, hs_front=d_headstock, feed_front=d_feed, cover=d_cover, apron=d_apron, side=d_side, belly=d_belly, brow=d_brow, foot=d_foot,
+DETAIL = dict(door=d_door, cabinet=d_cabinet, leg=d_leg, hs_front=d_headstock, feed_front=d_feed, cover=d_cover, apron=d_apron, side=d_side, belly=d_belly, brow=d_brow, foot=d_foot,
               switch=d_switch, hood=d_hood, hood_side=d_hood, guard=d_guard, bed=d_bed)
 
 
@@ -380,7 +432,7 @@ def ground(c, k=0.0, rust=0.5):
     grain = c.nn((0.30, 0.008, 0.008), 51) if c.w > c.h else c.nn((0.008, 0.008, 0.30), 51)
     t = 0.52 + 0.45 * (c.mid - 0.5) + 0.30 * (grain - 0.5) + 0.25 * (c.fine - 0.5) + k
     rgb = ramp(t, ["STEEL_DARK", "GUARD_LENS_OFF", "LEAD_GREY", "GUARD_ZIP", "GUARD_TORCH"])
-    m = (0.55 * c.nn(0.16, 52, 3) + 0.30 * c.nn(0.035, 53) + 0.15 * c.fine > 1.0 - rust).astype(float)
+    m = (0.55 * c.nn(0.16, 52, 3) + 0.30 * c.nn(0.035, 53) + 0.15 * c.fine > 1.0 - rust - 1.3 * c.eaten).astype(float)
     rgb = rgb * (1 - 0.85 * m[..., None]) + brown(c) * 0.85 * m[..., None]
     rgb = mix(rgb, "COAL", ss(0.52, 0.74, c.nn((0.09, 0.05, 0.09), 54, 3) + 0.22 * (c.spot - 0.5)) * (0.35 + 0.35 * (c.fine > 0.35)))
     return mix(rgb, "GUARD_ZIP", ss(0.007, 0.002, c.e) * (c.mid > 0.45) * (c.fine > 0.3) * 0.6)
@@ -389,7 +441,7 @@ def ground(c, k=0.0, rust=0.5):
 def s_way(c):
     rgb = ground(c, 0.06, 0.47)
     x = c.P[..., 0]
-    slid = ss(0.42, 0.28, np.abs(x - 1.56))                          # where the carriage last ran it is still smooth
+    slid = ss(0.42, 0.28, np.abs(x - CARRIAGE.get(c.name, 1.56)))    # where the carriage last ran it is still smooth
     return mix(rgb, "GUARD_ZIP", slid * (c.nn((0.4, 0.01, 0.01), 55) > 0.52) * 0.45)
 
 
@@ -723,6 +775,23 @@ def s_post(c):
     return rgb
 
 
+def s_gear(c):
+    """Teeth round a change gear: pale worn flanks, black grease between."""
+    t = np.abs((c.u / 0.021) % 1.0 - 0.5) * 2
+    return ramp(0.10 + 0.75 * t + 0.35 * (c.mid - 0.5), ["NEAR_BLACK", "COAL", "GUARD_BOOTS", "GUARD_LENS_OFF"])
+
+
+def s_gear_face(c):
+    rgb = ground(c, -0.10, 0.52)
+    r, a, q = np.hypot(c.u - c.w / 2, c.v - c.h / 2), np.arctan2(c.v - c.h / 2, c.u - c.w / 2), c.w / 2
+    tooth = (a * q / 0.021) % 1.0 < 0.5
+    rgb = mix(rgb, "NEAR_BLACK", (r > q - 0.013) * tooth * 0.95)
+    rgb = mix(rgb, "COAL", (np.abs(r - q + 0.020) < 0.004) * 0.7)
+    web = (r > 0.040) & (r < q - 0.032) & (np.abs(((a / (2 * np.pi) * 5) % 1.0) - 0.5) < 0.36)
+    rgb = mix(rgb, "NEAR_BLACK", web * 0.85)                         # the holes cast in its web
+    return mix(rgb, "COAL", ss(0.45, 0.62, c.nn(0.05, 94, 3)) * 0.65)
+
+
 # ---------------------------------------------------------------- sheet metal
 
 def s_oxide(c):
@@ -779,7 +848,7 @@ def s_bearer(c):
     return mix(rgb, "RUST", ss(0.45, 0.62, c.nn((0.05, 0.4, 0.05), 93)) * (c.P[..., 1] > 0.045) * 0.40)
 
 
-SPECIAL = dict(sheets=s_sheets, oxide=s_oxide, sheettop=s_sheettop, bearer=s_bearer, way=s_way, slide=s_slide, oily=s_oily, chuck=s_chuck, chuck_face=s_chuck_face, jaw=s_bit, raw=s_raw, turned=s_turned, screw=s_screw, thread=s_thread, rod=s_rubbed,
+SPECIAL = dict(gear=s_gear, gear_face=s_gear_face, sheets=s_sheets, oxide=s_oxide, sheettop=s_sheettop, bearer=s_bearer, way=s_way, slide=s_slide, oily=s_oily, chuck=s_chuck, chuck_face=s_chuck_face, jaw=s_bit, raw=s_raw, turned=s_turned, screw=s_screw, thread=s_thread, rod=s_rubbed,
                rubbed=s_rubbed, wheel=s_wheel, knob=s_knob, boss=s_boss, dial=s_dial, tray=s_tray, swarf=s_swarf, curl=s_curl, hose=s_hose, motor=s_motor, motor_end=s_motor_end,
                bearing=s_bearing, hub=s_hub, brake=s_brake, brake_face=s_brake_face, rim=s_rim, rim_top=s_rim_top, spoke=s_rim, ram=s_ram, gib=s_gib, strap=s_strap, table=s_table,
                die=s_die, pillar=s_pillar, bit=s_bit, belt=s_belt, blank=s_blank, blankbed=s_blankbed, strip=s_strip, crate=s_crate, pedal=s_pedal, side_in=s_inside, spine=s_inside,
