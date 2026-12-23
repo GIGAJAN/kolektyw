@@ -266,15 +266,15 @@ func _i_telephone_cable() -> void:
 # stripped, so bright metal shows in the dark.
 func _power(core: String, cap: String) -> void:
 	_tint = Palette.FELT_GREY
-	_dust = Palette.TEXT_PAPER
+	_dust = Palette.SILICATE_DARK
 	var p := _coil("wire_phone", 0.165, 0.0215, 3, 14, 6, "", 0.6, 0.92)
 	_tint = Color.WHITE
 	_dust = Color.TRANSPARENT
 	for e: Array in [[p[0], p[1]], [p[p.size() - 1], p[p.size() - 2]]]:
-		var d: Vector3 = (e[0] - e[1] + Vector3.UP * 0.01).normalized()
+		var d: Vector3 = ((e[0] - e[1]).normalized() + Vector3.UP * 0.45).normalized()
 		_disc(cap, e[0], d, 0.0215, 8)
 		_tube("wire_coax", PackedVector3Array([e[0], e[0] + d * 0.014]), 0.0175, 7, cap)   # the paper wrap
-		_tube(core, PackedVector3Array([e[0], e[0] + d * 0.05]), 0.013, 6, core)
+		_tube(core, PackedVector3Array([e[0], e[0] + d * 0.075]), 0.0145, 6, core)
 	_tie("string", 2.2, 0.165, 0.0215, 3, 0.92, 0.005)
 	_tie("string", 4.4, 0.165, 0.0215, 3, 0.92, 0.005)
 func _i_power_cable_copper() -> void:
@@ -767,9 +767,9 @@ func _i_battery_plates() -> void:
 	for i in 9:   # the plates, white with sulphate at the top, none quite level, two pulled up
 		var tall := 0.082 + _rng.randf_range(-0.006, 0.004) + (0.016 if i == 3 or i == 6 else 0.0)
 		var lean := Basis(Vector3.BACK, _rng.randf_range(-0.05, 0.05) + (0.13 if i == 6 else 0.0)) * Basis(Vector3.UP, _rng.randf_range(-0.05, 0.05)) * side
-		_tint = Palette.CONCRETE_LIGHT if i % 3 else Palette.PHONE_GREY
+		_tint = Palette.GUARD_CUFF_STEEL if i % 3 else Palette.GUARD_BUCKLE
 		_slab("silver", PackedVector2Array([Vector2(-0.047, 0.0), Vector2(-0.047, -tall), Vector2(0.026, -tall), Vector2(0.028, -tall - 0.013), Vector2(0.04, -tall - 0.012), Vector2(0.041, -tall + 0.002), Vector2(0.047, -tall + 0.004), Vector2(0.047, 0.0)]),
-			-0.0035, 0.0035, lean, Vector3(-0.08 + i * 0.0195, 0.01, 0.0), 0.0, Palette.TEXT_PAPER)
+			-0.0035, 0.0035, lean, Vector3(-0.08 + i * 0.0195, 0.01, 0.0), 0.0, Palette.CONCRETE_LIGHT)
 	_tint = Color.WHITE
 
 # The farm's electric motor (#857): a ribbed drum on two feet, the shaft out of one end, a terminal box on top.
