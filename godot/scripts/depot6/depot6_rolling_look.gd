@@ -22,7 +22,7 @@ static func material(kind: String, family := "", marks := "") -> ShaderMaterial:
 	var c := cfg()
 	if _pics == null:
 		var stack: Array[Image] = []
-		for f: String in (c["families"] as Array) + ["rust"]:
+		for f: String in (c["families"] as Array) + ["rust", "planks", "white"]:   # the last two: only where bare_planks is set
 			var img := (load(TEX + "rolling_%s.png" % f) as Texture2D).get_image()
 			img.clear_mipmaps()
 			for i in 4:

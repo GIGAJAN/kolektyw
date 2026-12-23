@@ -25,8 +25,33 @@ const VIEWS := {
 	"door_torch": [Vector3(-3.2, 1.45, 0.9), Vector3(-1.5, 2.2, 0.0)],
 }
 
-# other places to look from at the longer coach and at the open wagon
+# other places to look from at the longer coach, the open, the tank and the flat wagon (flat_wheels and flat_rails use those of flat)
 const MORE := {
+	"tank": {
+		"side": [Vector3(-8.6, 1.9, 0.0), Vector3(0.0, 2.1, 0.0)],
+		"side2": [Vector3(8.6, 1.9, 0.0), Vector3(0.0, 2.1, 0.0)],
+		"quarter": [Vector3(-6.0, 1.8, -9.2), Vector3(0.0, 2.1, -1.8)],
+		"quarter_back": [Vector3(6.0, 1.8, 9.2), Vector3(0.0, 2.1, 1.8)],
+		"end": [Vector3(-1.6, 1.6, -10.0), Vector3(0.0, 2.2, -5.4)],
+		"dome": [Vector3(-3.6, 5.6, -3.0), Vector3(0.0, 4.0, 0.0)],
+		"cradle": [Vector3(-3.6, 1.2, -2.6), Vector3(-0.8, 1.7, -1.3)],
+		"low": [Vector3(-3.6, 0.6, 2.2), Vector3(0.0, 1.0, -0.2)],
+		"dent": [Vector3(-4.6, 1.9, 5.2), Vector3(-1.2, 2.2, 3.4)],
+		"wall_torch": [Vector3(-3.0, 1.45, -0.9), Vector3(-1.3, 2.2, -0.2)],
+		"door_torch": [Vector3(-2.9, 1.45, -4.0), Vector3(-1.3, 1.8, -2.6)],
+	},
+	"flat": {
+		"side": [Vector3(-10.0, 1.8, 0.0), Vector3(0.0, 1.3, 0.0)],
+		"quarter": [Vector3(-5.6, 2.2, -10.0), Vector3(0.0, 1.2, -2.4)],
+		"quarter_back": [Vector3(5.6, 2.2, 10.0), Vector3(0.0, 1.2, 2.4)],
+		"top": [Vector3(-4.2, 4.0, -5.2), Vector3(0.0, 1.3, -0.8)],
+		"top2": [Vector3(4.2, 4.0, 5.2), Vector3(0.0, 1.3, 0.8)],
+		"end": [Vector3(-1.8, 1.7, -10.4), Vector3(0.0, 1.2, -6.4)],
+		"flap": [Vector3(-3.4, 1.5, 1.2), Vector3(-1.4, 1.1, -0.6)],
+		"low": [Vector3(-3.6, 0.6, 2.2), Vector3(0.0, 1.0, -0.2)],
+		"wall_torch": [Vector3(-3.0, 1.6, 0.9), Vector3(-1.3, 1.3, -0.4)],
+		"door_torch": [Vector3(-2.6, 1.7, -4.6), Vector3(-0.3, 1.4, -2.6)],
+	},
 	"coach": {
 		"side": [Vector3(-16.0, 1.9, 0.0), Vector3(0.0, 2.1, 0.0)],
 		"far": [Vector3(-32.0, 1.6, -14.0), Vector3(0.0, 2.2, 0.0)],
@@ -116,7 +141,7 @@ func _run() -> void:
 		retro.call("_apply")
 	var only: PackedStringArray = String(arg["only"]).split(",", false)
 	var views := VIEWS.duplicate()
-	views.merge(MORE.get(arg["v"], {}), true)
+	views.merge(MORE.get(String(arg["v"]).get_slice("_", 0), {}), true)
 	for id: String in views:
 		if not only.is_empty() and id not in only:
 			continue

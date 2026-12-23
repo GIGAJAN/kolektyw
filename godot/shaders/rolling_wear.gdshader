@@ -71,6 +71,10 @@ uniform float dirt_share = 0.30;
 uniform float ragged = 0.5;        // how much grain breaks up the edges
 uniform float stretch = 0.5;        // some metres of a side are washed out, others filthy (#705): 0 = even all along
 uniform float eave_soot = 0.45;    // m of soot under the roof edge
+uniform float barrel_r = 0.0;       // > 0: the body is a lying barrel of this radius (tank wagon): the wear lies on it unrolled, body_eave = body_floor + half its girth
+uniform float barrel_y = 0.0;      // height of its axis
+uniform float marks_fresh = 0.0;   // > 0: what the marks show (oil, rust runs) came after the rust and the peeling; oily points (COLOR.r) do not rust
+uniform float bare_planks = 0.0;   // > 0: this vehicle has unpainted planks instead of painted boards and faded white instead of yellow (layers after OIL)
 uniform float far_calm = 1.0;      // hard pixels grow with distance: 1 = one screen pixel, more = calmer
 
 varying vec3 at;
@@ -116,9 +120,11 @@ void vertex() {
 void fragment() {
 	int part = int(fam.y + 0.5);   // 1 = the leaf of the sliding door, 2 = its hardware, more: see the top
 	bool framed = post_from > 0.0;
-	bool flat_face = part == 4 || abs(n.y) > 0.7;
-	bool side = !flat_face && abs(n.x) > 0.6;
+	bool round_body = barrel_r > 0.0 && part == 0 && abs(n.z) < 0.5;
+	bool flat_face = !round_body && (part == 4 || abs(n.y) > 0.7);
+	bool side = round_body || !flat_face && abs(n.x) > 0.6;
 	vec2 p = flat_face ? vec2(at.z, part == 4 ? UV.x : at.x) : vec2(side ? at.z + (n.x > 0.0 ? 40.0 : 0.0) : at.x + (n.z > 0.0 ? 80.0 : 120.0), at.y);
+	if (round_body) p = vec2(at.z, atan(at.x, at.y - barrel_y) * barrel_r);   // 0 on the crown: no seam where anybody sees it
 	float along = side ? at.z : at.x;
 	vec2 dx = dFdx(p) * TEXELS;
 	vec2 dy = dFdy(p) * TEXELS;
@@ -145,7 +151,7 @@ void fragment() {
 	float pale = s2 * 0.8 + 0.2 * s1;
 	bool bare = false;             // worn to the steel
 	vec3 tilt = vec3(0.0);         // added to the normal (vehicle frame)
-	float z = side ? w.x - (n.x > 0.0 ? 40.0 : 0.0) : at.z;
+	float z = side && !round_body ? w.x - (n.x > 0.0 ? 40.0 : 0.0) : at.z;
 
 	if (part == 2) {
 		// ---- rails, rollers, shoes, edge bars, lever: thin steel, rusty, oiled where it slides, bright where hands go
@@ -272,9 +278,10 @@ void fragment() {
 		shift = vec2(hash(vec2(floor(w.x / sheet), 3.0)), hash(vec2(floor(w.x / sheet), 8.0)));
 	} else {
 		// ---- sides and ends
+		float tall = round_body ? body_eave - abs(w.y) : w.y;
 		float eave = at.y > body_eave || at.z > cab_z0 && at.z < cab_z1 ? body_eave2 : body_eave;
-		float up = w.y - body_floor;
-		float below = eave - w.y;
+		float up = tall - body_floor;
+		float below = eave - tall;
 		float high = max(eave - body_floor, 0.5);
 		float post = abs(fract(along / post_m + 0.5) - 0.5) * post_m;    // m to the nearest strap or joint
 		float bay = floor(along / post_m);
@@ -284,6 +291,7 @@ void fragment() {
 			float a = side ? abs(along) - post_from : abs(abs(along) - end_post);
 			post = side ? abs(fract(a / post_m + 0.5) - 0.5) * post_m : a;
 			bay = side ? (a < 0.0 ? 9.0 : floor(a / post_m) + (along > 0.0 ? 20.0 : 0.0)) : (abs(along) < end_post ? 40.0 : 41.0 + sign(along));
+			if (round_body && a < -0.7) post = 9.0;                              // no strap over the middle of the barrel
 			edge = max(post - 0.10, 0.0);
 		}
 		rust = (1.0 - up / sill_m) * 0.62 + (s1 - 0.5) * 0.85 + (run - 0.5) * 0.45;
@@ -317,7 +325,7 @@ void fragment() {
 			float beside = abs(a) - door_half;
 			if (side && beside < stake_w) to = beside < 0.0 ? 9.0 : (beside - half_w) * sign(a);  // the opening, and the posts beside it
 			if (framed) to = 9.0;
-			vec2 sheet = vec2(framed ? bay : floor(a / post_m), n.x + 3.0 * n.z);
+			vec2 sheet = vec2(framed ? bay : floor(a / post_m), round_body ? 1.0 : n.x + 3.0 * n.z);
 			float coat = hash(sheet + seed * 40.0);
 			shift = vec2(hash(sheet + seed), hash(sheet + 17.0));
 			if (coat < 0.22) pale += 0.30;                                       // sun-bleached
@@ -373,9 +381,10 @@ void fragment() {
 		dirt = max(dirt, (1.0 - up / 0.35) * 0.8 + (s2 - 0.5) * 0.8);
 		pale += 0.12 * up / high + big * stretch;
 		dirt = max(dirt, 0.10 + (s1 - 0.5) * 0.5 - big * stretch * 1.8);
-		if (framed) dirt = max(dirt, edge < 0.055 ? 1.0 + (s1 - 0.5) * 0.4 : 0.0);   // muck in the corner beside a post
+		if (framed && !round_body) dirt = max(dirt, edge < 0.055 ? 1.0 + (s1 - 0.5) * 0.4 : 0.0);   // muck in the corner beside a post
 		peel += 0.25 * clamp(rust, 0.0, 1.0);
 	}
+	if (marks_fresh > 0.0 && part == 0) rust -= tone.r * marks_fresh;
 	rust = rust * old + g * 0.6;
 	dirt += g * 0.6 + tone.r;
 	peel = peel * (0.6 + 0.4 * old) + g * 0.6;
@@ -396,14 +405,15 @@ void fragment() {
 	if (bare) layer = 3.0 * 4.0 + float(part == 2 || s2 > 0.7 ? PALE : BASE);
 	vec2 uv = w / PIC_M + floor(shift * 64.0) / 64.0;
 	vec4 mark = vec4(0.0);
-	if (has_marks && part != 2 && part < 4 && !bare && layer != RUST && layer != RUST_DARK && !(strap && s1 > 0.6)) {
+	if (has_marks && part != 2 && part < 4 && !bare && (marks_fresh > 0.0 || layer != RUST && layer != RUST_DARK) && !(strap && s1 > 0.6)) {
 		mark = (framed ? at.x > 0.0 : part == 1 && n.x > 0.0) ? textureLod(marks2, UV, max(lod - 1.0, 0.0)) : textureLod(marks, UV, max(lod - 1.0, 0.0));
-		if (fract(layer / 4.0) > 0.7 && layer < 24.0 && g > 0.0) mark.a = 0.0;  // spray comes off with the paint
+		if (fract(layer / 4.0) > 0.7 && layer < 24.0 && g > 0.0 && marks_fresh == 0.0) mark.a = 0.0;  // spray comes off with the paint
 	}
 	if (marks_clean) mark = textureLod(marks, UV, max(lod - 2.0, 0.0));
 	if (part == 6) layer = 4.0 * 4.0 + float(s1 > 0.6 ? BASE : DIRTY);
 	if (part == 9 && layer != GRIME && layer != OIL) mark = textureLod(panes, UV, min(max(lod, 0.0), 3.0));
 	if (groove) layer = layer == RUST ? RUST_DARK : OIL;
+	if (bare_planks > 0.0 && layer < 24.0) layer += layer < 4.0 ? 28.0 : layer >= 20.0 ? 12.0 : 0.0;
 	ALBEDO = mark.a > 0.5 ? mark.rgb : textureLod(pics, vec3(uv, layer), lod).rgb;
 	if (tilt != vec3(0.0)) NORMAL = normalize(NORMAL + (VIEW_MATRIX * MODEL_MATRIX * vec4(tilt, 0.0)).xyz);
 	ROUGHNESS = 0.92;

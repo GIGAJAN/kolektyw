@@ -55,15 +55,14 @@ static func model(i: int, wreck := false) -> Dictionary:
 	if o.get("bogies", true):
 		for h: float in [-1.0, 1.0]:
 			Gear.bogie(p, h * float(cfg()["bogieAt"]), 0.92)
-	var m := Depot6RollingLook.material("gear")
+	var m := Depot6RollingLook.material("flat")
 	var marks := load(Depot6RollingLook.TEX + "flat_marks.png")
-	m.set_shader_parameter("pics", Tank.pics())
 	m.set_shader_parameter("has_marks", true)
 	m.set_shader_parameter("marks", marks)
 	m.set_shader_parameter("marks2", marks)
-	for look: Dictionary in [cfg()["look"], o.get("look", {})]:
-		for k: String in look:
-			m.set_shader_parameter(k, float(look[k]))
+	var look: Dictionary = o.get("look", {})
+	for k: String in look:
+		m.set_shader_parameter(k, float(look[k]))
 	var far := 0.0
 	for q in p.v:
 		far = maxf(far, q.length())

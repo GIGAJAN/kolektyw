@@ -20,13 +20,13 @@ func _run() -> void:
 		if c is Color:
 			pal[(c as Color).to_html(false)] = true
 	var names: Array = []
-	for f in ["boards", "red", "green", "steel", "black", "yellow", "rust"]:
+	for f in ["boards", "red", "green", "steel", "black", "yellow", "rust", "planks", "white"]:
 		names.append("rolling_" + f)
 	for l in Depot6TrackMesh.LAYERS:
 		names.append("track_" + l)
 	for m in [1, 2, 3]:
 		names.append_array(["wagon_marks_%d_0" % m, "wagon_marks_%d_1" % m])
-	names.append_array(["shunter_marks_0", "shunter_marks_2", "coach_windows", "coach_marks_1", "coach_marks_2", "coach_marks_3", "open_marks_1", "open_marks_2"])
+	names.append_array(["shunter_marks_0", "shunter_marks_2", "coach_windows", "coach_marks_1", "coach_marks_2", "coach_marks_3", "open_marks_1", "open_marks_2", "tank_marks_1", "tank_marks_2", "tank_marks_3", "flat_marks"])
 	for n: String in names:
 		var img := (load(TEX + n + ".png") as Texture2D).get_image()
 		_check(img.has_mipmaps(), n + " has no mipmaps: it would shimmer")
@@ -77,8 +77,8 @@ func _run() -> void:
 				_shape(mi.mesh, id)
 				if (mi.mesh.surface_get_material(0) as ShaderMaterial).get_shader_parameter("stake_w") != null:
 					steel += 1
-	_check(vehicles == 16, "%d vehicle meshes (want 13 wagons and shunters + 2 VL10 sections + its gear)" % vehicles)
-	_check(spots.size() >= 15, "only %d different wear seeds for %d vehicles" % [spots.size(), vehicles])  # the VL10 gear stands where its section B stands
+	_check(vehicles == 21, "%d vehicle meshes (want 18 wagons and shunters + 2 VL10 sections + its gear)" % vehicles)
+	_check(spots.size() >= 20, "only %d different wear seeds for %d vehicles" % [spots.size(), vehicles])  # the VL10 gear stands where its section B stands
 	_check(doors == 6, "%d of 6 covered wagons have their sliding door" % doors)
 	_check(steel == 2, "%d covered wagons with steel sheets (want 2 of the 6)" % steel)
 	_check(coaches.size() == 3 and opens.size() == 2, "%d different coaches (want 3) and %d different open wagons (want 2)" % [coaches.size(), opens.size()])

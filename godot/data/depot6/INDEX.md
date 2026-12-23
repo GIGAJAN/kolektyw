@@ -144,8 +144,8 @@ oilAlongTracks@30 D5 · shader@31 D27
 ## coach.json (10 lines)
 _comment@2 "The passenger c…" · bogieAt@3 8.5 · bufferFace@4 12.3 · variants@5 L3
 
-## flat_wagon.json (14 lines)
-_comment@2 "The flat wagon …" · bogieAt@3 4.3 · bufferFace@4 7 · look@5 D16 · variants@6 L3 · wrecks@11 L1
+## flat_wagon.json (13 lines)
+_comment@2 "The flat wagon …" · bogieAt@3 4.3 · bufferFace@4 7 · variants@5 L3 · wrecks@10 L1
 
 ## foundry_zone.json (72 lines)
 _comment@1 "Depot 6 scrap y…" · doorFront@2 2.5 · doorSide@3 0.3 · ladderFoot@4 1.2 · gap@5 0.2 · obstacles@6 L3 · keepOut@7 L3 · yard@12 D8
@@ -444,8 +444,8 @@ _comment@1 "Written by tool…" · meshes@1 L3
 ## props_stops.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
 
-## rolling.json (24 lines)
-_comment@1 "Wagons and the …" · kinds@2 D4 · placements@8 L13
+## rolling.json (33 lines)
+_comment@1 "Wagons and the …" · kinds@2 D8 · placements@12 L18
 
 ## roofs.json (21 lines)
 _comment@1 "Depot 6 roofs (…" · shader@2 D16
@@ -507,8 +507,8 @@ _comment@1 "What lies beyon…" · seed@2 746 · sides@3 D5 · ground@48 D3 · t
 - chimney · L67 · x 335 · z -34
 - waterTower · L68 · x -14 · z 262
 
-## tank_wagon.json (13 lines)
-_comment@2 "The tank wagon …" · bogieAt@3 3.9 · bufferFace@4 6 · look@5 D16 · variants@6 L2 · wrecks@10 L1
+## tank_wagon.json (12 lines)
+_comment@2 "The tank wagon …" · bogieAt@3 3.9 · bufferFace@4 6 · variants@5 L2 · wrecks@9 L1
 
 ## tgm.json (8 lines)
 _comment@1 "The small Sovie…" · beam@2 4.4 · bufferFace@3 4.9 · axles@3 L3 · jackshaft@4 -2.3 · wheelR@4 0.5 · wheelSides@4 14 · spokes@4 8 · crank@4 0.3

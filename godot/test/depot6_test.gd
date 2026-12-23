@@ -266,7 +266,7 @@ func _test_rolling_stock() -> void:
 				n += 1
 		_check(n == 1, "wagon %s on %s s %s has %d colliders (want 1)" % [pl["kind"], pl["track"], pl["s"], n])
 		found += n
-	_check(found == 13 and rolling["placements"].size() == 13, "rolling stock colliders: %d for %d placements (want 13)" % [found, rolling["placements"].size()])
+	_check(found == 18 and rolling["placements"].size() == 18, "rolling stock colliders: %d for %d placements (want 18)" % [found, rolling["placements"].size()])
 	# The shunter models: one per "loco" placement
 	var locos := 0
 	for pl in rolling["placements"]:

@@ -29,7 +29,6 @@ const MARK_M := Vector2(512.0 / 48.0, 424.0 / 48.0)   # what one picture of mark
 const NO_MARK := Vector2(-1, -1)
 
 static var _cache := {}
-static var _pics: Texture2DArray
 
 static func cfg() -> Dictionary:
 	return GameData.load_data("depot6/tank_wagon")
@@ -66,39 +65,17 @@ static func model(i: int, wreck := false) -> Dictionary:
 	return out
 
 static func _family(o: Dictionary) -> String:
-	return "yellow" if o["paint"] == "white" else "black"
+	return "yellow" if o["paint"] == "white" else "black"   # bare_planks turns the yellow into the faded white
 
 static func _material(o: Dictionary) -> ShaderMaterial:
-	var m := Depot6RollingLook.material("gear")
+	var m := Depot6RollingLook.material("tank")
 	var marks := load(Depot6RollingLook.TEX + String(o["marks"]) + ".png")
 	m.set_shader_parameter("has_marks", true)
 	m.set_shader_parameter("marks", marks)
 	m.set_shader_parameter("marks2", marks)
-	for look: Dictionary in [cfg()["look"], o["look"]]:
-		for k: String in look:
-			m.set_shader_parameter(k, float(look[k]))
-	m.set_shader_parameter("pics", pics())
+	for k: String in o["look"]:
+		m.set_shader_parameter(k, float(o["look"][k]))
 	return m
-
-# The wagon paints as the tank and the flat wagon need them: faded white in the place of the yellow, bare grey planks in the place of the
-# painted boards. Neither of the two wagons has those, so the shader needs no new families.
-static func pics() -> Texture2DArray:
-	if _pics != null:
-		return _pics
-	var stack: Array[Image] = []
-	var pic := Depot6RollingLook.PIC
-	for f: String in (Depot6RollingLook.cfg()["families"] as Array) + ["rust"]:
-		f = {"yellow": "white", "boards": "planks"}.get(f, f)
-		var img := (load(Depot6RollingLook.TEX + "rolling_%s.png" % f) as Texture2D).get_image()
-		img.clear_mipmaps()
-		img.convert(Image.FORMAT_RGB8)
-		for i in 4:
-			var one := img.get_region(Rect2i((i % 2) * pic, i / 2 * pic, pic, pic))
-			one.generate_mipmaps()
-			stack.append(one)
-	_pics = Texture2DArray.new()
-	_pics.create_from_images(stack)
-	return _pics
 
 # ---- the barrel
 # A point of the skin: a = angle from the belly towards +x, lift = m outwards. The dent pushes the skin and all that lies on it in.

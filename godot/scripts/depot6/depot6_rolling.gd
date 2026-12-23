@@ -26,7 +26,7 @@ static func build(zone_for: Callable, track_list: Array, rolling: Dictionary, cf
 		var zone: Depot6Zone = zone_for.call(tr.get("host"))
 		var nth := int(per_kind.get(pl["kind"], 0))
 		per_kind[pl["kind"]] = nth + 1
-		var variant := int(pl.get("model", nth))  # index of the model's variant (wrapped), default = nth wagon of this kind
+		var variant := int(pl.get("model", kind.get("model", nth)))  # index of the model's variant (wrapped); of the kind when it stands for one load, else nth wagon of this kind
 		_wagon(zone, at["c"], at["d"], at["yaw"], kind, cfg, variant, bool(pl.get("flip", false)))
 		n += 1
 	return n
@@ -48,6 +48,12 @@ static func _wagon(zone: Depot6Zone, c: Vector2, d: Vector2, yaw: float, k: Dict
 		"covered":
 			made = Depot6BoxWagon.model(variant)
 			mname = "BoxWagon"
+		"tank":
+			made = Depot6TankWagon.model(variant)
+			mname = "Wagon_tank"
+		"flat":
+			made = Depot6FlatWagon.model(variant)
+			mname = "Wagon_flat"
 		_:
 			made = Depot6Tgm.model()
 			mname = "Shunter"
