@@ -67,11 +67,13 @@ res://test/ps1_gallery_test.gd | PS1_GALLERY OK | all
 res://test/removed_place_test.gd | REMOVED PLACE OK | all
 res://test/home_place_test.gd --fixed-fps 60 | HOME PLACE OK | all
 res://test/bag_test.gd | BAG OK | all
+res://test/pickup_hud_test.gd --fixed-fps 60 | PICKUP HUD OK | all
 res://test/bag_travel_test.gd | BAG_TRAVEL OK | all
 res://test/vehicles_test.gd | VEHICLES OK | all
 res://test/cable_test.gd | CABLE OK | all
 res://test/stove_test.gd | STOVE OK | all
 res://test/strip_test.gd | STRIP OK | all
+res://test/dismantle_test.gd | DISMANTLE OK | all
 res://test/bed_test.gd | BED OK | all
 res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
 res://test/cellar_sounds_test.gd | CELLAR_SOUNDS OK | all
@@ -185,6 +187,7 @@ res://test/plots_elevator_test.gd --fixed-fps 60 | PLOTS_ELEVATOR OK | all
 res://test/plots_ending_test.gd --fixed-fps 60 | PLOTS_ENDING OK | all
 res://test/plots_shelter_test.gd --fixed-fps 60 | PLOTS_SHELTER OK | all
 res://test/plots_sheds_test.gd --fixed-fps 60 | PLOTS_SHEDS OK | all
+res://test/plots_build_test.gd --fixed-fps 60 | PLOTS_BUILD OK | all | lock=net
 res://test/plots_guardhouse_test.gd --fixed-fps 60 | PLOTS_GUARDHOUSE OK | all
 res://test/plots_trip_test.gd --fixed-fps 60 | PLOTS_TRIP OK | all
 res://test/fuse_box_test.gd --fixed-fps 60 | FUSE BOX OK | all
@@ -197,4 +200,6 @@ res://test/carpark_watch_test.gd --fixed-fps 60 | CARPARK WATCH OK | all
 res://test/carpark_caught_test.gd --fixed-fps 60 | CARPARK CAUGHT OK | all
 res://test/pgr_site_test.gd --fixed-fps 60 | PGR SITE OK | all
 res://test/pgr_buildings_test.gd --fixed-fps 60 | PGR BUILDINGS OK | all
+res://test/pgr_loot_test.gd --fixed-fps 60 | PGR LOOT OK | all | lock=net
+res://test/pgr_watch_test.gd --fixed-fps 60 | PGR WATCH OK | all
 res://test/perf_places_test.gd --fixed-fps 60 | PERF PLACES OK | script+exit

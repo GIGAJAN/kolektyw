@@ -22,7 +22,7 @@ env:
 jobs:
   godot:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25 # the tests alone now take about 13 min (187 tests, #1042 hit the old 15)
     permissions:
       contents: write # only for "Publish the latest build" (main), PRs get read-only from forks anyway
     steps:

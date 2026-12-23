@@ -1,0 +1,4 @@
+{"_comment": "Written by tools/bake_plots_build.py, never by hand (#834).", "meshes": [
+  {"piece": "all", "layer": "solid", "at": 0, "vertices": 1071, "corners": 1680},
+  {"piece": "all", "layer": "cut", "at": 21714, "vertices": 164, "corners": 300}
+]}

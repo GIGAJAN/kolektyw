@@ -12,6 +12,8 @@ const ExitMarkersScript := preload("res://scripts/exit_markers.gd")
 const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
 const SampleScript := preload("res://scripts/pgr/pgr_sample.gd")
 const Farm := preload("res://scripts/pgr/pgr_farm.gd")
+const Watch := preload("res://scripts/pgr/pgr_watch.gd")
+const CuffPropsScript := preload("res://scripts/cuff_props.gd")
 const SampleFront := preload("res://places/pgr/farm_front.scn")
 # The sample's colliders that only closed off the bit of shed it had (#856 put a real one there).
 const SAMPLE_STAGE := ["GroundBody", "EndLeft", "EndRight", "InsideLeft", "InsideRight", "InsideBack", "InsideFloor", "FeedLedge"]
@@ -42,6 +44,20 @@ func _ready() -> void:
 	_wood()
 	_retro()
 	_raid()
+	_cuff_props()
+	Watch.new().start(self)  # last: its walkable mesh is baked from every collider above (#858)
+
+# The crate his catch goes into and the edge to rub the cuffs on (#858): the depot's things, this place's spots.
+func _cuff_props() -> void:
+	var props: Node3D = CuffPropsScript.new()
+	props.name = "CuffProps"
+	props.set("place_id", PLACE_ID)
+	props.set("data", GameData.load_data("pgr/caught"))
+	add_child(props)
+	# The crate stops you, not him (on the dog's layer, which only the player's body looks at), as on the car park.
+	for body in props.crate_node().get_children():
+		if body is StaticBody3D and body.get_script() == null:
+			(body as StaticBody3D).collision_layer = 1 << (DogBrain.DOG_LAYER - 1)
 
 # Plan (x, n) to world: north is -z, so the cowshed sample (which faces +z) stands unturned with its wall to the south.
 static func at(x: float, n: float, y := 0.0) -> Vector3:
@@ -293,7 +309,24 @@ func _raid() -> void:
 	loot.data_name = "pgr/loot"
 	loot.rest_on_floor = true
 	loot.name = "Loot"
+	loot.wall_boxes = _wall_boxes()
 	add_child(loot)
+
+# What the wall cables snap to: the sheds' and the workshop's walls (data/pgr/solids.json) and the transformer's block.
+func _wall_boxes() -> Array:
+	var out := []
+	var farm := GameData.load_data("pgr/buildings")
+	var solids := GameData.load_data("pgr/solids")
+	for id: String in Farm.BUILDINGS:
+		var where := at(farm[id]["at"][0], farm[id]["at"][1])
+		for s: Dictionary in solids[id]:
+			if String(s["n"]).begins_with("Wall"):
+				out.append([where + Vector3(s["c"][0], s["c"][1], s["c"][2]), Vector3(s["s"][0], s["s"][1], s["s"][2])])
+	for b: Dictionary in _cfg["buildings"]:
+		if String(b["id"]) == "transformer":
+			var q: Array = b["parts"][0]["box"]
+			out.append([at((q[0] + q[1]) * 0.5, (q[2] + q[3]) * 0.5, (q[4] + q[5]) * 0.5), Vector3(q[1] - q[0], q[5] - q[4], q[3] - q[2])])
+	return out
 
 func _exit_tree() -> void:
 	Depot6GroundMap.clear()

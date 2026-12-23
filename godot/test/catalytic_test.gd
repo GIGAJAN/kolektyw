@@ -97,6 +97,9 @@ func _run() -> void:
 	var cars: Array = _site["cars"]["list"]
 	var work := cars.filter(func(c: Dictionary) -> bool: return c.has("work"))
 	_check(work.size() == 6, "%d workable cars" % work.size())
+	await _no_tool(work[0])
+	_gs.state["tools"] = ["hacksaw"]
+	await _wait(0.2)
 	await _each_car(work)
 	# a car that is not workable: nothing
 	for c: Dictionary in cars:
@@ -110,6 +113,7 @@ func _run() -> void:
 	await _forced(work[2])
 	await _full_bag(work[3])
 	await _friends(work[4])
+	await _tool_times(work[5])
 	print("CATALYTIC OK" if _bad == 0 else "CATALYTIC FAILED: %d" % _bad)
 	quit(0 if _bad == 0 else 1)
 
@@ -142,7 +146,7 @@ func _each_car(work: Array) -> void:
 
 func _whole_job(c: Dictionary) -> void:
 	var car: Node3D = _place.get_node("Cat_" + String(c["id"]))
-	var total := float(_cfg["cutS"])
+	var total := float(_cfg["tools"]["hacksaw"]["cutS"])
 	var mesh: MeshInstance3D = _place.get_node("Look/" + String(c["id"]).to_pascal_case())
 	var tris: int = mesh.mesh.surface_get_array_index_len(0) / 3
 	await _stand(c)
@@ -150,20 +154,20 @@ func _whole_job(c: Dictionary) -> void:
 	await _wait(float(_cfg["inS"]) + 0.3)
 	Input.action_press("interact")
 	await _wait(total * 0.3)
-	_check(absf(_player.stealth.noise - float(_cfg["noise"])) < 0.001, "noise while cutting %.3f" % _player.stealth.noise)
+	_check(absf(_player.stealth.noise - float(_cfg["tools"]["hacksaw"]["noise"])) < 0.001, "noise while cutting %.3f" % _player.stealth.noise)
 	_check(car.get("cutting") and car.get("view").sparks_on, "no sparks while cutting")
 	Input.action_release("interact")
 	await _wait(1.0)
 	var half_way: float = car.get("progress")
 	_check(_player.stealth.noise == 0.0 and not car.get("cutting"), "still loud after letting go: %.2f" % _player.stealth.noise)
-	_check(absf(half_way - total * 0.3) < 0.1, "progress %.2f s after %.2f s" % [half_way, total * 0.3])
+	_check(absf(half_way * total - total * 0.3) < 0.1, "progress %.3f after %.2f s" % [half_way, total * 0.3])
 	await _key(KEY_ESCAPE)
 	await _wait(float(_cfg["outS"]) + 0.3)
 	_check(car.get("state") == "idle" and car.get("progress") == half_way, "Esc: state %s, progress %.2f" % [car.get("state"), car.get("progress")])
 	await _stand(c)
 	await _press_e()
 	await _wait(float(_cfg["inS"]) + 0.3)
-	await _cut(car, total - half_way - 0.4)
+	await _cut(car, total - half_way * total - 0.4)
 	_check(_count() == 0, "got it %.1f s early" % 0.4)
 	await _cut(car, 1.0)
 	_check(_count() == 1, "%d converters in the bag" % _count())
@@ -221,7 +225,7 @@ func _full_bag(c: Dictionary) -> void:
 	await _stand(c)
 	await _press_e()
 	await _wait(float(_cfg["inS"]) + 0.3)
-	await _cut(car, float(_cfg["cutS"]) + 0.2)
+	await _cut(car, float(_cfg["tools"]["hacksaw"]["cutS"]) + 0.2)
 	_check(_count() == 0 and (_gs.state["bag"] as Array).size() == before, "full bag took it")
 	var drops: Array = _gs.dropped_in("carpark")
 	_check(drops.size() == 1 and drops[0]["item"] == ITEM, "dropped: %s" % [drops])
@@ -247,3 +251,57 @@ func _friends(c: Dictionary) -> void:
 	car.get("_cut").set_live(false)
 	await _wait(0.2)
 	_check(_aimed() == _cfg["words"]["done"] and car.has_node("Stubs") and _count() == 0, "a friend's cut not seen here")
+
+# Without a hacksaw or a grinder: the car says what is missing and E does nothing (#864).
+func _no_tool(c: Dictionary) -> void:
+	var car: Node3D = _place.get_node("Cat_" + String(c["id"]))
+	for tools: Array in [[], ["jack", "crowbar"]]:
+		_gs.state["tools"] = tools
+		await _wait(0.2)
+		await _stand(c)
+		_check(_aimed() == "Potrzebna piłka do metalu", "no tool: prompt '%s'" % _aimed())
+		await _press_e()
+		await _wait(0.5)
+		_check(car.get("state") == "idle" and car.get("progress") == 0.0, "went under with %s" % [tools])
+	_gs.state["tools"] = []
+
+# Holds the button and counts the physics ticks of cutting until it is out; returns [seconds, the tool used].
+func _timed(c: Dictionary, tools: Array, quiet: bool) -> Array:
+	var car: Node3D = _place.get_node("Cat_" + String(c["id"]))
+	_gs.state["day"] = int(_gs.state["day"]) + 1
+	_gs.state["tools"] = tools
+	_gs.state["bag"] = []
+	await _wait(0.3)
+	await _stand(c)
+	await _press_e()
+	await _wait(float(_cfg["inS"]) + float(_cfg["jack"]["extraInS"]) + 0.3)
+	if quiet:
+		Input.action_press("crouch_hold")
+	Input.action_press("interact")
+	var ticks := 0
+	var used := ""
+	while _count() == 0 and ticks < 60 * 40:
+		await process_frame
+		if bool(car.get("cutting")) or _count() == 1:
+			ticks += 1
+		used = car.get("tool_id")
+	Input.action_release("interact")
+	Input.action_release("crouch_hold")
+	var cover: float = _player.stealth.cover
+	var lift: float = (_place.get_node("Look/" + String(c["id"]).to_pascal_case()) as Node3D).position.y
+	await _key(KEY_ESCAPE)
+	await _wait(float(_cfg["outS"]) + 0.3)
+	return [ticks / 60.0, used, cover, lift]
+
+func _tool_times(c: Dictionary) -> void:
+	var mesh := _place.get_node("Look/" + String(c["id"]).to_pascal_case()) as Node3D
+	var y := mesh.position.y
+	for q: Array in [[["hacksaw"], false, "hacksaw", 22.0], [["angle_grinder"], false, "angle_grinder", 8.0], [["hacksaw", "angle_grinder"], false, "angle_grinder", 8.0],
+			[["hacksaw", "angle_grinder"], true, "hacksaw", 22.0], [["hacksaw", "jack"], false, "hacksaw", 22.0]]:
+		var r: Array = await _timed(c, q[0], q[1])
+		var jack: bool = "jack" in q[0]
+		_check(r[1] == q[2] and absf(float(r[0]) - float(q[3])) < 0.05, "%s (crouch held %s): %.2f s with %s" % [q[0], q[1], r[0], r[1]])
+		_check(is_equal_approx(r[2], 0.25 if jack else 0.5), "%s: cover %.2f" % [q[0], r[2]])
+		_check(absf(float(r[3]) - y - (0.06 if jack else 0.0)) < 0.001, "%s: car lifted %.3f m" % [q[0], float(r[3]) - y])
+		_check(absf(mesh.position.y - y) < 0.001 and _player.stealth.cover == 1.0, "%s: car or cover not given back" % [q[0]])
+		print("  tools %s, crouch %s: %s, %.2f s, cover %.2f, lift %.2f m" % [q[0], q[1], r[1], r[0], r[2], float(r[3]) - y])

@@ -24,6 +24,9 @@ static func card(paper: Image, price: int, turned: bool, rnd_seed: int) -> Image
 	var text := "НЕТ" if turned else str(price)
 	var pitch := 17.0
 	var size := Vector2(12, 24) if not turned else Vector2(11, 18)
+	if text.length() > 3:  # four figures (the grinder, #864): a tighter hand, or the card cuts them off
+		pitch = 11.0
+		size = Vector2(8, 22)
 	var x := (img.get_width() - text.length() * pitch - (0.0 if turned else 17.0)) * 0.5
 	var y := (img.get_height() - size.y) * 0.5
 	var keep := rng.seed
