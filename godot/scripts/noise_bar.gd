@@ -27,7 +27,7 @@ var _n: Dictionary
 var _src: Node             # player_stealth.gd: .noise .stance
 var _canvas: Control
 var _off := false          # a place with no stealth (the cellar): no bar
-var _dogs := {}            # dog instance id -> {dist, noise, smell, hear, stamp (ms)}
+var _dogs := {}            # dog instance id -> {dist, noise, smell, hear, age (s of game time since it last spoke)}
 var _time := 0.0
 var _shown_level := 1.0
 
@@ -65,7 +65,7 @@ func wants_dog() -> bool:
 func set_dog(id: int, dist: float, data: Dictionary) -> void:
 	var d := data.duplicate()
 	d["dist"] = dist
-	d["stamp"] = Time.get_ticks_msec()
+	d["age"] = 0.0
 	_dogs[id] = d
 	_pick_dog()
 
@@ -76,12 +76,11 @@ func clear_dog(id: int) -> void:
 
 # The nearest dog that spoke lately decides the tick and the little dog.
 func _pick_dog() -> void:
-	var now := Time.get_ticks_msec()
 	var near := INF
 	var best: Dictionary = {}
 	for id in _dogs.keys():
 		var d: Dictionary = _dogs[id]
-		if float(now - int(d["stamp"])) / 1000.0 > float(_n["dogStale"]):
+		if float(d["age"]) > float(_n["dogStale"]) + 0.0001:   # the margin: 36 frames of 1/60 s add up to a hair over 0.6
 			_dogs.erase(id)   # it stopped telling us (freed, or you stopped sneaking for a while)
 			continue
 		if float(d["dist"]) < near:
@@ -111,6 +110,9 @@ func _sneaking() -> bool:
 	return _src != null and String(_src.get("stance")) == "crouch"
 
 func _process(delta: float) -> void:
+	# Game time, not the computer's clock (#991): a stall or a pause must not age a dog. Also while the bar is hidden.
+	for d: Dictionary in _dogs.values():
+		d["age"] = float(d["age"]) + delta
 	if not visible or _src == null:
 		return
 	_time += delta
