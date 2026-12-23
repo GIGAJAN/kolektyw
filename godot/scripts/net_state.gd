@@ -342,6 +342,8 @@ func _refusal(ops: Array, base: Dictionary) -> Array:
 			return ["lootTooSlow"]   # the one-off thing is bought already
 		if op[1] == "m" and top in BOUGHT_LEVELS and int((gs.state[top] as Dictionary).get(path[-1], 0)) >= int(op[2]):
 			return ["lootTooSlow"]
+		if top == "cart_repaired" and gs.state[top]:
+			return ["lootTooSlow"]   # a friend repaired the cart first (#852): he does not pay twice
 		if top == "elevator" and path.size() > 1 and path[1] in ["stage", "donated"] and not _elevator_is(base):
 			return ["lootTooSlow"]   # somebody else put something in (or finished the stage) since he looked
 		if op[1] != "a" or float(op[2]) >= 0.0:

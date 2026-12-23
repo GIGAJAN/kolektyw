@@ -468,6 +468,25 @@ func my_id() -> int:
 func has_player(id: int) -> bool:
 	return _net.players.has(id)
 
+# Is a friend still on the raid I am leaving?
+func others_inside() -> bool:
+	var raid: Node = _net.raid
+	return raid != null and raid.raid_states.keys().any(func(id: int) -> bool:
+		return id != my_id() and _net.players.has(id) and raid.raid_states[id] == "inside")
+
+# Host: the cart's load came home; everybody who was on the raid reads what was on it.
+func cart_home(ids: Array) -> void:
+	for other in _net.players:
+		if other != 1:
+			_cart_down.rpc_id(other, "home", {"items": ids})
+	_tell_home.call_deferred(ids)   # after the host's own "what you brought" note is set
+
+# On the waiting screen or fading home the line joins the note shown on arrival, otherwise it is shown now.
+func _tell_home(ids: Array) -> void:
+	var places := get_node_or_null("/root/Places")
+	if places != null:
+		load("res://scripts/raid_run.gd").cart_note(places, ids, places.fading or _net.raid.raid_place != "")
+
 func cart_send(op: String, data: Dictionary) -> void:
 	_cart_up.rpc_id(1, op, data)
 
@@ -487,7 +506,9 @@ func _cart_up(op: String, data: Variant) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _cart_down(op: String, data: Variant) -> void:
-	if data is Dictionary and is_instance_valid(cart):
+	if data is Dictionary and op == "home":
+		_tell_home(data["items"])
+	elif data is Dictionary and is_instance_valid(cart):
 		cart.net_down(op, data)
 
 # ---- 5. thrown things (#759, thrown_stone.gd) ----
