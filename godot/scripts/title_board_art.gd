@@ -6,7 +6,7 @@ extends RefCounted
 const Base := preload("res://scripts/title_stairwell_art.gd")
 const Sheet := Base.Sheet
 const DIR := Base.DIR
-const NAMES := ["board", "board_tabs", "key", "tag", "tag_back", "lock"]
+const NAMES := ["board", "gate_board", "board_tabs", "key", "tag", "tag_back", "lock"]
 
 const SIZE := Vector2(0.72, 0.55)
 # Where the papers hang, in metres from the top left of the board.
@@ -29,6 +29,14 @@ static func paint(name: String) -> Image:
 	return (load("res://scripts/title_board_art.gd").new().call("_" + name) as Sheet).image()
 
 func _board() -> Sheet:
+	return _corkboard(false)
+
+func _gate_board() -> Sheet:
+	return _corkboard(true)
+
+# The same board and papers in the same places, so the same words fit on them. `garden` = at the gate of the allotments (#1050): the
+# list is that of the association's board, by plot, the water is off until May, and somebody sells manure.
+func _corkboard(garden: bool) -> Sheet:
 	var s := Base._s(SIZE.x, SIZE.y, 512.0, 6564)
 	# Cork: crumbs of three browns; thirty years of light from the entrance door bleached what no paper covered
 	s.base([Palette.VARNISH, Palette.WOOD, Palette.VARNISH_LIGHT, Palette.VARNISH], 0.012)
@@ -56,16 +64,28 @@ func _board() -> Sheet:
 	# No water, in red: the one that has hung since autumn
 	var w := Rect2(0.556, 0.022, 0.152, 0.148)
 	_paper(s, w, -0.035, Palette.WHITEWASH_LIGHT, 25, [Vector2(0.07, 0.01), Vector2(0.14, 0.012)])
-	s.write("ВОДЫ", 0.582, 0.042, 0.02, 0.045, 0.0105, 0.0052, Palette.EYE_VEIN, 1.0, 0.0008, 0.15, 0.0, 0.12)
-	s.write("НЕТ", 0.587, 0.103, 0.027, 0.05, 0.0135, 0.0062, Palette.EYE_VEIN, 1.0, 0.0008, 0.15, 0.0, 0.12)
+	if garden:
+		s.write("ВОДЫ", 0.580, 0.036, 0.020, 0.036, 0.0110, 0.0046, Palette.EYE_VEIN, 1.0, 0.0008, 0.15, 0.0, 0.12)
+		s.write("НЕТ", 0.592, 0.083, 0.025, 0.036, 0.0130, 0.0050, Palette.EYE_VEIN, 1.0, 0.0008, 0.15)
+		s.write("ДО МАЯ", 0.576, 0.131, 0.0145, 0.022, 0.0070, 0.0034, Palette.EYE_VEIN, 1.0, 0.0006, 0.15)
+		_manure(s)
+	else:
+		s.write("ВОДЫ", 0.582, 0.042, 0.02, 0.045, 0.0105, 0.0052, Palette.EYE_VEIN, 1.0, 0.0008, 0.15, 0.0, 0.12)
+		s.write("НЕТ", 0.587, 0.103, 0.027, 0.05, 0.0135, 0.0062, Palette.EYE_VEIN, 1.0, 0.0008, 0.15, 0.0, 0.12)
 
 	# The tenants: the heading and the flats painted with a brush, the names typed later
 	var p: Rect2 = PAPERS["people"]
 	_paper(s, p, 0.006, Palette.PAPER.lerp(Palette.TEXT_PAPER, 0.25), 26, [Vector2(0.012, 0.012), Vector2(0.305, 0.011), Vector2(0.011, 0.203)])
-	s.write("ЖИЛЬЦЫ", 0.045, 0.024, 0.027, 0.034, 0.014, 0.0044, Palette.PANEL_DARK, 1.0, 0.0006, 0.12)
+	if garden:
+		s.write("ПРАВЛЕНИЕ", 0.036, 0.024, 0.0205, 0.034, 0.0105, 0.0042, Palette.PANEL_DARK, 1.0, 0.0006, 0.12)
+	else:
+		s.write("ЖИЛЬЦЫ", 0.045, 0.024, 0.027, 0.034, 0.014, 0.0044, Palette.PANEL_DARK, 1.0, 0.0006, 0.12)
 	s.line(Vector2(0.03, 0.0635), Vector2(0.318, 0.0655), 0.0012, Palette.PANEL_DARK, 0.9, 0.0006, 0.2, 0.05)
 	for i in ROWS.size():
-		s.write(str(i + 1), 0.03, ROWS[i] + 0.005, 0.014, 0.025, 0.0, 0.0034, Palette.EYE_VEIN, 0.95, 0.0006, 0.2)
+		if garden:  # plots, not flats
+			s.write(["7", "12", "31"][i], 0.026, ROWS[i] + 0.005, 0.0125, 0.025, 0.004, 0.0032, Palette.EYE_VEIN, 0.95, 0.0006, 0.2)
+		else:
+			s.write(str(i + 1), 0.03, ROWS[i] + 0.005, 0.014, 0.025, 0.0, 0.0034, Palette.EYE_VEIN, 0.95, 0.0006, 0.2)
 		if i > 0:
 			s.line(Vector2(0.03, ROWS[i] - 0.0035), Vector2(0.318, ROWS[i] - 0.0025), 0.0, Palette.WALLPAPER_DARK, 0.7, 0.0004, 0.0, 0.1)
 	_tea(s, Vector2(0.276, 0.185), 0.026)
@@ -108,6 +128,17 @@ func _board() -> Sheet:
 	s.edge_wear(Palette.FOG_CELLAR, 0.6, 0.014, 51)
 	s.grain(0.045)
 	return s
+
+# A scrap out of an exercise book between the bigger papers, right of the tag that hangs there: manure, by the bucket, and the bucket.
+static func _manure(s: Sheet) -> void:
+	var ink := Palette.GUARD_ARMBAND
+	_paper(s, Rect2(0.461, 0.124, 0.092, 0.072), -0.05, Palette.WHITEWASH_LIGHT.lerp(Palette.TEXT_PAPER, 0.4), 31, [Vector2(0.046, 0.006)], true)
+	s.write("НАВО3", 0.468, 0.137, 0.0115, 0.021, 0.0046, 0.0024, ink, 0.95, 0.0005, 0.2)
+	s.write("5 Р.", 0.469, 0.167, 0.0105, 0.017, 0.004, 0.0022, ink, 0.95, 0.0005, 0.2)
+	var b := Vector2(0.530, 0.166)
+	for l: Array in [[Vector2(-0.013, 0), Vector2(-0.009, 0.024)], [Vector2(0.013, 0), Vector2(0.009, 0.024)], [Vector2(-0.009, 0.024), Vector2(0.009, 0.024)], [Vector2(-0.014, 0), Vector2(0.014, 0.001)],
+		[Vector2(-0.012, -0.002), Vector2(-0.004, -0.008)], [Vector2(-0.004, -0.008), Vector2(0.005, -0.007)], [Vector2(0.005, -0.007), Vector2(0.012, -0.001)]]:
+		s.line(b + l[0] * 0.8, b + l[1] * 0.8, 0.0012, ink, 0.9, 0.0005, 0.2)
 
 static func _ghost(s: Sheet, r: Rect2, skew: float) -> void:
 	var n := s.noise(0.03, 5)

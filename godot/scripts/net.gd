@@ -34,6 +34,9 @@ var last_address := ""
 var status := ""         # key of NET texts: what the lobby says now ("", "joining", "joined", "failed", "full", ...)
 var upnp_state := ""     # "", "wait", "ok", "fail" (host only)
 var state_sync: Node    # NetState: the shared cellar (net_state.gd)
+var versions: Node      # NetVersion: same game on both ends? (net_version.gd, #1038)
+var sleep: Node         # NetSleep: the vote to sleep (net_sleep.gd, #1038)
+var version_line := ""  # the line about two different games, with both versions named
 var raid: Node          # NetRaid: the joint-raid vote and the waiting screen (net_raid.gd)
 var loot: Node          # NetLoot: shared loot in a joint raid (net_loot.gd)
 var doors: Node         # NetDoors: shared doors in a joint raid (net_doors.gd)
@@ -48,6 +51,7 @@ var _peer: ENetMultiplayerPeer
 var _pending := {}       # host: id -> colour_idx, connected but no hello yet (the slot is reserved)
 var _my_id := 0
 var _joining := 0.0      # seconds left to connect (0 = not joining)
+var _roster_due := false  # a roster waits for the end of the frame
 var _refused := ""       # reason the host gave before closing the door on us
 var _upnp: UPNP
 var _upnp_gen := 0       # which hosting session a UPnP result belongs to
@@ -85,6 +89,14 @@ func _ready() -> void:
 	state_sync.name = "NetState"
 	add_child(state_sync)
 	state_sync.setup(self)
+	versions = preload("res://scripts/net_version.gd").new()
+	versions.name = "NetVersion"
+	add_child(versions)
+	versions.setup(self)
+	sleep = preload("res://scripts/net_sleep.gd").new()
+	sleep.name = "NetSleep"
+	add_child(sleep)
+	sleep.setup(self)
 
 func _exit_tree() -> void:
 	if online:
@@ -97,7 +109,7 @@ func _process(delta: float) -> void:
 			_fail("failed")
 
 func text(key: String) -> String:
-	return String(_texts.get(key, key))
+	return version_line if key == "wrongVersion" else String(_texts.get(key, key))  # that one has the versions filled in
 
 func max_players() -> int:
 	return int(_cfg["maxPlayers"])
@@ -172,6 +184,8 @@ func join(address: String, player_name: String = "") -> Error:
 ## Leaves the room (or stops hosting) and forgets everyone. Safe to call when offline.
 func leave(reason := "") -> void:
 	var was_online := online
+	if online and state_sync != null:
+		state_sync.note_leaving()   # before the raid is torn down below (#1038)
 	var gone: Array = []
 	for id in players:
 		if id != _my_id:
@@ -203,6 +217,9 @@ func leave(reason := "") -> void:
 
 func _open(peer: ENetMultiplayerPeer) -> void:
 	_peer = peer
+	# Guests talk to the host only. With the engine's relay on, one guest leaving is announced to the other even when that
+	# one is gone in the same frame ("max channels: 0").
+	(multiplayer as SceneMultiplayer).server_relay = false
 	multiplayer.multiplayer_peer = peer
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
@@ -244,7 +261,7 @@ func _on_peer_connected(id: int) -> void:
 		_full.rpc_id(id)
 		# The visitor leaves by himself when he reads the message; this only closes the door on one that does not.
 		get_tree().create_timer(1.0).timeout.connect(func():
-			if _peer != null and not players.has(id):
+			if _peer != null and not players.has(id) and id in multiplayer.get_peers():   # he may have left by himself
 				_peer.disconnect_peer(id))
 		return
 	_pending[id] = _free_colour()
@@ -255,12 +272,15 @@ func _on_peer_disconnected(id: int) -> void:
 	_pending.erase(id)
 	if players.has(id):
 		players.erase(id)
-		_send_roster()
+		if not _roster_due:   # several gone in one frame: one roster, after all of them are off the list
+			_roster_due = true
+			_send_roster.call_deferred()
 		player_left.emit(id)
 		room_changed.emit()
 
 func _on_connected_to_server() -> void:
 	_my_id = multiplayer.get_unique_id()
+	versions.greet()   # first: an older or newer game is turned away before anything else is said
 	_hello.rpc_id(1, local_name)
 
 func _on_connection_failed() -> void:
@@ -290,6 +310,9 @@ func _hello(guest_name: String) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if not _pending.has(id):
 		return
+	if not versions.accepts(id):
+		_refuse_version(id)
+		return
 	var n := guest_name.strip_edges().substr(0, int(_cfg["nameMax"]))
 	if n == "":
 		n = String(_texts["nameDefault"])
@@ -300,14 +323,45 @@ func _hello(guest_name: String) -> void:
 	room_changed.emit()
 
 func _send_roster() -> void:
+	_roster_due = false
+	if not is_host:
+		return
+	var live := multiplayer.get_peers()
 	for id in players:
-		if id != 1:
+		if id != 1 and id in live:
 			_roster.rpc_id(id, players)
+
+# Host: a friend with another build. Both read it; he is closed out if he does not leave by himself.
+func _refuse_version(id: int) -> void:
+	_pending.erase(id)
+	versions.refuse(id)
+	if not versions.theirs.has(id):
+		# A game from before the check knows no refusal. Its note message shows an unknown key as it is (#1061).
+		raid._note_rpc.rpc_id(id, text("oldGuest"), "")
+	_show_version(text("wrongVersionHost") % [versions.label(versions.mine), versions.label(versions.theirs.get(id, {}))])
+	get_tree().create_timer(1.0).timeout.connect(func():
+		if _peer != null and id in multiplayer.get_peers():
+			_peer.disconnect_peer(id))
+
+# Guest: the host (or a host too old to say) runs another game.
+func wrong_version() -> void:
+	_refused = "wrongVersion"
+	_show_version(String(_texts["wrongVersion"]) % [versions.label(versions.mine), versions.label(versions.theirs.get(1, {}))])
+	_fail.call_deferred("wrongVersion")
+
+func _show_version(line: String) -> void:
+	version_line = line
+	var places := get_node_or_null("/root/Places")
+	if places != null and DisplayServer.get_name() != "headless":
+		places.show_note(line, 8.0)
 
 # The host's list of who is in the room; a guest takes it over whole and works out who came and went.
 @rpc("authority", "call_remote", "reliable")
 func _roster(list: Dictionary) -> void:
 	var first := not online
+	if first and not versions.accepts(1):
+		wrong_version()
+		return
 	var old := players
 	players = list
 	if first:

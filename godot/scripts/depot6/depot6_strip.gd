@@ -62,13 +62,20 @@ static func _wall(zone_of: Callable, d: Dictionary, w: Dictionary, wseed: float,
 	if String(w["hi"]) != "none":
 		_face(zone_of, d, {"place": w["place"], "axis": w["axis"], "c": c1, "side": 1.0, "a": w["a"], "style": w["hi"]}, h, cut, info)
 
-# Door cut-outs of the builder's outer doors that lie in the outer wall plane of face f (0.4 behind it).
+# Cut-outs [a, b, top, bottom] of face f: the builder's outer doors and the see-through windows (Depot6Facade.records) that lie in
+# its outer wall plane (0.4 behind it).
 static func _outer_open(f: Dictionary, doors: Array, door_top: float) -> Array:
 	var out := []
 	var plane := float(f["c"]) - 0.4 * float(f["side"])
 	for dr in doors:
 		if dr["axis"] == f["axis"] and absf(float(dr["c"]) - plane) < 0.05 and float(dr["b"]) > float(f["a"][0]) and float(dr["a"]) < float(f["a"][1]):
 			out.append([float(dr["a"]), float(dr["b"]), float(dr.get("top", door_top)), 0.0])
+	for r: Dictionary in Depot6Facade.records:
+		if r["id"] != f["place"] or r.has("skin") or r["axis"] != f["axis"] or absf(float(r["c"]) - plane) > 0.05:
+			continue
+		for w: Dictionary in Depot6Facade.holes_of(r["windows"]):
+			if float(w["a1"]) > float(f["a"][0]) and float(w["a0"]) < float(f["a"][1]):
+				out.append([float(w["a0"]), float(w["a1"]), float(w["y1"]), float(w["y0"])])
 	return out
 
 static func _face(zone_of: Callable, d: Dictionary, f: Dictionary, top: float, open: Array, info: Dictionary) -> void:

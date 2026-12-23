@@ -9,6 +9,7 @@ const Proc := preload("res://scripts/cellar_processing.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
 const WorkHudScript := preload("res://scripts/work_hud.gd")
 const MinigameScript := preload("res://scripts/strip_minigame.gd")
+const LevelLook := preload("res://scripts/station_upgrades.gd")
 
 # The bench model and its collider are already baked into the cellar .glb / place.json (JS: x 3.65, z -1.4, east wall,
 # long side along z, the vise side faces -x where the player stands); this node only adds the interaction.
@@ -33,6 +34,7 @@ func _ready() -> void:
 	_it.add_box(box_size)
 	add_child(_it)
 	_it.used.connect(_on_used)
+	LevelLook.add_on(self, "strippingBench", Transform3D(Basis.IDENTITY, box_centre + Vector3(-0.285, 0.265, 0.13)), LevelLook.stripper)
 
 func _on_used() -> void:
 	if not job.is_empty():

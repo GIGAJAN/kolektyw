@@ -132,6 +132,7 @@ func finish(parent: Node3D) -> void:
 		node.visible = false
 		c["interior"] = node
 	Depot6WarehouseWalls.dress(parent)  # photo brick on the finished goods shed (#714); here because the walls' table is complete now
+	MoonPatches.build(self, parent)  # moonlight through the skylights and windows of the wagon hall (#581)
 
 func is_on(c: Dictionary, px: float, pz: float) -> bool:
 	if (c["rect"] as Rect2).has_point(Vector2(px, pz)):

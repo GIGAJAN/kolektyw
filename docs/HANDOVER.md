@@ -12,15 +12,18 @@ For the next session, a person or Claude Code, so nobody rediscovers what alread
   and upgrade waves are merged (history: issue #66, `docs/ROADMAP.md`). Read it, don't build in it.
 - **The active game is the Godot one, in `godot/`.** What to build next:
   [`GODOT_GAMEPLAY_PLAN.md`](GODOT_GAMEPLAY_PLAN.md).
-- **In Godot today:** cellar (stove, cable stripping, bed, radio, phone, elevator payments),
+- **Home is the allotments** (`plots`, #836): a new game and an old save wake under the lean-to; the
+  courtyard is gone. The cellar is kept in the files (scene, data, stations, tests) for later use:
+  not home, and no way there for the player.
+- **In Godot today:** home (stove, cable stripping, electronics bench, torch and anvil for scrap, bed, radio, phone, elevator payments),
   world clock and night-only raids, scrapyard, pawnshop, shady garage, news moving prices,
-  bicycle → Łada → UAZ, Heat and the militia raid, the depot raid with loot, cables and exit
+  bicycle → Łada → UAZ, buying station upgrades by phone (levels 1-2), Heat and the militia raid, the depot raid with loot, cables and exit
   markers, throwing stones, the eye under the crosshair, a key rebinding screen, and
   multiplayer steps M1-M3 (`GODOT_MULTIPLAYER.md`).
 - **Guards and dogs** (patrol, chase, cuffing) are only in "Depo 6 (test)", the new depot
   still being built. The dog is leashed only. Cuffing ends the raid; the rest of #241 is open.
-- **Not ported yet:** the other raid places, the electronics and chemistry stations, buying
-  station upgrades, orders and reputation, the generator and power, the sausage (#324), music.
+- **Not ported yet:** the other raid places, the chemistry station,
+  orders and reputation, the generator and power, the sausage (#324), music.
 - **Tests:** 75 test scripts in `godot/test/`, run by the `godot` check on every pull request
   that changes `godot/` (the last two were added to it in #644).
 - **Nobody has written down a full playthrough of the Godot game yet.** That is the next real
@@ -48,7 +51,7 @@ Every one of these cost real time. Do not pay for them twice.
 
 **PNGs used in 3D must import with `mipmaps/generate=true`**, otherwise they shimmer at distance even with `texture_filter=2` (#497; project default now set in `[importer_defaults]`).
 
-**The walkable mesh sometimes never joined the map when a place was loaded again** (Godot 4.8's threaded navigation update): guards stood at (0, 0, 0) all raid, no error printed. `depot6_nav.gd` switches the threaded update off for its map and region; do the same for a new place with guards.
+**The walkable mesh sometimes never joined the map when a place was loaded again** (Godot 4.8's threaded navigation update): guards stood at (0, 0, 0) all raid, no error printed. The threaded update is now off for the whole project (`project.godot`, `[navigation]`, #1060); never switch a map over while the game runs: a threaded build in flight at that moment is stranded and the map never changes again.
 
 **`Object3D.position` is read-only in three.js.** It is defined with
 `Object.defineProperties` and no writable flag, so `Object.assign(mesh, { position: ... })`

@@ -1,6 +1,6 @@
 # Takes a screenshot of a place (needs a real window, NOT --headless), for comparing with the JS game.
 #   godot --path godot -s res://tools/shot.gd -- <scene id> <out.png> [frames] [x y z yaw_deg pitch_deg] [stage=N]
-# stage=N (courtyard): the elevator build site at stage 0..6 (it can stand anywhere in the argument list).
+# stage=N (plots): the elevator build site at stage 0..6 (it can stand anywhere in the argument list).
 # open=map (cellar): standing at the wall map, with the torch on place <id> (e.g. open=map:building).
 # clock=M: the world clock at M minutes after midnight (e.g. clock=1260: 21:00, the depot can be reached).
 # torch=off: the hand torch is switched off (for moonlight and window checks, #579).

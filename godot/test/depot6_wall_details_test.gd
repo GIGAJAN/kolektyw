@@ -22,7 +22,7 @@ func _run() -> void:
 		fails.append("too many signs")
 	if int(st["signs"]) < 1:
 		fails.append("no signs")
-	var labels := root.find_children("*", "Label3D", true, false).filter(func(l): return not (l as Label3D).text.begins_with("ВЛ") and String((l as Node).name) != "CrateSign")  # not the VL10 plates (#494) or the guards' crate (#241)
+	var labels := root.find_children("*", "Label3D", true, false).filter(func(l): return not (l as Label3D).text.begins_with("ВЛ") and String((l as Node).name) != "CrateSign" and (l as Label3D).text != "BIURO ZAKŁADU")  # not the office name board (depot6_office_shell.gd), the VL10 plates (#494) or the guards' crate (#241)
 	if labels.size() != int(st["signs"]):
 		fails.append("Label3D count %d != signs %d" % [labels.size(), st["signs"]])
 	var hw := Depot6Facade.records.filter(func(r): return r["id"] == "halaWag")

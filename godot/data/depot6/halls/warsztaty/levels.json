@@ -103,24 +103,6 @@
       "posts": false,
       "host": "warsztaty",
       "label": "podest przed drzwiami na dach"
-    },
-    {
-      "id": "dachHal",
-      "rect": {
-        "x0": -62,
-        "x1": -58,
-        "z0": 95.4,
-        "z1": 97.4
-      },
-      "h": 10.0,
-      "rails": [
-        "x0",
-        "x1",
-        "z1"
-      ],
-      "posts": false,
-      "host": "warsztaty",
-      "label": "podest na szczycie drabiny (ściana hali +10, tu zacznie się pomost #612)"
     }
   ],
   "LADDERS": [
@@ -133,14 +115,15 @@
         "z1": 96.2
       },
       "from": 6.25,
-      "to": 10.0,
+      "to": 12.5,
       "face": [
         0,
         -1
       ],
       "exit": [
         -60.0,
-        96.8
+        12.25,
+        94.6
       ],
       "host": "przybudowka"
     }

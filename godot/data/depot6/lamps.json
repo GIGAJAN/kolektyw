@@ -17,6 +17,14 @@
     "light": {"energy": 2.4, "range": 7.0, "angle": 50.0, "attenuation": 1.2, "angleAttenuation": 0.4, "fadeBegin": 45.0, "fadeLength": 10.0, "shadow": true},
     "window": {"rect": [5.3, 1.35, 8.8, 2.95], "glassZ": -4.925, "light": [7.6, 4.3, -6.9], "energy": 6.0, "range": 12.0, "attenuation": 0.6, "angleAttenuation": 0.4, "margin": 8.0, "sashHalf": 0.045, "fadeBegin": 45.0, "fadeLength": 10.0}
   },
+  "office": {
+    "_comment": "The same weak bulb in two ground-floor rooms of the office where somebody has the night shift: the porter (N1) and the dispatcher (N2) of office.json. bulbs = [x, y, z]; the other numbers as in gatehouse. A real light: it also lights the player for the guards.",
+    "shadowBias": 0.15, "shadowNormalBias": 3.0,
+    "bulbs": [[-81.65, 2.45, 150.0], [-76.0, 2.45, 150.0]],
+    "_windowsComment": "x of their windows in the north wall: a warm glow behind the glass from outside (shaders/lit_window.gdshader), z = where it hangs (just behind the glass: deeper in, the wall hides it from the narrow lane along the fence), y = sill, top, w = width, near / far = where it dissolves (m): only right at the glass, then you see the real room.",
+    "windows": {"x": [-82.95, -80.35, -77.3, -74.7], "z": 152.3, "y": [1.2, 2.6], "w": 1.6, "near": 1.0, "far": 1.8, "strength": 6.0},
+    "ceiling": 3.09, "energy": 1.6, "range": 6.5, "attenuation": 0.4, "angle": 81.0, "angleAttenuation": 0.2, "fadeBegin": 45.0, "fadeLength": 10.0
+  },
   "gatehouse": {
     "_comment": "The weak warm bulb inside the gatehouse (#693, scripts/depot6/depot6_gatehouse_light.gd): seen in both windows and the doorway, its light falls out through the real holes with hard shadows. at = x, y, z of the light (the bulb sits on it), ceiling = where the cord ends, energy, range m (low attenuation: the near walls do not burn out and the light still reaches the ground outside), angle = degrees from straight down where the tin shade cuts the light off (the tops of the windows need 78), fadeBegin/fadeLength m = distance fade. windows = wooden bars in the holes of shells.json windows.portiernia: axis = the way the wall runs, c = where the bars stand across the wall, a = from, to along it, y = sill, top, panes side by side; bar = thickness.",
     "at": [21.0, 2.5, 40.0], "ceiling": 3.2, "energy": 1.6, "range": 6.5, "attenuation": 0.4, "angle": 81.0, "angleAttenuation": 0.2, "fadeBegin": 45.0, "fadeLength": 10.0,
@@ -45,7 +53,7 @@
     {"id": "lokomotywownia", "part": 0, "side": "E", "at": -16, "y": 5.5},
     {"id": "portiernia", "part": 0, "side": "S", "at": 22.87, "y": 2.7, "flicker": true},
     {"id": "stolowka", "part": 0, "side": "W", "at": 71.5, "y": 3.8},
-    {"id": "magMat", "part": 0, "side": "W", "at": 91, "y": 3.8},
+    {"id": "magMat", "part": 0, "side": "W", "at": 86.5, "y": 3.4},
     {"id": "kantor", "part": 0, "side": "S", "at": 6, "y": 5.5},
     {"id": "garaz", "part": 0, "side": "E", "at": 114, "y": 4.5}
   ]

@@ -13,10 +13,12 @@ const ALLOWED := {
 	"Doors": "handles and hinges of scripts/swing_door.gd, shared with the other places",
 	"CellarDoor": "the same leaf, shut for good (#945)",
 }
-# The solid boxes of the railings as they were with the sheet parapets (main, before #896: 82, 1044.8 m). The pipes must not change them.
-# Since then: + 3 boxes, 11.6 m round the cellar stairs of the annex (#945: 5.1 + 5.1 + 1.4).
-const RAIL_BOXES := 85
-const RAIL_METRES := 1056.4
+# The solid boxes of the railings as they were with the sheet parapets (main, before #896). The pipes must not change them.
+# Two less since the new office (#740): 11.2 m on each upper floor stood right against its west wall, across the new corridor window.
+# Less the landing at +10 that the roof ladder replaced (7 boxes, 8 m).
+# And 3 boxes, 11.6 m more round the cellar stairs of the annex (#945: 5.1 + 5.1 + 1.4).
+const RAIL_BOXES := 76
+const RAIL_METRES := 1026.0
 
 var _fails: Array[String] = []
 

@@ -239,8 +239,12 @@ func _walk(shed: String, goals: Array, at: Vector3) -> void:
 func _lamp() -> void:
 	var lamps := _place.get_node("Sheds").find_children("*", "Light3D", true, false)
 	_check(lamps.size() == 1, "%d lamps in the sheds, not one" % lamps.size())
+	for part: String in ["AnvilProp", "Lantern"]:  # the one must not swallow the other when meshes are merged (#1050)
+		var look := _place.get_node("ScrapStation/" + part).find_children("*", "MeshInstance3D", true, false)
+		_check(look.size() == 1 and (look[0] as MeshInstance3D).get_aabb().size.y > 0.25, "ScrapStation/%s: nothing to be seen" % part)
 	for h: Array in [[13.0, false], [18.0, true], [23.0, true], [8.0, false]]:
 		_gs.state["minutes"] = h[0] * 60.0
 		for i in 40:
 			await process_frame
 		_check((lamps[0] as Light3D).visible == h[1], "the lamp over the bench at %s: lit = %s" % [h[0], not h[1]])
+		_check((_place.get_node("ScrapStation/WorkLamp") as Light3D).visible == h[1], "the lantern over the anvil at %s: lit = %s" % [h[0], not h[1]])  # #1049

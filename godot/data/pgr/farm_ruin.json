@@ -1,0 +1,20 @@
+{"_comment": "Written by tools/bake_pgr_farm.py, never by hand (#856).", "meshes": [
+  {"piece": "rubble_0", "layer": "solid", "at": 0, "vertices": 63, "corners": 288},
+  {"piece": "rubble_1", "layer": "solid", "at": 2034, "vertices": 63, "corners": 288},
+  {"piece": "rubble_2", "layer": "solid", "at": 4068, "vertices": 63, "corners": 288},
+  {"piece": "lump_0", "layer": "solid", "at": 6102, "vertices": 20, "corners": 30},
+  {"piece": "lump_1", "layer": "solid", "at": 6502, "vertices": 20, "corners": 30},
+  {"piece": "lump_2", "layer": "solid", "at": 6902, "vertices": 20, "corners": 30},
+  {"piece": "brick_0", "layer": "solid", "at": 7302, "vertices": 20, "corners": 30},
+  {"piece": "brick_1", "layer": "solid", "at": 7702, "vertices": 20, "corners": 30},
+  {"piece": "brick_2", "layer": "solid", "at": 8102, "vertices": 20, "corners": 30},
+  {"piece": "edge_0", "layer": "solid", "at": 8502, "vertices": 4, "corners": 6},
+  {"piece": "edge_1", "layer": "solid", "at": 8582, "vertices": 4, "corners": 6},
+  {"piece": "edge_2", "layer": "solid", "at": 8662, "vertices": 4, "corners": 6},
+  {"piece": "edge_3", "layer": "solid", "at": 8742, "vertices": 4, "corners": 6},
+  {"piece": "torn_0", "layer": "solid", "at": 8822, "vertices": 4, "corners": 6},
+  {"piece": "torn_1", "layer": "solid", "at": 8902, "vertices": 4, "corners": 6},
+  {"piece": "torn_2", "layer": "solid", "at": 8982, "vertices": 4, "corners": 6},
+  {"piece": "wallroom_0", "layer": "solid", "at": 9062, "vertices": 48, "corners": 72},
+  {"piece": "wallroom_1", "layer": "solid", "at": 10022, "vertices": 4, "corners": 6}
+]}

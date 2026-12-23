@@ -9,6 +9,7 @@ const InteractableScript := preload("res://scripts/interactable.gd")
 const WorkHudScript := preload("res://scripts/work_hud.gd")
 const StoveFire := preload("res://scripts/stove_fire.gd")
 const Sfx := preload("res://scripts/sfx.gd")
+const LevelLook := preload("res://scripts/station_upgrades.gd")
 const GameData := preload("res://scripts/game_data.gd")
 
 # Where the interaction box sits (the stove is baked in the cellar .glb, JS: x = -3.2, z = 1.6, hatch faces +x).
@@ -41,6 +42,7 @@ func _ready() -> void:
 	fire.position = light_position + Vector3(off[0], off[1], off[2])  # the floor under the drum: moves with the stove
 	add_child(fire)
 	fire.setup(look)
+	LevelLook.watch(self, "stove", fire.set_level_look)
 	_it = InteractableScript.new()
 	_it.prompt_text = "Spal kable w piecu"
 	_it.max_distance = max_distance

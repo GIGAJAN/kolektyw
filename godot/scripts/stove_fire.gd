@@ -5,6 +5,7 @@
 extends Node3D
 
 const Art := preload("res://scripts/stove_fire_art.gd")
+const Upgrades := preload("res://scripts/station_upgrades.gd")
 const MOUTH := preload("res://shaders/stove_mouth.gdshader")
 const HEAT := preload("res://shaders/stove_heat.gdshader")
 
@@ -17,6 +18,8 @@ var _cfg: Dictionary
 var _mouth: ShaderMaterial
 var _heat: ShaderMaterial
 var _loaded := false   # there is cable or bare wire in the firebox
+var _hot: Array = []  # the red heat on the drum and on its pipe
+var _brick: MeshInstance3D
 var _energy := 0.0
 var _flame := 0.0
 var _climb := 0.0
@@ -99,6 +102,20 @@ func _push() -> void:
 	_mouth.set_shader_parameter("embers", 0.42 + 0.4 * _flame)
 	_heat.set_shader_parameter("climb", _climb)
 
+# From level 2 the drum is walled in (#1050): the heat no longer shows on it, only on the tin flue round its pipe.
+func set_level_look(level: int) -> void:
+	var walled := level >= 2
+	if walled == (_brick != null):
+		return
+	if walled:
+		_brick = Upgrades.brick_stove(self)
+		_brick.visibility_range_end = (_hot[0] as GeometryInstance3D).visibility_range_end
+	else:
+		_brick.free()
+		_brick = null
+	(_hot[0] as Node3D).visible = not walled
+	(_hot[1] as Node3D).scale = Vector3(1.40, 1.0, 1.40) if walled else Vector3.ONE
+
 # ---- building ----
 
 func _build_mouth() -> void:
@@ -174,7 +191,7 @@ func _build_heat() -> void:
 	_heat.set_shader_parameter("c_red", Palette.WARNING_RED)
 	_heat.set_shader_parameter("c_fire", Palette.FIRE)
 	for t: Array in [[0.297, 0.1, 0.955, 28], [0.064, 0.98, 1.55, 12]]:  # drum, pipe: radius, bottom, top, sides
-		_add(_tube(t[0], t[1], t[2], t[3]), _heat, false)
+		_hot.append(_add(_tube(t[0], t[1], t[2], t[3]), _heat, false))
 
 # An open tube in this node's own space, so the shader sees the real height above the floor on both.
 func _tube(r: float, y0: float, y1: float, sides: int) -> ArrayMesh:

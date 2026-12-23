@@ -118,11 +118,11 @@ func _caption() -> void:
 	elif id == "elevator":
 		_elevator_caption(foot)
 	elif note != "":
-		view.set_caption(note, "", foot + "    Esc: wróć do piwnicy")
+		view.set_caption(note, "", foot + "    Esc: wróć")
 	elif (_gs.state["metals"] as Dictionary).is_empty():
-		view.set_caption("Skup złomu", "Nie masz metalu do sprzedania. Spal kable w piecu w piwnicy.", foot + "    Esc: wróć do piwnicy")
+		view.set_caption("Skup złomu", "Nie masz metalu do sprzedania. Spal kable w piecu na działce.", foot + "    Esc: wróć")
 	else:
-		view.set_caption("Skup złomu", "Płacimy gotówką. Ceny zmieniają się codziennie.", foot + "    Esc: wróć do piwnicy")
+		view.set_caption("Skup złomu", "Płacimy gotówką. Ceny zmieniają się codziennie.", foot + "    Esc: wróć")
 
 func _metal_text(id: String, kg: float) -> String:
 	var precious := Market.is_precious(id)

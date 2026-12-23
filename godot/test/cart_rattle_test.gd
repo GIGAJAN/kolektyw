@@ -217,7 +217,7 @@ func _slow_cases() -> bool:
 			if code != KEY_NONE:
 				_key(code, true)
 			_key(KEY_W, true)
-			await _ticks(120)
+			await _ticks(60)   # up to speed in well under a second
 			var speed := await _measure_speed()
 			var crouched: bool = _player.get("_crouched")
 			got[code] = [speed, _cart.rattle, _player.stealth_noise]
@@ -231,13 +231,12 @@ func _slow_cases() -> bool:
 				if _cart.slow or absf(_cart.top_speed() - _cart.push_speed()) > 0.001:
 					_fail("released, still slow")
 					return false
-				await _ticks(60)
+				await _ticks(30)
 				var back := await _measure_speed()
 				if absf(back - float(got[KEY_NONE][0])) > 0.02 or absf(_cart.rattle - float(got[KEY_NONE][1])) > 0.01:
 					_fail("released: %.2f m/s, rattle %.2f" % [back, _cart.rattle])
 					return false
-			_key(KEY_W, false)
-			await _ticks(30)
+			_key(KEY_W, false)   # no settling: the next case builds a new world
 		var n: Array = got[KEY_NONE]
 		for code: Key in [KEY_CTRL, KEY_C]:
 			var s: Array = got[code]
@@ -433,6 +432,7 @@ func _guard_cases() -> bool:
 
 func _depot_case() -> bool:
 	_gs.reset_state()
+	_gs.state["cart_repaired"] = true  # the wreck at home is paid for (#852)
 	_clear_world()
 	_world.free()
 	_world = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()

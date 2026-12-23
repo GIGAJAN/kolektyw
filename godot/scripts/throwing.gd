@@ -55,10 +55,14 @@ static func shape_mesh(m: MeshInstance3D, s: Dictionary) -> void:
 		return
 	if String(s.get("mesh", "")) == "bottle":
 		m.mesh = ThrownBottleScript.build_mesh()
-		m.material_override = ThrownSausageScript.material()   # plain vertex colours
+		m.material_override = SackItems.material()
 		return
 	if String(s.get("mesh", "")) == "can":   # the bag's model, so it is one tin everywhere (#756)
 		m.mesh = SackItems.mesh_of("tin_can")
+		m.material_override = SackItems.material()
+		return
+	if String(s.get("mesh", "")) == "stone":   # the bag's lump of rubble (#837), about its own middle
+		m.mesh = SackItems.mesh_of("stone_held")
 		m.material_override = SackItems.material()
 		return
 	var sph := SphereMesh.new()
@@ -250,9 +254,11 @@ static func launch(cam: Camera3D, exclude: Array[RID], f: float, feet_y: float, 
 		flat = Vector3(-b.y.x, 0.0, -b.y.z) if fwd.y > 0.0 else Vector3(b.y.x, 0.0, b.y.z)
 	flat = flat.normalized()
 	var right := Vector3(-flat.z, 0.0, flat.x)
+	var rng := lerpf(float(c["minRange"]), float(c["maxRange"]), f) * reach
 	var elev := clampf(asin(clampf(fwd.y, -1.0, 1.0)) + deg_to_rad(float(c["liftDeg"])), deg_to_rad(float(c["minElevDeg"])), deg_to_rad(float(c["maxElevDeg"])))
 	var start := cam.global_position + flat * float(c["spawnForward"]) + right * float(c["spawnRight"]) - Vector3.UP * float(c["spawnDown"])
-	var rng := lerpf(float(c["minRange"]), float(c["maxRange"]), f) * reach
+	# It leaves the hand beside your eyes (#837): turned in by that much, so that where it lands is on the line you look along.
+	flat = flat.rotated(Vector3.UP, asin(clampf(float(c["spawnRight"]) / rng, -0.5, 0.5)))
 	var v := speed_for(rng, elev, start.y - feet_y, float(c["gravity"]))
 	var s := body_of(what)
 	s.flight_seed = randi()

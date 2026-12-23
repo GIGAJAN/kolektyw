@@ -67,7 +67,7 @@ func _place(size: Vector2, shift: float) -> void:
 	_rect.offset_top = below
 	_rect.offset_bottom = below + size.y
 
-# The cellar and the courtyard are not raids: nobody listens there.
+# Home and the cellar are not raids: nobody listens there.
 func _check_place() -> void:
 	var scene := get_tree().current_scene
 	var path := scene.scene_file_path if scene != null else ""

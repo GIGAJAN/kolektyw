@@ -19,7 +19,17 @@ static func good(id: String) -> Dictionary:
 	return {}
 
 static func price(id: String) -> int:
-	return int(good(id)["price"])
+	return int(tool(id)["price"] if sells_tool(id) else good(id)["price"])
+
+# A tool (#864) is bought once and kept in state["tools"]; name and price are data/tools.json's.
+static func sells_tool(id: String) -> bool:
+	return bool(good(id).get("tool", false))
+
+static func tool(id: String) -> Dictionary:
+	return GameData.load_data("tools")["TOOLS"][id]
+
+static func name_of(id: String) -> String:
+	return String(tool(id)["name"] if sells_tool(id) else GameData.load_data("items")["ITEMS"][id]["name"])
 
 static func _day(gs: Node) -> String:
 	return "d%d" % int(gs.state["day"])
@@ -28,17 +38,23 @@ static func _day(gs: Node) -> String:
 static func stock(gs: Node, id: String) -> int:
 	if good(id).is_empty():
 		return 0
+	if sells_tool(id):
+		return 0 if (gs.state["tools"] as Array).has(id) else 1
 	var sold: Dictionary = (gs.state["shop"].get("sold", {}) as Dictionary).get(_day(gs), {})
 	return maxi(0, int(good(id)["perDay"]) - int(sold.get(id, 0)))
 
-# Returns "" when bought, else why not ("unknown" | "soldOut" | "money"); then nothing has changed.
+# Returns "" when bought, else why not ("unknown" | "soldOut" | "owned" | "money"); then nothing has changed.
 static func buy(gs: Node, id: String) -> String:
 	if good(id).is_empty():
 		return "unknown"
 	if stock(gs, id) <= 0:
-		return "soldOut"
+		return "owned" if sells_tool(id) else "soldOut"
 	if int(gs.state["money"]) < price(id):
 		return "money"
+	if sells_tool(id):
+		gs.state["money"] = int(gs.state["money"]) - price(id)
+		(gs.state["tools"] as Array).append(id)
+		return ""
 	var all: Dictionary = gs.state["shop"].get("sold", {})
 	gs.state["shop"]["sold"] = all
 	var day := _day(gs)

@@ -12,6 +12,8 @@ Napisane 2026-12-12. Ciąg dalszy `GODOT_MIGRATION_PLAN.md`: tamten plan przeni�
 Dane są już w JSON, więc **żadnej liczby nie przepisujemy ręcznie**: każdy krok czyta istniejący plik z `godot/data/`.
 
 ## Zasada: najpierw jedna pełna pętla, potem szerokość
+Od #836 domem są działki, nie piwnica (piwnica zostaje w plikach na później).
+
 Nie przenosimy folderami (najpierw cały rajd, potem cała piwnica). Najpierw budujemy **najcieńszą grywalną pętlę**:
 
 > piwnica → mapa → zajezdnia → zbierasz kable do torby → wracasz do pojazdu → piwnica → opalasz kabel → skup → pieniądze → wpłata na windę

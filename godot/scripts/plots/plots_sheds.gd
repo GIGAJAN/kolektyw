@@ -1,4 +1,4 @@
-# The two working sheds on the allotments (#832): puts their baked look on the site and adds what works in them: colliders, the
+# The two working sheds on the allotments (#832), and the anvil behind the stove shed (#836): puts their baked look on the site and adds what works in them: colliders, the
 # paraffin lamp, the smoke, the stove and the stripping bench. Both stations are the cellar's own (stove_station.gd, strip_station.gd):
 # the same burn, the same minigame, and the same copper, because the stash is in the save and not in a place. The cellar keeps its own.
 # Numbers: data/plots/sheds.json. Called by plots_site.gd.
@@ -8,7 +8,11 @@ const GameData := preload("res://scripts/game_data.gd")
 const Pal := preload("res://scripts/palette.gd")
 const StoveStation := preload("res://scripts/stove_station.gd")
 const StripStation := preload("res://scripts/strip_station.gd")
+const ScrapStation := preload("res://scripts/scrap_station.gd")
+const Merge := preload("res://scripts/plots/plots_merge.gd")
 const SHADOWS := preload("res://scripts/plots/plots_layers.gd").BENCH_SHED  # own render layer: only it throws its lamp's shadow (#1001)
+const ANVIL := preload("res://scripts/plots/plots_layers.gd").ANVIL  # what the lamp over the anvil throws a shadow of
+const PropModel := preload("res://scripts/dismantle_model.gd")
 const SHADOW_FROM := 0.25  # embers (0.12) light too little to be worth the draw calls of their shadow
 const LOOKS := {"stove": preload("res://places/plots/shed_stove_look.scn"), "bench": preload("res://places/plots/shed_bench_look.scn")}
 
@@ -20,7 +24,12 @@ var lit := true:  # from dusk to dawn (plots_daylight.gd, #979)
 			lamp.visible = on
 			_glass.emission_energy_multiplier = 1.0 if on else 0.0
 			_glass.albedo_color = _clear if on else Pal.CAB_GLASS
+		if work != null:
+			work.visible = on
+			_work_glass.emission_enabled = on
 var smoke: CPUParticles3D
+var work: OmniLight3D  # the lantern on the back wall of the stove shed, over the anvil (#1049)
+var _work_glass: StandardMaterial3D
 
 var _cfg: Dictionary
 var _stove: Node3D
@@ -107,6 +116,14 @@ func _stations(site: Node3D) -> void:
 	site.add_child(_stove)
 	for g: GeometryInstance3D in _stove.find_children("*", "GeometryInstance3D", true, false):
 		g.visibility_range_end = float(_cfg["small_things_m"])  # ten small meshes: from across the garden the drum in the look is enough
+	# The torch and anvil (#1033), hot work: out in the open behind the stove shed. It brings its own anvil on a stump.
+	var scrap: Node3D = ScrapStation.new()
+	scrap.name = "ScrapStation"
+	scrap.set("with_model", true)
+	scrap.transform = _spot("stove", _cfg["stove"]["anvil"])
+	site.add_child(scrap)
+	_lantern(scrap)
+	Merge.merge(scrap.get_node("AnvilProp")).visibility_range_end = float(_cfg["small_things_m"])
 	var b: Dictionary = _cfg["bench"]["bench"]
 	var strip: Node3D = StripStation.new()
 	strip.name = "StripBench"
@@ -115,6 +132,60 @@ func _stations(site: Node3D) -> void:
 	site.add_child(strip)
 	for g: GeometryInstance3D in strip.find_children("*", "GeometryInstance3D", true, false):
 		g.layers |= SHADOWS
+
+# A paraffin lantern on a nail in the wall, so that you see the anvil at night (#1049). Its tin and wire are one mesh, not the anvil's:
+# that one is on a sheet of its own and is changed when level 2 is bought (#1050).
+func _lantern(scrap: Node3D) -> void:
+	var c: Dictionary = _cfg["stove"]["anvil"]["lamp"]
+	var n := PropModel.node(scrap)
+	n.name = "Lantern"
+	n.position = _v(c["at"])
+	n.rotation_degrees = Vector3(3.0, 20.0, 5.0)
+	var tin := PropModel.mat(Pal.STEEL_DARK, Pal.RUST, 0.45, 0.6)
+	PropModel.drum(n, 0.062, 0.05, Vector3(0, -0.105, 0), tin, 0.055, 8)   # the tank
+	PropModel.drum(n, 0.05, 0.03, Vector3(0, 0.085, 0), tin, 0.028, 8)     # the chimney
+	PropModel.drum(n, 0.02, 0.035, Vector3(0, 0.115, 0), tin, 0.024, 8)
+	for s: float in [-1.0, 1.0]:  # the two side tubes and the handle
+		PropModel.box(n, Vector3(0.011, 0.2, 0.011), Vector3(0.062 * s, -0.005, 0), tin)
+		PropModel.box(n, Vector3(0.066, 0.008, 0.008), Vector3(0.03 * s, 0.185, 0), tin).rotation.z = -0.6 * s
+	PropModel.box(n, Vector3(0.24, 0.02, 0.02), Vector3(0.10, 0.205, 0), tin)  # the nail it hangs on
+	Merge.merge(n).visibility_range_end = float(_cfg["small_things_m"])
+	_work_glass = StandardMaterial3D.new()
+	_work_glass.albedo_color = Pal.CAB_GLASS
+	_work_glass.roughness = 0.85
+	_work_glass.emission = _color(c["color"])
+	_work_glass.emission_enabled = true
+	var glass := MeshInstance3D.new()
+	glass.name = "LanternGlass"
+	var shape := CylinderMesh.new()
+	shape.top_radius = 0.032
+	shape.bottom_radius = 0.042
+	shape.height = 0.145
+	shape.radial_segments = 8
+	shape.rings = 1
+	glass.mesh = shape
+	glass.material_override = _work_glass
+	glass.position = n.position
+	glass.rotation = n.rotation
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glass.visibility_range_end = float(_cfg["small_things_m"])
+	scrap.add_child(glass)
+	work = OmniLight3D.new()
+	work.name = "WorkLamp"
+	work.position = n.position + _v(c["light"]["off"])
+	work.light_color = _color(c["color"])
+	work.light_energy = float(c["light"]["energy"])
+	work.omni_range = float(c["light"]["range"])
+	work.omni_attenuation = float(c["light"]["attenuation"])
+	work.light_specular = 0.0
+	work.shadow_enabled = true  # or it would shine through the wall into the shed
+	work.shadow_caster_mask = ANVIL
+	work.distance_fade_enabled = true  # like the lamp in the lean-to
+	work.distance_fade_begin = 45.0
+	work.distance_fade_length = 10.0
+	scrap.add_child(work)
+	for g: GeometryInstance3D in get_node("Stove/Look").find_children("*", "GeometryInstance3D", true, false):
+		g.layers |= ANVIL
 
 func _spot(shed: String, c: Dictionary) -> Transform3D:
 	return place(_cfg[shed]) * Transform3D(Basis(Vector3.UP, deg_to_rad(float(c["ry"]))), Vector3(c["at"][0], 0, c["at"][1]))
@@ -187,6 +258,9 @@ func _process(delta: float) -> void:
 	k -= float(c["dip"]) * smoothstep(0.30, 0.55, _noise.get_noise_1d(1000.0 + _t * float(c["dips"]) * 4.0))
 	lamp.light_energy = float(c["light"]["energy"]) * k
 	lamp.shadow_enabled = _near(lamp)
+	if work != null:
+		work.light_energy = float(_cfg["stove"]["anvil"]["lamp"]["light"]["energy"]) * k
+		work.shadow_enabled = _near(work)
 	_glass.emission_energy_multiplier = k if lit else 0.0
 	if _stove == null:
 		return

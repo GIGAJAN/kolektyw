@@ -7,12 +7,15 @@ const GameData := preload("res://scripts/game_data.gd")
 const PlacesScript := preload("res://scripts/places.gd")  # only its PLACES list and home_id
 
 const SAVE_PATH := "user://save.json"
-const SAVE_VERSION := 1  # bump when the saved shape changes in a way old saves can't cope with
+const SAVE_VERSION := 2  # bump when the saved shape changes in a way old saves can't cope with
+const OLD_HOMES := ["cellar", "yard"]  # where you lived before version 2 (#836)
 
 var state: Dictionary = {}
 var net_guest := false  # a guest in a room (#567): the cellar is the host's, nothing of mine is written to disk
 var on_commit: Callable  # multiplayer hook (net_state.gd): called by save_game() so shared changes go to the room
 var ask_host_take: Callable  # multiplayer hook (net_state.gd): a guest's take from the stash is a request to the host
+var when_agreed: Callable  # multiplayer hook (net_state.gd): tells when the host has accepted what a guest just sent
+var save_path := SAVE_PATH  # several players in one test process each have their own file
 
 signal bag_changed
 signal bag_refused(item_id: String)  # tried to pick up something too heavy
@@ -39,6 +42,7 @@ func _fresh_state() -> Dictionary:
 		"dropped": {},  # pieces thrown out of the bag, per place: { "depot": [{ "uid": "d1", "item": "medal", "pos": [x, y, z] }] }
 		"confiscated": {},  # what guards took and locked in their crate, per place (cuff_props.gd): { "depot6": ["medal"] }
 		"cart": {},  # the scrap cart mid-raid, per place (scrap_cart.gd): { "depot": { "pos": [x, y, z], "yaw": 0.0, "load": ["medal"] } }
+		"cart_repaired": false,  # the wreck on the allotments is paid for: the cart goes on raids (plots/plots_cart.gd, #852)
 		"health": {},  # legs / arms HP, only what was hurt: { "legs": 40 } (player_health.gd); each player's own
 		"metals": {},  # kg: { "copper_burnt": 0.8 }
 		"prices": {},
@@ -47,6 +51,7 @@ func _fresh_state() -> Dictionary:
 		"ownedVehicles": ["bicycle"],  # bought in the garage (garage_panel.gd), you may switch between them
 		"elevator": {"stage": 0, "donated": {}, "launched": false,  # launched = the finale has been seen (#867)
 			"launchDay": 0, "heard": 0, "heardDay": 0},  # #868: the first dawn after it, the radio items heard (elevator_aftermath.gd)
+		"sheds": {},  # what you put up on the allotments, paid for once: { "electronics": 1 } (plots/plots_build.gd, #834)
 		"crafted": {},
 		"shop": {"sold": {}},  # pieces the kiosk sold today: {"d3": {"splint": 1}} (shop_logic.gd)
 		"tools": [],
@@ -72,27 +77,39 @@ func reset_state() -> void:
 	state_replaced.emit()
 
 func has_save() -> bool:
-	return FileAccess.file_exists(SAVE_PATH)
+	return FileAccess.file_exists(save_path)
+
+# done(ok, why) runs when the host has taken the last save_game(): at once offline and for the host, later for a guest.
+# For what must not happen unless it was really paid for (#1038).
+func after_agreed(done: Callable) -> void:
+	if net_guest and when_agreed.is_valid():
+		when_agreed.call(done)
+	else:
+		done.call(true, "")
 
 func save_game() -> bool:
 	if on_commit.is_valid():
 		on_commit.call()
 	if net_guest:
 		return true  # my own save stays untouched while I play in the host's cellar
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	return write_save(state)
+
+# Through a side file, so a game that dies in the middle of writing leaves the old save whole (#1038).
+func write_save(what: Dictionary) -> bool:
+	var file := FileAccess.open(save_path + ".tmp", FileAccess.WRITE)
 	if file == null:
 		return false  # the game still works, just doesn't save
-	var data := state.duplicate(true)
+	var data := what.duplicate(true)
 	data["version"] = SAVE_VERSION
 	file.store_string(JSON.stringify(data))
 	file.close()
-	return true
+	return DirAccess.rename_absolute(save_path + ".tmp", save_path) == OK
 
 # Copies saved values over fresh defaults, so keys added later keep their defaults and a damaged save can't break the game.
 func load_game() -> bool:
 	if not has_save():
 		return false
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var file := FileAccess.open(save_path, FileAccess.READ)
 	if file == null:
 		return false
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
@@ -111,13 +128,27 @@ func load_game() -> bool:
 		fresh["elevator"]["launchDay"] = int(fresh["day"]) if fresh["elevator"]["launched"] else 0
 		fresh["elevator"]["heard"] = 0
 		fresh["elevator"]["heardDay"] = 0
+	if not parsed.has("cart_repaired"):  # saved before there was a wreck (#852): the cart was his already, it stays his
+		fresh["cart_repaired"] = true
 	state = fresh
+	if float(parsed.get("version", 1)) < 2.0:
+		_move_home()
 	_forget_removed_places()
 	if not parsed.has("sausagesGiven") and parsed.get("inventory") is Array:  # a save from before the sausage
 		for e: Dictionary in _starting_stash():
 			add_item(e["item"], e["count"])
 	state_replaced.emit()
 	return true
+
+# A save from when home was the cellar (#836): wake on the allotments. What lay on the floor of the old home and its
+# yard cannot be walked to any more, so it goes to the stash instead of being lost.
+func _move_home() -> void:
+	if str(state["place"]) in OLD_HOMES:
+		state["place"] = PlacesScript.home_id
+	for place_id: String in OLD_HOMES:
+		for e: Dictionary in dropped_in(place_id):
+			add_item(String(e["item"]))
+		(state["dropped"] as Dictionary).erase(place_id)
 
 # A save may name a place that has left the game (#822): wake up at home, forget what lay there.
 func _forget_removed_places() -> void:
