@@ -61,7 +61,7 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 	var masonry := col == "brick" or col == "silicate"
 	var seed_v := int(absf(s["c"]) * 5.0 + a0 * 7.0 + h * 13.0)
 	var rec := {"id": id, "side": s["side"], "axis": s["axis"], "c": s["c"], "out": (-1.0 if (s["side"] == "W" or s["side"] == "S") else 1.0),
-		"a0": a0, "a1": a1, "h": h, "color": col, "openings": ops.filter(func(o): return not o.has("bottom")), "windows": [], "pilasters": []}  # real windows (#507) get no signs or gate leaves
+		"a0": a0, "a1": a1, "h": h, "color": col, "base": float(s.get("base", 0.0)), "openings": ops.filter(func(o): return not o.has("bottom")), "windows": [], "pilasters": []}  # real windows (#507) get no signs or gate leaves
 	if Depot6Skins.drawn(id, cfg, s["side"], s["c"]):  # the baked shape has all of this (#804); the record still places junk and tells the tests where the windows are
 		rec["windows"] = s["wins"] if s.has("wins") else _windows(s, ops, F, cfg, rec)
 		rec["skin"] = true
@@ -70,7 +70,7 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 	var dark: String = wall_or(String(F.get("lintelColor", "wall")), s.get("photo", col)) if masonry else "concrete"
 	var light: String = "brickLight" if col == "brick" else "silicateLight"
 	# plinth: concrete foot, two shades by piece, broken at doors
-	if masonry:
+	if masonry and rec["base"] <= 0.0:  # a wall above an annex has no foot
 		var ph := float(F["plinthH"])
 		var k := 0
 		# one plinth colour per building: data map by id, else a hash of the id against plinthDarkShare
@@ -242,7 +242,8 @@ static func _row_windows(s: Dictionary, rows: Dictionary) -> Array:
 				continue
 			if float(bands[fi][1]) > float(s["h"]) - 0.3:
 				continue
-			res.append({"a0": c - half, "a1": c + half, "y0": float(bands[fi][0]), "y1": float(bands[fi][1]), "kind": "steel"})
+			res.append({"a0": c - half, "a1": c + half, "y0": float(bands[fi][0]), "y1": float(bands[fi][1]), "kind": "steel",
+				"style": rows.get("style", {})})
 	return res
 
 # Recessed look, cheaply: dark frame, glass set 2 cm proud of it, one cross of mullions, sill and brick lintel, damp streak below.

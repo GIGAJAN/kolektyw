@@ -11,6 +11,7 @@ uniform float wet_h = 0.45;         // how high the wet foot reaches
 uniform float slab = 1.5;           // width of a roof slab along x (m)
 uniform float valley_z = 9.6;       // where the first tooth of the saw roof starts, and how long a tooth is
 uniform float pitch = 5.6;
+uniform float upkeep = 0.0;         // a swept floor: this much cleaner (0..1.5)
 uniform float leaks = 1.0;
 uniform float smoke = 2.35;         // roof: how black it is on average (0 pale .. 3 soot)
 uniform bool gutters = true;        // false = a plain ceiling: no wet gutter, no rib
@@ -77,7 +78,7 @@ void fragment() {
 		float o = oil(w + 9.0);
 		float run = runs(w + 3.0);
 		if (lies) {                                             // the floor of the pit (and its rim)
-			float dirt = 2.6 + (s1 - 0.5) * 2.0 + smoothstep(0.45, 0.7, o) * 1.2;
+			float dirt = 2.6 + (s1 - 0.5) * 2.0 + smoothstep(0.45, 0.7, o) * 1.2 - upkeep;
 			i = int(clamp(floor(dirt + g + 0.5), 1.0, 4.0));
 		} else {
 			float up = w.y - bottom;

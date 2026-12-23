@@ -8,7 +8,7 @@ const int MAX_HOLES = 16;
 
 #ifdef SHARED
 // One material for many walls (#714): the numbers of a wall stand in one row of `sheet`, its row number comes with every corner (UV2.x).
-// Texels of a row: 0 = wall, 1 = turn_m, kind, along_z, number of openings, 2 = lintel height, extra width, height of a cast foot, tidy (the warehouse: step of its cut-out), 3.. = openings.
+// Texels of a row: 0 = wall, 1 = turn_m, kind, along_z, number of openings, 2 = lintel height, extra width, height of a cast foot, tidy 0..1, + 2 for pale mouldings (the warehouse: step of its cut-out), 3.. = openings.
 uniform sampler2DArray pics : source_color, filter_nearest_mipmap, repeat_enable;      // grey brick, then red brick, each in the eight states
 uniform sampler2DArray plasters : source_color, filter_nearest_mipmap, repeat_enable;  // plaster: pale, base, grime, soot, damp; then cast concrete
 uniform sampler2D sheet : filter_nearest, repeat_disable;
@@ -123,7 +123,7 @@ void fragment() {
 	float lintel_more = trim.y;
 #define HOLE(i) texelFetch(sheet, ivec2(3 + i, line), 0)
 #ifndef CUT
-	tidy = trim.w;
+	tidy = trim.w > 1.5 ? trim.w - 2.0 : trim.w;
 #endif
 #ifdef CUT
 	if (texture(cut, UV).r < 0.5) {
@@ -271,6 +271,9 @@ void fragment() {
 		if (foot) {
 			skin = 5.0 + (i == 0 || i > 5 ? 1.0 : (i == 1 ? 2.0 : (i < 4 ? 3.0 : 4.0)));
 			if (abs(w.y - whole.z - trim.z) < 0.6 * cell / PPM) skin = 8.0;                   // the dirty lip on top of the foot
+#ifndef CUT
+			if (trim.w > 1.5) skin = i == 3 || i == 5 ? 7.0 : (i == 2 || i == 4 ? 6.0 : 5.0);     // mouldings: paler than the brick, so they read
+#endif
 		}
 		if (off < bare || foot) {
 			if (!foot && off > bare - 0.012 * (1.0 + s2)) skin = 3.0;                             // the edge of the plaster
