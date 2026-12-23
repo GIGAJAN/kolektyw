@@ -32,6 +32,7 @@ func _run() -> void:
 	var at := _player.position
 	_check(absf(at.x) < half.x and absf(at.z) < half.y and absf(at.y) < 0.1, "the player does not stand inside: %s" % at)
 	_look()
+	await _undergrowth()
 	_walk()
 	_clear()
 	await _footings()
@@ -73,6 +74,26 @@ func _look() -> void:
 		if not _player.is_ancestor_of(l) and not ["Shelter", "Bed", "Stash", "ElevatorSite", "Sheds", "Stove", "StripBench"].has(String(_scene.get_path_to(l)).get_slice("/", 0)):
 			lights += 1
 	_check(lights == 1, "%d lamps, only the one by the gate should burn outside the lean-to (#830), the two sheds (#832) and the elevator (#831)" % lights)
+
+# By day the closed brush of the wood edge gives way to ragged plants (#996), and at night the accepted wood is back, triangle for triangle.
+func _undergrowth() -> void:
+	var wood := _scene.get_node("DarkEdge/Wood") as MeshInstance3D
+	var night := wood.mesh.get_faces()
+	var state: Dictionary = root.get_node("GameState").state
+	var light := _scene.get_node("Daylight")
+	state["minutes"] = 13.0 * 60.0
+	light.call("_look_at_the_clock")
+	var uv: PackedVector2Array = wood.mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	var plants := 0
+	for i in range(0, uv.size(), 6):
+		var c := (uv[i] + uv[i + 2]) * 256.0  # the middle of the card in the picture
+		plants += int(c.x > 256.0 and c.x < 448.0 and c.y > 448.0)
+	_check(wood.mesh.get_faces() != night and plants > 300, "no daylight undergrowth at 13:00: %d plants" % plants)
+	print("PLOTS_SITE: wood by day %d triangles, %d plants of undergrowth; by night %d triangles" % [uv.size() / 3, plants, night.size() / 3])
+	state["minutes"] = 23.0 * 60.0
+	light.call("_look_at_the_clock")
+	_check(wood.mesh.get_faces() == night and ((wood.material_override as ShaderMaterial).get_shader_parameter("sheet") as Texture2D).resource_path.ends_with("forest_sheet.png"), "the wood at night is not the same after a day")
+	await process_frame
 
 # The player's own body pushed along every path, first of all the main one; nothing may stand in the way.
 func _walk() -> void:
