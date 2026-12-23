@@ -74,6 +74,7 @@ res://test/cable_test.gd | CABLE OK | all
 res://test/stove_test.gd | STOVE OK | all
 res://test/strip_test.gd | STRIP OK | all
 res://test/dismantle_test.gd | DISMANTLE OK | all
+res://test/scrap_station_test.gd | SCRAP_STATION OK | all
 res://test/bed_test.gd | BED OK | all
 res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
 res://test/cellar_sounds_test.gd | CELLAR_SOUNDS OK | all
