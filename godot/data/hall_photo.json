@@ -45,6 +45,27 @@
       [-58, -56, 0.4, 0.0, 0.1, 0.0], [-56, -49, 0.5, 0.1, 0.5, 0.0], [-49, -44, 0.1, 0.6, -0.1, 0.07], [-44, -34, 0.4, 0.4, 0.1, 0.04]
     ]
   },
+  "cast": {
+    "_comment": "Concrete outside the big halls that code had painted before (#1020, scripts/depot6/depot6_cast_skin.gd). trim = sills, lintels, plinths, kerbs, small walls (numbers of the hut in old_photo.json); slab = floors and slabs with no room of their own; ceil = their undersides; slab_min = a flat face narrower than this (m) is trim. table = walls, steps and coping of the transfer-table pit. tunnel = its east wall: the west one, right opposite, wears the pits' numbers, or both would show the same stains. below = zone -> material of what lies under the ground there (the tunnel joins the workshops' stair well, the loco shed's pits the loco hall's). floors = rooms: rect x0, x1, z0, z1, y = between which heights, track_z = its tracks, water = puddles, wear = numbers that differ from slab.",
+    "trim": { "bottom": -0.1, "wet_h": 0.12, "aside": 29.3 },
+    "slab": { "worn": 0.1, "gate_mud": 0.0, "blots": 0.5, "patches": 0.5, "dry_edge": 0.6 },
+    "ceil": { "slab": 1.5, "leaks": 0.6, "smoke": 0.6, "aside": 233.7 },
+    "slab_min": 0.7,
+    "table": { "bottom": -1.5, "wet_h": 0.45, "aside": 271.9 },
+    "table_rect": [-32, -6, 14.3, 71.5],
+    "tunnel": { "bottom": -2.5, "wet_h": 0.45, "aside": 317.3 },
+    "below": { "cell_hale": "layer:war_pit", "shed": "layer:lok_pit" },
+    "floors": [
+      { "id": "table", "rect": [-32, -6, 14.3, 71.5], "y": [-2.1, -1.49], "water": 0.9, "wear": { "worn": 0.5, "blots": 0.9, "patches": 1.4, "aside": 377.1 } },
+      { "id": "tunnel", "rect": [-43.6, -42, 34, 77.2], "y": [-2.9, -2.49], "water": 1.2, "wear": { "worn": 0.6, "blots": 0.9, "track_half": 1.2, "bay": 0.8, "aside": 411.7 } },
+      { "id": "paint", "rect": [-88, -34, 23, 31.5], "track_z": [28], "wear": { "worn": 0.0, "rail_oil": 1.0, "under_wagon": 0.5, "dry_edge": 1.2, "aside": 451.3 } },
+      { "id": "forge", "rect": [-42, -24, 73.2, 97.2], "wear": { "worn": 0.2, "patches": 1.0, "aside": 487.7 } },
+      { "id": "foundry", "rect": [-46, -22, 109, 140], "wear": { "worn": 0.3, "patches": 1.2, "aside": 541.9 } },
+      { "id": "compressor", "rect": [-54, -48, 112, 118], "wear": { "worn": 0.3, "patches": 1.0, "aside": 577.3 } },
+      { "id": "annex", "rect": [-88, -42, 95.2, 100.2], "wear": { "aside": 613.1 } },
+      { "id": "shed", "rect": [56, 96, -28, -9.5], "track_z": [-19, -13], "wear": { "worn": 0.1, "rail_oil": 0.6, "under_wagon": 0.1, "aside": 659.9 } }
+    ]
+  },
   "wallBand": 0.6,
   "columnHalf": 0.3,
   "from": {

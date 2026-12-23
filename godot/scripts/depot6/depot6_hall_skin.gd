@@ -219,6 +219,7 @@ static func halls() -> Array:
 		d.erase("halls")
 		d.erase("strip")
 		d.erase("back")
+		d.erase("cast")
 		for k: String in own:
 			if own[k] is Dictionary:
 				(d[k] as Dictionary).merge(own[k], true)
