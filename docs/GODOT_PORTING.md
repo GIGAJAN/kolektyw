@@ -85,3 +85,9 @@ Kolory: płaski kolor z `godot/materials/` podmienia się sam (skrypt `godot/too
 
 ## Menu (`scripts/menu.gd`, autoload `Menu`, liczby i teksty w `data/menu.json`)
 Tytuł na starcie (nie w `--headless`), Esc w grze = pauza (Wznów / Ustawienia / Menu główne), Ustawienia: głośność, czułość myszy, styl retro; zapis w `user://settings.json`. Gra jest wstrzymana (`get_tree().paused`) pod menu. Zrzuty: `-s res://tools/menu_shot.gd -- title|pause|settings|credits out.png`.
+
+## Electronics bench (#1032, ported)
+`electronics_station.gd` (E at the bench) + `dismantle_minigame.gd` (rules, 1:1 from `src/minigames/dismantling.js`) +
+`dismantle_view.gd` / `dismantle_model.gd` (the picture) + `electronics_sounds.gd` (sounds made in code). Result:
+`cellar_processing.gd` `dismantle()`. Another place hosts it with `with_model = true` (brings the table; front faces -x).
+Not ported: generator fuel for level 3, buying the levels, the level 2/3 parts on the furniture. Test: `test/dismantle_test.gd`.
