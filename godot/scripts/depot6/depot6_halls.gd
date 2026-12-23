@@ -26,7 +26,7 @@ static func keep_outs(id: String, hall: Dictionary, tracks: Array, lv: Dictionar
 		if s.get("host", "") == id:
 			out.append(Depot6Levels.rect(s["rect"]).grow(float(k["stairFoot"])))
 	for l in lv["LADDERS"]:
-		if l.get("host", "") == id:
+		if l.get("host", "") == id and float(l.get("from", 0.0)) < 2.5:  # one that starts up on a walkway leaves the floor free (#612)
 			out.append(Depot6Levels.rect(l["rect"]).grow(float(k["ladderFoot"])))
 	for d in doors:
 		var c := float(d["c"])
