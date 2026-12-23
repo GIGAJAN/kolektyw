@@ -85,6 +85,7 @@ res://test/bed_test.gd | BED OK | all
 res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
 res://test/cellar_sounds_test.gd | CELLAR_SOUNDS OK | all
 res://test/acoustics_test.gd | ACOUSTICS OK | all
+res://test/annex_sounds_test.gd | ANNEX_SOUNDS OK | all
 res://test/muffle_test.gd | MUFFLE OK | all
 res://test/phone_test.gd | PHONE OK | all
 res://test/upgrade_shop_test.gd | UPGRADE SHOP OK | all

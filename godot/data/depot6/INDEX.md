@@ -281,8 +281,8 @@ ELEVATED@1 L6 · LADDERS@107 L1 · STAIRS_UP@130 L5
 - stWar2 · L158 · x -74…-69 · z 91.8…93.3 · to 7 · in warsztaty
 - stWarB · L133 · x -50…-44 · z 85.4…87.2 · to 3.5 · in warsztaty
 
-## halls/warsztaty/loot.json (163 lines)
-depot@1 L17
+## halls/warsztaty/loot.json (238 lines)
+depot@1 L25
 
 ## interiors.json (606 lines)
 _comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 · keepOut@17 D7 · defs@26 D21 · mercury@129 D8 · halls@173 D5 · _parts@598 L5
@@ -330,8 +330,8 @@ ELEVATED@1 L21 · FIRE_WALLS@172 L1 · LADDERS@187 L11 · STAIRS_UP@281 L10 · U
 - zejWar · L385 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
 - zejZap · L373 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
-## loot.json (311 lines)
-depot@1 L46 · _parts@303 L5
+## loot.json (335 lines)
+depot@1 L54 · _parts@327 L5
 
 ## material_allowlist.json (16 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L3 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D8
