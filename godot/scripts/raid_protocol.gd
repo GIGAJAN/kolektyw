@@ -71,6 +71,13 @@ func _ready() -> void:
 	_torch.visible = false
 	add_child(_torch)
 
+# Left somewhere else than inside the cellar's den door (#835): the spot, the turn, and from how far it is drawn.
+func place_over(over: Dictionary) -> void:
+	_cfg = _cfg.merged({"spot": [0.0, 0.0], "yaw": float(over["yaw"])}, true)  # a copy: the data stays the cellar's
+	top_level = true  # site axes, however the raid is turned
+	transform = Transform3D.IDENTITY  # top_level keeps where it stood; start from the site's origin
+	_paper.visibility_range_end = float(over["seen_m"])
+
 # ---- what stands on it (pure) ----
 
 # One written line per thing taken: "2 SZT. PRZEDŁUŻACZ", "0.6 KG MIEDŹ OPALONA".

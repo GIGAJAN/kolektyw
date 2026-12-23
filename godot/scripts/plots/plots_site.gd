@@ -16,6 +16,7 @@ const Sheds := preload("res://scripts/plots/plots_sheds.gd")  # where you burn a
 const Guardhouse := preload("res://scripts/plots/plots_guardhouse.gd")  # the telephone, the map, the radio (#833)
 const ElevatorSite := preload("res://scripts/plots/plots_elevator.gd")  # the space elevator (#831)
 const Daylight := preload("res://scripts/plots/plots_daylight.gd")  # night, dawn, day, dusk by the game clock (#979)
+const PlotsHeat := preload("res://scripts/plots/plots_heat.gd")  # who watches when Heat rises, and the raid (#835)
 const PLACE_ID := "plots"  # the id on the map (data/travel_places.json): things dropped on the ground here are kept by it
 
 var _cfg: Dictionary
@@ -45,6 +46,7 @@ func _ready() -> void:
 	Guardhouse.build(self)
 	ElevatorSite.build(self)
 	Daylight.build(self, _cfg)
+	PlotsHeat.build(self)
 	_drops()
 	_skip_title()
 
