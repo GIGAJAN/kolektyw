@@ -142,6 +142,11 @@ Data: `src/data/orders.js`. The owner offers 2 orders a day, you may carry 1 (2 
 
 Orders ask for steel and aluminium on purpose: they compete with the elevator, which is the "sell or build" tension. Brass is not ordered until a raid can really give it.
 
+### Buildable sheds
+
+- The first shed on the allotments (it holds the electronics bench) costs **600 rub. + 15 kg steel**, once (#834, agreed 23.12; `godot/data/plots/build.json`). Starting numbers, to be corrected after playing.
+- Sheds compete with the elevator for steel, which sets its pace: 15 kg is almost a third of the elevator's first stage (50 kg).
+
 ## The kiosk (#760, #772)
 
 **Agreed 23.12 (Maciej, for the team); starting values, to be corrected after play.** All in `godot/data/shop.json` (it wins over any `priceRub` elsewhere). The shelf is full again every game day; in a room it is shared.
