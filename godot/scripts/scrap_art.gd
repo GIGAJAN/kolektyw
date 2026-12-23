@@ -45,6 +45,10 @@ const PLATE := Rect2i(202, 358, 110, 90)
 const SACK := Rect2i(314, 358, 198, 100)
 const RUST := Rect2i(0, 442, 200, 70)
 const STEEL_B := Rect2i(202, 450, 110, 60)
+const CAT := Rect2i(314, 460, 198, 52)      # half a converter's shell from outside: x along it, y from seam to seam round its belly
+const CAT_IN := Rect2i(202, 204, 54, 48)
+const CORE := Rect2i(202, 254, 54, 50)      # broken along its channels
+const CORE_END := Rect2i(202, 306, 54, 50)  # and across them: the honeycomb
 
 const INKS := {
 	"anvil": [Palette.NEAR_BLACK, Palette.SOOT, Palette.MUD, Palette.STEEL_DARK, Palette.LEAD_GREY, Palette.CONCRETE_DARK, Palette.CONCRETE, Palette.ALUMINIUM, Palette.RUST, Palette.RUST_BRIGHT,
@@ -309,7 +313,8 @@ func _hood() -> Sheet:  # roof tin bent over the edge of a bench: seams, rivets,
 
 func _scrap() -> Array:
 	return [[PIPE, _pipe()], [IRON, _iron()], [RIM, _rim()], [RIM_SIDE, _m(RIM_SIDE, 300.0, [Palette.CONCRETE_DARK, Palette.CONCRETE, Palette.LEAD_GREY], 0.8, 24, 0.2)], [RAIL, _rail()], [RAIL_END, _cut_end()], [CAN_TOP, _can_top()],
-		[DARK, _dark()], [CAN, _can()], [PLATE, _plate()], [SACK, _sack()], [RUST, _m(RUST, 500.0, [Palette.RUST, Palette.BRICK_DARK, Palette.RUST_BRIGHT, Palette.MUD], 0.6, 33)], [STEEL_B, _m(STEEL_B, 500.0, [Palette.STEEL_DARK, Palette.LEAD_GREY, Palette.CONCRETE_DARK], 0.5, 34)]]
+		[DARK, _dark()], [CAN, _can()], [PLATE, _plate()], [SACK, _sack()], [RUST, _m(RUST, 500.0, [Palette.RUST, Palette.BRICK_DARK, Palette.RUST_BRIGHT, Palette.MUD], 0.6, 33)], [STEEL_B, _m(STEEL_B, 500.0, [Palette.STEEL_DARK, Palette.LEAD_GREY, Palette.CONCRETE_DARK], 0.5, 34)],
+		[CAT, _cat()], [CAT_IN, _cat_in()], [CORE, _core(false)], [CORE_END, _core(true)]]
 
 func _pipe() -> Sheet:  # water pipe: white lead paint in patches, lime where it leaked, rust in scales
 	var s := _s(PIPE, 700.0, 20)
@@ -443,6 +448,60 @@ func _sack() -> Sheet:
 	Bench._word(s, "КОРМ", 0.12, 0.09, 0.028, 0.05, Palette.GUARD_OLD_CAP_CROWN, 0.004, 0.7)
 	Strip._soil(s, Palette.MUD, 0.85, 0.05, 4, 0.24, func(_u: float, v: float) -> float: return 0.25 + 0.6 * v)
 	Strip._soil(s, Palette.RUST, 0.7, 0.03, 5, 0.33, func(_u: float, v: float) -> float: return 0.8 - 0.6 * v)
+	return s
+
+# ---- the converter ----
+
+func _cat() -> Sheet:  # stainless that lived under a car: brown from the heat in the middle, blue and straw along the welded seams, rust and road salt at the ends
+	var s := _s(CAT, 580.0, 50)
+	Strip._tone(s, [Palette.LEAD_GREY, Palette.CONCRETE_DARK, Palette.CONCRETE, Palette.LEAD_GREY], 0.03, Vector2(2.5, 1.0))
+	Strip._soil(s, Palette.RUST, 0.85, 0.03, 3, 0.26, func(u: float, _v: float) -> float: return 0.25 + 1.2 * absf(u - 0.5), Vector2(1.6, 1.0))
+	Strip._soil(s, Palette.BRICK_DARK, 0.7, 0.04, 4, 0.34, func(u: float, v: float) -> float: return 0.75 - 1.4 * absf(u - 0.45) - 0.4 * absf(v - 0.5))
+	for x: float in [0.075, 0.13, 0.215, 0.27]:  # ribs pressed into the tin: a light edge, a dark one
+		s.rect(x, 0.0, 0.0035, 0.1, Palette.CONCRETE, 0.7)
+		s.rect(x + 0.0035, 0.0, 0.0035, 0.1, Palette.SOOT, 0.75)
+	var h := Bench._h(s)
+	var rag := s.noise(0.012, 9, Vector2(3.0, 1.0))
+	for y in s.h:
+		for x in s.w:
+			var d := minf(y / s.ppm, h - y / s.ppm) + (rag[y * s.w + x] - 0.5) * 0.009
+			if d < 0.004:
+				s.p[y * s.w + x] = Palette.CONCRETE_DARK if rag[y * s.w + (x * 3) % s.w] > 0.45 else Palette.STEEL_DARK  # the bead
+			elif d < 0.011:
+				s.p[y * s.w + x] = Palette.GUARD_OLD_CAP_CROWN if s.rng.randf() < 0.85 else Palette.SOOT
+			elif d < 0.016:
+				s.p[y * s.w + x] = s.p[y * s.w + x].lerp(Palette.WALLPAPER_DARK, 0.75)
+	for k in 26:  # stones thrown up by the wheels
+		s.disc(s.rng.randf() * 0.34, s.rng.randf() * h, s.rng.randf_range(0.001, 0.003), [Palette.SOOT, Palette.CONCRETE, Palette.RUST_BRIGHT][k % 3], 0.8, 0.3)
+	Strip._soil(s, Palette.MUD, 0.85, 0.02, 6, 0.36, func(_u: float, v: float) -> float: return 0.8 - 1.3 * absf(v - 0.5))
+	s.scratches(0, 0, 0.34, h, 40, Palette.CONCRETE, 0.55, 0.02)
+	s.grain(0.06)
+	return s
+
+func _cat_in() -> Sheet:  # scorched, with grey dust of the core and shreds of the mat it sat in
+	var s := _s(CAT_IN, 300.0, 51)
+	Strip._tone(s, [Palette.CINDER, Palette.RUST, Palette.LEAD_GREY, Palette.RUST], 0.03)
+	Strip._soil(s, Palette.SILICATE, 0.8, 0.02, 3, 0.32, func(_u: float, _v: float) -> float: return 0.55)
+	Strip._soil(s, Palette.SOOT, 0.7, 0.03, 4, 0.38, func(_u: float, _v: float) -> float: return 0.5)
+	return s
+
+func _core(end: bool) -> Sheet:
+	var s := _s(CORE, 1000.0, 52 + int(end))
+	Strip._tone(s, [Palette.CONCRETE, Palette.SILICATE, Palette.CONCRETE, Palette.CONCRETE_DARK], 0.012)
+	var bent := s.noise(0.02, 3)
+	for y in s.h:
+		for x in s.w:
+			var k := y * s.w + x
+			var wave := int(bent[k] * 2.5)
+			if end:
+				if (x + wave) % 3 != 0 and (y + wave) % 3 != 0:
+					s.p[k] = Palette.NEAR_BLACK if bent[k] > 0.42 else Palette.CINDER
+			elif (y + wave) % 4 == 0:
+				s.p[k] = Palette.SOOT
+			elif (y + wave) % 4 == 1 and s.rng.randf() < 0.4:
+				s.p[k] = Palette.SILICATE
+	Strip._soil(s, Palette.SOOT, 0.75, 0.012, 5, 0.34, func(_u: float, _v: float) -> float: return 0.5)
+	Strip._soil(s, Palette.WALLPAPER_DARK, 0.55, 0.014, 6, 0.38, func(_u: float, _v: float) -> float: return 0.5)
 	return s
 
 # ---- the corner behind ----
