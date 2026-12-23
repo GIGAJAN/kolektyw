@@ -1,0 +1,33 @@
+{
+  "_comment": "Hand-written (not generated). Chalk in the world (#953, scripts/chalk_board.gd, vote_line.gd): the black patch on the cellar wall where a vote for a joint raid is written. board: rows in pixels of the patch (480 x 320, 300 to a metre): ask / place / names = top of the capitals, x = left edge, slope = pixels down per pixel to the right, markX = the tick stands no further left than this, maxX = letters are squeezed to end here. keepSeconds = how long the answers stay after the vote before a sleeve wipes them. line: the one line on the screen, top = pixels of the small picture from the top edge. Where the patch hangs: place_setup.json cellar chalkBoard.",
+  "BOARD": {
+    "ask": {"x": 50, "y": 40, "slope": 0.012},
+    "place": {"x": 72, "y": 85, "slope": -0.016},
+    "names": [{"x": 52, "y": 144, "slope": 0.02}, {"x": 58, "y": 194, "slope": -0.012}, {"x": 48, "y": 246, "slope": 0.008}],
+    "markX": 330,
+    "maxX": 452,
+    "nameMaxX": 396,
+    "keepSeconds": 7.0
+  },
+  "LINE": {"top": 42},
+  "WAIT": {
+    "_comment": "The wall you wait at (#954, chalk_wait.gd). x, y = pixels of the small picture from its middle, drawn for one 640 x 360; nameWidth = names are squeezed to this; wordGap = from the end of a name to the word about him; homeUp = the last line, up from the bottom edge.",
+    "title": {"x": -262, "y": -138, "slope": -0.012},
+    "names": [{"x": -236, "y": -76, "slope": 0.014}, {"x": -222, "y": -12, "slope": -0.018}, {"x": -240, "y": 48, "slope": 0.01}],
+    "nameWidth": 300,
+    "wordGap": 46,
+    "clock": {"x": -90, "y": 104, "slope": -0.02},
+    "left": "zostało ok. %s",
+    "homeUp": 26
+  },
+  "WORDS": {
+    "ask": "Jedziemy na:",
+    "place": "%s?",
+    "keys": "[T] tak   [N] nie   · %d s",
+    "answered": "Czekamy na kolegów   · %d s",
+    "clean": "wrócił",
+    "caught": "złapany",
+    "time": "nie zdążył",
+    "gone": "wyszedł"
+  }
+}

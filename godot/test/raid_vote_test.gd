@@ -75,8 +75,18 @@ func _run() -> void:
 	_check(await _until(func(): return h.raid.vote_open and g2.raid.vote_open and g1.raid.vote_open), "vote panel not open everywhere")
 	_check(g2.raid.vote_yes == [g1.my_id()], "the proposer does not count as yes: %s" % str(g2.raid.vote_yes))
 	_check(_trips["H"].is_empty() and _trips["G2"].is_empty(), "somebody travelled before the votes were in")
+	# What the chalk on the wall and the line on the screen say (#953).
+	var said := func(n: Node) -> Dictionary:
+		var out := {}
+		for r: Dictionary in n.raid.vote_rows():
+			out[r["name"]] = r["answer"]
+		return out
+	_check(said.call(g2) == {"Janek": "", "Ola": "yes", "Kuba": ""}, "wrong answers to write on the wall: %s" % str(said.call(g2)))
+	_check(g2.raid._vote_line.text.contains("[T] tak") and g2.raid._vote_line.text.contains("Zajezdnia") and g2.raid._vote_line.text.ends_with(" s"), "no line with the keys, the place and the seconds: '%s'" % g2.raid._vote_line.text)
+	_check(not g1.raid._vote_line.text.contains("[T]"), "the proposer is asked again")
 	h.raid.answer(true)
 	await _quiet(200)
+	_check(said.call(g1) == {"Janek": "yes", "Ola": "yes", "Kuba": ""}, "a yes was not written down: %s" % str(said.call(g1)))
 	_check(_trips["G1"].is_empty(), "left before the last yes")
 	g2.raid.answer(true)
 	_check(await _until(func(): return _trips["H"].size() == 1 and _trips["G1"].size() == 1 and _trips["G2"].size() == 1), "not everybody travelled after all yes: %s" % str(_trips))
@@ -92,12 +102,17 @@ func _run() -> void:
 	# 2. The end: first two wait, the last goes straight home, then all are home together.
 	_check(g1.raid.finish("clean", 300.0), "the first finisher did not wait")
 	_check(g1.raid.waiting, "no waiting screen for the first finisher")
+	_check(g1.raid._wait_wall != null and g1.raid._wait_wall.written.contains("Janek inside") and g1.raid._wait_wall.written.contains("Kuba inside"), "the wall does not name the friends still inside")
+	_check(g1.raid._wait_wall.written.ends_with("5:00"), "the wall does not show the time left: " + g1.raid._wait_wall.written)
 	_check(h.raid.finish("caught", 120.0), "the second finisher did not wait")
 	_check(await _until(func(): return g2.raid.raid_states.get(g1.my_id(), "") == "clean" and g2.raid.raid_states.get(1, "") == "caught"), "finish states did not reach the third player")
+	_check(await _until(func(): return g1.raid._wait_wall.written.contains("Janek caught")), "the caught friend is not struck out: " + g1.raid._wait_wall.written)
+	_check(h.raid.wait_rows() == [{"name": "Ola", "state": "clean"}, {"name": "Kuba", "state": "inside"}], "wrong friends on the wall: %s" % str(h.raid.wait_rows()))
 	_check(_homes["G1"] == 0 and _homes["H"] == 0, "waiting players went home early")
 	_check(not g2.raid.finish("time", 5.0), "the last finisher was kept waiting")
 	_check(not g2.raid.waiting, "the last finisher shows the waiting screen")
 	_check(await _until(func(): return _homes["G1"] == 1 and _homes["H"] == 1), "the waiting players did not all go home: %s" % str(_homes))
+	_check(g1.raid._wait_wall == null, "the wall stayed after going home")
 	await _quiet(300)
 	_check(_homes["G2"] == 0, "the last finisher was sent home a second time")
 	_check(not g1.raid.waiting and g1.raid.raid_place == "" and h.raid.raid_place == "", "raid state not cleared")
@@ -111,6 +126,8 @@ func _run() -> void:
 	_check(await _until(func(): return not h.raid.vote_open and not g1.raid.vote_open and not g2.raid.vote_open), "vote did not close after a no")
 	await _quiet(200)
 	_check(str(_trips) == before, "somebody travelled after a no")
+	_check(said.call(h) == {"Janek": "yes", "Ola": "yes", "Kuba": "no"}, "the no was not written down: %s" % str(said.call(h)))
+	_check(h.raid._vote_line == null, "the line stayed on the screen after the vote")
 	_check(g1.raid.last_message == g1.text("voteSaidNo") % "Kuba", "the no was not announced: '%s'" % g1.raid.last_message)
 
 	# 4. Silence: cancelled after the timeout. And a second vote while one runs is refused.
@@ -120,6 +137,7 @@ func _run() -> void:
 	g2.raid.propose("depot")
 	_check(await _until(func(): return g2.raid.last_message == g2.text("voteBusy")), "a second vote at the same time was not refused: '%s'" % g2.raid.last_message)
 	_check(await _until(func(): return not h.raid.vote_open and not g2.raid.vote_open, 3000), "the vote did not time out")
+	_check(said.call(g2)["Kuba"] == "", "an old no stayed on the wall in the next vote")
 	_check(g2.raid.last_message == g2.text("voteTimeout"), "no timeout message: '%s'" % g2.raid.last_message)
 	_check(str(_trips) == before, "somebody travelled after a timeout")
 	h.raid.timeout = 30.0

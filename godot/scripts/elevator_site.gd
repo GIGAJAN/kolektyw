@@ -63,9 +63,18 @@ func _ready() -> void:
 	_ready_done = true
 	_apply()
 
-# E at the site (the same box as the JS siteHit: slab x slab x 3 m, centred on the slab).
-func _build_interaction() -> void:
+# Where E opens the build panel: { at = middle, box = size }. Here the same box as the JS siteHit: slab x slab x 3 m, centred on
+# the slab. The site on the allotments (plots/plots_elevator.gd, #831) has its bench there instead.
+func _station() -> Dictionary:
 	var cfg: Dictionary = GameData.load_data("courtyard")["SITE"]
+	return {"at": Vector3(float(cfg["x"]), 1.5, float(cfg["z"])), "box": Vector3(float(cfg["slab"]), 3.0, float(cfg["slab"]))}
+
+# What is said when the last stage is done.
+func _finished_text() -> String:
+	return "Wieża stoi. Kapsuła czeka na podwórku."
+
+func _build_interaction() -> void:
+	var station := _station()
 	panel = PanelScript.new()
 	panel.name = "ElevatorPanel"
 	add_child(panel)
@@ -75,8 +84,8 @@ func _build_interaction() -> void:
 	var it := InteractableScript.new()
 	it.prompt_text = "Plac budowy windy"
 	it.max_distance = 4.5
-	it.position = Vector3(float(cfg["x"]), 1.5, float(cfg["z"]))
-	it.add_box(Vector3(float(cfg["slab"]), 3.0, float(cfg["slab"])))
+	it.position = station["at"]
+	it.add_box(station["box"])
 	add_child(it)
 	it.used.connect(panel.open)
 
@@ -88,7 +97,7 @@ func _on_stage_completed(new_stage: int) -> void:
 	if new_stage < Elevator.stages().size():
 		text += " · Następny: %s" % (Elevator.stages()[new_stage] as Dictionary)["name"]
 	else:
-		text += " · Wieża stoi. Kapsuła czeka na podwórku."
+		text += " · " + _finished_text()
 	_hud.message(text, PaletteScript.GOOD_GREEN)
 
 func set_stage(value: int) -> void:

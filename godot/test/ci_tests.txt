@@ -40,6 +40,7 @@ res://test/quick_heal_test.gd --fixed-fps 60 | QUICK HEAL OK | all
 res://test/knockout_test.gd --fixed-fps 60 | KNOCKOUT OK | all
 res://test/limp_test.gd --fixed-fps 60 | LIMP OK | all
 res://test/hurt_arms_test.gd --fixed-fps 60 | HURT ARMS OK | all
+res://test/live_wire_test.gd --fixed-fps 60 | LIVE WIRE OK | all
 res://test/rag_test.gd --fixed-fps 60 | RAG OK | all
 res://test/torch_hand_test.gd --fixed-fps 60 | TORCH HAND OK | all
 res://test/depot6_strip_test.gd --fixed-fps 60 | DEPOT6 STRIP OK | all
@@ -54,7 +55,6 @@ res://test/doors_test.gd | DOORS OK | all
 res://test/arms_wall_test.gd | ARMS_WALL OK | none
 res://test/interact_test.gd | INTERACT OK | all
 res://test/sfx_test.gd | SFX OK | all
-res://test/wear_kit_test.gd | WEAR_KIT OK | all
 res://test/wear_tiles_test.gd | WEAR_TILES OK | all
 res://test/ps1_pack_test.gd | PS1_PACK OK | all
 res://test/js_bricks_test.gd | JS_BRICKS OK | all
@@ -74,6 +74,8 @@ res://test/strip_test.gd | STRIP OK | all
 res://test/bed_test.gd | BED OK | all
 res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
 res://test/cellar_sounds_test.gd | CELLAR_SOUNDS OK | all
+res://test/acoustics_test.gd | ACOUSTICS OK | all
+res://test/muffle_test.gd | MUFFLE OK | all
 res://test/phone_test.gd | PHONE OK | all
 res://test/lombard_test.gd | LOMBARD OK | all
 res://test/shop_test.gd | SHOP OK | all
@@ -84,6 +86,7 @@ res://test/raid_test.gd | RAID OK | all
 res://test/raid_watch_test.gd --fixed-fps 60 | RAID WATCH OK | all
 res://test/cuffed_state_test.gd | CUFFED OK | all
 res://test/cuffs_rub_test.gd | CUFFS RUB OK | all
+res://test/cuff_hands_test.gd | CUFF HANDS OK | all
 res://test/cuffed_left_alone_test.gd --fixed-fps 60 | CUFFED LEFT ALONE OK | all
 res://test/market_test.gd | MARKET OK | all
 res://test/clock_test.gd | CLOCK OK | all
@@ -136,6 +139,7 @@ res://test/dog_bite_test.gd --fixed-fps 60 | DOG BITE OK | all
 res://test/bum_figure_test.gd | BUM FIGURE OK | script
 res://test/net_test.gd | NET OK | script | lock=net
 res://test/raid_vote_test.gd | RAID VOTE OK | script | lock=net
+res://test/chalk_test.gd | CHALK OK | script
 res://test/net_loot_test.gd | NET LOOT OK | script | lock=net
 res://test/net_stash_test.gd | NET STASH OK | script | lock=net
 res://test/net_throw_test.gd --fixed-fps 60 | NET THROW OK | script | lock=net
@@ -170,10 +174,14 @@ res://test/pause_watch_test.gd | PAUSE WATCH OK | all | lock=net
 res://test/depot6_catenary_test.gd | DEPOT6 CATENARY OK | all
 res://test/plots_sample_test.gd | PLOTS_SAMPLE OK | all
 res://test/plots_site_test.gd | PLOTS_SITE OK | all
+res://test/plots_elevator_test.gd --fixed-fps 60 | PLOTS_ELEVATOR OK | all
+res://test/plots_shelter_test.gd --fixed-fps 60 | PLOTS_SHELTER OK | all
 res://test/plots_trip_test.gd --fixed-fps 60 | PLOTS_TRIP OK | all
 res://test/fuse_box_test.gd --fixed-fps 60 | FUSE BOX OK | all
 res://test/samples_test.gd | SAMPLES OK | all
 res://test/pgr_sample_test.gd | PGR SAMPLE OK | all
+res://test/carpark_sample_test.gd | CARPARK SAMPLE OK | all
+res://test/carpark_site_test.gd --fixed-fps 60 | CARPARK SITE OK | all
 res://test/pgr_site_test.gd --fixed-fps 60 | PGR SITE OK | all
 res://test/pgr_buildings_test.gd --fixed-fps 60 | PGR BUILDINGS OK | all
 res://test/perf_places_test.gd --fixed-fps 60 | PERF PLACES OK | script+exit

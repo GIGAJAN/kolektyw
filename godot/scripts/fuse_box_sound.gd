@@ -4,6 +4,7 @@
 extends RefCounted
 
 const Sfx := preload("res://scripts/sfx.gd")
+const Acoustics := preload("res://scripts/acoustics.gd")
 
 const RATE := 22050
 const SECONDS := {"hum": 1.0, "crack": 0.45, "leverOn": 0.35, "leverOff": 1.1}
@@ -21,6 +22,7 @@ static func play_at(at: Node3D, kind: String, volume: float) -> AudioStreamPlaye
 		return null
 	var p := _make(at, kind, volume)
 	p.finished.connect(p.queue_free)
+	Acoustics.muffle(p)
 	p.play()
 	return p
 
@@ -32,12 +34,14 @@ static func hum(at: Node3D, volume: float, reach: float) -> AudioStreamPlayer3D:
 	p.unit_size = 1.0
 	p.max_distance = reach
 	p.autoplay = true   # the box may not be in the tree yet
+	Acoustics.muffle(p, true)
 	if p.is_inside_tree():
 		p.play()
 	return p
 
 static func _make(at: Node3D, kind: String, volume: float) -> AudioStreamPlayer3D:
 	var p := AudioStreamPlayer3D.new()
+	p.bus = Acoustics.world_bus()
 	p.stream = stream(kind)
 	p.volume_db = Sfx.db(volume)
 	p.unit_size = 4.0

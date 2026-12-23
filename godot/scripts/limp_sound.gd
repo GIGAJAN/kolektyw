@@ -4,6 +4,7 @@
 extends RefCounted
 
 const Sfx := preload("res://scripts/sfx.gd")
+const Acoustics := preload("res://scripts/acoustics.gd")
 
 const RATE := 22050
 const SECONDS := {"drag": 0.26, "grunt": 0.3, "breath": 3.0}   # breath: one breath and four heartbeats (80 a minute), looped
@@ -35,6 +36,7 @@ static func loop(parent: Node, volume: float) -> AudioStreamPlayer:
 
 static func _make(parent: Node, kind: String, volume: float) -> AudioStreamPlayer:
 	var p := AudioStreamPlayer.new()
+	p.bus = Acoustics.world_bus()
 	p.stream = stream(kind)
 	p.volume_db = Sfx.db(volume)
 	parent.add_child(p)

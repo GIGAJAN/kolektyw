@@ -3,6 +3,7 @@
 # bright = the same picture with strong even light and no fog, to judge the surfaces (file name ends in _brightened).
 # brightness = mean of the grey picture, 0..255 (#949).
 # "above" is always bright: the layout seen from straight above, no player ever sees it.
+# stage=0,3,6 = those stages of the space elevator, one after the other (file name ends in _s3).
 extends SceneTree
 
 # name -> eye position, yaw, pitch, torch on
@@ -36,6 +37,22 @@ const VIEWS := {
 	"middle_cabbage": [Vector3(-1.4, 1.7, -9.6), 47.0, -26.0, true],
 	"middle_east": [Vector3(15.6, 1.7, 7.4), -62.0, -6.0, false],
 	"middle_west": [Vector3(-9.0, 1.7, 7.4), 62.0, -6.0, false],
+	"shelter_from_gate": [Vector3(2.0, 1.7, 20.2), -54.0, -3.0, false],  # the lean-to (#830)
+	"shelter_4m": [Vector3(6.56, 1.7, 18.48), -46.5, -6.0, true],
+	"shelter_inside": [Vector3(8.01, 1.7, 14.87), -78.3, -15.0, true],
+	"shelter_bed": [Vector3(10.05, 1.7, 15.53), 2.7, -24.0, false],
+	"shelter_wardrobe": [Vector3(8.90, 1.7, 14.23), -121.0, -8.0, true],
+	"shelter_hearth": [Vector3(9.03, 1.7, 17.71), -56.6, -34.0, true],
+	"shelter_back": [Vector3(10.35, 1.7, 9.12), -174.6, -5.0, true],
+	"shelter_line": [Vector3(3.23, 1.7, 14.24), -85.5, -3.0, true],
+	"elevator_20m": [Vector3(2.2, 1.7, 18.3), -21.4, 18.0, false],  # the space elevator (#831), with stage=
+	"elevator_20m_torch": [Vector3(2.2, 1.7, 18.3), -21.4, 18.0, true],
+	"elevator_gate": [Vector3(2.0, 1.7, 21.0), -14.0, 14.0, false],
+	"elevator_far_end": [Vector3(1.5, 1.7, -19.6), -157.0, 16.0, false],
+	"elevator_shelter": [Vector3(6.4, 1.7, 14.8), -11.6, 22.0, false],
+	"elevator_station": [Vector3(4.55, 1.7, 1.45), -62.0, -13.0, true],
+	"elevator_foot": [Vector3(4.6, 1.7, 5.9), -40.0, 6.0, true],
+	"elevator_up": [Vector3(7.2, 1.7, 3.2), -33.0, 62.0, true],
 	"above": [Vector3(0, 80, 0), 0.0, -90.0, false],
 }
 const BRIGHT := 7.0
@@ -47,11 +64,14 @@ func _run() -> void:
 	var out := ""
 	var only: PackedStringArray = []
 	var bright := false
+	var stages: Array = [-1]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			out = a.substr(4)
 		elif a.begins_with("only="):
 			only = a.substr(5).split(",")
+		elif a.begins_with("stage="):
+			stages = Array(a.substr(6).split(",")).map(func(t: String) -> int: return int(t))
 		bright = bright or a == "bright"
 	root.get_node("Places").set("autostart", false)
 	root.get_node("Menu").queue_free()
@@ -88,15 +108,18 @@ func _run() -> void:
 			cam.rotation_degrees.x = -90.0
 			place.add_child(cam)
 			cam.make_current()
-		for i in 12:
-			await process_frame
-		var img := root.get_texture().get_image()
-		img.save_png("%s/%s%s.png" % [out, v, "_brightened" if bright or v == "above" else ""])
-		img.convert(Image.FORMAT_L8)
-		var sum := 0.0
-		for b in img.get_data():
-			sum += b
-		print("SHOT %s brightness=%.2f draw_calls=%d primitives=%d" % [v, sum / (img.get_width() * img.get_height()), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+		for st: int in stages:
+			if st >= 0:
+				place.get_node("ElevatorSite").call("set_stage", st)
+			for i in 12:
+				await process_frame
+			var img := root.get_texture().get_image()
+			img.save_png("%s/%s%s%s.png" % [out, v, "_s%d" % st if st >= 0 else "", "_brightened" if bright or v == "above" else ""])
+			img.convert(Image.FORMAT_L8)
+			var sum := 0.0
+			for b in img.get_data():
+				sum += b
+			print("SHOT %s stage=%d brightness=%.2f draw_calls=%d primitives=%d" % [v, st, sum / (img.get_width() * img.get_height()), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	quit(0)
 
 func _light(place: Node) -> void:

@@ -11,6 +11,8 @@ const DoorScript := preload("res://scripts/place_door.gd")
 const RaidVehicle := preload("res://scripts/raid_vehicle.gd")
 const PickupSpawner := preload("res://scripts/pickup_spawner.gd")
 const PlacesScript := preload("res://scripts/places.gd")  # home_id
+const Shelter := preload("res://scripts/plots/plots_shelter.gd")  # where you live (#830)
+const ElevatorSite := preload("res://scripts/plots/plots_elevator.gd")  # the space elevator (#831)
 const PLACE_ID := "plots"  # the id on the map (data/travel_places.json): things dropped on the ground here are kept by it
 
 var _cfg: Dictionary
@@ -33,6 +35,8 @@ func _ready() -> void:
 	_glow()
 	_retro()
 	_bike()
+	Shelter.build(self)
+	ElevatorSite.build(self)
 	_drops()
 	_skip_title()
 

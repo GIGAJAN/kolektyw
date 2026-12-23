@@ -9,6 +9,8 @@
       "blurb": "Nocna zajezdnia: hale napraw, przesuwnica, kuźnia i cmentarz wagonów. Strażnicy chodzą z psami." },
     { "id": "kolkhoz", "raid": true, "tier": 1, "name": "PGR", "scene": "pgr", "km": 8, "pin": [18, 28],
       "blurb": "Opuszczony PGR: obory, warsztat, silosy i trafo za dziurawym płotem, dookoła ciemny las. Tylko nocą." },
+    { "id": "carpark", "raid": true, "tier": 1, "name": "Parking", "scene": "carpark", "km": 13, "pin": [60, 80],
+      "blurb": "Strzeżony parking za osiedlem: rzędy zmarzniętych aut, blaszane garaże i jedna latarnia, która umiera. Tylko nocą." },
     { "id": "plots", "tier": 1, "name": "Działki", "scene": "plots", "km": 1.2, "pin": [36, 68],
       "blurb": "Stare działki za miastem: błoto, komórki, studnia i ciemny las dookoła. Nikt tu nie pilnuje, można iść o każdej porze." },
     { "id": "panelBlock", "tier": 1, "name": "Blok z wielkiej płyty", "scene": null, "km": 5, "pin": [48, 22],

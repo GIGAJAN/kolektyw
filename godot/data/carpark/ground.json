@@ -1,0 +1,8 @@
+{"_comment": "Written by tools/bake_carpark_sample.py, never by hand (#860).", "meshes": [
+  {"piece": "ground_00", "layer": "solid", "at": 0, "vertices": 441, "corners": 2400},
+  {"piece": "ground_01", "layer": "solid", "at": 15774, "vertices": 441, "corners": 2400},
+  {"piece": "ground_02", "layer": "solid", "at": 31548, "vertices": 441, "corners": 2400},
+  {"piece": "ground_10", "layer": "solid", "at": 47322, "vertices": 441, "corners": 2400},
+  {"piece": "ground_11", "layer": "solid", "at": 63096, "vertices": 441, "corners": 2400},
+  {"piece": "ground_12", "layer": "solid", "at": 78870, "vertices": 441, "corners": 2400}
+]}

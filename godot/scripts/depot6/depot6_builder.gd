@@ -93,6 +93,7 @@ func _add_loot() -> void:
 	stones.name = "Stones"
 	add_child(stones)
 	preload("res://scripts/fuse_box.gd").add_all(self, boxes)  # electrical boxes on the walls (#846, data/depot6/boxes.json)
+	add_child(preload("res://scripts/live_wire.gd").new())  # the low live wire over the siding (#768)
 	var cuff_props := CuffPropsScript.new()   # the guards' crate and the bits of wire (#241, data/cuffing.json)
 	cuff_props.place_id = "depot6"
 	cuff_props.name = "CuffProps"

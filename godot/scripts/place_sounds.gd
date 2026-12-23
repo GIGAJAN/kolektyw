@@ -9,6 +9,7 @@ extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const CellarSounds := preload("res://scripts/cellar_sounds.gd")
+const Acoustics := preload("res://scripts/acoustics.gd")
 
 @export var place_id := ""
 
@@ -17,6 +18,10 @@ var _max_distance := 60.0
 var _spots: Array = []  # {player, cfg, timer}
 
 func _ready() -> void:
+	var echo := Acoustics.new()  # first: the players made below go on its bus (#968)
+	echo.name = "Acoustics"
+	echo.place_id = place_id
+	add_child(echo)
 	if place_id == "cellar":  # drips, pipes and the bad bulb (#659); also in headless, so the test sees the emitters
 		add_child(CellarSounds.new())
 	# Headless (the CI smoke test) has no sound card: a playing stream would be reported as leaked at exit.
@@ -33,6 +38,8 @@ func _ready() -> void:
 		p.stream = _load(String(cfg["file"]))
 		p.volume_db = linear_to_db(float(cfg["volume"]) * _master)
 		p.finished.connect(p.play)  # in case the wav carries no loop marks
+		if p is AudioStreamPlayer3D:
+			Acoustics.muffle(p, true)
 		p.play()
 	for cfg in sounds.get("spots", []):
 		var c := cfg as Dictionary
@@ -58,12 +65,15 @@ func _process(delta: float) -> void:
 		p.stream = _load(String(files[randi() % files.size()]))
 		p.volume_db = linear_to_db(float(c["volume"]) * jitter * _master)
 		p.pitch_scale = _rnd(c["rate"]) if c.has("rate") else 1.0
+		if p is AudioStreamPlayer3D:
+			Acoustics.muffle(p)
 		p.play()
 
 # A 3D player when the entry has a position, a flat one when it has none.
 func _make_player(cfg: Dictionary) -> Node:
 	if cfg.has("position"):
 		var p := AudioStreamPlayer3D.new()
+		p.bus = Acoustics.world_bus()
 		var pos := cfg["position"] as Array
 		p.position = Vector3(pos[0], pos[1], pos[2])
 		p.unit_size = float(cfg.get("unitSize", 3.0))
