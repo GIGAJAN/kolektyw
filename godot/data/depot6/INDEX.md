@@ -343,8 +343,8 @@ ELEVATED@1 L21 · FIRE_WALLS@172 L1 · LADDERS@187 L11 · STAIRS_UP@281 L10 · U
 ## loot.json (311 lines)
 depot@1 L46 · _parts@303 L5
 
-## material_allowlist.json (16 lines)
-_comment@1 "Justified excep…" · nodePrefixes@2 L3 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D8
+## material_allowlist.json (21 lines)
+_comment@1 "Justified excep…" · nodePrefixes@2 L8 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D13
 
 ## moon_patches.json (903 lines)
 _comment@2 "Moonlight in th…" · look@3 D16 · halls@66 D5
