@@ -1,0 +1,15 @@
+{
+  "_comment": "The torch and anvil (#1033, port of src/cellar/scrapStation.js). holdSeconds is the old game's HOLD_SECONDS; yields, times and Heat are upgrades.json scrapStation. The rest is the picture (scripts/scrap_view.gd), metres: the anvil face is at y 0, the floor at floorY.",
+  "holdSeconds": 0.6,
+  "resultSeconds": 2.6,
+  "hammerFrom": 0.65,
+  "hammerEvery": 0.6,
+  "floorY": -0.55,
+  "slots": [[-0.5, -0.42], [0.0, -0.55], [0.5, -0.42], [-0.6, 0.02], [0.6, 0.02], [-0.4, 0.22], [0.4, 0.22]],
+  "camera": {"pos": [0.0, 0.66, 0.86], "target": [0.0, -0.2, -0.02], "fov": 50.0, "introFrom": [0.25, 0.95, 1.35], "introSeconds": 0.7},
+  "lamp": {"pos": [-0.5, 1.0, 0.45], "target": [0.0, -0.3, -0.1], "energy": 2.0, "angle": 48.0, "attenuation": 0.8, "range": 3.0, "flicker": 0.05},
+  "ambient": 0.3,
+  "hand": {"fingers": [-0.42, 0.2, -0.88], "back": [0.3, 0.95, 0.07], "lean": [0.62, 0.5, 0.55], "grip": [0.01, 0.135, -0.035], "scale": 0.8},
+  "leftHand": {"at": [-0.36, 0.02, 0.12], "fingers": [0.8, -0.1, -0.55], "back": [-0.2, 1.0, 0.1]},
+  "text": {"size": 0.032, "bottom": 0.025}
+}
