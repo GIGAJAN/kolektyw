@@ -59,7 +59,7 @@ static func emit(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictionary
 		_steel(zone, s, w, cfg)
 
 static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictionary) -> void:
-	var SW: Dictionary = cfg["steelWindow"]
+	var SW: Dictionary = (cfg["steelWindow"] as Dictionary).merged(w.get("style", {}), true)  # a windowRows building may have its own look
 	if w.has("low"):  # the small window of a low wall: the same look with its own numbers
 		SW = SW.merged(SW["low"], true)
 	var a0: float = w["a0"]
@@ -104,7 +104,7 @@ static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictiona
 		board = Rect2i(bi, bj, cw, ch)
 		if tilted and Rect2i(k0, r0, sc, sr).grow(0).intersects(board):
 			board = Rect2i(0, 0, 0, 0)
-	var steel := "steel"
+	var steel := String(SW.get("frameColor", "steel"))
 	# ---- frame and glazing bars (steel) ----
 	Depot6Facade._b(zone, s, a0, a0 + fw, y0, y1, -rc, -rc - fd, steel)
 	Depot6Facade._b(zone, s, a1 - fw, a1, y0, y1, -rc, -rc - fd, steel)
@@ -127,7 +127,7 @@ static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictiona
 	if tilted:
 		_sash(zone, s, SW, sa0, sa1, sy0, sy1, deg, rc + fd * 0.5, out, wid)
 	# ---- outside: sheet-steel sill with a drip lip, concrete lintel; inside: concrete sill ----
-	var sill_col := "rust" if Depot6Facade.building_roll(id, "sill") < float(SW["sillRustShare"]) else steel
+	var sill_col := "rust" if Depot6Facade.building_roll(id, "sill") < float(SW["sillRustShare"]) else "steel"
 	var so := float(SW["sillOut"])
 	var st := float(SW["sillT"])
 	Depot6Facade._b(zone, s, a0 - 0.04, a1 + 0.04, y0, y0 + st, -rc, so, sill_col)

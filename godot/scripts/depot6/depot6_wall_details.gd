@@ -23,6 +23,8 @@ static func build(zone_of: Callable, cfg: Dictionary) -> void:
 		var zone: Depot6Zone = zone_of.call(r["id"])
 		var seed_v := int(absf(r["c"]) * 3.0 + r["a0"] * 11.0 + r["h"] * 5.0) + 17
 		r["leaves"] = []
+		if float(r.get("base", 0.0)) > 0.0:  # a wall above an annex: no pipes or junk hanging in the air
+			continue
 		if not r.get("skin", false):  # a baked shape brings its own (#804)
 			_gutter(zone, r, W["gutter"], seed_v, cfg)
 			_gates(zone, r, W["gate"], seed_v)
@@ -36,7 +38,7 @@ static func build(zone_of: Callable, cfg: Dictionary) -> void:
 		if signs_left <= 0:
 			break
 		var id := String(c["r"]["id"])
-		if int(per_id.get(id, 0)) >= int(W["sign"]["perId"]):
+		if (W["sign"].get("skipIds", []) as Array).has(id) or int(per_id.get(id, 0)) >= int(W["sign"]["perId"]):
 			continue
 		if _sign(c["zone"], c["r"], c["o"], W["sign"], int(c["k"] * 65536.0)):
 			signs_left -= 1
@@ -97,7 +99,7 @@ static func _hash01(n: int) -> float:
 
 static func _gutter(zone: Depot6Zone, r: Dictionary, G: Dictionary, sv: int, cfg: Dictionary) -> void:
 	var len: float = r["a1"] - r["a0"]
-	if r["h"] < float(G["minH"]) or len < float(G["minLen"]):
+	if r["h"] < float(G["minH"]) or len < float(G["minLen"]) or (G.get("skipIds", []) as Array).has(r["id"]):  # the office has its own cornice and pipes
 		return
 	var h: float = r["h"]
 	var col := "rust" if Depot6Facade.building_roll(String(r["id"]), "gutter") < float(G["rustShare"]) else "fence"  # one per building

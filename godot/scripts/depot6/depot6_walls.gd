@@ -199,6 +199,20 @@ static func open_wall(s: Dictionary, cfg: Dictionary) -> Dictionary:
 			return ow
 	return {}
 
+# shells.json "flushSteps" {id: base}: the wall of a tall part above a lower annex stands inside the tall part like its outer
+# walls, from `base` up, and gets the same facade. Without it the wall sits on the line and juts out of the facade by half its width.
+static func _flush_step(s: Dictionary, cfg: Dictionary) -> Dictionary:
+	var fs: Dictionary = cfg.get("flushSteps", {})
+	if s["kind"] != "step" or not fs.has(s["r"]["id"]):
+		return s
+	var out := s.duplicate()
+	var r_tall: bool = s["r"]["h"] >= s["other"]["h"]  # r is always the west / south rect of the pair
+	out["kind"] = "outer"
+	out["side"] = ("E" if r_tall else "W") if s["axis"] == "z" else ("N" if r_tall else "S")
+	out["base"] = float(fs[s["r"]["id"]])
+	out["r"] = s["r"] if r_tall else s["other"]
+	return out
+
 static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictionary) -> void:
 	var P: Dictionary = cfg["pilaster"]
 	Depot6Facade.reset()
@@ -208,6 +222,7 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 	for s in segs:
 		if s["base"] > 0.0 and s["h"] <= s["base"]:
 			continue
+		s = _flush_step(s, cfg)
 		var zone: Depot6Zone = zone_of.call(s["owner"])
 		var ow := open_wall(s, cfg)
 		if not ow.is_empty():

@@ -13,6 +13,7 @@ const GameData := preload("res://scripts/game_data.gd")
 static func build(zone_of: Callable) -> Dictionary:
 	var d: Dictionary = GameData.load_data("depot6/office")
 	var info := {"partitions": [], "solids": [], "barriers": [], "lamperia_quads": 0, "floor_quads": 0, "rooms": d["rooms"], "faces": []}
+	Depot6OfficeSkin.setup(d)
 	var floors: Array = d["floors"]
 	var oz: Depot6Zone = zone_of.call(String(d["zone"]))
 	var faces: Array = []  # every lamperia face: {zone, axis, c, side, a0, a1, y, top, open}
@@ -43,6 +44,11 @@ static func build(zone_of: Callable) -> Dictionary:
 	for f in faces:
 		_face(zone_of.call(f["zone"]), d["lamperia"], f, info)
 	info["faces"] = faces
+	for c in d["ceilings"]:  # the undersides of the roofs: without them you look up at bare tar
+		var cr: Array = c["rect"]
+		oz.box(cr[0], cr[1], float(c["y"]), float(c["top"]), cr[2], cr[3], "concrete", false)
+	Depot6OfficeSkin.quads(oz, d)
+	Depot6OfficeShell.build(oz, d, info)  # the 1950s front, door frames, sign
 	Depot6OfficeProps.place(zone_of, d, info)  # part A2: furniture, after the partitions are known (#507)
 	for b in d["barriers"]:
 		_barrier(zone_of.call(String(b["zone"])), d["barrier"], b, info)
@@ -150,9 +156,9 @@ static func _partition(oz: Depot6Zone, d: Dictionary, fl: Dictionary, fi: int, w
 	info["partitions"].append({"id": w["id"], "floor": fi, "aabb": bb, "gaps": gaps, "axis": w["axis"]})
 	var lam := String(w.get("lam", "both"))
 	if lam == "both" or lam == "lo":
-		faces.append({"zone": String(d["zone"]), "axis": w["axis"], "c": c0, "side": -1.0, "a0": a0, "a1": a1, "y": y, "top": y + h, "open": cut, "id": String(w["id"]) + "-"})
+		faces.append({"zone": String(d["zone"]), "axis": w["axis"], "c": c0, "side": -1.0, "a0": a0, "a1": a1, "y": y, "top": minf(y + h, float(fl["shellTop"])), "open": cut, "id": String(w["id"]) + "-"})
 	if lam == "both" or lam == "hi":
-		faces.append({"zone": String(d["zone"]), "axis": w["axis"], "c": c1, "side": 1.0, "a0": a0, "a1": a1, "y": y, "top": y + h, "open": cut, "id": String(w["id"]) + "+"})
+		faces.append({"zone": String(d["zone"]), "axis": w["axis"], "c": c1, "side": 1.0, "a0": a0, "a1": a1, "y": y, "top": minf(y + h, float(fl["shellTop"])), "open": cut, "id": String(w["id"]) + "+"})
 
 # --- lamperia -----------------------------------------------------------------------------------------------------
 
@@ -183,7 +189,7 @@ static func _strip(z: Depot6Zone, lam: Dictionary, f: Dictionary, a: float, b: f
 		var lo := maxf(by, ya)
 		var hi := minf(by1, yb)
 		if hi - lo > 0.005:
-			_quad(z, f, a, b, lo, hi, float(lam["off"]), String(band["colour"]))
+			_quad(z, f, a, b, lo, hi, float(lam["off"]), String(band.get("look", band["colour"])))
 			info["lamperia_quads"] += 1
 		by = by1
 
@@ -206,8 +212,8 @@ static func _quad(z: Depot6Zone, f: Dictionary, a: float, b: float, y0: float, y
 
 static func _floor(z: Depot6Zone, d: Dictionary, r: Dictionary, y: float, info: Dictionary) -> void:
 	var rc: Array = r["rect"]
-	var yy := y + float(d["floorLift"])
-	var col := String(r["floor"])
+	var yy := y + float(d["floorLift"] if y > 0.0 else d.get("floorLift0", d["floorLift"]))  # the ground floor lies over the yard's ground
+	var col := Depot6OfficeSkin.key(d, String(r["floor"]))
 	var up := Vector3.UP
 	z.tri(Vector3(rc[0], yy, rc[2]), Vector3(rc[1], yy, rc[2]), Vector3(rc[1], yy, rc[3]), up, col)
 	z.tri(Vector3(rc[0], yy, rc[2]), Vector3(rc[1], yy, rc[3]), Vector3(rc[0], yy, rc[3]), up, col)
