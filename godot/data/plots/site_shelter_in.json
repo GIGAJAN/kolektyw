@@ -1,0 +1,5 @@
+{"_comment": "Written by tools/bake_plots_shelter.py, never by hand (#830).", "meshes": [
+  {"piece": "in", "layer": "solid", "at": 0, "vertices": 2575, "corners": 7236},
+  {"piece": "in", "layer": "cut", "at": 64994, "vertices": 213, "corners": 876},
+  {"piece": "glow", "layer": "solid", "at": 71480, "vertices": 60, "corners": 270}
+]}

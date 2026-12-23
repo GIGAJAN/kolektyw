@@ -10,6 +10,7 @@ class_name CuffScene
 extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
+const Acoustics := preload("res://scripts/acoustics.gd")
 
 signal finished
 
@@ -78,6 +79,7 @@ func _begin() -> void:
 		if camera != null:
 			_build_hands()
 		_sound = AudioStreamPlayer.new()
+		_sound.bus = Acoustics.world_bus()
 		_sound.stream = make_click()
 		_sound.volume_db = linear_to_db(float(k["clickVolume"]))
 		add_child(_sound)

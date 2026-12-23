@@ -6,6 +6,10 @@
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
+const Acoustics := preload("res://scripts/acoustics.gd")
+
+# Flat sounds that happen in the world and so ring with the room (#968); the rest (UI, coins, stamp) stays dry.
+const ROOM_SOUNDS: Array[String] = ["step"]
 
 static var _cache: Dictionary = {}
 
@@ -42,13 +46,19 @@ static func play(sound: String, volume: float, jitter := -1.0) -> AudioStreamPla
 	var tree := Engine.get_main_loop() as SceneTree
 	if st == null or tree == null:
 		return null
-	var p := AudioStreamPlayer.new()
-	p.stream = st
-	p.volume_db = _db(volume)
+	var p := flat_player(sound, st, volume)
 	p.pitch_scale = _pitch(_default_jitter() if jitter < 0.0 else jitter)
 	p.finished.connect(p.queue_free)
 	tree.root.add_child(p)
 	p.play()
+	return p
+
+# The flat player of `sound`, on its bus, not yet in the tree (apart so the test can check the bus without a sound card).
+static func flat_player(sound: String, st: AudioStream, volume: float) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.stream = st
+	p.volume_db = _db(volume)
+	p.bus = Acoustics.world_bus() if ROOM_SOUNDS.has(sound) else &"Master"
 	return p
 
 # A 3D one-shot at the node `at` (it plays from there); unit_size = the JS refDistance.
@@ -58,6 +68,7 @@ static func play_at(at: Node3D, sound: String, volume: float, unit_size := 3.0) 
 		return null
 	p.pitch_scale = _pitch(_default_jitter())
 	p.finished.connect(p.queue_free)
+	Acoustics.muffle(p)
 	p.play()
 	return p
 
@@ -67,6 +78,7 @@ static func loop_at(at: Node3D, sound: String, volume: float, unit_size := 3.0) 
 	if p == null:
 		return null
 	p.finished.connect(p.play)  # in case the wav carries no loop marks
+	Acoustics.muffle(p, true)
 	p.play()
 	return p
 
@@ -86,6 +98,7 @@ static func _make_3d(at: Node3D, sound: String, volume: float, unit_size: float)
 	if st == null:
 		return null
 	var p := AudioStreamPlayer3D.new()
+	p.bus = Acoustics.world_bus()  # every 3D sound made here is in the world
 	p.stream = st
 	p.volume_db = _db(volume)
 	p.unit_size = unit_size

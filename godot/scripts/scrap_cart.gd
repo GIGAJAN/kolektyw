@@ -30,6 +30,8 @@ var place_id := ""
 var load_ids: Array = []    # item ids on the bed, bottom first
 var pusher: Node3D = null   # my player while I hold it
 var holder := 0             # online: who holds it (player id, 0 = nobody)
+var last_pusher := 0        # host / lone: who pushed it last, and how long ago (s); a cuffed player loses that load (#965)
+var last_ago := 0.0
 var net_loot: Node = null   # tests only, as in pickup_item.gd
 var slow := false           # crouch key held while pushing (#925): half speed, quieter
 var finished := false       # the raid is over: nothing is written to the save any more
@@ -194,6 +196,26 @@ func lose_load() -> void:
 	load_ids.clear()
 	_changed()
 
+func _mark(id: int) -> void:
+	last_pusher = id
+	last_ago = 0.0
+
+# Cuffed (RaidRun.cuffed, on the caught player's machine): the load goes only if he pushes it or was the last to, within
+# caughtAfterPushS. The host owns the cart, so a guest asks him.
+func cuffed_player() -> void:
+	var loot := _link()
+	release()
+	if loot != null and not loot.is_host():
+		loot.cart_send("caught", {})
+		return
+	_confiscate(_my_id())
+
+func _confiscate(id: int) -> void:
+	if finished or last_pusher != id or last_ago > float(cfg["caughtAfterPushS"]):
+		return
+	load_ids.clear()
+	_changed()
+
 # The raid is over. `collect`: a clean exit; with the cart at `exit_at` its load goes into the bag, past the bag's limit.
 # Either way the next raid finds an empty cart by the vehicle again.
 func finish_raid(exit_at: Vector3, collect: bool) -> Array:
@@ -250,6 +272,7 @@ func grab(player: Node3D) -> bool:
 	body.velocity = Vector3.ZERO
 	pusher = body
 	holder = _my_id()
+	_mark(holder)
 	_speed = 0.0
 	_want_yaw = rotation.y
 	_was_e = true
@@ -271,6 +294,7 @@ func release() -> void:
 	var body := pusher as CharacterBody3D
 	pusher = null
 	slow = false
+	_mark(_my_id())
 	holder = 0
 	_let_go_frame = Engine.get_physics_frames()
 	_speed = 0.0
@@ -523,6 +547,7 @@ func net_op(from: int, op: String, data: Dictionary) -> void:
 		"grab":
 			if holder == 0:
 				holder = from
+				_mark(from)
 		"release", "pose":
 			if holder != from:
 				return
@@ -530,6 +555,7 @@ func net_op(from: int, op: String, data: Dictionary) -> void:
 			if pos is Array and (pos as Array).size() == 3 and (pos as Array).all(func(c: Variant) -> bool: return (c is float or c is int) and is_finite(float(c))):
 				position = Vector3(pos[0], pos[1], pos[2])
 				rotation.y = float(data.get("yaw", rotation.y))
+			_mark(from)
 			if op == "release":
 				holder = 0
 		"add":
@@ -543,6 +569,12 @@ func net_op(from: int, op: String, data: Dictionary) -> void:
 		"lost":
 			load_ids.clear()
 			holder = 0
+		"caught":
+			if holder == from:
+				holder = 0
+				_mark(from)
+			_confiscate(from)
+			return
 		"hello":
 			pass
 		_:
@@ -570,7 +602,10 @@ func net_down(op: String, data: Dictionary) -> void:
 		if not grab(get_tree().get_first_node_in_group("player") as Node3D):
 			_link().cart_send("release", _pose())
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	last_ago += delta
+	if holder != 0:
+		_mark(holder)
 	var loot := _link()
 	if loot != null and loot.is_host() and holder > 1 and not loot.has_player(holder):
 		holder = 0  # he left the room with it
