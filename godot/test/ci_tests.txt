@@ -67,6 +67,7 @@ res://test/ps1_gallery_test.gd | PS1_GALLERY OK | all
 res://test/removed_place_test.gd | REMOVED PLACE OK | all
 res://test/home_place_test.gd --fixed-fps 60 | HOME PLACE OK | all
 res://test/bag_test.gd | BAG OK | all
+res://test/pickup_hud_test.gd --fixed-fps 60 | PICKUP HUD OK | all
 res://test/bag_travel_test.gd | BAG_TRAVEL OK | all
 res://test/vehicles_test.gd | VEHICLES OK | all
 res://test/cable_test.gd | CABLE OK | all
