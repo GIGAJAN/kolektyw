@@ -17,6 +17,7 @@ var _sheds := []
 
 func _initialize() -> void:
 	_cfg = _json("site")
+	_in_a_shed(0.0, 0.0)  # reads what must stay clear
 	_root = Node3D.new()
 	_root.name = "Look"
 	for t: Dictionary in _cfg["things"]:
@@ -47,11 +48,17 @@ func _in_a_shed(x: float, z: float) -> bool:
 		var all := _json("sheds")
 		_sheds = [all["stove"], all["bench"], _json("guardhouse")]
 		_sheds.append_array(_json("build")["sheds"])  # and those you put up yourself (#834): the ruin has its own nettles
+	for r: Array in _sheds[0]["anvil"]["clear"]:  # room to work round the anvil (#1049)
+		if _within(r, x, z):
+			return true
 	for s: Dictionary in _sheds:
 		var p := Vector2(x - float(s["at"][0]), z - float(s["at"][1])).rotated(deg_to_rad(float(s["ry"])))
 		if absf(p.x) < float(s["clear"]["half"][0]) and absf(p.y - float(s["clear"].get("z", 0.0))) < float(s["clear"]["half"][1]):
 			return true
 	return false
+
+func _within(r: Array, x: float, z: float) -> bool:
+	return x > float(r[0]) and x < float(r[2]) and z > float(r[1]) and z < float(r[3])
 
 func _load_set(title: String) -> Dictionary:
 	if _sets.has(title):
@@ -122,6 +129,10 @@ func _add(title: String, key: String, at: Transform3D, tint: float, sway: bool) 
 	var tri: PackedInt32Array = src[3]
 	var mirrored := at.basis.determinant() < 0.0
 	for i in range(0, tri.size(), 3):
+		if title == "yard":  # the accepted sample's beds: their boards and weeds at the end where the anvil stands now
+			var mid := (pos[first + tri[i]] + pos[first + tri[i + 1]] + pos[first + tri[i + 2]]) / 3.0
+			if mid.y < 1.3 and _sheds[0]["anvil"]["clear"].any(func(r: Array) -> bool: return _within(r, mid.x, mid.z)):
+				continue
 		idx.append(first + tri[i])
 		idx.append(first + tri[i + (2 if mirrored else 1)])
 		idx.append(first + tri[i + (1 if mirrored else 2)])

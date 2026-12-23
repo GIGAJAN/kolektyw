@@ -331,6 +331,7 @@ func _check_raid_done() -> void:
 	for id in _raid["states"]:
 		if _raid["states"][id] == "inside":
 			return
+	get_tree().call_group("scrap_cart", "raid_done", _raid["states"])  # a cart the host left behind pays out now (#852)
 	_raid = {}
 	_all_home.rpc()
 

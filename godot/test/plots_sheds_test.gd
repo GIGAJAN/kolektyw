@@ -244,3 +244,4 @@ func _lamp() -> void:
 		for i in 40:
 			await process_frame
 		_check((lamps[0] as Light3D).visible == h[1], "the lamp over the bench at %s: lit = %s" % [h[0], not h[1]])
+		_check((_place.get_node("ScrapStation/WorkLamp") as Light3D).visible == h[1], "the lantern over the anvil at %s: lit = %s" % [h[0], not h[1]])  # #1049

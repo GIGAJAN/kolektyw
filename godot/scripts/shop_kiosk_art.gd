@@ -54,16 +54,28 @@ func _wall() -> Title.Sheet:  # the whole front, x -0.9 .. 0.9, y 0.8 .. -0.5: b
 	s.grain(0.07)
 	return s
 
-func _back() -> Title.Sheet:  # the dim inside: boards with old newsprint pinned up
-	var s := _s(0.94, 0.62, 320.0, 7601)
+func _back() -> Title.Sheet:  # the whole inside in one picture: dim boards with old newsprint, and the two nail boards (#1050)
+	var s := _s(1.488, 0.615, 320.0, 7601)
 	s.base([Palette.WOOD_DARK.lerp(Palette.FOG_CELLAR, 0.4), Palette.WOOD_DARK, Palette.WALLPAPER_DARK.lerp(Palette.WOOD_DARK, 0.6)], 0.14)
-	for x: float in [0.12, 0.29, 0.47, 0.66, 0.83]:
-		s.line(Vector2(x, 0.0), Vector2(x + 0.004, 0.62), 0.0015, Palette.NEAR_BLACK, 0.8, 0.0005)
-	for q: Array in [[0.07, 0.09, 0.2, 0.15], [0.6, 0.31, 0.23, 0.17]]:
+	for x: float in [0.394, 0.564, 0.744, 0.934, 1.104]:
+		s.line(Vector2(x, 0.0), Vector2(x + 0.004, 0.615), 0.0015, Palette.NEAR_BLACK, 0.8, 0.0005)
+	for q: Array in [[0.344, 0.09, 0.2, 0.15], [0.874, 0.31, 0.23, 0.17]]:
 		s.rect(q[0], q[1], q[2], q[3], Palette.WALLPAPER, 0.6)
 		for i in 11:
 			s.line(Vector2(q[0] + 0.015, q[1] + 0.02 + i * 0.012), Vector2(q[0] + q[2] - 0.02, q[1] + 0.02 + i * 0.012), 0.001, Palette.SOOT, 0.55, 0.0005, 0.3, 0.3)
-	s.dirt(Palette.FOG_CELLAR, 0.8, 0.12, 21, 0.45, func(x: float, y: float) -> float: return clampf(absf(x - 0.47) * 1.6 + absf(y - 0.3), 0.0, 0.9))
+	s.dirt(Palette.FOG_CELLAR, 0.8, 0.12, 21, 0.45, func(x: float, y: float) -> float: return clampf(absf(x - 0.744) * 1.6 + absf(y - 0.3), 0.0, 0.9) if absf(x - 0.744) < 0.44 else 0.15)
+	for x0: float in [0.0, 1.17]:  # hardboard, painted pale once, handled brown; pencil lines round tools that are long sold
+		var ink := Palette.WOOD_DARK
+		s.rect(x0, 0.0, 0.318, 0.615, Palette.PAPER, 0.8)
+		s.dirt(Palette.WOOD_DARK, 0.7, 0.09, 31, 0.6, func(x: float, y: float) -> float: return clampf(0.3 + y * 0.7, 0.0, 0.95) if absf(x - x0 - 0.159) < 0.159 else 0.0)
+		s.dirt(Palette.WALLPAPER, 0.6, 0.05, 41, 0.55, func(x: float, _y: float) -> float: return 0.8 if absf(x - x0 - 0.159) < 0.159 else 0.0)
+		for y: float in [0.06, 0.14, 0.22, 0.31, 0.39, 0.47, 0.55]:
+			for k in 6:
+				s.rect(x0 + 0.045 + k * 0.045 + s.rng.randf_range(-0.002, 0.002), y + s.rng.randf_range(-0.002, 0.002), 0.005, 0.005, Palette.NEAR_BLACK, 0.8)
+		s.line(Vector2(x0 + 0.06, 0.12), Vector2(x0 + 0.21, 0.09), 0.001, ink, 0.6, 0.001)
+		s.line(Vector2(x0 + 0.21, 0.09), Vector2(x0 + 0.24, 0.2), 0.001, ink, 0.6, 0.001)
+		s.run(x0 + 0.11, 0.09, 0.2, 0.006, Palette.RUST, 0.55)
+		s.run(x0 + 0.215, 0.33, 0.16, 0.006, Palette.RUST, 0.55)
 	s.grain(0.07)
 	return s
 

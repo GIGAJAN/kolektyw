@@ -17,6 +17,7 @@ const Build := preload("res://scripts/plots/plots_build.gd")  # the ruin with a 
 const Guardhouse := preload("res://scripts/plots/plots_guardhouse.gd")  # the telephone, the map, the radio (#833)
 const ElevatorSite := preload("res://scripts/plots/plots_elevator.gd")  # the space elevator (#831)
 const Daylight := preload("res://scripts/plots/plots_daylight.gd")  # night, dawn, day, dusk by the game clock (#979)
+const PlotsCart := preload("res://scripts/plots/plots_cart.gd")  # the wreck of the scrap cart and its repair (#852)
 const PlotsHeat := preload("res://scripts/plots/plots_heat.gd")  # who watches when Heat rises, and the raid (#835)
 const GATE_LAMP := preload("res://scripts/plots/plots_layers.gd").GATE_LAMP  # own render layer: the gate lamp shadows only what stands by it (#1010)
 const PLACE_ID := "plots"  # the id on the map (data/travel_places.json): things dropped on the ground here are kept by it
@@ -41,6 +42,7 @@ func _ready() -> void:
 	Shelter.build(self)
 	Sheds.build(self)
 	Build.build(self)
+	PlotsCart.build(self)
 	Guardhouse.build(self)
 	ElevatorSite.build(self)
 	Daylight.build(self, _cfg)
