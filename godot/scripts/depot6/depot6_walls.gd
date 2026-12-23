@@ -275,8 +275,8 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			photo = WallPhoto.skin_of(wall_key)
 			if photo != "":
 				s["photo"] = photo
-		if s["kind"] == "outer" and Depot6Skins.drawn(String(s["r"]["id"]), cfg, s["side"], s["c"]):  # the outside is a baked shape (#804): same collider, only the inner strip drawn
-			var k := Depot6Skins.inner(s, segs.map(func(q): return q["r"]), cfg)
+		if Depot6Skins.cuts(s, cfg):  # the outside is a baked shape (#804): same collider, only the inner strip drawn
+			var k := Depot6Skins.inner(Depot6Skins.as_outer(s), segs.map(func(q): return q["r"]), cfg)
 			zone.wall(s["axis"], k["a0"], k["a1"], k["c0"], k["c1"], s["h"] - s["base"], wcol, ops, false, s["base"])
 			zone.wall_collider(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], ops, s["base"])
 		else:
@@ -294,7 +294,7 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 		# darker pilasters on the long outer faces of tall brick buildings
 		if s["kind"] != "outer" or s["color"] != "brick" or s["h"] < float(P["minH"]) or s["a1"] - s["a0"] < 2.0 * float(P["every"]):
 			continue
-		var own := false  # a building can draw its own pilasters on a side (foundry gables)
+		var own := Depot6Skins.drawn(String(s["r"]["id"]), cfg, s["side"], s["c"])  # a building can draw its own pilasters on a side (foundry gables), a baked shape has them
 		for np in cfg.get("noPilasters", []):
 			if np[0] == s["r"]["id"] and np[1] == s["side"]:
 				own = true

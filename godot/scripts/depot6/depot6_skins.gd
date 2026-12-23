@@ -8,20 +8,44 @@
 #               building stays the old box, corners included. No list = the shape is the whole outside.
 #   at          optional: where the shape's origin stands, [x, y, z] in map metres, instead of the corner. A shape's points lie
 #               within 16 m of its origin (the .bin's numbers go no further), so a high or far wall needs its own.
+#   out         optional: which way the shape's front (+z) looks: N (as modelled, the default) | S | W | E.
+#   pieces      optional: several shapes, [{set, piece, only, at, out}, ...], one per wall, instead of the one above.
 #   porch       boxes [x0, x1, y0, y1, z0, z1] in map metres, colliders. The shape itself is look only.
 # The wall colliders never change. Doors, junk at the wall foot and lamps keep working from the same records.
 class_name Depot6Skins
 extends RefCounted
 
+const OUT := {"N": Vector2(0, 1), "S": Vector2(0, -1), "W": Vector2(-1, 0), "E": Vector2(1, 0)}  # which way a shape's own +z looks on the map (x, z)
+
 static func of(id: String, cfg: Dictionary) -> Dictionary:
 	return (cfg.get("skins", {}) as Dictionary).get(id, {})
 
-# Is this outer wall (its side and its line) drawn by a shape?
+# The shapes of a building: its entry holds one, or several under "pieces" (one per wall, each with its own set, only, at, out).
+static func pieces(k: Dictionary) -> Array:
+	return (k.get("pieces", [k]) as Array).filter(func(p: Dictionary) -> bool: return String(p.get("set", "")) != "")
+
+# Is this wall (its side and its line) drawn by a shape?
 static func drawn(id: String, cfg: Dictionary, side: String, c: float) -> bool:
-	var k := of(id, cfg)
-	if String(k.get("set", "")) == "":
+	return pieces(of(id, cfg)).any(func(p: Dictionary) -> bool:
+		return not p.has("only") or (p["only"] as Array).any(func(w: Array) -> bool: return w[0] == side and absf(float(w[1]) - c) < 0.05))
+
+# A wall over a lower roof of the same building, or against its neighbour, as if it were an outer wall of the taller part; other walls as they are.
+static func as_outer(s: Dictionary) -> Dictionary:
+	if s["kind"] != "step":
+		return s
+	var tall_first: bool = s["r"]["h"] >= s["other"]["h"]  # r is always the west / south rect of the pair
+	var out := s.duplicate()
+	out["side"] = ("E" if tall_first else "W") if s["axis"] == "z" else ("N" if tall_first else "S")
+	out["r"] = s["r"] if tall_first else s["other"]
+	return out
+
+# Does this wall segment (any kind) give its outside to a shape? A wall over a lower roof only when a list names it.
+static func cuts(s: Dictionary, cfg: Dictionary) -> bool:
+	if s["kind"] == "shared":
 		return false
-	return not k.has("only") or (k["only"] as Array).any(func(w: Array) -> bool: return w[0] == side and absf(float(w[1]) - c) < 0.05)
+	var f := as_outer(s)
+	var id := String(f["r"]["id"])
+	return drawn(id, cfg, f["side"], s["c"]) and (s["kind"] == "outer" or pieces(of(id, cfg)).all(func(p: Dictionary) -> bool: return p.has("only")))
 
 # The part of an outer wall that stays a box: the inner strip, cut short at the building's outer corners (there its end would
 # show in the face of the next wall, unless that one is still a whole box: then the strip runs on to it). Returns {a0, a1, c0, c1}.
@@ -33,6 +57,8 @@ static func inner(s: Dictionary, rects: Array, cfg: Dictionary) -> Dictionary:
 	var c: float = s["c"]
 	var t: float = s["T"]
 	var into := c + 0.1 if low else c - 0.1  # a line just inside the wall face
+	if s["kind"] == "step":  # such a wall stands across its line
+		c += -t * 0.5 if low else t * 0.5
 	var out := {"a0": s["a0"], "a1": s["a1"], "c0": c + depth if low else c - t, "c1": c + t if low else c - depth}
 	if not _inside(s, float(s["a0"]) - 0.1, into, rects) and drawn(id, cfg, ends[0], s["a0"]):
 		out["a0"] += depth
@@ -69,13 +95,14 @@ static func build(items: Array, zone_of: Callable, cfg: Dictionary) -> void:
 		if k.is_empty():
 			continue
 		var zone: Depot6Zone = zone_of.call(id)
-		var skin := String(k.get("set", "")) != ""
+		var shapes := pieces(k)
+		var skin := not shapes.is_empty()
 		for b in k.get("porch", []):
 			if skin:
 				zone.collider(b[0], b[1], b[2], b[3], b[4], b[5])
 			else:
 				zone.box(b[0], b[1], b[2], b[3], b[4], b[5], String(Depot6Walls.lookup(cfg["wallColor"], id)))
-		if skin:
+		for p: Dictionary in shapes:
 			var r: Dictionary = it["rect"]
-			var at: Array = k.get("at", [r["x0"], 0.0, r["z0"]])
-			Depot6Shapes.place(zone, String(k["set"]), String(k["piece"]), {"o": Vector2(at[0], at[2]), "vv": Vector2(0, 1), "fy": float(at[1])})
+			var at: Array = p.get("at", [r["x0"], 0.0, r["z0"]])
+			Depot6Shapes.place(zone, String(p["set"]), String(p["piece"]), {"o": Vector2(at[0], at[2]), "vv": OUT[p.get("out", "N")], "fy": float(at[1])})

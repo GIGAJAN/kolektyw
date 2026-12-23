@@ -1,11 +1,11 @@
-"""Paint for the outside of depot 6's foundry (#1018): one material, `foundry`, laid out over the whole front.
+"""Paint for the outside of depot 6's foundry (#1018): one material, `foundry`, laid out over each whole wall.
 
 The bricks are the very ones of the neighbouring walls: `brick` below is shaders/wall_photo.gdshaderinc in numpy, reading the same
 pictures (textures/photo/wall_brick_*.png) at the same map position, so courses, bond, soot and damp run on round the corner
 without a seam. Change that shader or its recipe (data/wall_photo.json) and this set wants a new bake. On top comes what only this
 wall has, always as another state of the same bricks where possible, so the pixels stay hard: smoke out of broken panes, the gate
 and the round window (heavy soot: the foundry in data/depot6/character.json), water below gaps in the cornice, rust under steel.
-Every face knows its place (c.P): x from the hall's corner, y up, z out of the wall. Colours: palette names only.
+Every face knows its place (c.P): x from the wall's left end, y up, z out of the wall; and its wall (Place, below). Colours: palette names only.
 """
 import json, os
 import numpy as np
@@ -19,9 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # The photo bricks use two dull browns that the kit keeps out of its props (named after skin); lent to it for this bake only.
 BORROWED = {"DULL_BRICK": PAL["GUARD_SKIN_DRIED"], "DULL_BRICK_SHADE": PAL["GUARD_SKIN_DRIED_SHADE"]}
 
-MAP_X, MAP_Z = -46.0, 140.0                                        # where the piece's x 0, z 0 stands on the map
 PPM, COURSE, STRIP, STRIPS, PIC_W, PIC_H = 64.0, 7.0, 6.0, 12.0, 512, 504
-RIDGE = (8.0, 18.5, 4.5 / 8.0)                                     # the gable the shader knows: x, height, fall per metre
 STATES = ("clean", "soot1", "soot2", "soot3", "damp1", "damp2", "wash1", "wash2")
 _pics = {}
 
@@ -31,6 +29,36 @@ SMOKE = [(4.6, 11.4, 6.8, 3.0, 0.95), (1.95, 2.8, 13.0, 1.1, 0.8), (6.0, 7.0, 13
 RUNS = [(1.62, 13.7, 3.6, 0.20, 1.0), (2.1, 13.7, 1.4, 0.14, 0.8), (5.05, 13.7, 5.8, 0.22, 1.0), (5.45, 13.4, 2.6, 0.12, 0.7), (6.9, 13.7, 0.9, 0.3, 0.8), (10.6, 13.7, 4.6, 0.20, 0.9), (11.1, 13.7, 2.0, 0.12, 0.7),
         (12.4, 13.7, 5.2, 0.18, 1.0), (13.9, 13.7, 0.9, 0.25, 0.8), (1.05, 1.45, 1.3, 0.14, 0.9), (3.6, 1.45, 1.4, 0.13, 0.9), (2.8, 1.4, 1.2, 0.12, 0.8), (12.35, 1.45, 1.4, 0.14, 0.9), (14.6, 1.4, 1.3, 0.2, 0.9),
         (5.95, 7.0, 0.5, 0.2, 0.8), (15.1, 4.3, 4.2, 0.22, 1.0), (14.85, 4.2, 3.9, 0.16, 0.9), (5.6, 7.7, 0.7, 0.13, 0.8), (10.3, 7.7, 0.7, 0.15, 0.8), (2.0, 14.9, 0.9, 0.16, 0.8), (6.3, 16.6, 1.5, 0.16, 0.8), (13.3, 15.1, 1.0, 0.25, 0.9)]
+
+
+RUST = ((4.86, 6.5, 2.8, 0.07), (4.98, 6.5, 1.5, 0.05), (11.08, 6.5, 3.4, 0.08), (11.2, 6.5, 1.8, 0.05), (15.13, 3.2, 0.9, 0.05), (15.13, 1.75, 0.8, 0.05), (15.15, 9.4, 1.2, 0.04), (15.13, 12.4, 1.0, 0.05),
+        (1.9, 1.38, 0.7, 0.05), (2.75, 1.38, 0.9, 0.06), (13.2, 1.38, 0.7, 0.05), (6.7, 7.68, 0.5, 0.05), (8.45, 7.68, 0.6, 0.06), (9.3, 7.68, 0.4, 0.05))
+
+
+class Place:
+    """How one wall lies on the map and what happened to it. side + c = its face, start = the map's x or z at its left end (seen from
+    outside), turn = as WallPhoto._turn (E and S walls count their bricks back from there), foot..top = the height the soot and damp are
+    measured in, slope(u) = where its roof lies if that is not flat; hot = (u, y, reach, how much): soot from the furnace's chimney;
+    shift = own noise, so that no two walls get the same stains."""
+
+    def __init__(self, side, c, start, turn=None, foot=0.0, top=14.0, slope=None, smoke=(), runs=(), rust=(), hot=None, shift=0.0):
+        self.k = {"N": 1, "S": 1, "W": -1, "E": -1}[side]           # one step out of the wall along its bricks
+        self.base = {"N": start + c, "W": start + c}.get(side, (2 * turn if turn is not None else 0) - start - c)
+        self.foot, self.top, self.slope, self.smoke, self.runs, self.rust, self.hot, self.shift = foot, top, slope, smoke, runs, rust, hot, shift
+
+
+def gable(u):
+    """The slopes the shader knows at both ends of the hall: ridge 18.5 m at 8 m, falling to 14."""
+    return 18.5 - np.abs(u - 8.0) * (4.5 / 8.0)
+
+
+FRONT = Place("N", 140.0, -46.0, top=18.5, slope=gable, smoke=SMOKE, runs=RUNS, rust=RUST)
+
+
+def along(c):
+    """Metres along the bricks, the shader's own count (x + z, or back from the turn)."""
+    p = c.o["place"]
+    return c.P[..., 0] + p.k * c.P[..., 2] + p.base + pictures()["n"]["start_m"]
 
 
 def pictures():
@@ -86,36 +114,38 @@ def lay(px, py, state, kind="red"):
 
 def weather(c, windows=()):
     """How dark, wet and pale every spot is: the shader's own numbers, then what happened to this wall alone."""
-    n = pictures()["n"]
-    wa, y = c.P[..., 0] + MAP_X, c.P[..., 1]
-    x = c.P[..., 0] + c.P[..., 2] + MAP_X + MAP_Z + n["start_m"]
+    n, at = pictures()["n"], c.o["place"]
+    x, y = along(c), c.P[..., 1]
     X, Y = (np.floor(x * PPM) + 0.5) / PPM, (np.floor(y * PPM) + 0.5) / PPM
     s = n["seed"]
     grain = mask(2, (np.floor(x * PPM) + 0.5) / 512, (np.floor(y * PPM) + 0.5) / 512)
     s1, s2 = stains(X, Y, 1.0), stains(X + 31.7, Y + 12.3, 1.6)
     m = n["streak_m"]
     run = 0.55 * mask(1, X / m + s * 5.7, Y / (m * 2.3)) + 0.45 * mask(1, X / (m * 0.37) + s * 2.9, Y / (m * 1.7) + 0.4)
-    tall = RIDGE[1]
-    below = np.minimum(tall, RIDGE[1] - np.abs(wa - MAP_X - RIDGE[0]) * RIDGE[2]) - Y
+    tall, up = at.top - at.foot, Y - at.foot
+    below = np.minimum(at.top, at.slope(c.P[..., 0]) if at.slope else at.top) - Y
     soot_h, damp_h = np.clip(tall * n["soot_share"], n["soot_min"], n["soot_max"]), np.clip(tall * n["damp_share"], n["damp_min"], n["damp_max"])
     dark = ss(0.05, 1.0, 1 - below / soot_h + (s1 - 0.5) * 1.5 + (run - 0.5) * 1.1) * n["soot_strength"]
     dark = np.maximum(dark, ss(0.50, 0.85, s2 + (run - 0.5) * 0.15) * n["old_soot"])
     reach = tall * (0.25 + 0.75 * mask(0, X / m + s, np.full_like(X, 0.37)))
     dark = np.maximum(dark, ss(0.64, 0.80, run) * (1 - ss(0.5, 1.0, below / reach)) * n["streak_amount"])
-    wet = ss(0.0, 1.0, 1 - Y / damp_h + (s1 - 0.5) * 1.6) * n["damp_strength"]
+    wet = ss(0.0, 1.0, 1 - up / damp_h + (s1 - 0.5) * 1.6) * n["damp_strength"]
     u = c.P[..., 0]
     for w in windows:                                              # dirty water off a window sill
         d = np.minimum(np.abs(u - w.u0 - 0.1), np.abs(u - w.u1 + 0.1))
         k = np.maximum(1 - d / 0.45, (u >= w.u0) * (u <= w.u1) * ss(0.45, 0.8, run) * 0.8)
         dark = np.maximum(dark, np.clip(k * 1.2 + (run - 0.5), 0, 1) * (1 - ss(0.3, 1.0, (w.y0 - Y) / (1 + 2 * s1))) * n["streak_amount"] * (Y < w.y0))
     pale = ss(0.61, 0.92, stains(X + 7.9, Y + 44.1, 1.25) + (run - 0.5) * 0.2) * n["washed"]
-    pale = np.maximum(pale, np.exp(-((Y - damp_h * (0.75 + s2 * 0.6)) / 0.22) ** 2) * ss(0.4, 0.7, s2) * n["washed"])
+    pale = np.maximum(pale, np.exp(-((up - damp_h * (0.75 + s2 * 0.6)) / 0.22) ** 2) * ss(0.4, 0.7, s2) * n["washed"])
     # -- this wall's own story
-    for a, y0, length, width, k in RUNS:
+    for a, y0, length, width, k in at.runs:
         t = (y0 - Y) / length
         wob = 0.12 * (c.n((9.0, 0.5, 9.0), 241 + int(a * 7), 2) - 0.5)
         w = width * (0.5 + 0.8 * np.sqrt(np.clip(t, 0, 1))) * (0.6 + 0.8 * c.n((0.06, 0.8, 0.06), 242, 2))
         dark = np.maximum(dark, ss(w, w * 0.35, np.abs(u - a - wob)) * (t > -0.02) * ss(1.0, 0.4, t + 0.5 * (s1 - 0.5)) * k)
+    if at.hot:
+        a, y0, reach, k = at.hot
+        dark = np.maximum(dark, ss(1.0, 0.1, np.hypot(u - a, 0.6 * (Y - y0)) / reach + 1.1 * (s1 - 0.5)) * k)
     return dark, wet, pale, (grain - 0.5) * n["ragged"] * 2
 
 
@@ -123,10 +153,14 @@ def smoke(c):
     """Tongues of soot over the openings, widening and breaking up on the way: 0..1, darker than any state of the photo bricks."""
     u, y, out = c.P[..., 0], c.P[..., 1], np.zeros(c.u.shape)
     lick = c.n((0.22, 1.6, 9.0), 251, 3) - 0.5
-    for a, b, y0, high, k in SMOKE:
+    for a, b, y0, high, k in c.o["place"].smoke:
         t = (y - y0) / high
         side = np.minimum(u - a, b - u) + 0.45 * np.clip(t, 0, 1) + 0.5 * (c.n((0.5, 0.9, 9.0), 252, 2) - 0.5)
         out = np.maximum(out, ss(-0.05, 0.40, side) * ss(1.0, 0.0, t + 1.5 * lick) * (y > y0 - 0.45) * k)
+    hot = c.o["place"].hot
+    if hot:                                                        # the furnace's own soot, washed down in long tongues
+        far = np.hypot(u - hot[0], 0.75 * (y - hot[1])) / hot[2]
+        out = np.maximum(out, ss(1.0, 0.25, far + 1.3 * (c.n((0.35, 2.2, 9.0), 253, 3) - 0.5) + 0.5 * (c.n(1.1, 254, 2) - 0.5)) * hot[3] * 0.8)
     return out
 
 
@@ -145,13 +179,13 @@ def state(dark, wet, pale, g):
 
 
 def texels(c):
-    return (c.P[..., 0] + c.P[..., 2] + MAP_X + MAP_Z + pictures()["n"]["start_m"]) * PPM, c.P[..., 1] * PPM
+    return along(c) * PPM, c.P[..., 1] * PPM
 
 
 # ---------------------------------------------------------------- faces of brick
 
 def moss(c, rgb, much=0.0):
-    y = c.P[..., 1]
+    y = c.P[..., 1] - c.o["place"].foot
     grow = c.n(0.12, 227, 3) - 0.32 * ss(0.05, 1.0, y) + much
     return mix(rgb, ramp(0.2 + 0.6 * c.fine, ["GRASS_DARK", "MOSS", "MOSS_LIGHT"]), (grow > 0.70) * (c.fine > 0.25) * 0.75)
 
@@ -180,8 +214,7 @@ def broken(c, rgb, u, y, box, caps):
 
 def rust_runs(c, rgb, u, y):
     """Under the steel beam's ends, the bars of the windows and the hooks of the lost pipe."""
-    for a, y0, length, w in ((4.86, 6.5, 2.8, 0.07), (4.98, 6.5, 1.5, 0.05), (11.08, 6.5, 3.4, 0.08), (11.2, 6.5, 1.8, 0.05), (15.13, 3.2, 0.9, 0.05), (15.13, 1.75, 0.8, 0.05), (15.15, 9.4, 1.2, 0.04), (15.13, 12.4, 1.0, 0.05),
-                             (1.9, 1.38, 0.7, 0.05), (2.75, 1.38, 0.9, 0.06), (13.2, 1.38, 0.7, 0.05), (6.7, 7.68, 0.5, 0.05), (8.45, 7.68, 0.6, 0.06), (9.3, 7.68, 0.4, 0.05)):
+    for a, y0, length, w in c.o["place"].rust:
         k = ss(w, w * 0.2, np.abs(u - a - 0.04 * (c.n((9.0, 0.3, 9.0), 321, 2) - 0.5)) + 0.03 * (c.fine - 0.5)) * (y < y0) * ss(y0 - length, y0 - 0.1, y)
         rgb = mix(rgb, ramp(c.fine, ["RUST", "OXIDE_RED", "RUST"]), k * (c.n((0.03, 0.3, 0.03), 322, 2) > 0.35) * 0.62)
     return rgb
@@ -219,7 +252,7 @@ def worn(c, more=0.0, **_):
     """Any other face of the same bricks: trim, gable bands, reveals. more = extra soot."""
     dark, wet, pale, g = weather(c)
     if abs(c.N[..., 1].mean()) > 0.7:                              # tops and undersides: bricks seen from above
-        px, py = (c.P[..., 0] + MAP_X) * PPM, (c.P[..., 2] + MAP_Z) * PPM
+        px, py = (c.P[..., 0] - 46.0) * PPM, (c.P[..., 2] + 140.0) * PPM
     else:
         px, py = texels(c)
     return sooted(c, lay(px, py, state(np.maximum(dark, more + 0.35 * (c.n(0.3, 331, 3) - 0.5)), wet, pale, g)), smoke(c), g)
@@ -250,6 +283,15 @@ def on_end(c, dx, dy, r0, dark):
 
 def arch(c, win, **_):
     return on_end(c, c.P[..., 0] - win.cu, c.P[..., 1] - win.cy, win.r, 0.5)
+
+
+def soldier(c, win, **_):
+    """Bricks on end over a straight opening."""
+    d, w, p, g = weather(c)
+    if abs(c.N[..., 1].mean()) > 0.7:
+        return worn(c, 0.7)
+    pick = state(np.maximum(d, 0.35 + 0.6 * (c.n(0.3, 362, 3) - 0.5)), w * 0, p, g)
+    return sooted(c, lay((c.P[..., 1] - win.y1) * PPM + 20, (c.P[..., 0] - win.u0) * PPM + 5000 * COURSE, pick), smoke(c), g)
 
 
 def soffit(c, win=None, **_):
@@ -288,7 +330,7 @@ def infill(c, win, **_):
     own = _hash(np.floor(px / 17 + 0.5 * (row % 2)), row, np.zeros_like(px), 91)
     dark, wet, pale, g = weather(c)
     pick = state(np.maximum(dark * 0.9, 0.25 + 0.6 * (c.n(0.4, 382, 3) - 0.5)), wet, pale, g)
-    red = ((own > 0.42) | ((y > 3.3) & (own > 0.2)))[..., None]
+    red = ((own > 0.42) | ((y > win.y0 + 1.8) & (own > 0.2)))[..., None]
     rgb = np.where(red, lay(px, py, pick), mix(lay(px, py, pick, "grey") * 0.74, "DIRT", np.full(u.shape, 0.35)))
     ooze = (py / COURSE - row < 0.36 * c.n((0.05, 9, 9), 383, 2) + 0.05) & (c.n(0.10, 384, 2) > 0.42)
     rgb = mix(rgb, ramp(c.fine, ["MORTAR_DARK", "CONCRETE_DARK", "MORTAR_GREY"]), ooze * 0.8)
@@ -359,18 +401,18 @@ def glass(c, win, **_):
                 rgb = mix(rgb, "COAL", (np.hypot(u - win.u0 - cx, win.y1 + win.rise - y - cy) < 0.035 + 0.02 * c.fine) * 0.9)
     rgb = mix(rgb, "COAL", ss(0.11, 0.03, np.minimum(u - win.u0, win.u1 - u)) * 0.6)        # the wall's shadow on it
     if win.fill:                                                   # dust from the bricklaying
-        rgb = mix(rgb, "MORTAR_DARK", ss(5.4, 4.2, y + 0.5 * (c.n(0.2, 414, 2) - 0.5)) * 0.5)
+        rgb = mix(rgb, "MORTAR_DARK", ss(win.bricked + 1.75, win.bricked + 0.55, y + 0.5 * (c.n(0.2, 414, 2) - 0.5)) * 0.5)
     return mix(rgb, "COAL", ss(win.y1 - 0.4, win.y1 + win.rise, y) * 0.5)
 
 
-def round_glass(c, oculus, **_):
+def round_glass(c, oculus, smashed, **_):
     x, y, r0, _r = oculus
     dx, dy = c.P[..., 0] - x, c.P[..., 1] - y
     i, j = np.digitize(dx, (-0.48, 0.48)), np.digitize(dy, (-0.48, 0.48))
     e = np.minimum(np.minimum(np.abs(dx + 0.48), np.abs(dx - 0.48)), np.minimum(np.abs(dy + 0.48), np.abs(dy - 0.48)))
     rgb = pane_dirt(c, _hash(i, j, i * 0, 5), np.minimum(e, r0 - np.hypot(dx, dy)), y + (j - 1.5) * 0.96, y + (j - 0.5) * 0.96)
     r = np.random.default_rng(16)
-    for a, b in ((1, 2), (2, 1), (0, 0)):                          # the smoke went out here
+    for a, b in smashed:                                           # the smoke went out here
         hole, bright = shatter(c, r0 - 0.48 + (a - 1) * 0.96 + 0.03, r0 - 0.48 + (1 - b) * 0.96 + 0.03, 0.9, 0.9, r, False)
         here = (i == a) & (j == b)
         rgb = mix(rgb, "SILICATE_DARK", bright * here * (c.n(0.08, 416, 2) > 0.5) * 0.6)
@@ -431,12 +473,15 @@ def flue(c, **_):
     return ramp(0.3 + 0.4 * (c.fine - 0.5), ["COAL", "GUARD_BOOTS", "TAR"])
 
 
-PAINTERS = dict(wall=wall, pier=pier, pier_top=pier_top, trim=trim, rake=trim, reveal=reveal, arch=arch, soffit=soffit, ring=ring, under=under, sill=sill, infill=infill, glass=glass,
+PAINTERS = dict(wall=wall, worn=worn, pier=pier, pier_top=pier_top, trim=trim, rake=trim, reveal=reveal, arch=arch, soldier=soldier, soffit=soffit, ring=ring, under=under, sill=sill, infill=infill, glass=glass,
                 round_glass=round_glass, steel=steel, beam=beam, cap=cap, tin=tin, tin_edge=tin, pipe=pipe, iron=iron, flue=flue)
 BRICKS = ("wall", "pier")
 
 
 def foundry(c, tag="wall", **o):
+    far = o["place"].shift
+    if far:
+        c.n = lambda cell, *a, **k: kit.n3(c.P + np.array([far, 0.0, far * 0.7]), cell, *a, **k)
     rgb = PAINTERS[tag](c, tag=tag, **o)
     if tag in BRICKS:
         # The kit sharpens every picture after painting; these pixels are finished already, so take that back beforehand
