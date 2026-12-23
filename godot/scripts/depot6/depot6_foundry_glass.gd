@@ -162,8 +162,19 @@ static func build(zone: Depot6Zone, cfg: Dictionary, wd: Array) -> void:
 	if sash.has_area():
 		var deg := rng.randf_range(float(SW["sashMinDeg"]), float(SW["sashMaxDeg"]))
 		Depot6SteelWindows._sash(zone, s, SW, a0 + sash.position.x * pw, a0 + sash.end.x * pw, y0 + sash.position.y * ph, y0 + sash.end.y * ph, deg, rc + fd * 0.5, out, wid)
+	_face_out(g)
 	records.append({"side": wd[0], "axis": s["axis"], "c": s["c"], "out": fr["n"], "a0": a0, "a1": a1, "y0": y0, "yt": yt, "rise": rise,
 		"nc": nc, "nr": nr, "broken": broken.keys(), "painted": painted.keys(), "sash": sash})
+
+# The glass is drawn from both sides, and Godot turns the normal round on the back of a triangle: with the corners in the wrong order the
+# torch lights a pane only from the side it does not stand on (west and north walls), and the glass is black. So the order follows the normal.
+static func _face_out(g: Dictionary) -> void:
+	var v: Array = g["v"]
+	for i in range(0, v.size(), 3):
+		if (v[i + 1] - v[i]).cross(v[i + 2] - v[i]).dot(g["n"][i]) > 0.0:
+			var keep: Vector3 = v[i + 1]
+			v[i + 1] = v[i + 2]
+			v[i + 2] = keep
 
 # Sills, the brick band over the arch, and the two corners of the hole over the arch line: photo brick outside, the hall's old brick inside.
 static func _masonry(zone: Depot6Zone, fr: Dictionary, s: Dictionary, cfg: Dictionary, old: Dictionary, brick: String, a0: float, a1: float, am: float, y0: float, yt: float, rise: float) -> void:
