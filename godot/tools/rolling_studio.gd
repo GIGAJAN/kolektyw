@@ -25,6 +25,36 @@ const VIEWS := {
 	"door_torch": [Vector3(-3.2, 1.45, 0.9), Vector3(-1.5, 2.2, 0.0)],
 }
 
+# other places to look from at the longer coach and at the open wagon
+const MORE := {
+	"coach": {
+		"side": [Vector3(-16.0, 1.9, 0.0), Vector3(0.0, 2.1, 0.0)],
+		"far": [Vector3(-32.0, 1.6, -14.0), Vector3(0.0, 2.2, 0.0)],
+		"quarter": [Vector3(-6.6, 1.9, -17.0), Vector3(0.0, 2.0, -7.5)],
+		"quarter_back": [Vector3(6.6, 1.9, 17.0), Vector3(0.0, 2.0, 7.5)],
+		"end": [Vector3(-2.2, 1.7, -16.6), Vector3(0.0, 2.2, -11.8)],
+		"end_ladder": [Vector3(2.2, 1.7, 16.6), Vector3(0.0, 2.2, 11.8)],
+		"bogie": [Vector3(-3.9, 0.8, -10.0), Vector3(-1.0, 0.62, -8.5)],
+		"drive": [Vector3(3.6, 0.7, 5.6), Vector3(1.0, 0.7, 7.0)],
+		"under": [Vector3(-4.6, 0.45, -1.0), Vector3(0.0, 0.9, 0.6)],
+		"under_low": [Vector3(4.4, 0.5, 1.0), Vector3(0.0, 0.9, 2.4)],
+		"roof": [Vector3(-6.0, 7.2, -15.5), Vector3(0.0, 3.8, -6.5)],
+		"roof_back": [Vector3(5.0, 6.4, 15.5), Vector3(0.0, 3.8, 8.0)],
+		"windows": [Vector3(-3.6, 1.9, 6.6), Vector3(-1.4, 2.3, 4.6)],
+		"number": [Vector3(-3.2, 2.2, 0.8), Vector3(-1.4, 3.2, -0.2)],
+		"door": [Vector3(-3.8, 1.8, 12.6), Vector3(-1.4, 1.9, 11.0)],
+		"door2": [Vector3(3.8, 1.8, -12.6), Vector3(1.4, 1.9, -11.0)],
+		"wall_torch": [Vector3(-3.0, 1.45, 3.4), Vector3(-1.4, 2.1, 1.9)],
+		"door_torch": [Vector3(-3.2, 1.45, 12.0), Vector3(-1.4, 2.1, 10.9)],
+		"bogie_torch": [Vector3(-2.6, 1.2, -9.6), Vector3(-1.0, 0.6, -8.4)],
+	},
+	"open": {
+		"inside": [Vector3(-3.2, 5.0, -8.6), Vector3(0.0, 2.0, -3.4)],
+		"flaps": [Vector3(-3.3, 0.55, 1.6), Vector3(-0.8, 1.05, 0.2)],
+		"door_torch": [Vector3(-1.0, 4.4, -7.6), Vector3(0.0, 1.8, -3.6)],
+	},
+}
+
 func _initialize() -> void:
 	_run()
 
@@ -64,7 +94,7 @@ func _run() -> void:
 	var cfg: Dictionary = GameData.load_data("depot6/shells")
 	var rolling: Dictionary = GameData.load_data("depot6/rolling")
 	var zone := Depot6Zone.new("studio", cfg, 0.0)
-	Depot6Rolling._wagon(zone, Vector2.ZERO, Vector2(0, 1), atan2(-1.0, 0.0), rolling["kinds"][arg["v"]], rolling["common"], cfg, int(arg["model"]))
+	Depot6Rolling._wagon(zone, Vector2.ZERO, Vector2(0, 1), atan2(-1.0, 0.0), rolling["kinds"][arg["v"]], cfg, int(arg["model"]))
 	var vehicle := zone.finish(world, 0.0, 0.0)
 	var rt := float(cfg["tracks"]["railTop"])
 	vehicle.position.y = -rt
@@ -84,16 +114,18 @@ func _run() -> void:
 		retro.set("_cfg", c)
 		retro.call("_apply")
 	var only: PackedStringArray = String(arg["only"]).split(",", false)
-	for id: String in VIEWS:
+	var views := VIEWS.duplicate()
+	views.merge(MORE.get(arg["v"], {}), true)
+	for id: String in views:
 		if not only.is_empty() and id not in only:
 			continue
 		var night := id.ends_with("_torch")
 		key.visible = not night
 		torch.visible = night
-		key.rotation_degrees.y = -128.0 if VIEWS[id][0].z <= 1.0 else -52.0  # always from behind the eye, a bit aside
+		key.rotation_degrees.y = (128.0 if views[id][0].z <= 1.0 else 52.0) * (1.0 if views[id][0].x > 0.0 else -1.0)  # always from behind the eye, a bit aside
 		env.environment.ambient_light_energy = 0.04 if night else 0.35
-		cam.position = VIEWS[id][0]
-		cam.look_at(VIEWS[id][1])
+		cam.position = views[id][0]
+		cam.look_at(views[id][1])
 		for i in 4:
 			await process_frame
 		root.get_texture().get_image().save_png("%s_%s.png" % [arg["shots"], id])

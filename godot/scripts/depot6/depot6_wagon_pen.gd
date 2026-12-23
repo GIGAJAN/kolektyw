@@ -5,8 +5,8 @@
 class_name Depot6WagonPen
 extends RefCounted
 
-# What a face is (UV2.y). LEAF and HARDWARE are the sliding door's (depot6_box_door.gd).
-enum {BODY, LEAF, HARDWARE, FRAME, ROOF, GEAR, HOLE, PLANK, ROUND}
+# What a face is (UV2.y). PANE = a window of the coach (UV = its place in coach_windows.png), SCRAP = what lies in the open wagon. LEAF and HARDWARE are the sliding door's (depot6_box_door.gd).
+enum {BODY, LEAF, HARDWARE, FRAME, ROOF, GEAR, HOLE, PLANK, ROUND, PANE, SCRAP}
 
 var v := PackedVector3Array()
 var n := PackedVector3Array()
@@ -177,7 +177,8 @@ func _rim(at: Vector3, du: Vector3, dv: Vector3, out: Vector3, poly: PackedVecto
 		quad(a + out * t0, b + out * t0, b + out * t1, a + out * t1, o)
 
 # A pressed-steel hat profile lying on a wall: from a to b, `out` away from the wall. Flanges with rivets, two real flanks, a crown.
-func hat(a: Vector3, b: Vector3, out: Vector3, crown: float, deep: float, flange := 0.045) -> void:
+# end = (crown, deep) at b, when the profile grows slimmer on its way.
+func hat(a: Vector3, b: Vector3, out: Vector3, crown: float, deep: float, flange := 0.045, end := Vector2.ZERO) -> void:
 	var across := (b - a).normalized().cross(out).normalized()
 	var foot := crown + 0.012
 	var keep := tint
@@ -185,6 +186,7 @@ func hat(a: Vector3, b: Vector3, out: Vector3, crown: float, deep: float, flange
 		var i := across * s * foot
 		var o := across * s * (foot + flange)
 		var c := across * s * crown + out * deep
+		var e := c if end == Vector2.ZERO else across * s * end.x + out * end.y
 		if flange > 0.0:
 			var lift := out * 0.006
 			var first := col.size()
@@ -193,9 +195,19 @@ func hat(a: Vector3, b: Vector3, out: Vector3, crown: float, deep: float, flange
 				var off := (xf.affine_inverse() * v[k] - a - i).dot(across * s) / flange
 				col[k].g = clampf(off, 0.0, 1.0) * 0.4
 		tint = Color(keep.r - 0.3, 1.0, keep.b)  # soot gathers on the flanks: the post stands out even where a lamp shines straight at it
-		quad(a + i, b + i, b + c, a + c, across * s)
+		quad(a + i, b + i, b + e, a + c, across * s)
 		tint = keep
-	quad(a + across * crown + out * deep, b + across * crown + out * deep, b - across * crown + out * deep, a - across * crown + out * deep, out)
+	if end == Vector2.ZERO:
+		end = Vector2(crown, deep)
+	quad(a + across * crown + out * deep, b + across * end.x + out * end.y, b - across * end.x + out * end.y, a - across * crown + out * deep, out)
+
+# One facet of a roof from z0 to z1; a, b = x, y and the metres along the arc; its four corners raised by lift = (a z0, b z0, a z1, b z1).
+func facet(a: Vector3, b: Vector3, z0: float, z1: float, lift := Vector4.ZERO) -> void:
+	var out := Vector3(a.y - b.y, b.x - a.x, 0)
+	var ua := Vector2(a.z, 0)
+	var ub := Vector2(b.z, 0)
+	tri(Vector3(a.x, a.y + lift.x, z0), Vector3(b.x, b.y + lift.y, z0), Vector3(b.x, b.y + lift.w, z1), out, ua, ub, ub)
+	tri(Vector3(a.x, a.y + lift.x, z0), Vector3(b.x, b.y + lift.w, z1), Vector3(a.x, a.y + lift.z, z1), out, ua, ub, ua)
 
 func tris() -> int:
 	return v.size() / 3

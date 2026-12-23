@@ -5,13 +5,13 @@
     "buf": 0.35, "bufOut": 0.45, "bufY": 1.06, "bufHalf": 0.17, "bufAcross": 0.875, "bufColor": "steel", "wall": 0.1, "floorT": 0.1
   },
   "kinds": {
-    "coach": { "type": "closed", "len": 24.5, "body": 24.2, "w": 2.85, "h": 4.05, "floor": 1.25, "bogieAt": 8.5, "bogieLen": 3.0, "color": "locoGreen" },
+    "coach": { "type": "closed", "shape": "coach", "len": 24.5, "body": 24.2, "w": 2.85, "h": 4.05, "floor": 1.25, "bogieAt": 8.5, "bogieLen": 3.0, "color": "locoGreen" },
     "covered": {
-      "type": "closed", "len": 13.2, "body": 13.0, "w": 3.16, "h": 4.5, "floor": 1.2, "bogieAt": 4.3, "bogieLen": 2.4, "color": "wagon", "overBuffers": 13.9
+      "type": "closed", "shape": "covered", "len": 13.2, "body": 13.0, "w": 3.16, "h": 4.5, "floor": 1.2, "bogieAt": 4.3, "bogieLen": 2.4, "color": "wagon", "overBuffers": 13.9
     },
-    "open": { "type": "open", "len": 14.0, "body": 13.0, "w": 3.0, "h": 3.0, "floor": 1.2, "bogieAt": 4.3, "bogieLen": 2.4, "color": "rust" },
+    "open": { "type": "open", "shape": "gondola", "len": 14.0, "body": 13.0, "w": 3.0, "h": 3.0, "floor": 1.2, "bogieAt": 4.3, "bogieLen": 2.4, "color": "rust" },
     "loco": {
-      "type": "loco", "model": "res://places/depot6_old/shunter", "len": 9.9, "w": 3.2, "h": 4.6, "bogieAt": 2.2, "bogieLen": 2.4, "color": "locoGreen",
+      "type": "loco", "shape": "shunter", "model": "res://places/depot6_old/shunter", "len": 9.9, "w": 3.2, "h": 4.6, "bogieAt": 2.2, "bogieLen": 2.4, "color": "locoGreen",
       "frameY0": 1.0, "frameY1": 1.3, "hoodLen": 13.0, "hoodW": 2.6, "hoodTop": 3.2, "cabLen": 3.0, "cabW": 3.1, "cabAt": 2.5
     }
   },

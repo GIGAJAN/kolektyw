@@ -1,4 +1,4 @@
-# Depot 6 wagons and the shunter (#456), from godot/data/depot6/rolling.json. Every part is a visual box; each wagon has ONE
+# Depot 6 wagons and the shunter (#456), from godot/data/depot6/rolling.json: which model stands where. Each wagon has ONE
 # collider (len x w, from the ground up to the roof). A wagon lies on the chord between its two bogie centres, so it follows
 # curves. Wagons on a hall's tracks go into that hall's interior zone, the others into zone "rolling".
 class_name Depot6Rolling
@@ -33,39 +33,30 @@ static func build(zone_for: Callable, track_list: Array, rolling: Dictionary, cf
 		var nth := int(per_kind.get(pl["kind"], 0))
 		per_kind[pl["kind"]] = nth + 1
 		var variant := int(pl.get("model", nth))  # index of the model's variant (wrapped), default = nth wagon of this kind
-		_wagon(zone, at["c"], at["d"], at["yaw"], kind, rolling["common"], cfg, variant, bool(pl.get("flip", false)))
+		_wagon(zone, at["c"], at["d"], at["yaw"], kind, cfg, variant, bool(pl.get("flip", false)))
 		n += 1
 	return n
 
-static func _wagon(zone: Depot6Zone, c: Vector2, d: Vector2, yaw: float, k: Dictionary, cm: Dictionary, cfg: Dictionary, variant: int = 0, flip: bool = false) -> void:
+static func _wagon(zone: Depot6Zone, c: Vector2, d: Vector2, yaw: float, k: Dictionary, cfg: Dictionary, variant: int = 0, flip: bool = false) -> void:
 	var rt := float(cfg["tracks"]["railTop"])
 	var len := float(k["len"])
 	var w := float(k["w"])
-	var colour := String(k["color"])
-	if k.has("model") or k.has("overBuffers"):  # one ready mesh: the JS shunter (#562) or the covered wagon (depot6_box_wagon.gd). It runs along its local +z, so +90 degrees turns it onto the track; flip turns it end for end
-		var box := k.has("overBuffers")
-		var mname := "BoxWagon" if box else "Shunter"
-		var sh := Depot6BoxWagon.model(variant) if box else Depot6Shunter.model(String(k["model"]))
-		if not sh.is_empty():
-			zone.custom_meshes.append({"mesh": sh["mesh"], "pos": Vector3(c.x, rt, c.y), "yaw": yaw + PI / 2.0 + (PI if flip else 0.0), "radius": sh["radius"], "tris": sh["tris"], "name": "%s_%d_%d" % [mname, roundi(c.x), roundi(c.y)]})  # unique: Godot renames duplicate names to @MeshInstance3D@n
-	else:
-		# The detail lives in depot6_rolling_parts.gd (#493); this file keeps placement and the ONE collider.
-		# It is built in its own zone and becomes one mesh with the photo look (#699).
-		var own := Depot6RollingLook.open(zone)
-		own.merge.remap = ROLL_REMAP
-		var p := Depot6RollingParts.new(own, c, d, rt)
-		p.bogies(k)
-		p.ends(k, cm, k["type"] == "loco")
-		match String(k["type"]):
-			"closed":
-				if colour == "locoGreen":
-					p.coach(k, colour)
-				else:
-					p.covered(k, colour)
-			"open":
-				p.open_wagon(k, colour)
-			"loco":
-				p.loco(k, cm, colour)
-		var kind := "coach" if k["type"] == "closed" else ("open" if k["type"] == "open" else "shunter")
-		Depot6RollingLook.finish(own, zone, kind, c, d, rt, "Wagon_%s_%d_%d" % [kind, roundi(c.x), roundi(c.y)])
+	# One ready mesh per vehicle. It runs along its local +z, so +90 degrees turns it onto the track; flip turns it end for end.
+	var made: Dictionary
+	var mname := ""
+	match String(k["shape"]):
+		"coach":
+			made = Depot6Coach.model(variant)
+			mname = "Wagon_coach"
+		"gondola":
+			made = Depot6Gondola.model(variant)
+			mname = "Wagon_open"
+		"covered":
+			made = Depot6BoxWagon.model(variant)
+			mname = "BoxWagon"
+		_:
+			made = Depot6Shunter.model(String(k["model"]))
+			mname = "Shunter"
+	if not made.is_empty():
+		zone.custom_meshes.append({"mesh": made["mesh"], "pos": Vector3(c.x, rt, c.y), "yaw": yaw + PI / 2.0 + (PI if flip else 0.0), "radius": made["radius"], "tris": made["tris"], "name": "%s_%d_%d" % [mname, roundi(c.x), roundi(c.y)]})  # unique: Godot renames duplicate names to @MeshInstance3D@n
 	zone.collider(c.x - len / 2.0, c.x + len / 2.0, 0.0, rt + float(k["h"]), c.y - w / 2.0, c.y + w / 2.0, yaw)

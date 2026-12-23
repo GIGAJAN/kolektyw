@@ -1,6 +1,6 @@
 # What every four-axle wagon of depot 6 stands on: 18-100 bogies (wheelsets, cast side frames with spring nests, bolster, brakes),
 # side buffers, screw coupling and brake hoses. Real shapes, first used by the covered wagon (depot6_box_wagon.gd); any other vehicle can
-# call the same functions with its own pen. Frame: +z along the wagon, x across, y from the rail head (m).
+# call the same functions with its own pen. passenger_bogie() is the KVZ-TsNII of the coaches (depot6_coach.gd). Frame: +z along the wagon, x across, y from the rail head (m).
 class_name Depot6RunningGear
 extends RefCounted
 
@@ -92,9 +92,60 @@ static func _spring(p: Pen, foot: Vector3, out: Vector3, r: float, h: float, tur
 			p.quad(pts[k][j], pts[k][j + 1], pts[k + 1][j + 1], pts[k + 1][j], o)
 	p.quad(foot - side * r, foot + side * r, foot + side * r + Vector3.UP * h, foot - side * r + Vector3.UP * h, -out)
 
+# ---- KVZ-TsNII passenger bogie: a long shallow frame, a coil spring on each side of every axle box, big cradle springs in the middle
+const P_AXLE := 1.2      # wheelbase 2.4
+const P_FRAME_X := Vector2(0.95, 1.07)
+# Half of the side beam seen from the side; the thick places carry the swing links.
+const P_FRAME := [Vector2(0.0, 0.87), Vector2(1.36, 0.87), Vector2(1.64, 0.79), Vector2(1.64, 0.71), Vector2(0.90, 0.71), Vector2(0.80, 0.61), Vector2(0.56, 0.61), Vector2(0.48, 0.71), Vector2(0.0, 0.71)]
+
+static func passenger_bogie(p: Pen, z: float, top: float) -> void:
+	var home := p.xf
+	p.xf = home * Transform3D(Basis.IDENTITY, Vector3(0, 0, z))
+	for s: float in [-1.0, 1.0]:
+		wheelset(p, s * P_AXLE)
+		_brakes(p, s, P_AXLE)
+		p.paint("steel", Pen.GEAR, 0.2)
+		p.box(Vector3(-0.96, 0.66, s * 0.52 - 0.07), Vector3(0.96, 0.82, s * 0.52 + 0.07), "xX")   # the cross beams of the H
+	for s: float in [-1.0, 1.0]:
+		_passenger_side(p, s)
+	# the spring plank low down between the links, the bolster on the big springs
+	p.paint("steel", Pen.GEAR, 0.2)
+	p.box(Vector3(-1.10, 0.17, -0.30), Vector3(1.10, 0.225, 0.30))
+	p.plate(Vector3.ZERO, Vector3.RIGHT, Vector3.UP, Vector3.BACK, PackedVector2Array([Vector2(-1.13, 0.575), Vector2(-0.55, 0.50), Vector2(0.55, 0.50), Vector2(1.13, 0.575),
+		Vector2(1.13, 0.67), Vector2(0.5, 0.80), Vector2(-0.5, 0.80), Vector2(-1.13, 0.67)]), [], -0.20, 0.20)
+	p.box(Vector3(-0.19, 0.79, -0.19), Vector3(0.19, top, 0.19), "yY")
+	p.xf = home
+
+static func _passenger_side(p: Pen, s: float) -> void:
+	var out := Vector3(s, 0, 0)
+	var outline := PackedVector2Array(P_FRAME)
+	for i in range(P_FRAME.size() - 2, 0, -1):
+		outline.append(Vector2(-P_FRAME[i].x, P_FRAME[i].y))
+	p.paint("steel", Pen.GEAR)
+	p.plate(Vector3.ZERO, Vector3.BACK, Vector3.UP, out, outline, [], P_FRAME_X.x, P_FRAME_X.y, "fr")
+	for h: float in [-1.0, 1.0]:
+		p.paint("steel", Pen.GEAR)
+		_spring(p, Vector3(s * 1.0, 0.225, h * 0.155), out, 0.135, 0.36, 3)
+		var z := h * P_AXLE
+		for k: float in [-0.265, 0.265]:
+			_spring(p, Vector3(s * 1.01, 0.335, z + k), out, 0.088, 0.38, 3)
+		# the axle box with its two shoulders the springs stand on, and the round cover
+		p.box(Vector3(minf(s * 0.93, s * 1.10), 0.33, z - 0.15), Vector3(maxf(s * 0.93, s * 1.10), 0.625, z + 0.15), "X" if s < 0.0 else "x")
+		p.box(Vector3(minf(s * 0.93, s * 1.09), 0.285, z - 0.37), Vector3(maxf(s * 0.93, s * 1.09), 0.335, z + 0.37), "X" if s < 0.0 else "x")
+		p.paint("black", Pen.ROUND)
+		p.lathe(Vector3(0, WHEEL_R, z), out, Vector3.UP, [Vector2(0.135, 1.10), Vector2(0.12, 1.16), Vector2(0.0, 1.16)], 8, true)
+		# the long links the spring plank swings on
+		p.paint("steel", Pen.GEAR, 0.0, 0.3)
+		p.tube([Vector3(s * 1.09, 0.72, h * 0.66), Vector3(s * 1.09, 0.17, h * 0.33)], 0.027, 4)
+	# the damper beside the springs: a thick tube in a thinner one
+	p.paint("black", Pen.GEAR)
+	p.tube([Vector3(s * 1.15, 0.22, -0.02), Vector3(s * 1.15, 0.46, 0.0)], 0.045, 5)
+	p.paint("steel", Pen.GEAR, 0.0, 0.5)
+	p.tube([Vector3(s * 1.15, 0.46, 0.0), Vector3(s * 1.15, 0.80, 0.02)], 0.028, 4)
+
 # Shoes on the inner side of the wheels of axle s, and the beam between them.
-static func _brakes(p: Pen, s: float) -> void:
-	var z := s * AXLE
+static func _brakes(p: Pen, s: float, axle := AXLE) -> void:
+	var z := s * axle
 	for x: float in [-0.825, 0.825]:
 		var shoe := PackedVector2Array()
 		for ring: Array in [[WHEEL_R + 0.012, 1.0], [WHEEL_R + 0.075, -1.0]]:
