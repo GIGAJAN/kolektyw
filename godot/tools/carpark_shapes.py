@@ -97,7 +97,7 @@ def garage(S, i, at, ry, g, deep, cfg_row):
         opened = g.get("open", 0) if side else 0
         x = -W / 2 + jamb + side * lw
         dents = [(r.uniform(0.2, lw - 0.2), r.uniform(0.25, 0.75), r.uniform(0.18, 0.34), r.uniform(0.02, 0.06)), (r.uniform(0.2, lw - 0.2), r.uniform(0.9, 1.6), r.uniform(0.15, 0.3), r.uniform(-0.02, 0.03))]
-        words = [("НЕ СТАВИТЬ", 0.10, 0.62, 0.082, "BRICK_SOOT")] if i == 3 and side == 0 else [("КОЛЯ", 0.22, 1.10, 0.15, "TAR")] if i == 0 and side else []
+        words = [w for w in g["words"] if not side] if "words" in g else [("НЕ СТАВИТЬ", 0.10, 0.62, 0.082, "BRICK_SOOT")] if i == 3 and side == 0 else [("КОЛЯ", 0.22, 1.10, 0.15, "TAR")] if i == 0 and side else []
         o = dict(dens=1.0, decal=ribbed(paint, seed=i * 2 + side, words=words, laps=(0.5,) if (i + side) % 3 == 0 else ()), **tin)
         gap, sag = 0.012, r.uniform(-0.6, 0.6)
         if opened:                                                 # forced: it hangs from its right edge, the free corner bent up and out
