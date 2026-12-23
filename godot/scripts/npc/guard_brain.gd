@@ -47,7 +47,7 @@ const PlayerSense := preload("res://scripts/stealth_sense.gd")
 const PixelFont := preload("res://scripts/pixel_font.gd")
 const STAND_IN_GROUP := "guard_stand_in"   # a friend in a joint raid, as the host's guards sense him
 const HEARERS_GROUP := "guard_hearers"     # told of a line or a bark, to pass it on to the friends (net_guards.gd)
-const TICK_CLAIM := &"tick_claim"          # on a player's eye: [brain id, his distance, msec] of who set the tick
+const TICK_CLAIM := &"tick_claim"          # on a player's eye: [brain id, his distance, his age (s of game time)] of who set the tick
 
 signal state_changed(old_state: String, new_state: String)
 signal caught(player: Node)
@@ -446,18 +446,23 @@ func _feed_eye() -> void:
 		if eye == null or not eye.has_method("set_tick"):
 			continue
 		var me := get_instance_id()
-		var now := Time.get_ticks_msec()
-		var claim: Array = eye.get_meta(TICK_CLAIM, [0, INF, 0])
+		var claim: Array = eye.get_meta(TICK_CLAIM, [0, INF, 0.0])
 		if float(r["dist"]) <= float(cfg["eyeFeedRange"]):
 			var th := Sense.thresholds_for(r["inputs"])
 			if th["noise"] != null or th["vis"] != null:
-				if claim[0] == me or not is_instance_id_valid(claim[0]) or now - int(claim[2]) > 400 or float(r["dist"]) <= float(claim[1]):
+				if claim[0] == me or not is_instance_id_valid(claim[0]) or _claim_stale(claim) or float(r["dist"]) <= float(claim[1]):
 					eye.call("set_tick", {"vis": 101.0 if th["vis"] == null else float(th["vis"]), "noise": 101.0 if th["noise"] == null else float(th["noise"])})
-					eye.set_meta(TICK_CLAIM, [me, float(r["dist"]), now])
+					eye.set_meta(TICK_CLAIM, [me, float(r["dist"]), age])
 				continue
 		if claim[0] == me:
 			eye.call("set_tick", {})
 			eye.remove_meta(TICK_CLAIM)
+
+# Whether the guard holding the tick has let it lie too long. Counted in HIS game time (#994): by the computer's clock a
+# stalled frame or a pause let a farther guard take it over.
+func _claim_stale(claim: Array) -> bool:
+	var holder := instance_from_id(claim[0]) as GuardBrain
+	return holder.age - float(claim[2]) > float(cfg["eyeClaimSeconds"]) + 0.0001   # the margin: 24 frames of 1/60 s are not quite 0.4
 
 # ---- the states ----------------------------------------------------------------------------------------------
 

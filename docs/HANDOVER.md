@@ -85,8 +85,10 @@ movement and say so.
 **Agents in `.claude/agents/` load when a session starts.** A session opened before an agent
 was merged (or before `git pull`) can't use it. Open a new session.
 
-**The noise bar forgets a silent dog by the wall clock** (`dogStale` 0.6 s, `noise_bar.gd`), while tests step game
-time: one stall of a loaded machine empties the bar. A test that reads it sets `dogStale` to `INF` (#986).
+**Anything that expires on screen counts game time, not the computer's clock.** The noise bar forgot a silent dog
+(`dogStale`, `noise_bar.gd`) by `Time.get_ticks_msec`, while tests step game time: one stall of a loaded machine
+emptied the bar (#986). Add up `delta` instead (#991). The same went for a guard's claim on the eye's tick
+(`eyeClaimSeconds`, `guard_brain.gd`): a stall or a pause gave it to a farther guard (#994).
 
 ## Decisions about the guard, as built
 
