@@ -9,6 +9,7 @@
       { "id": "title", "profile": "thief" },
       { "id": "wake", "profile": "thief" },
       { "id": "torch", "profile": "thief" },
+      { "id": "wall", "profile": "thief" },
       { "id": "loot", "profile": "thief" },
       { "id": "cart", "profile": "thief" },
       { "id": "stove", "profile": "thief" },
