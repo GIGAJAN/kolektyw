@@ -1,11 +1,13 @@
 # Heat on the allotments (#835, plots_heat.gd + police_raid.gd turned to the gate): at every threshold of heat_logic.gd the
 # signs of that level and no others, all of them beyond the fence (but the note on it), nothing that can collide or catch; a
-# forced raid takes what the same raid takes in the cellar and leaves a readable protocol on the hut's desk.
+# forced raid takes what the same raid takes in the cellar and leaves a readable protocol on the hut's desk. A due raid comes
+# to the allotments only once they are home (#826, moved by #836; set here by hand): until then they only show the signs.
 # (Cable burnt in the plots' stove giving the cellar's Heat is checked by plots_sheds_test.gd.)
 #   godot --headless --path godot --fixed-fps 60 -s res://test/plots_heat_test.gd        prints "PLOTS_HEAT OK"
 extends SceneTree
 
 const Data := preload("res://scripts/game_data.gd")
+const PlacesScript := preload("res://scripts/places.gd")
 
 var _bad := 0
 var _gs: Node
@@ -162,8 +164,16 @@ func _raid() -> void:
 	_loot()
 	var raid := _place.get_node("PoliceRaid")
 	_stand(Vector3(-20, 0.05, -10))
-	_gs.state["place"] = "cellar"
+	_gs.state["place"] = "plots"
 	_gs.state["policeDue"] = true
+	for i in 5:
+		await process_frame
+	_check(not raid.running and bool(_gs.state["policeDue"]), "home is the cellar, yet the militia come to the plots")
+	var signs: Node3D = _place.get_node("HeatSigns")
+	signs.refresh(false)
+	_check(signs.level == 3 and signs.note.visible and signs.car.visible, "home is the cellar: the signs on the plots are missing")
+	PlacesScript.home_id = "plots"
+	_gs.state["place"] = "cellar"
 	await process_frame
 	_check(not raid.running, "the raid starts on the plots while you are elsewhere")
 	_gs.state["place"] = "plots"
@@ -197,3 +207,4 @@ func _raid() -> void:
 	_check(not _place.get_node("PoliceRaid").protocol.visible, "the cellar shows the paper left on the plots")
 	await _go("plots")
 	_check(_place.get_node("PoliceRaid").protocol.visible, "the paper is gone when you come back")
+	PlacesScript.home_id = "cellar"

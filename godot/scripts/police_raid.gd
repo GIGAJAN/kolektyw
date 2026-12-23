@@ -22,7 +22,7 @@ const LYING := "raidProtocol"  # GameState key while the protocol lies there: lo
 @export var watch_spot := Vector3.ZERO
 @export var watch_radius := 0.0
 # Another place (the allotments, #835, set by plots_heat.gd before the node is in the tree). The defaults are the cellar's.
-var place_id: String = PlacesScript.home_id  # the raid starts only while you are here
+var place_id := ""          # "" = the cellar; else the raid starts only when this place is home (#826) and you are in it
 var face := -PI / 2.0       # where you turn to (the player's yaw)
 var start_in := 0.9         # where the officers appear, metres from door_pos along +x
 var out_to := 1.1           # and where they are gone again
@@ -92,7 +92,7 @@ func _hang_signs() -> void:
 			signs.process_mode = Node.PROCESS_MODE_PAUSABLE
 			add_child(signs)
 	# you went out and came back, nobody has tidied up
-	if _gs.state.has(LYING) and String(_gs.state[LYING].get("place", PlacesScript.home_id)) == place_id:
+	if _gs.state.has(LYING) and String(_gs.state[LYING].get("place", "")) == place_id:
 		_lay(_gs.state[LYING]["report"], int(_gs.state[LYING]["day"]), false)
 
 func _lay(what: Dictionary, day: int, thrown: bool) -> void:
@@ -117,7 +117,7 @@ func _process(delta: float) -> void:
 	_tidy_after_sleep()
 	if running:
 		tick(delta)
-	elif HeatLogic.raid_due(_gs) and not get_tree().paused and _gs.state.get("place", PlacesScript.home_id) == place_id:
+	elif HeatLogic.raid_due(_gs) and not get_tree().paused and _gs.state.get("place", PlacesScript.home_id) == PlacesScript.home_id and (place_id == "" or place_id == PlacesScript.home_id):
 		begin()  # the midnight check found home still hot
 
 # Starts the scene: freeze the game, turn to the door, black bars on.
@@ -292,7 +292,7 @@ func _throw_protocol() -> void:
 	report = HeatLogic.carry_out_raid(_gs)  # takes the stuff, Heat drops, saved
 	_caption.write("", "", "")
 	_gs.state[LYING] = {"report": report, "day": int(_gs.state["day"])}
-	if place_id != PlacesScript.home_id:
+	if place_id != "":
 		_gs.state[LYING]["place"] = place_id
 	if signs != null:
 		signs.refresh(false)  # nobody at the windows any more
