@@ -21,15 +21,16 @@ const PRESS := Vector3(1.6, 3.0, 1.8)
 const STACK := Vector3(2.0, 0.6, 1.0)
 const WORKSHOP := [
 	["lathe", -66.0, 77.6, LATHE, Vector3.BACK, MAX_TRIS],
-	["lathe", -70.4, 77.6, LATHE, Vector3.BACK, MAX_TRIS],
-	["lathe", -74.8, 77.6, LATHE, Vector3.BACK, MAX_TRIS],
-	["lathe", -64.2, 83.5, LATHE, Vector3.FORWARD, MAX_TRIS],
-	["lathe", -68.6, 83.5, LATHE, Vector3.FORWARD, MAX_TRIS],
+	["lathe_b", -70.4, 77.6, LATHE, Vector3.BACK, MAX_TRIS],
+	["lathe_c", -74.8, 77.6, LATHE, Vector3.BACK, MAX_TRIS],
+	["lathe_b", -64.2, 83.5, LATHE, Vector3.FORWARD, MAX_TRIS],
+	["lathe_c", -68.6, 83.5, LATHE, Vector3.FORWARD, MAX_TRIS],
 	["lathe", -73.0, 83.5, LATHE, Vector3.FORWARD, MAX_TRIS],
 	["press", -57.6, 77.2, PRESS, Vector3.BACK, MAX_TRIS],
-	["press", -53.2, 77.2, PRESS, Vector3.BACK, MAX_TRIS],
-	["press", -60.3, 83.5, PRESS, Vector3.FORWARD, MAX_TRIS],
-	["press", -52.6, 83.5, PRESS, Vector3.FORWARD, MAX_TRIS],
+	["press_b", -53.2, 77.2, PRESS, Vector3.BACK, MAX_TRIS],
+	["press_b", -60.3, 83.5, PRESS, Vector3.FORWARD, MAX_TRIS],
+	["press_c", -52.6, 83.5, PRESS, Vector3.FORWARD, MAX_TRIS],
+	["press_big", -56.3, 83.45, Vector3(3.6, 4.8, 2.5), Vector3.FORWARD, 2600],  # the hero piece of the hall
 	["sheetstack", -55.4, 76.9, STACK, Vector3.RIGHT, 300],
 	["sheetstack_b", -61.4, 76.9, STACK, Vector3.RIGHT, 300],
 	["sheetstack", -48.6, 82.9, STACK, Vector3.BACK, 300],
@@ -131,7 +132,7 @@ func _machines(builder: Node3D) -> void:
 		var out := 0
 		for v in m["pos"] as PackedVector3Array:
 			var at := place * v
-			var flat := v.y < 0.05 and box.grow(0.7).has_point(v) and (at.z < 79.6 or at.z > 81.6)
+			var flat := v.y < 0.05 and box.grow(0.5 if piece == "press_big" else 0.7).has_point(v) and (at.z < 79.6 or at.z > 81.6)
 			out += 0 if box.has_point(v) or flat else 1
 		_check(out == 0, "%s at %.1f: %d corners stick out of its floor box" % [piece, spot[1], out])
 	_check(left.is_empty(), "missing in the workshops hall: %s" % str(left))

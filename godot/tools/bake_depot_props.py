@@ -61,13 +61,21 @@ def one(make, seed, root, width, lift):
     img, meshes, high = kit.bake(s, [], root if root == "-" else os.path.join(root, "cc0"), width, lift, place=False)
     if hasattr(s, "remesh"):                                      # a set may cut its painted faces into finer shapes (#804)
         s.remesh(meshes)
-    for i, extra in enumerate(getattr(s, "below", [])):           # later pieces: their picture goes under this one, which stays as it is (#609)
-        im2, more, high2 = one(extra, seed + 100 * (i + 1), root, width, lift)
-        h, H = img.shape[0], img.shape[0] + im2.shape[0]
-        move = lambda m, k, off: [(p, n, (uv[0], (uv[1] * k + off) / H)) for p, n, uv in m]
-        meshes = {key: move(m, h, 0) for key, m in meshes.items()}
-        meshes.update({key: move(m, im2.shape[0], h) for key, m in more.items()})
-        img, high = np.concatenate([img, im2]), h + high2
+    if hasattr(s, "later"):                                       # pieces added later: this picture stays as it is in the corner of a wider one (#609)
+        blocks, fill = [(img, meshes, 0, 0)], [img.shape[0], 0]
+        for i, extra in enumerate(s.later):
+            im2, more, _ = one(extra, seed + 100 * (i + 1), root, width, lift)
+            col = int(fill[1] < fill[0])
+            blocks.append((im2, more, col * width, fill[col]))
+            fill[col] += im2.shape[0]
+        high = max(fill)
+        big, meshes = np.zeros((high, 2 * width, 4), img.dtype), {}
+        big[:] = img[-1, -1]
+        for im, ms, x, y in blocks:
+            h = im.shape[0]
+            big[y:y + h, x:x + width] = im
+            meshes.update({key: [(p, n, ((uv[0] * width + x) / (2 * width), (uv[1] * h + y) / high)) for p, n, uv in m] for key, m in ms.items()})
+        img = big
     return img, meshes, high
 
 

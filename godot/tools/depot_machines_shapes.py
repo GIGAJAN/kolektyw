@@ -48,10 +48,12 @@ class Machine:
         S.frame()
         self.S, self.name, self.dens = S, name, dens
         self.rng = np.random.default_rng(609 + len(name) if seed is None else seed)
+        self.fine = 1.0                                               # a factor on every density: how fine this piece is painted
         self.off = 0.0                                                # how far a part has been slid along x: its paint goes with it
 
     def opts(self, tag, o):
-        return dict(dict(off=self.off, dens=self.dens, tag=tag, name=self.name, dirt=0.55, dust=0.35, damp=0.35), **o)
+        d = dict(dict(off=self.off, dens=self.dens, tag=tag, name=self.name, dirt=0.55, dust=0.35, damp=0.35), **o)
+        return dict(d, dens=d["dens"] * self.fine)
 
     def face(self, polys, out, tag, up=Y, outline=None, **o):
         """Flat polygons in one plane looking to `out`, painted as one picture (see depot_stops_shapes.Stop.face)."""
@@ -179,7 +181,7 @@ def lathe_b(S):
     headstock(m, levers=(62, 128, 160), feed=(-110, -62), jaw=0.024, work="key", lid=-3.0)
     carriage(m, cx=1.97, turned=(80, 78, 15), tool=-20)
     tailstock(m, dx=0.23, turned=40)
-    back(m, guard="torn", hose=((1.95, 0.53, 0.24), (2.02, 0.98, 0.30), (2.16, 0.80, 0.24), (2.22, 0.59, 0.30)))
+    back(m, guard="torn", hose=((1.95, 0.53, 0.24), (1.91, 1.14, 0.33), (1.77, 1.155, 0.50), (1.67, 1.09, 0.575)))
     swarf(m, heaps=((1.45, 2.25, 0.72, 1.07, 0.075, 6, 4), (1.05, 1.60, 0.22, 0.50, 0.10, 4, 3)), curls=(((1.86, 0.590, 0.98), 0.22, 0.016, -15), ((1.60, 0.595, 0.90), 0.22, 0.017, 35)),
           hangs=((2.05, 0.590, 1.105),), loose=3, nest=(2.05, 1.36))
     for x, z, y, r in ((1.18, 0.93, 0.535, 0.026), (1.10, 1.00, 0.532, 0.022)):       # bars laid ready in the tray
@@ -195,8 +197,8 @@ def lathe_c(S):
     carriage(m, cx=1.72, turned=(5, 100, 55), tool=52)
     tailstock(m, dx=0.30, turned=10)
     back(m, guard="buckled", hose=((1.88, 0.53, 0.24), (1.90, 1.12, 0.33), (1.84, 1.17, 0.50), (1.76, 1.12, 0.60)))
-    swarf(m, heaps=((1.00, 1.70, 0.76, 1.08, 0.11, 5, 4), (1.70, 2.50, 0.22, 0.46, 0.06, 5, 3)), curls=(((1.05, 0.620, 0.97), 0.24, 0.018, 30), ((1.35, 0.605, 1.00), 0.18, 0.015, -10)),
-          hangs=((1.12, 0.590, 1.105), (1.62, 0.585, 1.10)), loose=5, nest=(1.75, 1.33))
+    swarf(m, heaps=((1.00, 1.70, 0.76, 1.08, 0.11, 5, 4), (1.70, 2.50, 0.22, 0.46, 0.06, 5, 3)), curls=(((1.05, 0.620, 0.97), 0.24, 0.018, 30),),
+          hangs=((1.12, 0.590, 1.105),), loose=2, nest=(1.75, 1.33))
 
 
 def pedestals(m, ajar=False):
@@ -234,8 +236,7 @@ def headstock(m, levers=(118, 62, 200), feed=(-68, -105), jaw=0.0, work="shaft",
                 rot=(0, 2.2, 0), pivot=(0.125, 0, 0.28))
     else:                                                                 # gone: the change gears stand open
         for z, y, r, x in ((0.60, 1.05, 0.088, 0.075), (0.665, 0.822, 0.150, 0.062), (0.560, 0.575, 0.118, 0.078)):
-            m.tube([(0.135, y, z), (x - 0.014, y, z)], 0.022, 5, "boss", front=True)
-            m.tube([(x + 0.034, y, z), (x, y, z)], r, 14, "gear", cap="gear_face", front=True, dens=1.9)
+            m.tube([(x + 0.034, y, z), (x, y, z)], r, 11, "gear", cap="gear_face", front=True, dens=1.9)
     # feed box under it, with its numbers plate and two levers
     m.prism([(0.86, 0.635), (0.965, 0.635), (0.995, 0.665), (0.995, 0.845), (0.955, 0.885), (0.86, 0.885)], "x", 0.17, 0.89, "cast", skip=(5,), tags={2: "feed_front"})
     m.lever((0.27, 1.02, 0.88), levers[0])
@@ -256,9 +257,9 @@ def headstock(m, levers=(118, 62, 200), feed=(-68, -105), jaw=0.0, work="shaft",
         m.tube([ax(1.083), ax(1.525), ax(1.532)], [0.046, 0.046, 0.037], 8, "raw", caps=False, dens=2.0)
         m.tube([ax(1.532), ax(1.83), ax(1.836), ax(2.062)], [0.0365, 0.0365, 0.028, 0.028], 7, "turned", caps=False, dens=2.0)
     elif work == "flange":
-        m.tube([ax(1.083), ax(1.150), ax(1.152), ax(1.205)], [0.046, 0.046, 0.122, 0.122], 12, "raw", caps=False, dens=2.0)
-        m.tube([ax(1.200), ax(1.206)], [0.122, 0.119], 12, "turned", cap="blank", front=True, dens=2.0)
-        m.tube([ax(1.206), ax(1.265)], 0.055, 8, "turned", front=True, dens=2.0)
+        m.tube([ax(1.083), ax(1.150), ax(1.152), ax(1.205)], [0.046, 0.046, 0.122, 0.122], 9, "raw", caps=False, dens=2.0)
+        m.tube([ax(1.200), ax(1.206)], [0.122, 0.119], 9, "turned", cap="blank", front=True, dens=2.0)
+        m.tube([ax(1.206), ax(1.265)], 0.055, 6, "turned", front=True, dens=2.0)
     else:                                                                 # the key, left in: every foreman shouted about it
         c = ax(1.012)
         m.tube([c + Y * 0.12, c + Y * 0.275], 0.013, 5, "rubbed", caps=False)
@@ -331,7 +332,7 @@ def back(m, guard="dented", hose=((1.88, 0.53, 0.24), (1.84, 1.17, 0.33), (1.70,
     m.tube([(0.22, 0.31, 0.148), (0.60, 0.31, 0.148)], 0.112, 9, "motor", cap="motor_end")
     m.box((0.41, 0.10, 0.148), (0.26, 0.20, 0.17), "cast", skip="+y-y", dens=1.2)
     # coolant hose: up from the tray, over the carriage to the tool
-    m.tube(hose, [0.013, 0.012, 0.012, 0.008], 4, "hose", caps=False, dens=2.0)
+    m.tube(hose, [0.013] + [0.012] * (len(hose) - 2) + [0.008], 4, "hose", caps=False, dens=2.0)
 
 
 def swarf(m, heaps=((1.03, 2.02, 0.74, 1.08, 0.095, 6, 4), (1.10, 1.95, 0.20, 0.46, 0.08, 5, 3)),
@@ -443,13 +444,17 @@ def drive(m, motor=True):
     m.tube([(0.42, 1.70, 0.25), (0.84, 1.70, 0.25)], 0.128, 12, "motor", cap="motor_end", dens=1.3)
     m.tube([(0.84, 1.70, 0.25), (1.10, 1.70, 0.25)], 0.024, 6, "oily", caps=False)
     m.tube([(1.10, 1.70, 0.25), (1.22, 1.70, 0.25)], 0.074, 10, "oily")
-    c1, c2, r1, r2 = A(0.25, 1.70), A(z, y), 0.076, 0.503
+    belts(m, A(0.25, 1.70), A(z, y), 0.076, 0.503, 1.125, 1.195)
+
+
+def belts(m, c1, c2, r1, r2, x0, x1):
+    """Two flat runs round a small and a large pulley; c = (z, y)."""
     d = c2 - c1
     a, f = np.arctan2(d[1], d[0]), np.arcsin((r2 - r1) / np.hypot(*d))
     for ang in (a + np.pi / 2 + f, a - np.pi / 2 - f):
         n = A(np.cos(ang), np.sin(ang))
         p, q = c1 + n * r1, c2 + n * r2
-        quad = lambda o: [(1.125, p[1] + n[1] * o, p[0] + n[0] * o), (1.195, p[1] + n[1] * o, p[0] + n[0] * o), (1.195, q[1] + n[1] * o, q[0] + n[0] * o), (1.125, q[1] + n[1] * o, q[0] + n[0] * o)]
+        quad = lambda o: [(x0, p[1] + n[1] * o, p[0] + n[0] * o), (x1, p[1] + n[1] * o, p[0] + n[0] * o), (x1, q[1] + n[1] * o, q[0] + n[0] * o), (x0, q[1] + n[1] * o, q[0] + n[0] * o)]
         m.face([quad(0.004)], (0, n[1], n[0]), "belt")
         m.face([quad(-0.004)], (0, -n[1], -n[0]), "belt")
 
@@ -497,7 +502,7 @@ def flywheel(m, hood="kicked", turned=17):
     if hood:
         m.sheet([[at(1.045, q, a) for q, a in zip(rr, ang)], outer], "hood", back="hood_in", dens=1.3)
         m.sheet([outer, [at(x + 0.004, 0.345 + g.normal(0, 0.004), a) for x, a in zip(side, ang)]], "hood_side", back="hood_in", dens=1.5)
-    for a in (0.15, 1.25, 2.55):
+    for a in {"kicked": (0.15, 1.25, 2.55), "slipped": (0.15,)}.get(hood, ()):
         p = at(1.03, 0.52, a)
         m.box((0.99, p[1], p[2]), (0.11, 0.045, 0.045), "cast", rot=(-np.degrees(a), 0, 0), skip="-x")
 
@@ -582,6 +587,153 @@ def remesh(S, meshes):
         meshes[key] = new
 
 
+# ---------------------------------------------------------------- the big press
+
+BIG_BOX = (3.6, 4.8, 2.5)
+
+
+def press_big(S):
+    """A straight-side deep-drawing press for wagon panels: bed, two columns with windows, crown on top, a wide ram stopped part way."""
+    m = Machine(S, "press_big", 1.25, 201)
+    m.fine = 0.90
+    big_frame(m)
+    big_ram(m)
+    big_top(m)
+    big_fittings(m)
+
+
+def big_frame(m):
+    m.box((1.80, 0.06, 1.25), (3.36, 0.12, 2.04), "foot", skip="-y")
+    m.box((1.80, 0.52, 1.25), (1.92, 0.82, 1.62), "bed_big", skip="+x-x+y-y", dens=1.35)
+    m.box((1.80, 1.00, 1.25), (1.98, 0.17, 1.74), "bolster", skip="-y", dens=1.4)
+    for x in (0.55, 3.05):                                                # each column: two posts, a web between them with an open window
+        for z in (0.62, 1.86):
+            m.box((x, 1.79, z), (0.62, 3.36, 0.48), "post_big", skip="+y-y", dens=1.3 if z > 1 else 1.1)
+        m.box((x, 0.72, 1.24), (0.50, 1.20, 0.78), "cast", skip="+z-z-y")
+        m.box((x, 2.99, 1.24), (0.50, 0.96, 0.78), "cast", skip="+z-z+y")
+        for z in (0.98, 1.50):                                            # the tie rods that hold it all together, seen through the window
+            m.tube([(x, 1.31, z), (x, 2.52, z)], 0.052, 6, "oily", caps=False, dens=1.2)
+            m.tube([(x, 4.38, z), (x, 4.52, z)], 0.125, 6, "boss", front=True, dens=1.6)
+            m.tube([(x, 4.51, z), (x, 4.67, z)], 0.062, 6, "thread", cap="boss", front=True, dens=1.6)
+    for x in (0.895, 2.705):                                              # guides the ram slides in, black with grease
+        m.box((x, 2.62, 1.90), (0.09, 1.72, 0.26), "gib_big", skip="+y", dens=1.3)
+        m.box((x, 2.62, 0.58), (0.09, 1.72, 0.26), "gib_big", skip="+y-y", dens=1.0)
+    crown = [(0.30, 3.45), (2.20, 3.45), (2.20, 4.24), (2.04, 4.40), (0.46, 4.40), (0.30, 4.24)]
+    m.prism(crown, "x", 0.16, 3.24, "crown_side", cap="crown_end", tags={0: "under", 1: "crown", 2: "cast", 3: "deck", 4: "cast", 5: "crown_back"}, dens=1.3)
+    for x, r in ((1.02, 0.285), (2.58, 0.285)):                           # lids over the two eccentrics
+        m.tube([(x, 3.86, 2.19), (x, 3.86, 2.262), (x, 3.86, 2.285)], [r, r, r - 0.035], 14, "bearing", cap="cap_big", front=True, dens=1.5)
+
+
+def big_ram(m):
+    m.box((1.80, 2.74, 1.24), (1.70, 0.80, 1.36), "ram_big", skip="", dens=1.35)
+    for x in (1.25, 2.35):
+        m.tube([(x, 3.12, 1.25), (x, 3.47, 1.25)], 0.125, 8, "thread", caps=False, dens=1.2)
+        m.tube([(x, 3.13, 1.25), (x, 3.22, 1.25)], 0.205, 6, "boss", dens=1.3)
+    m.box((1.78, 2.205, 1.24), (1.52, 0.27, 1.06), "die_big", skip="+y", dens=1.4)
+    m.box((1.78, 2.035, 1.24), (1.22, 0.08, 0.78), "die_big", skip="+y", dens=1.3)
+    m.box((1.80, 1.195, 1.24), (1.62, 0.22, 1.16), "die_big", skip="-y", dens=1.4)
+    # the panel: drawn half way over the punch, its flange wrinkled, one corner hanging out to the front
+    r = np.random.default_rng(17)
+    us, vs = np.array([0.0, 0.10, 0.19, 0.36, 0.55, 0.74, 0.86, 1.0]), np.array([0.0, 0.16, 0.30, 0.55, 0.76, 0.86, 1.0])
+    rows = []
+    for v in vs:
+        row = []
+        for u in us:
+            inside = 0.15 < u < 0.90 and 0.22 < v < 0.82
+            y = 1.50 + r.normal(0, 0.006) if inside else 1.335 + r.normal(0, 0.014)
+            if v == 1.0:
+                y -= 0.03 + 0.09 * max(0.0, u - 0.6)
+            row.append(A(0.93 + 1.74 * u + r.normal(0, 0.006), y, 0.60 + 1.42 * v + r.normal(0, 0.006) + 0.05 * u * (v == 1.0)))
+        rows.append(row)
+    m.sheet(rows, "panel", back="sheettop", dens=1.5, dust=0.2)
+
+
+def big_top(m):
+    # the bull gear under a sheet cover somebody pulled half off
+    y, z = 4.13, 1.25
+    m.tube([(0.92, y, z), (1.16, y, z)], 0.525, 20, "gear", cap="gear_big", dens=1.2)
+    m.tube([(0.86, 4.40, 1.86), (1.13, 4.40, 1.86)], 0.150, 9, "gear", cap="gear_face", dens=1.4)
+    r = np.random.default_rng(23)
+    ang = np.radians(np.linspace(24, 156, 9))
+    xs = (1.05, 1.52, 2.05, 2.62)
+    q = 0.625 + r.normal(0, 0.006, (4, 9))
+    q[1, 5:7] -= 0.050
+    q[2, 5:8] -= (0.085, 0.120, 0.060)                                    # dented from behind, where a hook swung into it
+    q[3, 6] -= 0.030
+    skew = lambda i: 0.05 * (i == 0) * np.linspace(0, 1, 9)
+    arch = [[A(x + s, y + p * np.sin(a), z + p * np.cos(a)) for p, a, s in zip(q[i], ang, skew(i))] for i, x in enumerate(xs)]
+    m.sheet(arch, "hood", back="hood_in", dens=1.3)
+    m.sheet([arch[3], [A(2.63, 4.340, p[2]) for p in arch[3]]], "hood_side", back="hood_in", dens=1.3)
+    # flywheel on the right end, its hood kicked open at the bottom
+    y, z, R = 4.02, 1.25, 0.60
+    x0, x1 = 3.30, 3.43
+    ring = lambda x, p, k=20: [A(x, y + p * np.sin(a), z + p * np.cos(a)) for a in np.linspace(0, 2 * np.pi, k + 1)]
+    grid = lambda a, b, dens: m.S.grid([a, b], "machine", **m.opts("rim", dict(dens=dens)))
+    m.tube([(x0, y, z), (x1, y, z)], R, 20, "rim_big", caps=False, dens=1.0)
+    grid(ring(x1, R)[::-1], ring(x1, R - 0.13)[::-1], 1.3)
+    grid(ring(x0, R), ring(x0, R - 0.13), 0.8)
+    grid(ring(x1, R - 0.13)[::-1], ring(x0, R - 0.13)[::-1], 0.8)
+    m.tube([(3.22, y, z), (3.50, y, z)], 0.135, 10, "bearing", cap="hub", front=True, dens=1.3)
+    for k in range(6):
+        B = turn(rx=9 + 60 * k)
+        m.box(A(3.365, y, z) + B @ Y * 0.30, (0.05, 0.36, 0.10), "spoke", rot=B, skip="+y-y")
+    ang = np.radians(np.linspace(-8, 188, 13))
+    rr = 0.685 + r.normal(0, 0.007, 13)
+    rr[2:4] -= (0.045, 0.030)
+    rr[8] -= 0.035
+    side = [3.565 + r.normal(0, 0.006) - (0.05 if i in (2, 3) else 0.0) for i in range(13)]
+    at = lambda x, p, a: A(x, y + p * np.sin(a), z + p * np.cos(a))
+    outer = [at(x, p, a) for x, p, a in zip(side, rr, ang)]
+    m.sheet([[at(3.245, p, a) for p, a in zip(rr, ang)], outer], "hood", back="hood_in", dens=1.3)
+    m.sheet([outer, [at(x + 0.004, 0.40 + r.normal(0, 0.006), a) for x, a in zip(side, ang)]], "hood_side", back="hood_in", dens=1.4)
+    # motor behind, on a bracket under the crown
+    m.box((2.86, 3.165, 0.195), (0.72, 0.045, 0.37), "cast", skip="+z", dens=1.1)
+    for x in (2.58, 3.14):
+        m.box((x, 3.03, 0.27), (0.05, 0.25, 0.22), "cast", rot=(0, 0, 0), skip="+y+z", dens=1.1)
+    m.tube([(2.54, 3.350, 0.185), (3.14, 3.350, 0.185)], 0.165, 12, "motor", cap="motor_end", dens=1.3)
+    m.tube([(3.13, 3.350, 0.185), (3.32, 3.350, 0.185)], 0.030, 5, "oily", caps=False)
+    m.tube([(3.31, 3.350, 0.185), (3.42, 3.350, 0.185)], 0.090, 9, "oily")
+    belts(m, A(0.185, 3.350), A(z, y), 0.093, R + 0.004, 3.325, 3.405)
+
+
+def big_fittings(m):
+    # switch cabinet on the back, its conduit going up into the crown
+    m.box((1.52, 1.95, 0.225), (0.92, 1.42, 0.25), "cab_big", skip="+z", dens=1.4)
+    m.box((1.80, 1.80, 0.375), (1.86, 1.70, 0.05), "back_big", skip="+x-x-y", dens=1.0)
+    m.tube([(1.24, 2.64, 0.22), (1.24, 3.05, 0.20), (1.30, 3.62, 0.25), (1.30, 3.80, 0.32)], 0.026, 5, "hose", caps=False)
+    m.tube([(1.86, 2.64, 0.22), (1.92, 3.02, 0.17), (2.30, 3.32, 0.16), (2.56, 3.33, 0.17)], 0.018, 4, "hose", caps=False)
+    # ladder: from above a man's reach to the crown
+    for z in (0.52, 0.90):
+        m.box((0.105, 3.43, z), (0.045, 2.30, 0.022), "rubbed", rot=(0, 0, 0.3), dens=1.2)
+        for y in (2.55, 4.05):
+            m.box((0.17, y, z), (0.13, 0.05, 0.022), "cast", skip="+x-x")
+    for i, y in enumerate(np.arange(2.46, 4.5, 0.29)):
+        sag = 0.030 if i == 2 else 0.0                                    # one rung trodden through
+        m.tube([(0.105, y, 0.52), (0.105, y - sag, 0.71), (0.105, y, 0.90)], 0.0135, 4, "rubbed", caps=False)
+    # grease pipes down the front of a column, one torn off
+    m.tube([(0.36, 3.45, 2.125), (0.36, 1.75, 2.125), (0.42, 1.62, 2.125), (0.78, 1.60, 2.125)], 0.013, 4, "rod", caps=False)
+    m.tube([(0.44, 3.45, 2.125), (0.44, 2.62, 2.125), (0.40, 2.45, 2.20), (0.47, 2.30, 2.28)], 0.013, 4, "rod", caps=False)
+    m.box((0.40, 2.95, 2.112), (0.17, 0.045, 0.026), "cast", skip="-z")
+    # control pedestal: a post, a slanted desk with two buttons under collars
+    m.box((0.62, 0.035, 2.33), (0.30, 0.07, 0.26), "cast", skip="-y", dens=1.6)
+    m.box((0.62, 0.44, 2.33), (0.115, 0.78, 0.115), "cast", rot=(0, 0, 1.2), skip="+y-y", dens=1.6)
+    B = turn(rx=24)
+    c = A(0.615, 0.925, 2.32)
+    m.box(c, (0.46, 0.17, 0.235), "desk", rot=B, dens=2.0)
+    for x in (-0.145, 0.145):
+        p = c + B @ A(x, 0.083, 0.02)
+        m.tube([p, p + B @ Y * 0.030], 0.044, 8, "boss", front=True, dens=2.2)
+        m.tube([p + B @ Y * 0.028, p + B @ Y * 0.052], [0.030, 0.026], 7, "button", front=True, dens=2.4)
+    m.tube([(0.62, 0.86, 2.22), (0.70, 0.55, 2.19), (0.78, 0.14, 2.17)], 0.016, 5, "hose", caps=False)
+    # a cut-off strip and a trimmed corner on the floor before it
+    B = turn(ry=9)
+    for cx, cz, w, d, lift in ((1.95, 2.66, 1.35, 0.17, 0.034), (2.85, 2.62, 0.42, 0.33, 0.020)):
+        us = np.linspace(-w / 2, w / 2, 5)
+        up = (lift, 0.004, 0.008, 0.004, lift * 0.8)
+        m.S.grid([[A(cx, 0.002, cz) + B @ A(u, l * k, v) for u, l in zip(us, up)] for v, k in ((-d / 2, 1.0), (d / 2, 0.5))], "machine",
+                 **m.opts("sheettop", dict(dens=1.6, dirt=0.3, dust=0.1, damp=0.0)))
+
+
 # ---------------------------------------------------------------- sheet metal on bearers
 
 STACK_BOX = (2.0, 0.6, 1.0)
@@ -626,11 +778,16 @@ def sheetstack(S, name="sheetstack", seed=41, high=0.565, black=True):
 
 def machines(S):
     """The two pieces a person accepted come first, alone: same order, same seeds, so their paint never changes. Everything later is
-    a set of its own whose picture is put under theirs (bake_depot_props.py)."""
+    a set of its own whose picture is put beside or under theirs (bake_depot_props.py)."""
     lathe(S)
     press(S)
     S.remesh = lambda meshes: remesh(S, meshes)
-    S.below = [more]
+    S.later = [more, big]
+
+
+def big(S):
+    press_big(S)
+    S.remesh = lambda meshes: remesh(S, meshes)
 
 
 def more(S):

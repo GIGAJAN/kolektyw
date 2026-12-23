@@ -159,7 +159,7 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 			cylt(zone, x, z, fl + h * 0.3, fl + h * 0.3 + 0.05, r + 0.015, hoop, hoop)
 			cylt(zone, x, z, fl + h * 0.7, fl + h * 0.7 + 0.05, r + 0.015, hoop, hoop)
 			zone.collider(x - r, x + r, fl, fl + h, z - r, z + r)
-		"hall_lathe", "press", "sheetstack":  # baked real shapes (#609, tools/depot_machines_shapes.py; plain "lathe" is the small one of the yard shed); "piece" = which variant
+		"hall_lathe", "press", "press_big", "sheetstack":  # baked real shapes (#609, tools/depot_machines_shapes.py; plain "lathe" is the small one of the yard shed); "piece" = which variant
 			# The operator stands on the +z side, or +x with ax "z"; "flip" is a half turn: -z, or -x.
 			var turned: bool = p.get("ax", "x") == "z"
 			var s := -1.0 if p.get("flip", false) else 1.0
