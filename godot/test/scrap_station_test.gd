@@ -208,10 +208,8 @@ func _converter(station: Node) -> String:
 		if absf(float(_gs.state["heat"]) - heat) > 1e-6 or absf(Proc.scrap_seconds(_gs, [{"item": CAT, "count": 1}]) - secs) > 1e-6:
 			return "converter level %d heat %s seconds %s" % [level, _gs.state["heat"], Proc.scrap_seconds(_gs, [{"item": CAT, "count": 1}])]
 		print("  level %d converter: %s, heat %.1f, %.3f s" % [level, m, heat, secs])
-	if BagWindow.contents_text(CAT) != "stal 3.4 kg, Platyna 0.8 g, Pallad 0.2 g":
-		print("  bag says: ", BagWindow.contents_text(CAT))
-		if not BagWindow.contents_text(CAT).contains("0.8 g"):
-			return "the bag hides the grams: " + BagWindow.contents_text(CAT)
+	if BagWindow.contents_text(CAT) != "stal 3.4 kg, Platyna 0,8 g, Pallad 0,2 g":
+		return "the bag hides the grams: " + BagWindow.contents_text(CAT)
 	# "Everything" leaves the converters where they are; the converter heap opens one, from the bag or the wardrobe.
 	_empty()
 	_gs.add_item("scrap_rod", 1)

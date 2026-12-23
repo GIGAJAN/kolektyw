@@ -170,10 +170,18 @@ static func metals_text(metals: Dictionary) -> String:
 	var names: Dictionary = GameData.load_data("metals")["METALS"]
 	var parts: Array = []
 	for id in metals.keys():
-		var kg := float(metals[id])
-		var amount := "%.1f g" % (kg * 1000.0) if PRECIOUS.has(id) else "%s kg" % kg_text(kg, 0.1)
-		parts.append("%s %s" % [amount, String(names[id]["name"])])
+		parts.append("%s %s" % [amount_text(id, float(metals[id]), 0.1), String(names[id]["name"])])
 	return ", ".join(parts)
+
+# A metal the buyer prices per gram (data/market.json PRECIOUS).
+static func per_gram(metal_id: String) -> bool:
+	return metal_id in (GameData.load_data("market")["PRECIOUS"]["metals"] as Array)
+
+# How much of a metal, for any screen: under a kilo of a per-gram metal reads "0,8 g" (in kilos it rounded to "0 kg").
+static func amount_text(metal_id: String, kg: float, step: float = 0.01) -> String:
+	if per_gram(metal_id) and kg > 0.0 and kg < 1.0:
+		return ("%.1f" % (kg * 1000.0)).trim_suffix(".0").replace(".", ",") + " g"  # "0,8 g", "10 g"
+	return "%s kg" % kg_text(kg, step)
 
 # 2.3 -> "2.3", 2.0 -> "2" (JS String(Math.round(n*100)/100)).
 static func kg_text(kg: float, step: float = 0.01) -> String:
@@ -198,7 +206,6 @@ static func stash_weight(gs: Node) -> float:
 
 # ---- electronics dismantling (port of src/minigames/dismantling.js logic + electronicsBench.js) ----
 
-const PRECIOUS := ["gold", "palladium", "platinum", "silver"]
 
 # The bench takes every electronics item that gives metals (a catalytic converter has no yields: not for this bench).
 static func is_dismantlable(item_id: String) -> bool:
@@ -261,7 +268,7 @@ static func yields_text(yields: Dictionary) -> String:
 	var names: Dictionary = GameData.load_data("metals")["METALS"]
 	var parts: Array = []
 	for m in yields.keys():
-		var amount := "%.1f g" % (float(yields[m]) * 1000.0) if PRECIOUS.has(m) else "%.2f kg" % float(yields[m])
+		var amount := amount_text(m, float(yields[m])) if per_gram(m) else "%.2f kg" % float(yields[m])
 		parts.append("%s %s" % [amount, String(names[m]["name"])])
 	return ", ".join(parts)
 

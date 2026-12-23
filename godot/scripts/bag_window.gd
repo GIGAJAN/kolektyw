@@ -6,6 +6,7 @@
 extends CanvasLayer
 
 const GameData := preload("res://scripts/game_data.gd")
+const Proc := preload("res://scripts/cellar_processing.gd")
 const PickupSpawner := preload("res://scripts/pickup_spawner.gd")
 const SackView := preload("res://scripts/bag_sack_view.gd")
 const ScrapCart := preload("res://scripts/scrap_cart.gd")
@@ -273,7 +274,7 @@ static func contents_text(item_id: String) -> String:
 	for k in contains.keys():
 		var nm: String = POLISH.get(k, String((metals.get(k, {}) as Dictionary).get("name", k)))
 		var kg := float(contains[k])
-		parts.append("%s %.1f g" % [nm, kg * 1000.0] if kg < 0.01 else "%s %s kg" % [nm, _fmt(kg)])  # a converter's core is grams
+		parts.append("%s %s" % [nm, Proc.amount_text(k, kg) if Proc.per_gram(k) else "%s kg" % _fmt(kg)])  # a converter's core is grams
 	return ", ".join(parts)
 
 static func size_of(item_id: String) -> Vector2i:
