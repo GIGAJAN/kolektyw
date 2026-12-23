@@ -24,6 +24,7 @@ const VIEWS := {
 		"plate_other": [Vector3(-3.6, 2.3, -2.3), Vector3(-1.4, 2.28, -2.64)],
 		"louvres": [Vector3(4.2, 2.0, 2.4), Vector3(1.0, 2.0, 1.2)],
 		"beam": [Vector3(1.2, 1.7, 7.2), Vector3(0.0, 1.2, 4.4)],
+		"under": [Vector3(0.45, 0.1, 5.6), Vector3(0.75, 0.75, 1.5)],
 		"far": [Vector3(18.0, 1.7, 14.0), Vector3(0.0, 1.9, 0.0)],
 	},
 	"vl10": {
