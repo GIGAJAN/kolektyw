@@ -97,8 +97,11 @@ static func _surfaces(map: Node3D, h: Dictionary, id: String) -> Array:
 		if mi.mesh == null or String(mi.name).ends_with("Glass") or not room.intersects(mi.global_transform * mi.get_aabb()):
 			continue
 		var mat := mi.get_active_material(0)
+		var stuff := "" if mat == null else mat.resource_path.get_file()
+		if mat != null and stuff == "":
+			stuff = mat.resource_name.trim_prefix("layer:")  # made in code, not a file: the photo concrete of depot6_cast_skin.gd
 		for k: String in on:
-			if String(mi.name).begins_with(k) or (mat != null and mat.resource_path.get_file().begins_with(k)):
+			if String(mi.name).begins_with(k) or stuff.begins_with(k):
 				out.append([mi, on[k]])
 				break
 	return out
