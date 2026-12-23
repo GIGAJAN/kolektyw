@@ -22,6 +22,8 @@
   },
   "WORDS": {
     "ask": "Jedziemy na:",
+    "sleepAsk": "Śpimy do:",
+    "sleepLine": "%s chce spać do %s.",
     "place": "%s?",
     "keys": "[T] tak   [N] nie   · %d s",
     "answered": "Czekamy na kolegów   · %d s",

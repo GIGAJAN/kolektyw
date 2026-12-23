@@ -9,6 +9,7 @@ const RETRO := preload("res://shaders/retro.gdshader")
 const PixelFont := preload("res://scripts/pixel_font.gd")
 const Proc := preload("res://scripts/cellar_processing.gd")
 const Model := preload("res://scripts/scrap_model.gd")
+const ModelCat := preload("res://scripts/scrap_model_converter.gd")
 const HandMesh := preload("res://scripts/cuff_hand_mesh.gd")
 const Hands := preload("res://scripts/cuff_hands_view.gd")
 
@@ -27,6 +28,7 @@ var _lines := {}
 var _heaps: Array = []  # offered things, one per option
 var _shown := ""  # what _heaps / _piece were built for
 var _piece: Node3D  # on the anvil
+var _opened: Node3D  # the converter once the hammer has had it, null for scrap
 var _right: MeshInstance3D
 var _left: MeshInstance3D
 var _torch: Node3D
@@ -214,6 +216,8 @@ func _fit() -> void:
 # Where heap i lies.
 func option_pos(i: int) -> Vector3:
 	var s: Array = _cfg["slots"][i % (_cfg["slots"] as Array).size()]
+	if i < _g.options.size() and Proc.is_converter(String(_g.options[i]["item"])):
+		s = _cfg["converter"]["slot"]  # its own place in front, apart from the scrap
 	return Vector3(s[0], float(_cfg["floorY"]), s[1])
 
 # The heap under a point of the window (0..1 across and down), or -1.
@@ -242,13 +246,19 @@ func _rebuild() -> void:
 	if _piece != null:
 		_piece.free()
 		_piece = null
+	if _opened != null:
+		_opened.free()
+		_opened = null
 	if _g.phase == "pick":
 		for i in _g.options.size():
 			var item := String(_g.options[i]["item"])
-			var h := Model.scrap(_set, item)
+			var h := ModelCat.heap(_set, int(_g.options[i]["count"])) if Proc.is_converter(item) else Model.scrap(_set, item)
 			h.position = option_pos(i)
 			h.rotation.y = 0.35 - 0.23 * (i % 4)
 			_heaps.append(h)
+	elif not _g.batch.is_empty() and Proc.is_converter(String(_g.batch[0]["item"])):
+		_piece = ModelCat.whole(_set)
+		_opened = ModelCat.opened(_set)
 	elif not _g.batch.is_empty():
 		_piece = Model.scrap(_set, String(_g.batch[0]["item"]))
 		_piece.scale = Vector3.ONE * 0.9
@@ -271,7 +281,8 @@ func _move() -> void:
 	var cutting := working and k < float(_g.cfg["hammerFrom"])
 	var hammering := working and not cutting
 	var lean := _v(_cfg["hand"]["lean"]).normalized()
-	var cut := Vector3(lerpf(-0.14, 0.12, k / float(_g.cfg["hammerFrom"])), 0.05, 0.03 + sin(_t * 6.0) * 0.008)
+	var lift := 0.05 if _opened != null else 0.0  # the can stands higher on the face than flat scrap
+	var cut := Vector3(lerpf(-0.14, 0.12, k / float(_g.cfg["hammerFrom"])), 0.05 + lift, 0.03 + sin(_t * 6.0) * 0.008)
 	var beat := absf(sin(_g.t * PI / float(_g.cfg["hammerEvery"]))) if hammering else 0.0
 	_torch.visible = cutting
 	_flame.visible = cutting
@@ -286,13 +297,17 @@ func _move() -> void:
 		_flame.basis = Basis(Quaternion(Vector3.DOWN, -lean)).scaled(Vector3.ONE * (1.0 + 0.12 * sin(_t * 41.0)))
 		_right.position = nozzle + lean * 0.24 - _right.basis * _v(_cfg["hand"]["grip"])
 	elif hammering:
-		var face := Vector3(0.02, 0.06 + beat * 0.09, 0.05)
+		var face := Vector3(0.02, 0.06 + lift + beat * 0.09, 0.05)
 		_hammer.position = face
 		_hammer.rotation.z = beat * 0.35
 		_right.position = face + _hammer.basis * Vector3(0.27, 0.055, 0) - _right.basis * _v(_cfg["hand"]["grip"])
 	_glow.position = cut + Vector3(0, 0.05, 0.04)
 	_glow.light_energy = (1.1 + 0.3 * sin(_t * 37.0)) if cutting else 0.0
-	if _piece != null:
+	if _opened != null:  # whole under the torch, open with the core out from the first blow on (and while the result shows)
+		var open: bool = _g.phase == "done" or (working and not cutting)
+		_piece.visible = not open
+		_opened.visible = open
+	elif _piece != null:
 		_piece.visible = _g.phase != "done"
 		_piece.scale = Vector3(0.9, lerpf(0.9, 0.4, clampf((k - float(_g.cfg["hammerFrom"])) / (1.0 - float(_g.cfg["hammerFrom"])), 0.0, 1.0)), 0.9)
 
@@ -327,18 +342,26 @@ func _words() -> void:
 			title = "Co tniemy na kowadle?"
 			hint = "Przytrzymaj lewy przycisk na złomie. Esc: odejdź."
 			var i: int = _g.choice if _g.choice >= 0 else option_at(_g.pointer)
-			if i >= 0:
+			var cans: Array = _g.options.filter(func(o): return Proc.is_converter(String(o["item"])))
+			if i >= 0 and Proc.is_converter(String(_g.options[i]["item"])):
+				msg = "Katalizatory: %d (rozbijasz po jednym)" % int(_g.options[i]["count"])
+				if _g.choice >= 0:
+					msg += "  %d%%" % int(clampf(_g.held / float(_g.cfg["holdSeconds"]), 0.0, 1.0) * 100.0)
+			elif i >= 0:
 				var kg := Proc.scrap_kg(_g.batch_of(i))
 				var label := "Wszystko naraz" if String(_g.options[i]["item"]) == "" else String(items[_g.options[i]["item"]]["name"])
 				msg = "%s ×%d (%s kg)" % [label, int(_g.options[i]["count"]), Proc.kg_text(kg, 0.1)]
 				if _g.choice >= 0:
 					msg += "  %d%%" % int(clampf(_g.held / float(_g.cfg["holdSeconds"]), 0.0, 1.0) * 100.0)
+			elif not cans.is_empty():
+				msg = "Katalizatory: %d (rozbijasz po jednym)" % int(cans[0]["count"])
 		"work":
-			title = "Cięcie i przetop złomu… %d%%" % int(clampf(_g.t / _g.total, 0.0, 1.0) * 100.0)
+			title = ("Otwierasz katalizator… %d%%" if _opened != null else "Cięcie i przetop złomu… %d%%") % int(clampf(_g.t / _g.total, 0.0, 1.0) * 100.0)
 			hint = "Esc: przerwij (nic się nie zużyje)."
 		"done":
 			if not _g.result.is_empty():
-				result = "Przerobiono %s kg złomu\n\n%s" % [Proc.kg_text(float(_g.result["kg"]), 0.1), Proc.metals_text(_g.result["metals"]).replace(", ", "\n")]
+				var head := "Rozbity katalizator" if _opened != null else "Przerobiono %s kg złomu" % Proc.kg_text(float(_g.result["kg"]), 0.1)
+				result = "%s\n\n%s" % [head, Proc.metals_text(_g.result["metals"]).replace(", ", "\n")]
 				result += "\n\n+%d Heat" % int(roundf(float(_g.result["heat"])))
 	var h := float(vp.size.y)
 	var f := PixelFont.body()
@@ -354,4 +377,4 @@ func _words() -> void:
 	_lines["title"].position = Vector2(0, edge)
 	_lines["hint"].position = Vector2(0, h - edge - _lines["hint"].size.y)
 	_lines["msg"].position = Vector2(0, h - edge * 2.0 - _lines["hint"].size.y - _lines["msg"].size.y)
-	_lines["result"].position = Vector2(0, roundf((h - _lines["result"].size.y) * 0.3))
+	_lines["result"].position = Vector2(0, roundf((h - _lines["result"].size.y) * (0.08 if _opened != null else 0.3) + (edge * 3.0 if _opened != null else 0.0)))  # above the open can
