@@ -11,6 +11,7 @@ const InteractableScript := preload("res://scripts/interactable.gd")
 const WorkHudScript := preload("res://scripts/work_hud.gd")
 const GameScript := preload("res://scripts/scrap_minigame.gd")
 const Model := preload("res://scripts/scrap_model.gd")
+const LevelLook := preload("res://scripts/station_upgrades.gd")
 
 @export var box_centre := Vector3(0.0, 0.6, 0.0)
 @export var box_size := Vector3(0.62, 1.2, 1.1)
@@ -28,7 +29,11 @@ func _ready() -> void:
 	_hud = WorkHudScript.new()
 	add_child(_hud)
 	if with_model:
-		add_child(Model.anvil_prop())
+		var prop := Model.anvil_prop()
+		add_child(prop)
+		LevelLook.watch(self, "scrapStation", Model.set_level_look.bind(prop))
+	else:  # the cellar: the anvil is in the look, you stand at its +x
+		LevelLook.add_on(self, "scrapStation", Transform3D(Basis.IDENTITY, Vector3(box_centre.x + 0.06, 0.0, box_centre.z - 0.15)), Model.extras)
 	_it = InteractableScript.new()
 	_it.prompt_text = "Przerób złom na metal (palnik i kowadło)"
 	_it.max_distance = max_distance

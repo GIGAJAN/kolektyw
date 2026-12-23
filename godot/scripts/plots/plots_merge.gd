@@ -5,6 +5,8 @@ extends RefCounted
 
 static func merge(prop: Node3D) -> MeshInstance3D:
 	var parts: Array = prop.find_children("*", "MeshInstance3D", true, false)
+	if parts.size() == 1:  # already one mesh on one sheet (the anvil since #1050)
+		return parts[0]
 	var out := ArrayMesh.new()
 	for metal: bool in [true, false]:
 		var group := parts.filter(func(m: MeshInstance3D) -> bool: return ((m.material_override as StandardMaterial3D).metallic > 0.0) == metal)

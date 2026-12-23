@@ -10,6 +10,7 @@ const InteractableScript := preload("res://scripts/interactable.gd")
 const WorkHudScript := preload("res://scripts/work_hud.gd")
 const MinigameScript := preload("res://scripts/dismantle_minigame.gd")
 const Model := preload("res://scripts/dismantle_model.gd")
+const LevelLook := preload("res://scripts/station_upgrades.gd")
 
 @export var box_centre := Vector3(0.0, 0.6, 0.0)
 @export var box_size := Vector3(0.62, 1.2, 1.3)
@@ -35,6 +36,8 @@ func _ready() -> void:
 	_it.add_box(box_size)
 	add_child(_it)
 	_it.used.connect(_on_used)
+	var turn := -PI * 0.5 if box_size.x > box_size.z else 0.0  # the cellar's table stands along x, you north of it
+	LevelLook.add_on(self, "electronicsBench", Transform3D(Basis(Vector3.UP, turn), Vector3(box_centre.x, 0.846, box_centre.z)), LevelLook.solder_kit.bind(-0.24 if turn != 0.0 else 0.46))
 
 func _on_used() -> void:
 	if not job.is_empty():

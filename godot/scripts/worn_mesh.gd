@@ -44,7 +44,8 @@ func tri(p: Array, uv: Array, normals: Array, out: Vector3) -> void:
 
 # Corners in turn, from the picture's top left round to its bottom left.
 func quad(a: Vector3, b: Vector3, c: Vector3, d: Vector3, r: Rect2, out: Vector3, normals: Array = []) -> void:
-	r = r.grow(-0.5)
+	if r.size.x > 1.0 and r.size.y > 1.0:
+		r = r.grow(-0.5)
 	var uv := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
 	var n := normals
 	if n.is_empty():
@@ -86,8 +87,8 @@ func box(size: Vector3, pos: Vector3, faces: Variant, rot := Vector3.ZERO, ppm :
 	at = was
 
 # A turned shape: `profile` = [radius, height] from the top down; the picture goes once round (x) and down the profile (y).
-# `lid` / `under` close it with a round piece cut out of a square picture. dent: metres the wall gives way, by place.
-func lathe(profile: Array, sides: int, r: Rect2, lid := Rect2(), under := Rect2(), dent := 0.0, squash := Vector2.ONE) -> void:
+# `lid` / `under` close it with a round piece cut out of a square picture; `flat`: that picture is laid on from above instead. dent: metres the wall gives way, by place.
+func lathe(profile: Array, sides: int, r: Rect2, lid := Rect2(), under := Rect2(), dent := 0.0, squash := Vector2.ONE, flat := Rect2()) -> void:
 	var length := 0.0
 	var down := [0.0]
 	for i in range(1, profile.size()):
@@ -116,10 +117,13 @@ func lathe(profile: Array, sides: int, r: Rect2, lid := Rect2(), under := Rect2(
 				n.append(Vector3(cos(a) * slope.x, slope.y, sin(a) * slope.x))
 			var y0: float = r.position.y + r.size.y * float(down[i]) / length
 			var y1: float = r.position.y + r.size.y * float(down[i + 1]) / length
-			var x0 := r.position.x + r.size.x * s / sides
-			var x1 := r.position.x + r.size.x * (s + 1) / sides
+			var x0 := r.end.x - r.size.x * s / sides  # from right to left, so words read right from outside
+			var x1 := r.end.x - r.size.x * (s + 1) / sides
 			var uv := [Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)]
 			var out: Vector3 = n[0] + n[1]
+			if flat.size.x > 0.0:
+				for k in 4:
+					uv[k] = flat.get_center() + Vector2(p[k].x, p[k].z) / float(profile[-1][0]) * (flat.size * 0.5 - Vector2.ONE)
 			if (p[0] as Vector3).distance_squared_to(p[1]) > 1e-12:
 				tri([p[0], p[1], p[2]], [uv[0], uv[1], uv[2]], [n[0], n[1], n[2]], out)
 			if (p[3] as Vector3).distance_squared_to(p[2]) > 1e-12:
@@ -237,3 +241,53 @@ func grid(net: Array, r: Rect2, out: Vector3, both := true) -> void:
 			quad(net[i][k], net[i][k + 1], net[i + 1][k + 1], net[i + 1][k], part_of, out)
 			if both:
 				quad(net[i][k], net[i][k + 1], net[i + 1][k + 1], net[i + 1][k], part_of, -out)
+
+# A skin over closed rings of points (each the same number, in turn): forged and cast shapes. x of the picture runs round, y from
+# ring to ring (`flip`: the other way round). Flat faces, as a hammer leaves them.
+func loft(rings: Array, r: Rect2, flip := false) -> void:
+	r = r.grow(-0.5)
+	var n: int = (rings[0] as Array).size()
+	var share := [0.0]
+	for k in n:
+		share.append(share[k] + (rings[0][k] as Vector3).distance_to(rings[0][(k + 1) % n]))
+	for i in rings.size() - 1:
+		var mid := Vector3.ZERO
+		for k in n:
+			mid += ((rings[i][k] as Vector3) + rings[i + 1][k]) / (2.0 * n)
+		var axis: Vector3 = Vector3.ZERO
+		for k in n:
+			axis += ((rings[i + 1][k] as Vector3) - rings[i][k]) / n
+		var way := 0.0  # which side of an edge is outside, also where the shape is hollow
+		for k in n:
+			var e: Vector3 = rings[i][(k + 1) % n] - rings[i][k]
+			way += e.cross(axis).dot((rings[i][k] as Vector3) + e * 0.5 - mid + axis * 0.5)
+		for k in n:
+			var a: Vector3 = rings[i][k]
+			var b: Vector3 = rings[i][(k + 1) % n]
+			var x0: float = r.position.x + r.size.x * share[k] / share[n]
+			var x1: float = r.position.x + r.size.x * share[k + 1] / share[n]
+			if flip:
+				x0 = r.end.x + r.position.x - x0
+				x1 = r.end.x + r.position.x - x1
+			var y := r.size.y / (rings.size() - 1)
+			quad(a, b, rings[i + 1][(k + 1) % n], rings[i + 1][k], Rect2(x0, r.position.y + y * i, x1 - x0, y), (b - a).cross(axis) * signf(way))
+
+# Closes a ring lying flat; the picture is its box from above.
+func cap(ring: Array, r: Rect2, out: Vector3) -> void:
+	var lo := Vector2.INF
+	var hi := -Vector2.INF
+	var flat := PackedVector2Array()
+	for v: Vector3 in ring:
+		var q := Vector2(v.x, v.z)
+		flat.append(q)
+		lo = lo.min(q)
+		hi = hi.max(q)
+	r = r.grow(-0.5)
+	var idx := Geometry2D.triangulate_polygon(flat)
+	for i in range(0, idx.size(), 3):
+		var p := []
+		var uv := []
+		for k in 3:
+			p.append(ring[idx[i + k]])
+			uv.append(r.position + (flat[idx[i + k]] - lo) / (hi - lo) * r.size)
+		tri(p, uv, [out, out, out], out)
