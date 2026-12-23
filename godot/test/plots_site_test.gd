@@ -21,6 +21,7 @@ func _check(ok: bool, what: String) -> void:
 
 func _run() -> void:
 	root.get_node("Places").set("autostart", false)
+	root.get_node("GameState").state["minutes"] = 23.0 * 60.0  # the light follows the clock (#979); _night looks at the night
 	_cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/plots/site.json"))
 	_scene = (load("res://scenes/places/plots.tscn") as PackedScene).instantiate() as Node3D
 	root.add_child(_scene)

@@ -8,6 +8,11 @@ const LOOK := preload("res://places/plots/elevator_look.scn")
 
 var light: Light3D  # the one that burns now: the lantern on the bench, or from the power stage on the bulb on the pole
 
+var lit := true:  # from dusk to dawn (plots_daylight.gd, #979)
+	set(on):
+		lit = on
+		_apply()
+
 var _cfg: Dictionary
 var _lantern: OmniLight3D
 var _work: SpotLight3D
@@ -90,9 +95,11 @@ func _apply() -> void:
 	super()
 	var power := stage >= int(_cfg["lights"]["work"]["from"])
 	light = _work if power else _lantern
-	_work.visible = power
-	_lantern.visible = not power
-	(_glow["LanternLit"] as StandardMaterial3D).emission_enabled = not power
+	_work.visible = power and lit
+	_lantern.visible = not power and lit
+	(_glow["LanternLit"] as StandardMaterial3D).emission_enabled = not power and lit
+	for title: String in ["Stage3_LampLit", "Stage5_WindowLit"]:
+		(_glow[title] as StandardMaterial3D).emission_enabled = lit
 
 func _stage_in_save() -> int:
 	var gs := get_node_or_null("/root/GameState")

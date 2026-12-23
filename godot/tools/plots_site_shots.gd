@@ -3,6 +3,7 @@
 # bright = the same picture with strong even light and no fog, to judge the surfaces (file name ends in _brightened).
 # brightness = mean of the grey picture, 0..255 (#949).
 # "above" is always bright: the layout seen from straight above, no player ever sees it.
+# hour=3,6,13 = the game clock at those hours, one after the other (#979; file name ends in _h03, _h06...); without it 23:00, as these pictures always were.
 # stage=0,3,6 = those stages of the space elevator, one after the other (file name ends in _s3).
 extends SceneTree
 
@@ -53,6 +54,8 @@ const VIEWS := {
 	"elevator_station": [Vector3(4.55, 1.7, 1.45), -62.0, -13.0, true],
 	"elevator_foot": [Vector3(4.6, 1.7, 5.9), -40.0, 6.0, true],
 	"elevator_up": [Vector3(7.2, 1.7, 3.2), -33.0, 62.0, true],
+	"edge_close": [Vector3(29.0, 1.7, 5.0), -88.0, 6.0, false],  # the wood from the fence, by daylight (#979)
+	"west_sky": [Vector3(3.0, 1.7, 9.0), 80.0, 8.0, false],
 	"above": [Vector3(0, 80, 0), 0.0, -90.0, false],
 }
 const BRIGHT := 7.0
@@ -65,6 +68,8 @@ func _run() -> void:
 	var only: PackedStringArray = []
 	var bright := false
 	var stages: Array = [-1]
+	var hours: Array = [23.0]
+	var by_hour := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			out = a.substr(4)
@@ -72,7 +77,11 @@ func _run() -> void:
 			only = a.substr(5).split(",")
 		elif a.begins_with("stage="):
 			stages = Array(a.substr(6).split(",")).map(func(t: String) -> int: return int(t))
+		elif a.begins_with("hour="):
+			hours = Array(a.substr(5).split(",")).map(func(t: String) -> float: return float(t))
+			by_hour = true
 		bright = bright or a == "bright"
+	root.get_node("WorldClock").set_process(false)
 	root.get_node("Places").set("autostart", false)
 	root.get_node("Menu").queue_free()
 	var place := (load("res://scenes/places/plots.tscn") as PackedScene).instantiate() as Node3D
@@ -108,18 +117,20 @@ func _run() -> void:
 			cam.rotation_degrees.x = -90.0
 			place.add_child(cam)
 			cam.make_current()
-		for st: int in stages:
-			if st >= 0:
-				place.get_node("ElevatorSite").call("set_stage", st)
-			for i in 12:
-				await process_frame
-			var img := root.get_texture().get_image()
-			img.save_png("%s/%s%s%s.png" % [out, v, "_s%d" % st if st >= 0 else "", "_brightened" if bright or v == "above" else ""])
-			img.convert(Image.FORMAT_L8)
-			var sum := 0.0
-			for b in img.get_data():
-				sum += b
-			print("SHOT %s stage=%d brightness=%.2f draw_calls=%d primitives=%d" % [v, st, sum / (img.get_width() * img.get_height()), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+		for h: float in hours:
+			for st: int in stages:
+				root.get_node("GameState").state["minutes"] = h * 60.0
+				if st >= 0:
+					place.get_node("ElevatorSite").call("set_stage", st)
+				for i in 12:
+					await process_frame
+				var img := root.get_texture().get_image()
+				img.save_png("%s/%s%s%s%s.png" % [out, v, "_s%d" % st if st >= 0 else "", "_h%02d" % int(h) if by_hour else "", "_brightened" if bright or v == "above" else ""])
+				img.convert(Image.FORMAT_L8)
+				var sum := 0.0
+				for b in img.get_data():
+					sum += b
+				print("SHOT %s stage=%d hour=%.2f brightness=%.2f draw_calls=%d primitives=%d" % [v, st, h, sum / (img.get_width() * img.get_height()), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	quit(0)
 
 func _light(place: Node) -> void:

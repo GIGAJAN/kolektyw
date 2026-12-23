@@ -11,6 +11,7 @@ const StashPanel := preload("res://scripts/stash_panel.gd")
 const LOOK := preload("res://places/plots/shelter_look.scn")
 
 var lamp: OmniLight3D
+var lit := true  # from dusk to dawn (plots_daylight.gd, #979)
 
 var _cfg: Dictionary
 var _glass: StandardMaterial3D
@@ -102,4 +103,5 @@ func _process(delta: float) -> void:
 	var k := 1.0 + float(c["flicker"]) * _noise.get_noise_1d(_t * float(c["speed"]))
 	k -= float(c["dip"]) * smoothstep(0.30, 0.55, _noise.get_noise_1d(1000.0 + _t * float(c["dips"]) * 4.0))
 	lamp.light_energy = float(c["light"]["energy"]) * k
-	_glass.emission_energy_multiplier = k
+	lamp.visible = lit
+	_glass.emission_energy_multiplier = k if lit else 0.0
