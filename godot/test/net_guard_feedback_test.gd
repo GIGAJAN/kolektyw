@@ -89,6 +89,12 @@ func _player(parent: Node) -> CharacterBody3D:
 	parent.add_child(p)
 	p.get_node("Stealth").set_physics_process(false)   # the test sets the levels itself
 	p.get_node("Stealth").set_process(false)
+	# The noise bar forgets a silent dog after `dogStale` seconds of WALL clock, the test steps game time: one stall of the
+	# machine (0.6 s) emptied the host's bar just as it was read, and every later frame then "differed".
+	var bar := p.get_node("NoiseBar")
+	var n: Dictionary = (bar.get("_n") as Dictionary).duplicate()
+	n["dogStale"] = INF
+	bar.set("_n", n)
 	p.collision_mask = 1   # two copies of one dog in one world: neither may stand in a player's way
 	return p
 
@@ -309,7 +315,10 @@ func _ticks() -> void:
 	var host_spot := Vector3(12, 0, -16)
 	_show(_me, host_spot, 0.0, 0.0, "still", "crouch")
 	await _frames(FPS)
+	OS.delay_msec(700)   # longer than dogStale: a slow machine must not change what is compared
+	await physics_frame
 	var host_before := var_to_str([_eye(_me), _bar(_me)])
+	_check(not _eye(_me).is_empty() and not _bar(_me).is_empty(), "nothing on the host's HUD to compare: %s" % host_before)
 	var from := Vector3(0, 0, -28)
 	_show(_friend, from, 0.0, 0.0, "walk", "crouch")
 	await _frames(FPS)
