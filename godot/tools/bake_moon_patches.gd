@@ -11,7 +11,7 @@ extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const FILE := "res://data/depot6/moon_patches.json"
-const HALLS := ["halaWag"]  # the sample; the other saw-roofed halls after a person's OK
+const HALLS := ["halaWag", "warsztaty", "halaLok", "zaplecze", "lakiernia"]
 const TEXEL := 0.025        # as the other surfaces of the halls: 40 pixels a metre
 const BLOCK := 8
 const RAYS := 16
