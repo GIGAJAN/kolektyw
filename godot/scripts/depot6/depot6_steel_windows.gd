@@ -5,7 +5,8 @@
 #              so the moon shines through and the bars draw their shadow on the floor). Per pane, seeded: broken (a hole, sometimes a shard),
 #              a boarded cluster, painted over. About a third of the windows have a 3 x 2 pane sash tilted open into the hall.
 #   "luksfer": glass blocks (0.19 m on a 0.2 m grid) between thin concrete mortar lines, flush at mid-wall: see-through green-tinted glass (alpha blend, no glow, no gloss), casts no shadow.
-#              Low walls (magMat, garaz, the low wings of lokomotywownia) have a small one, 2 x 2 panes, always see-through ("low").
+#              The material store (magMat) has big ones with knocked-out and cracked blocks ("blockOf", depot6_broken_blocks.gd).
+#   low walls (garaz, the low wings of lokomotywownia) have a small steel one, 2 x 2 panes, always see-through ("low").
 # Numbers: shells.json "steelWindow". Colours: logical keys of shells.json "colors". Each window is seeded by its place on the map.
 class_name Depot6SteelWindows
 extends RefCounted
@@ -234,9 +235,13 @@ static func _para(zone: Depot6Zone, s: Dictionary, centre: Vector2, up: Vector2,
 	zone.merge.extrude(pts, String(s["axis"]), a_from, a_to, zone.palette_name(col))
 
 # ---- glass blocks (luksfer) ----
+# The glass-block numbers of a building: the common ones, overruled by its own ("blockOf").
+static func block_cfg(SW: Dictionary, id: String) -> Dictionary:
+	return (SW["block"] as Dictionary).merged((SW["blockOf"] as Dictionary).get(id, {}), true)
+
 static func _blocks(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictionary) -> void:
 	var SW: Dictionary = cfg["steelWindow"]
-	var B: Dictionary = SW["block"]
+	var B := block_cfg(SW, String(s["r"]["id"]))
 	var a0: float = w["a0"]
 	var a1: float = w["a1"]
 	var y0: float = w["y0"]
@@ -252,13 +257,23 @@ static func _blocks(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Diction
 	var m1 := m0 - float(B["mortarD"])
 	var ml := (grid - size)  # mortar line width
 	var out := _out_normal(s)
+	var plan := Depot6BrokenBlocks.plan(nc, nr, wid, seed, B)
+	var hurt: bool = B.has("holeShare")
+	var rng: RandomNumberGenerator = plan["rng"]
+	var gone: Dictionary = plan["gone"]
+	var cracked: Dictionary = plan["cracked"]
+	w["gone"] = gone.keys()  # for the test: which blocks [column, row from the bottom] are holes, and which are cracked
+	w["cracked"] = cracked.keys()
+	var broken := Depot6BrokenBlocks.broken_mortar(plan, B)
 	# mortar: thin boxes on every grid line (they cast the shadow grid); blocks fill the gaps without casting shadow
 	for i in nc + 1:
 		var x := a0 + i * grid
-		Depot6Facade._b(zone, s, maxf(a0, x - ml * 0.5), minf(a1, x + ml * 0.5), y0, y1, m0, m1, "concrete")
+		for t: Array in Depot6BrokenBlocks.runs(broken, i, 0, nr, grid, rng):
+			Depot6Facade._b(zone, s, maxf(a0, x - ml * 0.5), minf(a1, x + ml * 0.5), y0 + t[0], y0 + t[1], m0, m1, "concrete")
 	for j in nr + 1:
 		var y := y0 + j * grid
-		Depot6Facade._b(zone, s, a0, a1, maxf(y0, y - ml * 0.5), minf(y1, y + ml * 0.5), m0, m1, "concrete")
+		for t: Array in Depot6BrokenBlocks.runs(broken, j, 1, nc, grid, rng):
+			Depot6Facade._b(zone, s, a0 + t[0], a0 + t[1], maxf(y0, y - ml * 0.5), minf(y1, y + ml * 0.5), m0, m1, "concrete")
 	Depot6Facade._b(zone, s, a0 - 0.05, a1 + 0.05, y0 - 0.04, y0, -rc, float(B["sillOut"]), "concrete")
 	Depot6Facade._b(zone, s, a0 - 0.1, a1 + 0.1, y1, y1 + float(B["lintelH"]), 0.0, float(SW["lintelOut"]), "concrete")
 	var g := _bucket(zone, META_BLOCK)
@@ -272,16 +287,27 @@ static func _blocks(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Diction
 			var pb := pa + size
 			var pya := y0 + j * grid + (grid - size) * 0.5
 			var pyb := pya + size
-			var edge := base * (tone * float(B["edgeTone"]))
-			edge.a = float(B["alpha"])
+			var put := func(x: float, y: float) -> Vector3: return _p(s, pa + x, oq + 0.006, pya + y)
+			if gone.has(Vector2i(i, j)):
+				Depot6BrokenBlocks.shards(g, put, size, out, rng, B)
+				continue
+			var is_cracked := cracked.has(Vector2i(i, j))
+			if is_cracked:
+				tone *= float(B["crackedTone"])
+			var glass := base.lerp(Palette.GLASS_DIRTY, Depot6BrokenBlocks.dirt(j, nr, rng, B)) if hurt else base
+			var thick := float(B["crackedThick"]) if is_cracked else 1.0
+			var edge := glass * (tone * float(B["edgeTone"]))
+			edge.a = float(B["alpha"]) * thick
 			_quad(g, _p(s, pa, oq, pya), _p(s, pb, oq, pya), _p(s, pb, oq, pyb), _p(s, pa, oq, pyb), out, edge)
-			var mid := base * (tone * float(B["facetTone"]))
-			mid.a = float(B["facetAlpha"])  # the facet is denser: the block looks thick, not flat
+			var mid := glass * (tone * float(B["facetTone"]))
+			mid.a = float(B["facetAlpha"]) * thick  # the facet is denser: the block looks thick, not flat
 			var fa := (pa + pb) * 0.5 - facet * 0.5
 			var fy := (pya + pyb) * 0.5 - facet * 0.5
 			for side in [1.0, -1.0]:  # a lighter centre facet on both faces
 				var o2: float = oq + 0.004 * float(side)
 				_quad(g, _p(s, fa, o2, fy), _p(s, fa + facet, o2, fy), _p(s, fa + facet, o2, fy + facet), _p(s, fa, o2, fy + facet), out * float(side), mid)
+			if is_cracked:
+				Depot6BrokenBlocks.cracks(g, put, size, out, rng, B)
 
 # Turns what the windows of a zone collected into one glass mesh and one block mesh (no shadows: the moon shines through).
 static func flush(zone: Depot6Zone) -> void:

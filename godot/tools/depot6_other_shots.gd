@@ -38,9 +38,13 @@ const VIEWS := {
 	"roof_canteen": [Vector3(31.0, 11.0, 76.5), 22.0, -32.0],
 	"roof_ware": [Vector3(81.0, 15.0, 60.0), 0.0, -30.0],
 	"door_bricked": [Vector3(-32.0, 1.7, 14.0), 0.0, 0.0],
-	"win_magmat_out": [Vector3(16.2, 1.7, 88.0), -90.0, -2.0],
-	"win_magmat_in": [Vector3(20.6, 1.7, 88.6), 82.0, -2.0],
-	"win_issue_in": [Vector3(22.4, 1.7, 95.2), 105.0, -4.0],
+	"win_magmat_out": [Vector3(15.6, 1.7, 81.6), -90.0, 1.0],
+	"win_magmat_close": [Vector3(16.6, 1.7, 91.9), -90.0, 1.0],
+	"win_magmat_in": [Vector3(21.2, 1.7, 86.4), 62.0, 0.0],
+	"win_magmat_in2": [Vector3(21.2, 1.7, 83.2), 90.0, 1.0],
+	"win_magmat_east": [Vector3(27.4, 1.7, 90.6), 50.0, 0.0],
+	"win_magmat_south": [Vector3(20.4, 1.7, 75.2), 180.0, 4.0],
+	"win_issue_in": [Vector3(23.6, 1.7, 96.4), 95.0, 0.0],
 	"win_garaz_out": [Vector3(-22.0, 1.7, 119.6), -96.0, -2.0],
 	"win_garaz_in": [Vector3(-17.6, 1.7, 120.4), 82.0, -2.0],
 	"win_loco_out": [Vector3(60.4, 1.7, -30.2), 174.0, -2.0],
@@ -49,7 +53,7 @@ const VIEWS := {
 	"tower_door": [Vector3(-50.0, 1.7, -9.0), 0.0, 0.0],
 }
 const PLACES := preload("res://test/depot6_perf.gd")
-const DARK := ["silicate_8m", "ware_15m", "garage_row", "office", "win_magmat_out", "win_magmat_in", "win_garaz_out", "win_garaz_in", "win_loco_out", "win_loco_in"]
+const DARK := ["silicate_8m", "ware_15m", "garage_row", "office", "win_magmat_out", "win_magmat_close", "win_magmat_in", "win_magmat_in2", "win_garaz_out", "win_garaz_in", "win_loco_out", "win_loco_in"]
 
 var _scene: Node3D
 
@@ -72,6 +76,8 @@ func _run() -> void:
 	player.set_physics_process(false)
 	for i in 60:
 		await process_frame
+	for n in get_nodes_in_group("guard") + get_nodes_in_group("dog"):  # a patrol walked into the picture and arrested the camera
+		n.queue_free()
 	for n in root.find_children("*", "CanvasLayer", true, false):
 		if not n.is_in_group("retro_pass"):
 			(n as CanvasLayer).visible = false

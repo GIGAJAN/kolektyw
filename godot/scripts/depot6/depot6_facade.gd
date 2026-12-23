@@ -176,6 +176,8 @@ static func _windows(s: Dictionary, ops: Array, F: Dictionary, cfg: Dictionary, 
 	# the small steel window on low walls; a baked skin (stolowka) draws its own, its records stay "flat"
 	var kind := "flat"
 	var SW: Dictionary = cfg["steelWindow"]
+	if (SW["blockOf"] as Dictionary).has(String(s["r"]["id"])) and not tall:
+		return _block_row(s, ops, Depot6SteelWindows.block_cfg(SW, String(s["r"]["id"])), float(F["lowEvery"]))
 	if (SW["luksferIds"] as Array).has(String(s["r"]["id"])):
 		var B: Dictionary = SW["block"]
 		var g := float(B["grid"])
@@ -232,6 +234,27 @@ static func _windows(s: Dictionary, ops: Array, F: Dictionary, cfg: Dictionary, 
 		if kind == "steel" and not tall:
 			win["low"] = true  # shells.json steelWindow "low": never boarded or painted shut
 		res.append(win)
+	return res
+
+# A row of big glass-block windows on a low wall (shells.json steelWindow.blockOf): one per slot, each slides inside its slot to clear the
+# doors, and only when that is not enough gets narrower, block by block. `pier` = the brick left between two windows.
+static func _block_row(s: Dictionary, ops: Array, B: Dictionary, every: float) -> Array:
+	var res: Array = []
+	var g := float(B["grid"])
+	var from: float = float(s["a0"]) + 0.5
+	var to: float = float(s["a1"]) - 0.5
+	var n := maxi(1, roundi((to - from) / every))
+	for i in n:
+		var c := lerpf(from, to, (i + 0.5) / n)
+		var lo := lerpf(from, to, float(i) / n) + (float(B["pier"]) * 0.5 if i > 0 else 0.0)
+		var hi := lerpf(from, to, float(i + 1) / n) - (float(B["pier"]) * 0.5 if i < n - 1 else 0.0)
+		var best: Array = [0.0, 0.0]
+		for sp: Array in _free(lo, hi, ops, float(B["doorGap"])):
+			var ww := minf(float(B["w"]), floorf((sp[1] - sp[0]) / g + 0.001) * g)
+			if ww > best[1] + 0.001:
+				best = [clampf(c - ww * 0.5, sp[0], sp[1] - ww), ww]
+		if best[1] > float(B["minW"]) - 0.001:
+			res.append({"a0": best[0], "a1": best[0] + best[1], "y0": float(B["lowY0"]), "y1": float(B["lowY0"]) + float(B["lowH"]), "kind": "luksfer", "slot": c})
 	return res
 
 # shells.json "windowRows": the listed x centres of this side, one steel window per floor band (never across a slab). Wall pieces

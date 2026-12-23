@@ -111,7 +111,7 @@
   },
 
   "steelWindow": {
-    "_comment": "Steel hall windows (#579, depot6_steel_windows.gd): a REAL hole in the visual wall (collider untouched), steel frame set 'recess' m in, glazing bars on a pane grid, dirty glass without shadow (the moon shines through). luksferIds get glass-block bands instead. Seeded by 'seed'.",
+    "_comment": "Steel hall windows (#579, depot6_steel_windows.gd): a REAL hole in the visual wall (collider untouched), steel frame set 'recess' m in, glazing bars on a pane grid, dirty glass without shadow (the moon shines through). luksferIds get glass-block bands instead, blockOf big glass-block windows. Seeded by 'seed'.",
     "luksferIds": ["zaplecze", "przybudowka", "socjal"],
     "w": 3.6, "h": 4.0, "topGap": 1.6, "minSill": 1.2, "paneW": 0.4, "paneH": 0.5, "minPanes": 4,
     "recess": 0.12, "frameW": 0.06, "frameD": 0.06, "barW": 0.025, "barD": 0.04,
@@ -121,7 +121,13 @@
     "paintShare": 0.05, "paintPlasterShare": 0.4,
     "low": { "_comment": "the small window of a low wall (facade lowW x lowY0..lowY1) overrules these: 2 x 2 panes, one board or two painted panes would shut it", "boardWindowShare": 0, "paintShare": 0 },
     "glassAlpha": 0.28, "glassAlphaLow": 0.55, "smearShare": 0.12, "seed": 579,
-    "block": { "size": 0.19, "grid": 0.2, "tallH": 1.6, "lowY0": 1.4, "lowH": 0.8, "mortarD": 0.1, "mortarFront": 0.03, "facet": 0.11, "edgeTone": 0.85, "facetTone": 1.12, "toneVar": 0.1, "alpha": 0.32, "facetAlpha": 0.5, "sillOut": 0.06, "lintelH": 0.2 }
+    "block": { "size": 0.19, "grid": 0.2, "tallH": 1.6, "lowY0": 1.4, "lowH": 0.8, "mortarD": 0.1, "mortarFront": 0.03, "facet": 0.11, "edgeTone": 0.85, "facetTone": 1.12, "toneVar": 0.1, "alpha": 0.32, "facetAlpha": 0.5, "sillOut": 0.06, "lintelH": 0.2 },
+    "blockOf": {
+      "_comment": "Low-walled buildings with their own big glass-block windows; these numbers overrule 'block'. w narrows by blocks down to minW beside a door (doorGap), pier = brick between two windows. damage: every window draws one of these, times holeShare (blocks knocked out; clusterShare of the hits take 2-4 at once) and, half as strongly, crackShare. mortarShare of the mortar between two holes is broken off. The glass is denser here than in 'block', so a hole stands out. px = pixel grid of the shards, crackW = width of a crack (m).",
+      "magMat": { "w": 2.4, "minW": 1.2, "lowY0": 0.9, "lowH": 1.8, "pier": 1.0, "doorGap": 0.6, "seed": 1,
+        "holeShare": 0.12, "crackShare": 0.12, "damage": [0.15, 0.4, 0.8, 1.0, 1.2, 2.4], "clusterShare": 0.5, "mortarShare": 0.6, "shardShare": 0.45, "shardAlpha": 0.75,
+        "facet": 0.14, "alpha": 0.6, "facetAlpha": 0.68, "px": 0.0125, "crackW": 0.009, "crackTone": 0.6, "crackAlpha": 0.9, "crackedTone": 1.1, "crackedThick": 1.15, "dirtLow": 0.55, "dirtSpot": 0.5 }
+    }
   },
 
   "wallDetails": {

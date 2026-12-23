@@ -59,7 +59,10 @@ func _opaque_tris(m: MeshInstance3D) -> PackedVector3Array:
 
 # Windows with a piece of furniture standing right against the wall inside: you see its back through the glass. [building, side, centre].
 # The wall itself must be open there too; its paint cannot be told from the furniture, so these are probed 1 cm less deep.
-const FURNITURE := [["magMat", "E", 96.0], ["garaz", "E", 114.0], ["garaz", "E", 117.0], ["garaz", "S", -11.375], ["garaz", "W", 123.75]]
+const FURNITURE := [["magMat", "S", 19.8], ["magMat", "S", 23.2], ["magMat", "W", 96.0], ["magMat", "E", 96.0], ["garaz", "E", 114.0], ["garaz", "E", 117.0], ["garaz", "S", -11.375], ["garaz", "W", 123.75]]
+
+func _backed(r: Dictionary, ca: float) -> bool:
+	return FURNITURE.any(func(f: Array) -> bool: return f[0] == r["id"] and f[1] == r["side"] and absf(float(f[2]) - ca) < 0.05)
 
 # Is there anything opaque at (a, y) between the outer face and the inner one with its paint (the wall is 0.4 m thick)?
 func _opaque_in_wall(meshes: Array, r: Dictionary, a: float, y: float, deep := 0.43) -> bool:
@@ -79,7 +82,7 @@ func _opaque_in_wall(meshes: Array, r: Dictionary, a: float, y: float, deep := 0
 func _low_windows(b: Node3D, recs: Array, fails: Array[String]) -> int:
 	var meshes := b.find_children("*", "MeshInstance3D", true, false)
 	var space := b.get_world_3d().direct_space_state
-	var seen := {"magMat": 0, "garaz": 0, "lokomotywownia": 0}
+	var seen := {"garaz": 0, "lokomotywownia": 0}
 	for r: Dictionary in recs:
 		for w: Dictionary in r["windows"]:
 			if w["kind"] == "flat" and not r.has("skin"):
@@ -90,7 +93,7 @@ func _low_windows(b: Node3D, recs: Array, fails: Array[String]) -> int:
 			var a0 := float(w["a0"])
 			var y0 := float(w["y0"])
 			var ca := (a0 + float(w["a1"])) * 0.5
-			var backed := FURNITURE.any(func(f: Array) -> bool: return f[0] == r["id"] and f[1] == r["side"] and absf(float(f[2]) - ca) < 0.05)
+			var backed := _backed(r, ca)
 			for q: Vector2 in [Vector2(0.25, 0.25), Vector2(0.75, 0.25), Vector2(0.25, 0.75), Vector2(0.75, 0.75)]:  # the middles of the 2 x 2 panes
 				var a := lerpf(a0, float(w["a1"]), q.x)
 				var y := lerpf(y0, float(w["y1"]), q.y)
@@ -104,6 +107,90 @@ func _low_windows(b: Node3D, recs: Array, fails: Array[String]) -> int:
 		if seen[id] == 0:
 			fails.append("%s has no low windows" % id)
 	return seen.values().reduce(func(x, y): return x + y)
+
+# The see-through or the solid triangles of the meshes near a building, ready for quick rays.
+func _soup(b: Node3D, near: AABB, glass: bool) -> Array:
+	var out := []
+	for m: MeshInstance3D in b.find_children("GlassBlocks*" if glass else "*", "MeshInstance3D", true, false):
+		if m.mesh == null or not (m.global_transform * m.get_aabb()).intersects(near):
+			continue
+		var v := m.global_transform * m.mesh.get_faces() if glass else _opaque_tris(m)
+		if v.is_empty():
+			continue
+		var tm := TriangleMesh.new()
+		tm.create_from_faces(v)
+		out.append(tm)
+	return out
+
+func _meets(soup: Array, from: Vector3, to: Vector3) -> bool:
+	return soup.any(func(tm: TriangleMesh) -> bool: return not tm.intersect_segment(from, to).is_empty())
+
+# (g) the material store has big glass-block windows: a knocked-out block is a hole through the whole wall and its inner lining, the others
+# still have their glass, some are cracked, no two windows are broken the same way, and the collider is whole. The back rooms' blocks are all in place.
+func _block_windows(b: Node3D, recs: Array, fails: Array[String]) -> void:
+	var space := b.get_world_3d().direct_space_state
+	var near := AABB(Vector3(17, 0, 78), Vector3(9, 6, 21))
+	var glass := _soup(b, AABB(Vector3(-200, -10, -200), Vector3(400, 60, 400)), true)
+	var solid := _soup(b, near, false)
+	var wins := 0
+	var blocks := 0
+	var holes := 0
+	var open := 0
+	var cracked := 0
+	var shapes := {}
+	for r: Dictionary in recs:
+		if not r["id"] in ["magMat", "zaplecze", "przybudowka", "socjal"]:
+			continue
+		for w: Dictionary in r["windows"]:
+			var big: bool = r["id"] == "magMat"
+			var name := "%s %s %.2f" % [r["id"], r["side"], w["a0"]]
+			if w["kind"] != "luksfer":
+				if big:
+					fails.append(name + ": not a glass-block window")
+				continue
+			var nc := roundi((float(w["a1"]) - float(w["a0"])) / 0.2)
+			var nr := roundi((float(w["y1"]) - float(w["y0"])) / 0.2)
+			if big:
+				wins += 1
+				if nc < 6 or nr < 7:
+					fails.append(name + ": smaller than 1.2 x 1.4 m")
+				for o: Dictionary in r["openings"]:
+					if float(w["a1"]) > float(o["a"]) - 0.59 and float(w["a0"]) < float(o["b"]) + 0.59:
+						fails.append(name + ": within 0.6 m of a door")
+				cracked += (w["cracked"] as Array).size()
+				if not (w["gone"] as Array).is_empty():
+					if shapes.has(str(w["gone"])):
+						fails.append(name + ": broken just like another window")
+					shapes[str(w["gone"])] = true
+			elif not (w["gone"] as Array).is_empty() or not (w["cracked"] as Array).is_empty():
+				fails.append(name + ": broken blocks in the back rooms")
+			var deep := 0.39 if _backed(r, (float(w["a0"]) + float(w["a1"])) * 0.5) else 0.43
+			for i in nc:
+				for j in nr:
+					var a := float(w["a0"]) + (i + 0.5) * 0.2
+					var y := float(w["y0"]) + (j + 0.5) * 0.2
+					var from := _face(r, a, y, 0.05)
+					var to := _face(r, a, y, -deep)
+					var gone: bool = (w["gone"] as Array).has(Vector2i(i, j))
+					var in_glass := _meets(glass, from, to)
+					if not gone and not in_glass:
+						fails.append(name + ": no glass in block %d, %d" % [i, j])
+					if not big:
+						continue
+					blocks += 1
+					if gone:
+						holes += 1
+						if _meets(solid, from, to):
+							fails.append(name + ": something solid in the hole %d, %d" % [i, j])
+						elif not in_glass:  # a leftover shard may reach the middle
+							open += 1
+					if space.intersect_ray(PhysicsRayQueryParameters3D.create(_face(r, a, y, 0.3), _face(r, a, y, -0.3))).is_empty():
+						fails.append(name + ": the wall collider has a hole")
+			if big and not _meets(solid, _face(r, float(w["a0"]) - 0.2, 1.5, 0.05), _face(r, float(w["a0"]) - 0.2, 1.5, -0.43)):
+				fails.append(name + ": no wall beside the window, the test is blind")
+	if wins == 0 or open == 0 or cracked == 0:
+		fails.append("magMat: %d windows, %d open holes, %d cracked blocks" % [wins, open, cracked])
+	print("material store: %d windows, %d blocks, %d knocked out (%d quite empty), %d cracked" % [wins, blocks, holes, open, cracked])
 
 func _run() -> void:
 	var fails: Array[String] = []
@@ -159,6 +246,7 @@ func _run() -> void:
 	if not b.find_children("MoonPatch*", "MeshInstance3D", true, false).is_empty():
 		fails.append("a painted moon patch is back in the scene")
 	var low := _low_windows(b, recs, fails)
+	_block_windows(b, recs, fails)
 	if tested == 0:
 		fails.append("no windows tested")
 	if fails.is_empty():
