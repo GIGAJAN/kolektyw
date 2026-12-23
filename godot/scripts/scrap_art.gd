@@ -17,8 +17,11 @@ const FACE := Rect2i(0, 112, 300, 90)     # the face from above, heel on the lef
 const HORN := Rect2i(302, 112, 208, 90)
 const STUMP := Rect2i(0, 204, 512, 130)
 const RINGS := Rect2i(0, 336, 150, 150)
-const OXYGEN := Rect2i(152, 336, 120, 176)
-const GAS := Rect2i(274, 336, 120, 176)
+const OXYGEN := Rect2i(152, 336, 120, 138)
+const GAS := Rect2i(274, 336, 120, 138)
+const MOTOR := Rect2i(152, 476, 110, 36)    # the bench grinder: once round its motor, x round
+const STONE := Rect2i(264, 476, 36, 36)     # the face of a grinding wheel
+const GRIT := Rect2i(302, 476, 92, 36)      # its running rim
 const STEEL := Rect2i(396, 336, 116, 60)
 const BRASS := Rect2i(396, 398, 60, 40)
 const HANDLE := Rect2i(458, 398, 54, 40)
@@ -42,6 +45,10 @@ const PLATE := Rect2i(202, 358, 110, 90)
 const SACK := Rect2i(314, 358, 198, 100)
 const RUST := Rect2i(0, 442, 200, 70)
 const STEEL_B := Rect2i(202, 450, 110, 60)
+const CAT := Rect2i(314, 460, 198, 52)      # half a converter's shell from outside: x along it, y from seam to seam round its belly
+const CAT_IN := Rect2i(202, 204, 54, 48)
+const CORE := Rect2i(202, 254, 54, 50)      # broken along its channels
+const CORE_END := Rect2i(202, 306, 54, 50)  # and across them: the honeycomb
 
 const INKS := {
 	"anvil": [Palette.NEAR_BLACK, Palette.SOOT, Palette.MUD, Palette.STEEL_DARK, Palette.LEAD_GREY, Palette.CONCRETE_DARK, Palette.CONCRETE, Palette.ALUMINIUM, Palette.RUST, Palette.RUST_BRIGHT,
@@ -77,9 +84,9 @@ const BLACK_IRON := [Palette.STEEL_DARK, Palette.SOOT, Palette.LEAD_GREY, Palett
 
 func _anvil() -> Array:
 	return [[BODY, _body()], [FACE, _face()], [HORN, _horn()], [STUMP, _stump()], [RINGS, _rings()],
-		[OXYGEN, _bottle([Palette.GUARD_OLD_COAT, Palette.GUARD_OLD_CAP_TOP, Palette.GUARD_OLD_COAT], "КИСЛОРОД", 5)], [GAS, _bottle([Palette.OXIDE_RED, Palette.BRICK_DARK, Palette.OXIDE_RED], "ПРОПАН", 6)],
+		[OXYGEN, _bottle([Palette.GUARD_OLD_COAT, Palette.GUARD_OLD_CAP_TOP, Palette.GUARD_OLD_COAT], "КИСЛОРОД", 5)], [GAS, _bottle([Palette.OXIDE_RED, Palette.BRICK_DARK, Palette.OXIDE_RED, Palette.BRICK_DARK], "ПРОПАН", 6)],
 		[STEEL, _m(STEEL, 500.0, [Palette.STEEL_DARK, Palette.LEAD_GREY, Palette.CONCRETE_DARK], 0.6, 7)], [BRASS, _brass()], [HANDLE, _handle()], [HOSE_RED, _hose(Palette.BRICK_DARK, 9)], [HOSE_BLUE, _hose(Palette.GUARD_OLD_COAT, 10)],
-		[HOOD, _hood()], [BAND, _m(BAND, 300.0, [Palette.STEEL_DARK, Palette.LEAD_GREY, Palette.RUST], 0.7, 12)], [CHAIN, _m(CHAIN, 500.0, [Palette.RUST, Palette.LEAD_GREY, Palette.STEEL_DARK], 0.7, 13)]]
+		[MOTOR, _motor()], [STONE, _stone()], [GRIT, _grit()], [HOOD, _hood()], [BAND, _m(BAND, 300.0, [Palette.STEEL_DARK, Palette.LEAD_GREY, Palette.RUST], 0.7, 12)], [CHAIN, _m(CHAIN, 500.0, [Palette.RUST, Palette.LEAD_GREY, Palette.STEEL_DARK], 0.7, 13)]]
 
 func _body() -> Sheet:  # forged black iron: hammer marks, rust deepest in the waist where nobody touches it, the makers' weight mark
 	var s := _s(BODY, 500.0, 1)
@@ -189,23 +196,82 @@ func _rings() -> Sheet:  # its top: growth rings off centre, radial splits, axe 
 	s.grain(0.07)
 	return s
 
-func _bottle(tones: Array, word: String, own: int) -> Sheet:  # once round, shoulder at the top; most of the paint has gone where it was rolled and dropped
-	var s := _s(BOTTLE_SIZE, 240.0, own)
-	Strip._tone(s, tones, 0.12, Vector2(1.0, 2.0))
-	s.peel([Palette.RUST, Palette.LEAD_GREY], 0.70, 0.13, 41, 0.0, 0.74, func(_u: float, v: float) -> float: return 0.28 * absf(v - 0.4) * 2.0)
-	s.peel([Palette.RUST, Palette.LEAD_GREY], 0.80, 0.04, 42, 0.0, 0.74, func(_u: float, v: float) -> float: return 0.2 * v)
-	Bench._word(s, word, 0.05, 0.19, 0.03 if word.length() > 6 else 0.038, 0.055, Palette.WHITEWASH_DARK, 0.0035, 0.75)
-	for k in 12:
-		s.run(s.rng.randf() * 0.5, s.rng.randf() * 0.4, s.rng.randf_range(0.08, 0.25), 0.014, Palette.RUST, 0.6)
-	for y: float in [0.33, 0.52]:  # rolled on its side: rings of scratches
-		for k in 26:
-			s.line(Vector2(0.0, y + s.rng.randfn(0.0, 0.03)), Vector2(0.5, y + s.rng.randfn(0.0, 0.03)), 0.0, Palette.CONCRETE_DARK if k % 3 else Palette.CONCRETE, 0.5, 0.0015, 0.0, 0.5)
-	Strip._soil(s, Palette.SOOT, 0.7, 0.08, 7, 0.3, func(_u: float, v: float) -> float: return 0.6 - 0.35 * v)
-	Strip._soil(s, Palette.MUD, 0.9, 0.05, 8, 0.2, func(_u: float, v: float) -> float: return v * v * 1.0)
-	s.grain(0.07)
+# Once round, shoulder at the top. The paint is still there (#1050: blotches all over read as camouflage); what is wrong with it has a
+# reason: rust runs DOWN from the collar, bare bands where the bottle was rolled on its side and where the chain rubs, mud at the foot.
+func _bottle(tones: Array, word: String, own: int) -> Sheet:
+	var s := _s(OXYGEN, 188.0, own)
+	Strip._tone(s, tones, 0.25, Vector2(1.0, 3.0))
+	Strip._soil(s, Palette.SOOT, 0.7, 0.10, 7, 0.27, func(_u: float, v: float) -> float: return 0.55 + 0.2 * v)
+	Bench._word(s, word, 0.10, 0.165, 0.036 if word.length() > 6 else 0.046, 0.062, Palette.WHITEWASH_DARK, 0.0042, 0.8)
+	for q: Array in [[0.315, 0.020, 0.85], [0.525, 0.030, 1.0], [0.60, 0.012, 0.7]]:  # rolled over stones: bands scuffed to the steel, dark at their edges
+		for k in int(float(q[1]) * 2600.0):
+			var x := s.rng.randf() * 0.62
+			var y := float(q[0]) + s.rng.randfn(0.0, float(q[1]) * 0.55)
+			var c: Color = [Palette.LEAD_GREY, Palette.CONCRETE_DARK, Palette.LEAD_GREY, Palette.RUST, Palette.CONCRETE][k % 5]
+			s.line(Vector2(x, y), Vector2(x + s.rng.randf_range(0.03, 0.16), y + s.rng.randfn(0.0, 0.002)), 0.0, c, 0.85 * float(q[2]), 0.001, 0.0, 0.25)
+	for k in 70:  # knocks: short bare nicks, most of them on the shoulder
+		var o := Vector2(s.rng.randf() * 0.62, 0.03 + 0.6 * pow(s.rng.randf(), 1.8))
+		s.line(o, o + Vector2(s.rng.randf_range(-0.012, 0.012), s.rng.randf_range(0.004, 0.016)), 0.0, Palette.CONCRETE_DARK, 0.75)
+	s.rect(0.0, 0.0, 0.7, 0.028, Palette.RUST, 0.9)  # the collar's ring, where water stands
+	s.rect(0.0, 0.028, 0.7, 0.006, Palette.SOOT, 0.7)
+	for k in 44:  # and from there it runs down, a few long ones, many short
+		var far := 0.44 if k % 6 == 0 else 0.0
+		s.run(s.rng.randf() * 0.63, 0.02, s.rng.randf_range(0.05, 0.19) + far * s.rng.randf_range(0.6, 1.0), 0.030 if far > 0.0 else 0.018, Palette.RUST, 0.95)
+		if k % 2 == 0:
+			s.run(s.rng.randf() * 0.63, 0.02, s.rng.randf_range(0.04, 0.22), 0.010, Palette.RUST_BRIGHT, 0.7)
+	for k in 9:
+		s.run(s.rng.randf() * 0.63, 0.53, s.rng.randf_range(0.05, 0.15), 0.012, Palette.RUST, 0.7)
+	Strip._soil(s, Palette.MUD, 0.9, 0.05, 8, 0.2, func(_u: float, v: float) -> float: return pow(v, 5.0) * 1.15)
+	s.grain(0.05)
 	return s
 
-const BOTTLE_SIZE := Rect2i(0, 0, 120, 176)
+func _motor() -> Sheet:  # grey-blue hammer paint, vents at both ends, a tin plate nobody can read, black with oil and grinding dust below
+	var s := _s(MOTOR, 340.0, 16)
+	Strip._tone(s, [Palette.GUARD_OLD_CAP_TOP, Palette.GUARD_OLD_COAT, Palette.GUARD_OLD_CAP_TOP], 0.05)
+	for k in 26:
+		var x := 0.006 + k * 0.0125
+		for q: Vector2 in [Vector2(0.010, 0.026), Vector2(0.080, 0.096)]:
+			s.line(Vector2(x, q.x), Vector2(x, q.y), 0.0, Palette.NEAR_BLACK, 0.9)
+	s.rect(0.0, 0.034, 0.33, 0.003, Palette.SOOT, 0.7)
+	s.rect(0.0, 0.071, 0.33, 0.003, Palette.SOOT, 0.7)
+	for x: float in [0.05, 0.21]:
+		s.rect(x, 0.043, 0.044, 0.022, Palette.CONCRETE, 0.9)
+		s.rect(x + 0.006, 0.048, 0.03, 0.003, Palette.SOOT, 0.7)
+		s.rect(x + 0.006, 0.056, 0.02, 0.003, Palette.SOOT, 0.7)
+	Strip._soil(s, Palette.RUST, 0.8, 0.02, 4, 0.36, func(_u: float, v: float) -> float: return 0.3 + 1.1 * absf(v - 0.5))
+	Strip._soil(s, Palette.SOOT, 0.7, 0.03, 5, 0.34, func(_u: float, _v: float) -> float: return 0.5)
+	s.grain(0.05)
+	return s
+
+func _stone() -> Sheet:  # a grinding wheel from the side: grey grit, the rest of a paper label, a big washer and its nut
+	var s := _s(STONE, 230.0, 17)
+	Strip._tone(s, [Palette.CONCRETE_DARK, Palette.CONCRETE, Palette.LEAD_GREY, Palette.CONCRETE_DARK], 0.02)
+	var mid := Vector2(0.078, 0.078)
+	for y in s.h:
+		for x in s.w:
+			var d := (Vector2(x + 0.5, y + 0.5) / s.ppm - mid)
+			var r := d.length()
+			var c := s.p[y * s.w + x]
+			if r > 0.066:
+				c = Palette.LEAD_GREY if s.rng.randf() < 0.75 else Palette.RUST
+			elif r > 0.030 and r < 0.046 and fposmod(d.angle(), TAU) > 1.1:
+				c = Palette.WALLPAPER_DARK if s.rng.randf() < 0.8 else Palette.OXIDE_RED
+			elif r < 0.028:
+				c = Palette.STEEL_DARK if r > 0.023 else Palette.RUST
+				if r < 0.011:
+					c = Palette.CONCRETE_DARK if r > 0.004 else Palette.NEAR_BLACK
+			s.p[y * s.w + x] = c
+	return s
+
+func _grit() -> Sheet:
+	var s := _s(GRIT, 230.0, 18)
+	Strip._tone(s, [Palette.LEAD_GREY, Palette.CONCRETE_DARK, Palette.CONCRETE, Palette.CONCRETE_DARK], 0.012)
+	for k in 9:  # grooves worn by screwdrivers and knives
+		var y := s.rng.randf_range(0.03, 0.12)
+		s.line(Vector2(0, y), Vector2(0.4, y), 0.0, Palette.LEAD_GREY, 0.6, 0.001, 0.0, 0.2)
+	Strip._soil(s, Palette.RUST, 0.6, 0.03, 4, 0.4, func(_u: float, _v: float) -> float: return 0.5)
+	s.grain(0.08)
+	return s
 
 func _brass() -> Sheet:
 	var s := _m(BRASS, 600.0, [Palette.WALLPAPER_DARK, Palette.GUARD_BRASS, Palette.STRAW], 0.0, 8)
@@ -247,7 +313,8 @@ func _hood() -> Sheet:  # roof tin bent over the edge of a bench: seams, rivets,
 
 func _scrap() -> Array:
 	return [[PIPE, _pipe()], [IRON, _iron()], [RIM, _rim()], [RIM_SIDE, _m(RIM_SIDE, 300.0, [Palette.CONCRETE_DARK, Palette.CONCRETE, Palette.LEAD_GREY], 0.8, 24, 0.2)], [RAIL, _rail()], [RAIL_END, _cut_end()], [CAN_TOP, _can_top()],
-		[DARK, _dark()], [CAN, _can()], [PLATE, _plate()], [SACK, _sack()], [RUST, _m(RUST, 500.0, [Palette.RUST, Palette.BRICK_DARK, Palette.RUST_BRIGHT, Palette.MUD], 0.6, 33)], [STEEL_B, _m(STEEL_B, 500.0, [Palette.STEEL_DARK, Palette.LEAD_GREY, Palette.CONCRETE_DARK], 0.5, 34)]]
+		[DARK, _dark()], [CAN, _can()], [PLATE, _plate()], [SACK, _sack()], [RUST, _m(RUST, 500.0, [Palette.RUST, Palette.BRICK_DARK, Palette.RUST_BRIGHT, Palette.MUD], 0.6, 33)], [STEEL_B, _m(STEEL_B, 500.0, [Palette.STEEL_DARK, Palette.LEAD_GREY, Palette.CONCRETE_DARK], 0.5, 34)],
+		[CAT, _cat()], [CAT_IN, _cat_in()], [CORE, _core(false)], [CORE_END, _core(true)]]
 
 func _pipe() -> Sheet:  # water pipe: white lead paint in patches, lime where it leaked, rust in scales
 	var s := _s(PIPE, 700.0, 20)
@@ -381,6 +448,60 @@ func _sack() -> Sheet:
 	Bench._word(s, "КОРМ", 0.12, 0.09, 0.028, 0.05, Palette.GUARD_OLD_CAP_CROWN, 0.004, 0.7)
 	Strip._soil(s, Palette.MUD, 0.85, 0.05, 4, 0.24, func(_u: float, v: float) -> float: return 0.25 + 0.6 * v)
 	Strip._soil(s, Palette.RUST, 0.7, 0.03, 5, 0.33, func(_u: float, v: float) -> float: return 0.8 - 0.6 * v)
+	return s
+
+# ---- the converter ----
+
+func _cat() -> Sheet:  # stainless that lived under a car: brown from the heat in the middle, blue and straw along the welded seams, rust and road salt at the ends
+	var s := _s(CAT, 580.0, 50)
+	Strip._tone(s, [Palette.LEAD_GREY, Palette.CONCRETE_DARK, Palette.CONCRETE, Palette.LEAD_GREY], 0.03, Vector2(2.5, 1.0))
+	Strip._soil(s, Palette.RUST, 0.85, 0.03, 3, 0.26, func(u: float, _v: float) -> float: return 0.25 + 1.2 * absf(u - 0.5), Vector2(1.6, 1.0))
+	Strip._soil(s, Palette.BRICK_DARK, 0.7, 0.04, 4, 0.34, func(u: float, v: float) -> float: return 0.75 - 1.4 * absf(u - 0.45) - 0.4 * absf(v - 0.5))
+	for x: float in [0.075, 0.13, 0.215, 0.27]:  # ribs pressed into the tin: a light edge, a dark one
+		s.rect(x, 0.0, 0.0035, 0.1, Palette.CONCRETE, 0.7)
+		s.rect(x + 0.0035, 0.0, 0.0035, 0.1, Palette.SOOT, 0.75)
+	var h := Bench._h(s)
+	var rag := s.noise(0.012, 9, Vector2(3.0, 1.0))
+	for y in s.h:
+		for x in s.w:
+			var d := minf(y / s.ppm, h - y / s.ppm) + (rag[y * s.w + x] - 0.5) * 0.009
+			if d < 0.004:
+				s.p[y * s.w + x] = Palette.CONCRETE_DARK if rag[y * s.w + (x * 3) % s.w] > 0.45 else Palette.STEEL_DARK  # the bead
+			elif d < 0.011:
+				s.p[y * s.w + x] = Palette.GUARD_OLD_CAP_CROWN if s.rng.randf() < 0.85 else Palette.SOOT
+			elif d < 0.016:
+				s.p[y * s.w + x] = s.p[y * s.w + x].lerp(Palette.WALLPAPER_DARK, 0.75)
+	for k in 26:  # stones thrown up by the wheels
+		s.disc(s.rng.randf() * 0.34, s.rng.randf() * h, s.rng.randf_range(0.001, 0.003), [Palette.SOOT, Palette.CONCRETE, Palette.RUST_BRIGHT][k % 3], 0.8, 0.3)
+	Strip._soil(s, Palette.MUD, 0.85, 0.02, 6, 0.36, func(_u: float, v: float) -> float: return 0.8 - 1.3 * absf(v - 0.5))
+	s.scratches(0, 0, 0.34, h, 40, Palette.CONCRETE, 0.55, 0.02)
+	s.grain(0.06)
+	return s
+
+func _cat_in() -> Sheet:  # scorched, with grey dust of the core and shreds of the mat it sat in
+	var s := _s(CAT_IN, 300.0, 51)
+	Strip._tone(s, [Palette.CINDER, Palette.RUST, Palette.LEAD_GREY, Palette.RUST], 0.03)
+	Strip._soil(s, Palette.SILICATE, 0.8, 0.02, 3, 0.32, func(_u: float, _v: float) -> float: return 0.55)
+	Strip._soil(s, Palette.SOOT, 0.7, 0.03, 4, 0.38, func(_u: float, _v: float) -> float: return 0.5)
+	return s
+
+func _core(end: bool) -> Sheet:
+	var s := _s(CORE, 1000.0, 52 + int(end))
+	Strip._tone(s, [Palette.CONCRETE, Palette.SILICATE, Palette.CONCRETE, Palette.CONCRETE_DARK], 0.012)
+	var bent := s.noise(0.02, 3)
+	for y in s.h:
+		for x in s.w:
+			var k := y * s.w + x
+			var wave := int(bent[k] * 2.5)
+			if end:
+				if (x + wave) % 3 != 0 and (y + wave) % 3 != 0:
+					s.p[k] = Palette.NEAR_BLACK if bent[k] > 0.42 else Palette.CINDER
+			elif (y + wave) % 4 == 0:
+				s.p[k] = Palette.SOOT
+			elif (y + wave) % 4 == 1 and s.rng.randf() < 0.4:
+				s.p[k] = Palette.SILICATE
+	Strip._soil(s, Palette.SOOT, 0.75, 0.012, 5, 0.34, func(_u: float, _v: float) -> float: return 0.5)
+	Strip._soil(s, Palette.WALLPAPER_DARK, 0.55, 0.014, 6, 0.38, func(_u: float, _v: float) -> float: return 0.5)
 	return s
 
 # ---- the corner behind ----

@@ -49,7 +49,9 @@
   "roofGroups": [
     {
       "_comment": "One continuous sawtooth roof over the whole repair-works hall block (the item rects are merged where they share x0/x1 and touch in z). The zaplecze stands as tall as the halls under it; its rooms get a ceiling at innerH (stage 5 makes the antresola walkable). pitch 5.6 gives teeth of 5.58 m over the 50.2 m hall row and 5.5 m over the 22 m workshops, so the two pieces read as one roof.",
-      "id": "halaZespol", "ids": ["lakiernia", "halaWag", "zaplecze", "halaLok", "warsztaty"], "kind": "saw", "h": 10, "pitch": 5.6
+      "id": "halaZespol", "ids": ["lakiernia", "halaWag", "zaplecze", "halaLok", "warsztaty"], "kind": "saw", "h": 10, "pitch": 5.6,
+      "_walk": "The whole roof is solid and walked on (depot6_roof_walk.gd): from the top of drHal a ladder on every glazed face, in one row at ladderX. foot = glazing line to the climbing line, exit = glazing line back onto the slope (m).",
+      "walk": {"ladderX": -60, "foot": 0.6, "exit": 0.6}
     }
   ],
   "foundry": {
@@ -78,13 +80,13 @@
     ]
   },
   "roofFlatT": 0.25,
-  "roofWalk": ["przybudowka"],
+  "roofWalk": ["przybudowka", "kuznia", "socjal"],
   "roofKerb": {
     "_comment": "#607: a low concrete kerb (attyka) on the open edges of the walkable annex roof, inside its edge. h 0.45 is just above the player's step-up (player.json stepHeight 0.4: lower and you would walk over it) and under what a jump clears, so you have to jump to fall off. No kerb on z0 (the workshops' wall); the north kerb stops for the steps stPow (x -51.6..-50.4).",
     "h": 0.45, "t": 0.25, "color": "concrete",
     "przybudowka": { "sides": ["x0", "z1", "x1"], "gaps": [{ "side": "z1", "a": -51.6, "b": -50.4 }] }
   },
-  "_roofWalkComment": "#607: flat roofs that are a floor you walk on (the roof of the workshops' annex, reached from the +7 strip by a door and steps, leads to the compressed-air pipe bridge). Their top (h + roofFlatT) is a collider; levels.json has a matching walkway (noSlab) so the tests know the floor.",
+  "_roofWalkComment": "#607: flat roofs that are a floor you walk on (the roof of the workshops' annex, reached from the +7 strip by a door and steps, leads to the compressed-air pipe bridge). kuznia and socjal: the lower roofs beside the hall roof, solid so that who falls off it lands on them and not inside the building. Their top (h + roofFlatT) is a collider; levels.json has a matching walkway (noSlab) so the tests know the floor.",
   "saw": { "pitch": 6, "rise": 2.5, "glassT": 0.06, "kerbH": 0.35, "mullionEvery": 1.2, "mullionW": 0.06, "mullionD": 0.10, "beamH": 0.12, "transomH": 0.06, "valleyBeamH": 0.45, "brokenShare": 0.08, "sheetShare": 0.06, "glassAlpha": 0.5, "seed": 578 },
   "gableRise": 3,
 
@@ -114,7 +116,7 @@
   },
 
   "steelWindow": {
-    "_comment": "Steel hall windows (#579, depot6_steel_windows.gd): a REAL hole in the visual wall (collider untouched), steel frame set 'recess' m in, glazing bars on a pane grid, dirty glass without shadow (the moon shines through). luksferIds get glass-block bands instead. Seeded by 'seed'.",
+    "_comment": "Steel hall windows (#579, depot6_steel_windows.gd): a REAL hole in the visual wall (collider untouched), steel frame set 'recess' m in, glazing bars on a pane grid, dirty glass without shadow (the moon shines through). luksferIds get glass-block bands instead, blockOf big glass-block windows. Seeded by 'seed'.",
     "luksferIds": ["zaplecze", "przybudowka", "socjal"],
     "w": 3.6, "h": 4.0, "topGap": 1.6, "minSill": 1.2, "paneW": 0.4, "paneH": 0.5, "minPanes": 4,
     "recess": 0.12, "frameW": 0.06, "frameD": 0.06, "barW": 0.025, "barD": 0.04,
@@ -122,8 +124,15 @@
     "sashShare": 0.35, "sashCols": 3, "sashRows": 2, "sashMinDeg": 15, "sashMaxDeg": 25, "sashBar": 0.04,
     "brokenShare": 0.08, "shardShare": 0.4, "boardWindowShare": 0.35, "boardMin": 2, "boardMax": 3, "boardT": 0.03, "boardRustShare": 0.4,
     "paintShare": 0.05, "paintPlasterShare": 0.4,
+    "low": { "_comment": "the small window of a low wall (facade lowW x lowY0..lowY1) overrules these: 2 x 2 panes, one board or two painted panes would shut it", "boardWindowShare": 0, "paintShare": 0 },
     "glassAlpha": 0.28, "glassAlphaLow": 0.55, "smearShare": 0.12, "seed": 579,
-    "block": { "size": 0.19, "grid": 0.2, "tallH": 1.6, "lowY0": 1.4, "lowH": 0.8, "mortarD": 0.1, "mortarFront": 0.03, "facet": 0.11, "edgeTone": 0.85, "facetTone": 1.12, "toneVar": 0.1, "alpha": 0.32, "facetAlpha": 0.5, "sillOut": 0.06, "lintelH": 0.2 }
+    "block": { "size": 0.19, "grid": 0.2, "tallH": 1.6, "lowY0": 1.4, "lowH": 0.8, "mortarD": 0.1, "mortarColor": "concrete", "mortarFront": 0.03, "facet": 0.11, "edgeTone": 0.85, "facetTone": 1.12, "toneVar": 0.1, "alpha": 0.32, "facetAlpha": 0.5, "sillOut": 0.06, "lintelH": 0.2 },
+    "blockOf": {
+      "_comment": "Low-walled buildings with their own big glass-block windows; these numbers overrule 'block'. size and mortarColor: 2 cm of dark grimy mortar, because 1 cm of light concrete flickers from 8 m. wallTopGap = from the top of the wall down to the glass (cornice 0.3, a strip of brick 0.5, the lintel 0.2), the height is whole blocks from the sill lowY0. w narrows by blocks down to minW beside a door (doorGap), pier = brick between two windows. holes: every window draws one of these as its number of knocked-out blocks, never over holesMax; in clusterShare of the windows two or three of them are side by side. crackShare = cracked blocks. mortarShare of the mortar between two holes is broken off. The glass is clearer here than in 'block' (edge + two facets together about half opaque), so the room shows through. px = pixel grid of the shards, crackW = width of a crack (m).",
+      "magMat": { "w": 2.2, "minW": 1.2, "lowY0": 0.9, "wallTopGap": 1.0, "pier": 1.0, "doorGap": 0.6, "seed": 5,
+        "holes": [0, 0, 2, 3, 4, 5], "holesMax": 5, "crackShare": 0.11, "clusterShare": 0.5, "mortarShare": 0.6, "shardShare": 0.45, "shardAlpha": 0.75,
+        "size": 0.18, "mortarColor": "darkConcrete", "facet": 0.14, "alpha": 0.22, "facetAlpha": 0.2, "px": 0.0125, "crackW": 0.009, "crackTone": 0.6, "crackAlpha": 0.9, "crackedTone": 1.1, "crackedThick": 1.15, "dirtLow": 0.35, "dirtSpot": 0.35 }
+    }
   },
 
   "wallDetails": {

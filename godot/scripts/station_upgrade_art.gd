@@ -126,8 +126,14 @@ func _plate() -> Sheet:  # the hob: a slab of cast iron with rings, red-brown wh
 # ---- the stripper ----
 
 func _stripper() -> Array:
-	var cast := _m(CAST, 900.0, [Palette.OIL_GREEN_DARK, Palette.LOCO_GREEN, Palette.OIL_GREEN_DARK, Palette.PAINT_GREEN_FADED], 0.45, 21, 0.3)
-	Strip._soil(cast, Palette.SOOT, 0.8, 0.02, 9, 0.24, func(_u: float, v: float) -> float: return 0.35 + 0.4 * v)
+	# faded green, light enough to stand out from the bench (#1050): bare at the edges, greasy low down, not mottled all over
+	var cast := _s(CAST, 900.0, 21)
+	Strip._tone(cast, [Palette.PAINT_GREEN_FADED, Palette.LOCO_GREEN, Palette.PAINT_GREEN_FADED, Palette.PAINT_GREEN_FADED], 0.05)
+	Strip._soil(cast, Palette.RUST, 0.85, 0.012, 42, 0.40, func(u: float, v: float) -> float: return 0.1 + 0.9 * maxf(absf(u - 0.5), absf(v - 0.5)))
+	Strip._soil(cast, Palette.SOOT, 0.7, 0.03, 9, 0.30, func(_u: float, v: float) -> float: return 0.2 + 0.5 * v)
+	cast.scratches(0, 0, 0.14, 0.11, 45, Palette.CONCRETE, 0.55, 0.012)
+	cast.edge_wear(Palette.CONCRETE, 0.7, 0.004, 45)
+	cast.grain(0.05)
 	var roller := _s(ROLLER, 900.0, 23)
 	for y in roller.h:
 		for x in roller.w:

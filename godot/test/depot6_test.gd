@@ -623,6 +623,9 @@ func _test_cobra_lamps() -> void:
 			var c: float = x if d["axis"] == "z" else z  # the wall line the door is in
 			var along: float = z if d["axis"] == "z" else x
 			if absf(c - float(d["c"])) < 0.5 and along > float(d["a"]) - 0.15 and along < float(d["b"]) + 0.15:
+				# the material store's lamp lights its door on purpose (a person's decision, #943), but well above the leaf
+				if String(l["id"]) == "magMat" and float(l["y"]) > float(d["top"]) + 0.8:
+					continue
 				_fail("cobra lamp %s at (%.1f, %.1f) hangs over a door" % [l["id"], x, z])
 	var share := float(dead) / float(recs.size())
 	_check(share > 0.1 and share < 0.45, "cobra dead share %.2f (want about 0.25)" % share)

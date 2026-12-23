@@ -1,5 +1,5 @@
 # Depot 6 roofs: flat slab, gable (ridge along the longer side) and sawtooth (one extruded mesh per hall).
-# Roofs have no collider, except the flat ones listed in shells.json roofWalk (#607). Port of the JS roofs6.js (PR #377).
+# Roofs have no collider, except the flat ones listed in shells.json roofWalk (#607) and the groups with "walk" (depot6_roof_walk.gd). Port of the JS roofs6.js (PR #377).
 class_name Depot6Roofs
 extends RefCounted
 
@@ -134,6 +134,8 @@ static func group_roofs(items: Array, zone_of: Callable, cfg: Dictionary) -> Arr
 					var pw := float(g.get("pitch", cfg["saw"]["pitch"]))
 					_saw(zone, r, color, cfg, pw)
 					var tt := teeth(r["z1"] - r["z0"], cfg, pw)
+					if g.has("walk"):
+						Depot6RoofWalk.colliders(zone, r, tt, cfg)
 					for zw in m["cuts"]:
 						partition_fill(zone, r, float(zw), tt, cfg)
 					Depot6HallSkin.shell(zone, r, float(tt["pitch"]))  # photo surfaces on the inside of the halls (#698, #648)
