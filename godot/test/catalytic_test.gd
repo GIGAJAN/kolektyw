@@ -92,6 +92,7 @@ func _count() -> int:
 func _run() -> void:
 	await _wait(0.5)
 	_player = _place.get_node("Player")
+	_place.get_node("Guards").free()  # no watchman here: he would come for the saw (#863, carpark_watch_test.gd)
 	_place.get_node("RaidRun").process_mode = Node.PROCESS_MODE_DISABLED  # the test moves the calendar: no dawn may send it home
 	var cars: Array = _site["cars"]["list"]
 	var work := cars.filter(func(c: Dictionary) -> bool: return c.has("work"))
