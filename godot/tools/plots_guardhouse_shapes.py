@@ -49,6 +49,7 @@ def render(W, D, out, win):
         gone = 0.68 * big + 0.27 * mid + 0.05 * tiny
         if out:
             gone += 0.30 * ss(0.75, 0.0, y - 0.5 * (mid - 0.5)) + 0.16 * ss(0.35, 0.0, corner) + 0.10 * ss(1.9, 2.4, y)
+            gone += 0.34 * ss(0.50, 0.08, np.hypot(W / 2 - P[..., 0], D / 2 - P[..., 2]) + 0.25 * (mid - 0.5)) * ss(2.3, 1.5, y)      # the corner at the gate, where the footing went
             if win and np.abs(c.N[..., 2]).mean() > 0.7 and P[..., 2].mean() > 0:   # the front: broken under one end of the window, where water stood on the sill
                 gone += 0.34 * ss(0.42, 0.05, np.hypot(P[..., 0] - win["x"][1] + 0.05, (y - win["y"][0] + 0.22) * 0.75))
         else:
