@@ -13,6 +13,7 @@ const PickupSpawner := preload("res://scripts/pickup_spawner.gd")
 const PlacesScript := preload("res://scripts/places.gd")  # home_id
 const Shelter := preload("res://scripts/plots/plots_shelter.gd")  # where you live (#830)
 const Sheds := preload("res://scripts/plots/plots_sheds.gd")  # where you burn and strip cables (#832)
+const Guardhouse := preload("res://scripts/plots/plots_guardhouse.gd")  # the telephone, the map, the radio (#833)
 const ElevatorSite := preload("res://scripts/plots/plots_elevator.gd")  # the space elevator (#831)
 const Daylight := preload("res://scripts/plots/plots_daylight.gd")  # night, dawn, day, dusk by the game clock (#979)
 const PLACE_ID := "plots"  # the id on the map (data/travel_places.json): things dropped on the ground here are kept by it
@@ -41,6 +42,7 @@ func _ready() -> void:
 	_bike()
 	Shelter.build(self)
 	Sheds.build(self)
+	Guardhouse.build(self)
 	ElevatorSite.build(self)
 	Daylight.build(self, _cfg)
 	_drops()
