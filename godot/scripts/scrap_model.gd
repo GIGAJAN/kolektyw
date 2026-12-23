@@ -285,27 +285,38 @@ static func _extras(w: Worn, front: float) -> void:
 	w.lathe([[0.02, 0.335], [0.125, 0.29]], 10, Art.HOOD)
 	for a: float in [0.4, 2.5, 4.6]:
 		w.rod(Vector3(cos(a) * 0.076, 0.24, sin(a) * 0.076), Vector3(cos(a) * 0.08, 0.31, sin(a) * 0.08), 0.004, Art.STEEL, 4)
-	# the grinder: a block, a cast body, two stones not equally worn, a guard on one, a rest, its cable
+	# the bench grinder on a block, turned a little so that you see it from the side: a ribbed motor in the middle, a stone at each end
+	# (one worn smaller) under its guard of sheet steel, a rest in front of each, the cable down the back
 	var g := Vector3(front * 0.10, 0, 0.47)
 	w.at = was * Transform3D(Basis.IDENTITY, g)
 	w.lathe([[0.112, 0.40], [0.116, 0.39], [0.116, 0.2], [0.124, 0.0]], 9, Art.STUMP, Art.RINGS, Rect2(), 0.006)
-	w.at = was * Transform3D(Basis(Vector3.UP, 0.18 * front).scaled(Vector3.ONE * 1.35), g + Vector3(0, 0.40, 0))
-	w.box(Vector3(0.10, 0.03, 0.12), Vector3(0, 0.015, 0), Art.STEEL)
-	w.box(Vector3(0.05, 0.05, 0.06), Vector3(0, 0.05, 0), Art.STEEL)
-	w.rod(Vector3(0, 0.115, -0.065), Vector3(0, 0.115, 0.065), 0.052, Art.OXYGEN, 10, Art.STEEL)
-	w.rod(Vector3(0, 0.115, -0.125), Vector3(0, 0.115, 0.125), 0.010, Art.STEEL, 6, Art.STEEL)
-	w.rod(Vector3(0, 0.115, 0.082), Vector3(0, 0.115, 0.106), 0.066, Art.STEEL, 14, Art.HOOD)
-	w.rod(Vector3(0, 0.115, -0.106), Vector3(0, 0.115, -0.084), 0.051, Art.STEEL, 14, Art.HOOD)
-	var guard := []
-	for r: float in [0.080, 0.112]:
-		var row := []
-		for k in 7:
-			var a := lerpf(0.5, 3.6, k / 6.0)
-			row.append(Vector3(cos(a) * 0.074 * front, 0.115 + sin(a) * 0.074, r))
-		guard.append(row)
-	w.grid(guard, Art.HOOD, Vector3.UP)
-	w.box(Vector3(0.035, 0.006, 0.04), Vector3(front * 0.080, 0.085, 0.094), Art.STEEL, Vector3(0, 0, front * 0.1))
-	w.tube(Worn.bend([Vector3(-front * 0.03, 0.05, -0.02), Vector3(-front * 0.09, 0.03, -0.03), Vector3(-front * 0.10, -0.12, -0.04), Vector3(-front * 0.10, -0.28, -0.03), Vector3(-front * 0.16, -0.291, 0.02)]), 0.005, Art.HOSE_BLUE, 5)
+	var body := was * Transform3D(Basis(Vector3.UP, -0.22 * front).scaled(Vector3.ONE * 1.42), g + Vector3(0, 0.40, 0))
+	w.at = body
+	w.box(Vector3(0.115, 0.012, 0.105), Vector3(0, 0.006, 0), Art.STEEL)
+	w.box(Vector3(0.058, 0.066, 0.066), Vector3(0, 0.044, 0), Art.MOTOR, Vector3.ZERO, 340.0, 0.8)
+	var axle := 0.122
+	w.rod(Vector3(0, axle, -0.140), Vector3(0, axle, 0.140), 0.009, Art.STEEL, 6, Art.STEEL)
+	w.at = body * w.along(Vector3(0, axle, -0.064), Vector3(0, axle, 0.064))
+	w.lathe([[0.018, 0.128], [0.043, 0.122], [0.052, 0.108], [0.053, 0.020], [0.043, 0.006], [0.018, 0.0]], 12, Art.MOTOR)
+	w.at = body
+	w.box(Vector3(0.03, 0.03, 0.045), Vector3(-front * 0.045, axle + 0.03, 0.0), Art.STEEL)  # the switch, its cover gone
+	for side: float in [-1.0, 1.0]:
+		var big := 0.082 if side < 0.0 else 0.068
+		var z := side * 0.106
+		w.rod(Vector3(0, axle, z - 0.013), Vector3(0, axle, z + 0.013), big, Art.GRIT, 14, Art.STONE)
+		# the guard: closed at the back and over the top, open where you hold the work and on the outside
+		var hood := []
+		var rim := []
+		for k in 9:
+			var a := lerpf(0.75, 4.3, k / 8.0)
+			var out := Vector3(cos(a) * front, sin(a), 0)
+			hood.append([Vector3(0, axle, z - 0.021) + out * (big + 0.013), Vector3(0, axle, z + 0.021) + out * (big + 0.013)])
+			rim.append([Vector3(0, axle, z + side * 0.021) + out * (big + 0.013), Vector3(0, axle, z + side * 0.021) + out * (big - 0.012)])
+		w.grid(hood, Art.HOOD, Vector3.UP)
+		w.grid(rim, Art.HOOD, Vector3(0, 0, side))
+		w.box(Vector3(0.042, 0.007, 0.048), Vector3(front * (big + 0.024), axle - 0.014, z), Art.STEEL, Vector3(0, 0, front * 0.12))
+		w.rod(Vector3(front * (big + 0.030), axle - 0.018, z), Vector3(front * 0.045, 0.012, z * 0.45), 0.007, Art.STEEL, 5)
+	w.tube(Worn.bend([Vector3(-front * 0.03, 0.05, -0.02), Vector3(-front * 0.09, 0.03, -0.03), Vector3(-front * 0.10, -0.12, -0.04), Vector3(-front * 0.10, -0.265, -0.03), Vector3(-front * 0.16, -0.276, 0.02)]), 0.006, Art.HOSE_BLUE, 5)
 	w.at = was
 
 # Only what level 2 brings, for a place whose look already has the anvil (the cellar).

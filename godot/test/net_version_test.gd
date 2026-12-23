@@ -14,6 +14,11 @@ class Mute extends "res://scripts/net_version.gd":
 	func greet() -> void:
 		pass
 
+# A host from before the check: lets anybody in.
+class Lax extends "res://scripts/net_version.gd":
+	func accepts(_id: int) -> bool:
+		return true
+
 var _fails: Array[String] = []
 var host: Node
 var port := 0
@@ -100,7 +105,28 @@ func _run() -> void:
 	await _until(func(): return old.status != "joining" and not old.online and host.version_line != "")
 	print("  too old to say: host reads: %s | he reads: %s" % [host.version_line, old.text(old.status)])
 	_check(not old.online and host.players.size() == 1 and host.version_line.contains("kolega starsza"), "an old game got in, or the host was not told: '%s'" % host.version_line)
+	# He cannot be told through the check, so through a message his game already knows (#1061).
+	_check(old.raid.last_message == "Inna wersja gry: pobierzcie tę samą paczkę.", "an old guest was told '%s'" % old.raid.last_message)
 	mute.free()
+
+	# A new guest at an old host, which lets him in and says nothing about itself.
+	var real: Node = host.versions
+	var lax := Lax.new()
+	lax.mine = real.mine
+	lax._net = host
+	host.versions = lax
+	var young := _make()
+	var silent := Mute.new()
+	silent.mine = young.versions.mine
+	silent._net = young
+	young.versions = silent
+	young.join("127.0.0.1:%d" % port, "Nowy")
+	await _until(func(): return young.status != "joining" and not young.online)
+	print("  old host: the new guest reads: %s" % young.text(young.status))
+	_check(not young.online and young.status == "wrongVersion" and young.text(young.status).contains("gospodarz starsza"), "a new guest stayed with an old host: %s" % young.status)
+	host.versions = real
+	lax.free()
+	silent.free()
 
 	host.leave()
 	if _fails.is_empty():

@@ -90,6 +90,7 @@
     "wrongVersion": "Inna wersja gry: ty %s, gospodarz %s. Pobierzcie tę samą paczkę.",
     "wrongVersionHost": "Inna wersja gry: ty %s, kolega %s. Pobierzcie tę samą paczkę.",
     "oldVersion": "starsza",
+    "oldGuest": "Inna wersja gry: pobierzcie tę samą paczkę.",
     "raidLineLost": "Połączenie zerwane w trakcie wypadu: łup z tej wyprawy przepadł."
   },
   "METAL_OF": {"steel": "stali", "aluminium": "aluminium", "lead": "ołowiu", "brass": "mosiądzu", "copper_burnt": "miedzi opalonej", "copper_bright": "miedzi błyszczącej", "silver": "srebra", "gold": "złota", "palladium": "palladu", "platinum": "platyny", "copper_ingot": "sztab miedzi"},

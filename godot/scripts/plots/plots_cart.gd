@@ -15,7 +15,7 @@ const Cart := preload("res://scripts/scrap_cart.gd")
 const CartSound := preload("res://scripts/cart_sound.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Acoustics := preload("res://scripts/acoustics.gd")
-const PixelFont := preload("res://scripts/pixel_font.gd")
+const NoteArt := preload("res://scripts/plots/plots_cart_note_art.gd")
 
 var _cfg: Dictionary
 var _repaired := false
@@ -86,22 +86,13 @@ func _put(repaired: bool) -> void:
 
 func _note() -> void:
 	var c: Dictionary = _cfg["note"]
-	var note := Art.build_note()
+	var note := Node3D.new()
 	note.name = "Note"
 	note.position = Vector3(c["at"][0], 0.0, c["at"][1])
 	note.rotation_degrees.y = float(c["yawDeg"])
 	_thing.add_child(note)
-	var words := Label3D.new()
+	var words := NoteArt.build()  # stake, planks and the painted price, one mesh
 	words.name = "Words"
-	words.text = "\n".join(PackedStringArray(c["lines"]))
-	words.font = PixelFont.body()
-	words.font_size = PixelFont.body().fixed_size
-	words.pixel_size = 0.0054
-	words.modulate = Pal.SOOT
-	words.outline_size = 0
-	words.shaded = true
-	words.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	words.position = Vector3(0.0, 0.725, 0.032)
 	words.visibility_range_end = float(_cfg["words_m"])
 	note.add_child(words)
 	# One box over the stake and the wreck: E at either repairs it.
@@ -120,7 +111,7 @@ func _note() -> void:
 	board.max_distance = float(_cfg["reach"])
 	board.position = note.position
 	board.rotation_degrees.y = note.rotation_degrees.y
-	board.add_box(Vector3(0.66, 0.5, 0.16), Vector3(0.0, 0.72, 0.0))
+	board.add_box(Vector3(1.0, 0.7, 0.16), Vector3(0.0, 0.86, 0.0))
 	board.used.connect(_on_used)
 	_thing.add_child(board)
 

@@ -276,11 +276,11 @@ func _roof_route(b: Node3D, floor2: Dictionary, bounds2: Rect2) -> void:
 	e = await _leg(player, "back across the roof", Vector3(-51.0, 6.3, 99.3), Vector3(-44.5, 6.25, 99.3))
 	e = await _leg(player, "steps up", Vector3(-44.5, 6.3, 99.3), Vector3(-44.5, 7.0, 95.7))
 	e = await _leg(player, "back through the door", Vector3(-44.5, 7.05, 95.7), Vector3(-44.5, 7.0, 93.4))
-	await _kerb_and_ladder(b, player)
+	await _kerb(player)
 
-# --- kerb and the ladder to the top of the halls (#607) -------------------------------------------------------------
+# --- the kerb of the annex roof (#607) -------------------------------------------------------------
 
-func _kerb_and_ladder(b: Node3D, player: CharacterBody3D) -> void:
+func _kerb(player: CharacterBody3D) -> void:
 	# walking at the north kerb: the player is stopped on the roof (the step-up must not lift him over it)
 	var end := await _walk(player, Vector3(-70.0, 6.3, 98.5), Vector3(-70.0, 6.25, 101.0), 4.0)
 	_check(absf(end.y - 6.25) < 0.1 and end.z < 100.0, "the kerb did not stop the player: ended at %s" % end)
@@ -301,34 +301,4 @@ func _kerb_and_ladder(b: Node3D, player: CharacterBody3D) -> void:
 	Input.action_release("move_forward")
 	_check(over, "a jump does not get over the 0.45 m kerb (ended at %s, jump peak %.2f m)" % [player.global_position, peak])
 	print("DEPOT6 WSTRIP jump peak over the roof: %.2f m" % peak)
-	# the ladder up the workshops' north wall from the annex roof to the landing on the hall top
-	var lad: Node3D = null
-	for n in b.find_children("*", "Node3D", true, false):
-		if n is Ladder and absf(float(n.get("top_y")) - 10.0) < 0.01 and absf((n.get("base") as Vector3).y - 6.25) < 0.01:
-			lad = n
-	_check(lad != null, "the roof ladder drHal (6.25 -> 10) was not built")
-	if lad == null:
-		return
-	var ex: Vector3 = lad.get("exit")
-	_check(absf(_floor_y(ex.x, ex.z, 11.5) - 10.0) < 0.05, "the ladder exit has no floor at 10 m")
-	_check(_capsule_free(Vector3(ex.x, 10.05, ex.z)), "no room to stand at the top of the ladder")
-	var land := _reach([Vector2(ex.x, ex.z)], 10.0, Rect2(-62.5, 95.0, 5.0, 3.0))
-	_check(land.size() >= 15, "the landing dachHal is too small to walk on: %d spots" % land.size())
-	_check(_ray_hits(Vector3(-60.0, 10.5, 97.0), Vector3(-60.0, 10.5, 97.6)), "the landing has no handrail on its north side")
-	_check(_ray_hits(Vector3(-62.5, 10.5, 96.4), Vector3(-61.8, 10.5, 96.4)), "the landing has no handrail on its west side")
-	_check(not _ray_hits(Vector3(-60.0, 10.1, 96.8), Vector3(-60.0, 11.9, 96.8)), "no headroom over the top of the ladder")
-	# a real climb: grab it on the roof, hold W, arrive on the landing
-	player.global_position = Vector3(-60.0, 6.3, 96.8)
-	player.velocity = Vector3.ZERO
-	await physics_frame
-	player.call("start_climb", lad)
-	Input.action_press("move_forward")
-	for i in 600:
-		await physics_frame
-		if not player.get("ladder_active"):
-			break
-	Input.action_release("move_forward")
-	for i in 20:
-		await physics_frame
-	var p := player.global_position
-	_check(absf(p.y - 10.0) < 0.15 and Vector2(p.x - ex.x, p.z - ex.z).length() < 0.6, "the climb ended at %s, wanted the landing near %s" % [p, ex])
+	# the ladder drHal and the hall roof it leads to: depot6_roof_walk_test.gd
