@@ -8,6 +8,7 @@ extends SceneTree
 
 const Sheds := preload("res://scripts/plots/plots_sheds.gd")
 const Shelter := preload("res://scripts/plots/plots_shelter.gd")
+const Layers := preload("res://scripts/plots/plots_layers.gd")
 const PlacesScript := preload("res://scripts/places.gd")
 const TravelScript := preload("res://scripts/travel.gd")
 const MAX_TRIANGLES := 7000
@@ -55,6 +56,7 @@ func _run() -> void:
 	_gs.state["minutes"] = 23.0 * 60.0
 	await _go("plots")
 	_look()
+	_layers()
 	_apart()
 	_walls()
 	_cameras()
@@ -165,6 +167,26 @@ func _look() -> void:
 	print("PLOTS_GUARDHOUSE: %d triangles, picture %s, %d colours" % [tris, img.get_size(), colours.size()])
 	_check(tris > 0 and tris < MAX_TRIANGLES, "%d triangles" % tris)
 	_check(maxi(img.get_width(), img.get_height()) <= 512 and img.has_mipmaps() and colours.size() <= 24, "picture %s, %d colours" % [img.get_size(), colours.size()])
+
+# #1008: no building may sit on the hands' layer (or the station photo's), each lamp is shadowed by its own building only,
+# the eyes see all four building layers and the hands camera none.
+func _layers() -> void:
+	var player := _place.get_node("Player")
+	var wrong: Array[String] = []
+	for n in _place.find_children("*", "VisualInstance3D", true, false):
+		if not (n is Light3D or player.is_ancestor_of(n)) and (n as VisualInstance3D).layers & ((1 << 18) | (1 << 19)) != 0:
+			wrong.append(String(_place.get_path_to(n)))
+	_check(wrong.is_empty(), "on the hands' or the station photo's layer: %s" % [wrong])
+	var lamps := {"Shelter": [Layers.LEAN_TO, "lamp"], "Sheds": [Layers.BENCH_SHED, "lamp"], "Guardhouse": [Layers.GUARDHOUSE, "lamp"], "ElevatorSite": [Layers.ELEVATOR, "_work"]}
+	var all := 0
+	for title: String in lamps:
+		var lamp := _place.get_node(title).get(lamps[title][1]) as Light3D
+		_check(lamp.shadow_caster_mask == lamps[title][0], "%s lamp's shadow mask is %d, not its own %d" % [title, lamp.shadow_caster_mask, lamps[title][0]])
+		all |= int(lamps[title][0])
+	var eyes := player.get("_camera") as Camera3D
+	var hands := player.get("_hands_cam") as Camera3D
+	_check(eyes.cull_mask & all == all, "the eyes do not see every building layer")
+	_check(hands != null and hands.cull_mask & all == 0, "the hands camera sees a building layer")
 
 func _corners(t: Transform3D, w: float, d: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
