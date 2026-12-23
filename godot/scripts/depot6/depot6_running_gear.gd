@@ -60,13 +60,13 @@ static func side_frame(p: Pen, s: float) -> void:
 	for q: Vector2 in ARM_HOLE:
 		other.append(Vector2(-q.x, q.y))
 	var out := Vector3(s, 0, 0)
-	p.paint("black", Pen.GEAR)
+	p.paint("steel", Pen.GEAR)
 	p.plate(Vector3.ZERO, Vector3.BACK, Vector3.UP, out, outline, [PackedVector2Array(WINDOW), PackedVector2Array(ARM_HOLE), other], FRAME_X.x, FRAME_X.y)
-	p.paint("red", Pen.GEAR)
+	p.paint("steel", Pen.GEAR)
 	for z: float in [-0.175, 0.0, 0.175]:
 		_spring(p, Vector3(s * 1.02, 0.265, z), out, 0.082, 0.295, 3)
 	for z: float in [-AXLE, AXLE]:
-		p.paint("black", Pen.GEAR, 0.1)
+		p.paint("steel", Pen.GEAR)
 		p.box(Vector3(minf(s * 0.94, s * 1.115), 0.315, z - 0.155), Vector3(maxf(s * 0.94, s * 1.115), 0.605, z + 0.155), "X" if s < 0.0 else "x")
 		p.paint("black", Pen.ROUND)
 		p.lathe(Vector3(0, WHEEL_R, z), out, Vector3.UP, [Vector2(0.135, 1.115), Vector2(0.115, 1.185), Vector2(0.0, 1.185)], 8, true)

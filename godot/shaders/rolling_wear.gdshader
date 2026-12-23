@@ -192,13 +192,13 @@ void fragment() {
 		// ---- pressed steel of the frame: rust climbs from the sill and sits in the corners, rivets on the flanges, chips on the edges
 		float up = w.y - body_floor;
 		float below = body_eave - w.y;
-		rust = (1.0 - up / (sill_m * 0.8)) * 0.6 + (s1 - 0.5) * 0.7 + (run - 0.5) * 0.4;
+		rust = (1.0 - up / (sill_m * 0.8)) * 0.6 + (s1 - 0.5) * 0.6 + (run - 0.5) * 0.3;
 		float reach = 0.3 + 1.6 * textureLod(masks, vec2(w.x / 2.9 + seed, 0.83), 0.0).r;
 		float drop = smoothstep(0.5, 0.7, run) * (1.0 - smoothstep(0.4, 1.0, below / reach)) * run_amount;
 		rust = max(rust, drop * (0.25 + 0.6 * s2));
-		dirt = max(0.16 + (s2 - 0.5) * 0.9, 0.9 * (1.0 - below / eave_soot) + (s1 - 0.5) * 0.5);
+		dirt = max(0.04 + (s2 - 0.5) * 0.8, 0.9 * (1.0 - below / eave_soot) + (s1 - 0.5) * 0.5);
 		peel += 0.10 + 0.2 * clamp(rust, 0.0, 1.0);
-		pale += 0.06;
+		pale += 0.16;
 		if (tone.g > 0.6 && tone.g < 0.99) {
 			rust += 0.16;                                                    // water stands along the flange
 			if (cell < 3.0 && tone.g > 0.72 && tone.g < 0.9 && fract(w.y * 4.0) < 0.10) groove = true;   // rivet
@@ -219,7 +219,8 @@ void fragment() {
 		pale *= 0.6;
 		if (part == 5 || part == 8) {                                                     // real castings: one coat of brown dust, rust only where it holds water
 			rust = (s2 - 0.5) * 0.7 + (s1 - 0.5) * 0.5 + (part == 8 ? 0.10 : 0.22);
-			dirt = max(dirt, 0.60 + (s1 - 0.5) * 0.7);
+			dirt = 0.42 + (s1 - 0.5) * 0.7 + (s2 - 0.5) * 0.5;
+			if (n.y > 0.35) { dirt = 0.0; rust *= 0.5; pale = 1.0; family = part == 5 ? 3.0 : family; }  // ballast dust lies on everything that faces up: it draws the shape
 		}
 		shift = vec2(hash(floor(w / 0.9)), hash(floor(w / 0.9) + 7.0));
 		if (part == 8) {
@@ -336,7 +337,7 @@ void fragment() {
 		dirt = max(dirt, (1.0 - up / 0.35) * 0.8 + (s2 - 0.5) * 0.8);
 		pale += 0.12 * up / high + big * stretch;
 		dirt = max(dirt, 0.10 + (s1 - 0.5) * 0.5 - big * stretch * 1.8);
-		if (framed) dirt = max(dirt, edge < 0.05 ? 0.80 + (s1 - 0.5) * 0.6 : 0.0);   // muck in the corner beside a post
+		if (framed) dirt = max(dirt, edge < 0.055 ? 1.0 + (s1 - 0.5) * 0.4 : 0.0);   // muck in the corner beside a post
 		peel += 0.25 * clamp(rust, 0.0, 1.0);
 	}
 	rust = rust * old + g * 0.6;

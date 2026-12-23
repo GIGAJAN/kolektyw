@@ -37,6 +37,9 @@ ROADS@594 L21 · TREES@891 L19 · VEHICLES@969 L3
 - lorryOut2 · L995 · x 34.7…37.2 · z 120.5…129
 - lorryWorks · L972 · x 20…22.5 · z 112…120.5 · in parkCiez
 
+## box_wagon.json (11 lines)
+_comment@2 "The covered goo…" · bogieAt@3 4.3 · bufferFace@4 7 · hatch@5 L3 · variants@6 L3
+
 ## boxes.json (69 lines)
 depot@1 L4 · BOXES@7 L1 · size@10 L3 · snapRadius@11 0.8 · openHoldSeconds@12 1.2 · pullSeconds@13 1.5 · pullOutM@14 0.1 · doorSeconds@15 0.4
 doorAngle@16 -165 · drawRangeM@17 60 · openVolume@18 0.4 · openNoise@19 D2 · pullNoise@20 D2 · wallDropM@21 0.8 · power@22 D25 · walk@49 D3 · pose@50 D5
@@ -424,8 +427,8 @@ _comment@1 "Written by tool…" · meshes@1 L3
 ## props_stops.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
 
-## rolling.json (34 lines)
-_comment@1 "Wagons and the …" · common@2 D16 · kinds@6 D4 · placements@18 L13
+## rolling.json (33 lines)
+_comment@1 "Wagons and the …" · common@2 D16 · kinds@6 D4 · placements@17 L13
 
 ## roofs.json (21 lines)
 _comment@1 "Depot 6 roofs (…" · shader@2 D16
