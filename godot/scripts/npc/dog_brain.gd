@@ -69,6 +69,7 @@ var peace: Dictionary = {}    # player instance id -> seconds left in which the 
 var post := Vector3.INF       # chained to a peg here instead of walking at heel (#863, car park); INF = at heel, as on the depot
 var chain := 0.0              # metres of chain from the peg
 var post_yaw := 0.0           # the way it lies at the peg
+var stray := false            # nobody's dog (#858, PGR): `post` is its lair, no lead is drawn and a lure may take it any distance
 var lure_pos := Vector3.ZERO  # where the sausage it goes for lies (#324)
 var quarry: Node3D            # who it was let go after (#769)
 var at_player := false        # loose and holding at biting distance
@@ -229,7 +230,7 @@ func _set_state(s: String) -> void:
 func lure(pos: Vector3) -> bool:
 	if not is_authority():
 		return false
-	if post.is_finite() and state != "loose" and Vector2(pos.x - post.x, pos.z - post.z).length() > chain:
+	if post.is_finite() and not stray and state != "loose" and Vector2(pos.x - post.x, pos.z - post.z).length() > chain:
 		return false   # a sausage beyond its chain (#863)
 	lure_pos = pos
 	_rest = float((cfg["loose"] as Dictionary)["restSeconds"])   # a fed dog is not sent after you again at once (#769)
@@ -857,7 +858,7 @@ func _draw_leash() -> void:
 	var a := post + Vector3(0.0, 0.04, 0.0) if post.is_finite() else guard.get_global_transform_interpolated() * _anchor_local
 	var b := get_global_transform_interpolated() * to_local(model.collar_position())
 	var length := a.distance_to(b)
-	_leash.visible = length > 0.02 and (not is_off_lead() or (post.is_finite() and state == "sausage"))   # eating, it stays chained
+	_leash.visible = not stray and length > 0.02 and (not is_off_lead() or (post.is_finite() and state == "sausage"))   # eating, it stays chained
 	if _leash.visible:
 		var dir := (b - a) / length
 		var up := Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT
