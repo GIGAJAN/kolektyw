@@ -65,6 +65,9 @@ var reports := 0              # how many times it sent a guard to check
 var last_report_pos := Vector3.ZERO
 var speed_now := 0.0          # m/s it is moving at
 var peace: Dictionary = {}    # player instance id -> seconds left in which the dog pays him no attention (#241, after a cuffing)
+var post := Vector3.INF       # chained to a peg here instead of walking at heel (#863, car park); INF = at heel, as on the depot
+var chain := 0.0              # metres of chain from the peg
+var post_yaw := 0.0           # the way it lies at the peg
 var lure_pos := Vector3.ZERO  # where the sausage it goes for lies (#324)
 var quarry: Node3D            # who it was let go after (#769)
 var at_player := false        # loose and holding at biting distance
@@ -225,6 +228,8 @@ func _set_state(s: String) -> void:
 func lure(pos: Vector3) -> bool:
 	if not is_authority():
 		return false
+	if post.is_finite() and state != "loose" and Vector2(pos.x - post.x, pos.z - post.z).length() > chain:
+		return false   # a sausage beyond its chain (#863)
 	lure_pos = pos
 	_rest = float((cfg["loose"] as Dictionary)["restSeconds"])   # a fed dog is not sent after you again at once (#769)
 	_forget_quarry()
@@ -701,6 +706,8 @@ func _report() -> int:
 
 # Behind him and to his right, where the lead is tied on, so the pair reads as one unit.
 func _heel_point() -> Vector3:
+	if post.is_finite():
+		return post
 	var b := guard.global_basis
 	return guard.global_position + b.x * float(cfg["sideOffset"]) + b.z * float(cfg["followDistance"])
 
@@ -716,13 +723,13 @@ func _move(dt: float) -> void:
 	if is_off_lead():
 		_run_free(dt)
 		return
-	var gpos := guard.global_position
+	var gpos := post if post.is_finite() else guard.global_position   # what it is tied to
 	var want := _heel_point()
 	var straining := (state == "alert" or state == "bark") and _has_target and _target_reach
 	if straining:   # pulls toward what it smells, as far as the lead lets it
 		var d := Vector3(_target_pos.x - gpos.x, 0.0, _target_pos.z - gpos.z)
 		if d.length() > 0.5:
-			want = gpos + d.normalized() * float(cfg["leashMax"]) * float(cfg["pullFraction"])
+			want = gpos + d.normalized() * _lead_length() * float(cfg["pullFraction"])
 	want = _on_the_lead(want, gpos)
 	want = _on_the_mesh(want)
 	var here := global_position
@@ -738,7 +745,7 @@ func _move(dt: float) -> void:
 	var went := Vector2(global_position.x - here.x, global_position.z - here.z).length()
 	speed_now = lerpf(speed_now, went / dt if dt > 0.0 else 0.0, minf(1.0, 10.0 * dt))
 	# which way it looks: at what it smells; else the way it walks; else the way he looks
-	var yaw := guard.rotation.y
+	var yaw := post_yaw if post.is_finite() else guard.rotation.y
 	if (state == "alert" or state == "bark") and _has_target:
 		var l := Vector3(_target_pos.x - here.x, 0.0, _target_pos.z - here.z)
 		if l.length() > 0.2:
@@ -789,10 +796,13 @@ func _on_floor(here: Vector3, dt: float) -> Vector3:
 		here.y = lerpf(here.y, (hit["position"] as Vector3).y, minf(1.0, 12.0 * dt))
 	return here
 
-# The lead is `leashMax` long and no more, measured from him on the ground.
+func _lead_length() -> float:
+	return chain if post.is_finite() else float(cfg["leashMax"])
+
+# The lead is `leashMax` (the chain: `chain`) long and no more, measured on the ground from what it is tied to.
 func _on_the_lead(p: Vector3, gpos: Vector3) -> Vector3:
 	var d := Vector3(p.x - gpos.x, 0.0, p.z - gpos.z)
-	var m := float(cfg["leashMax"])
+	var m := _lead_length()
 	if d.length() > m:
 		d = d.normalized() * m
 	return Vector3(gpos.x + d.x, p.y, gpos.z + d.z)
@@ -822,6 +832,8 @@ func _animate() -> void:
 		_:
 			if moving:
 				m = "run" if speed_now > float(GameData.load_data("dog")["MODEL"]["runSpeed"]) else "walk"
+	if post.is_finite() and (state == "heel" or state == "calm") and not moving:
+		m = "lie"
 	model.play(m)
 	model.speed_scale = clampf(speed_now / float(cfg["walkSpeed"]), 0.6, 2.0) if m == "walk" else 1.0
 	if m == "run":
@@ -831,10 +843,10 @@ func _animate() -> void:
 func _draw_leash() -> void:
 	if _leash == null or guard == null or not guard.is_inside_tree() or not is_inside_tree():
 		return
-	var a := guard.get_global_transform_interpolated() * _anchor_local
+	var a := post + Vector3(0.0, 0.04, 0.0) if post.is_finite() else guard.get_global_transform_interpolated() * _anchor_local
 	var b := get_global_transform_interpolated() * to_local(model.collar_position())
 	var length := a.distance_to(b)
-	_leash.visible = length > 0.02 and not is_off_lead()
+	_leash.visible = length > 0.02 and (not is_off_lead() or (post.is_finite() and state == "sausage"))   # eating, it stays chained
 	if _leash.visible:
 		var dir := (b - a) / length
 		var up := Vector3.UP if absf(dir.y) < 0.95 else Vector3.RIGHT
