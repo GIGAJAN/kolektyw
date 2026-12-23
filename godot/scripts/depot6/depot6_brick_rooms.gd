@@ -1,14 +1,15 @@
-# Brick rooms round the big halls of the repair works (paint shop, forge, staff room, annex), the foundry, the loco shed, the boiler house, the canteen, the foreman's office and the pump house: the same bare
+# Brick rooms round the big halls of the repair works (paint shop, forge, staff room, annex), the foundry, the loco shed, the boiler house, the canteen, the foreman's office, the pump house and the compressor house: the same bare
 # photo brick inside as on the outer walls. Which rooms and how worn: data/wall_photo.json "brickRooms". Their walls, heights and openings come from the
 # plan. Like Depot6RoomSkin this only gives triangles another material and a row in the table of walls: shapes and colliders stay. A wall
 # shared with a hall changes on this room's side only.
-# Despite the name also the two plastered garages (company garage garaz, brick garages garMur): a building whose walls are "plaster" in the plan
+# Despite the name also the two plastered garages (company garage garaz, brick garages garMur) and the sand house (piaskownica): a building whose walls are "plaster" in the plan
 # gets the photo plaster of its outside, coming off down to the brick.
 class_name Depot6BrickRooms
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 const OLD: Array[String] = ["js:js_brick_red", "js:js_silicate"]
+const POST := 0.41  # m, one wall thickness: such a post is as deep as the wall
 const OLD_PLASTER: Array[String] = ["js:js_plaster_wall", "js:js_plaster"]  # outer walls; inner walls of the brick garages
 
 # Runs when the halls and their back rooms have taken their own sides of the walls (Depot6Strip.build).
@@ -132,11 +133,15 @@ static func _room(zone: Depot6Zone, id: String, wear: Dictionary, walls: Array) 
 # Which wall of this room a face belongs to, -1 = none. The far side of a shared wall belongs to the neighbour; edges of openings and
 # ends of wall pieces are taken with the wall. Where two walls meet, the one that runs along the face wins.
 static func _row(walls: Array, c: Vector3, n: Vector3) -> int:
+	var found := _row_at(walls, c, n, 0.01)
+	return found if found >= 0 else _row_at(walls, c, n, POST)  # a post that fills a corner turning outwards stands past the end of its wall
+
+static func _row_at(walls: Array, c: Vector3, n: Vector3, past: float) -> int:
 	var found := -1
 	for w: Dictionary in walls:
 		var across := c.x if w["along_z"] else c.z
 		var along := c.z if w["along_z"] else c.x
-		if c.y > float(w["top"]) + 0.01 or across < float(w["lo"]) - 0.01 or across > float(w["hi"]) + 0.01 or along < float(w["a0"]) - _post(w, "a0") - 0.01 or along > float(w["a1"]) + _post(w, "a1") + 0.01:
+		if c.y > float(w["top"]) + 0.01 or across < float(w["lo"]) - 0.01 or across > float(w["hi"]) + 0.01 or along < float(w["a0"]) - past or along > float(w["a1"]) + past:
 			continue
 		var looks := (n.x if w["along_z"] else n.z) * float(w["way"])
 		if looks < -0.5 and w["wall"]["between"]:
@@ -145,8 +150,3 @@ static func _row(walls: Array, c: Vector3, n: Vector3) -> int:
 			return w["row"]
 		found = w["row"]
 	return found
-
-# How far a wall runs on past its end `e`: in a corner turning outwards a post as thick as the wall may stand there (Depot6Skins.plugs).
-static func _post(w: Dictionary, e: String) -> float:
-	var corner: Array = (w["wall"].get("joins", {}) as Dictionary).get(e + "_corner", [])
-	return 0.0 if corner.is_empty() or absf(float(w["wall"][e]) - float(w[e])) > 0.01 else float(w["hi"]) - float(w["lo"])
