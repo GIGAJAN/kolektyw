@@ -38,6 +38,9 @@
   },
   "LOMBARD": {
     "owner": "Pan Zdzisław",
+    "_hot": "hot goods (#864): bought at the item's priceRub, no haggling, each sale adds this much Heat",
+    "hot": {"catalytic_converter": {"heat": 8}},
+    "hotNoHaggle": "Za to jest jedna cena. I nie widziałem pana.",
     "conditionRange": [
       0.6,
       1.1

@@ -53,8 +53,8 @@ func _inside() -> void:
 		_quad(st, Vector3(x, WIN.end.y, -DEPTH if s < 0.0 else 0.0), Vector3(x, WIN.end.y, 0.0 if s < 0.0 else -DEPTH),
 			Vector3(x, WIN.position.y, 0.0 if s < 0.0 else -DEPTH), Vector3(x, WIN.position.y, -DEPTH if s < 0.0 else 0.0), Rect2(0, 0, 0.2, 1))
 	_done(st, "back")
-	st = _st()  # two boards, a little crooked
-	for q: Array in [[0.052, 0.2], [0.292, -0.3]]:
+	st = _st()  # three boards, a little crooked
+	for q: Array in [[0.042, 0.2], [0.197, -0.3], [0.352, 0.15]]:
 		_bx(st, _at(Vector3(0, q[0], -DEPTH * 0.5 - 0.01), Vector3(0, 0, q[1])), Vector3(WIN.size.x, 0.016, DEPTH - 0.04), 0.84)
 	_done(st, "shelf")
 
