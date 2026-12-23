@@ -126,6 +126,7 @@ res://test/depot6_yard_test.gd | DEPOT6 YARD OK | all
 res://test/depot6_yard_slabs_test.gd | DEPOT6_YARD_SLABS OK | all
 res://test/depot6_vl10_test.gd | VL10 OK | all
 res://test/depot6_nav_test.gd | DEPOT6 NAV OK | all
+res://test/depot6_nav_ready_test.gd | DEPOT6 NAV READY OK | all
 res://test/depot6_gallery_test.gd | DEPOT6 GALLERY OK | all
 res://test/guard_patrol_test.gd --fixed-fps 60 | GUARD PATROL OK | all
 res://test/guard_brain_test.gd | GUARD BRAIN OK | all
