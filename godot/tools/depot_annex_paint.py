@@ -9,7 +9,7 @@ from cellar_props_shapes import brushed
 from depot_heat_paint import brown
 
 YELLOW = ["VARNISH", "WALLPAPER", "SAFETY_YELLOW_FADED", "WALLPAPER_LIGHT"]      # gas: the yellow of the yard's old markings, gone dull
-RED = ["BRICK_SOOT", "OXIDE_RED", "OXIDE_RED", "GUARD_RIBBON"]                   # the fire corner
+RED = ["SOOT", "BRICK_SOOT", "BRICK_SOOT", "OXIDE_RED"]                          # the fire corner: brown, for the warm torch makes any red glow
 SLATE = "COAL FELT_BLACK FELT_GREY"
 RUBBER = "COAL TAR CINDER"
 
@@ -106,6 +106,9 @@ def dial(c, rgb, u, v, r, needle, seed=0):
     w = np.radians(needle)
     f = mix(f, "OXIDE_RED", ((np.abs(du * np.cos(w) - dv * np.sin(w)) < 0.004) & (du * np.sin(w) + dv * np.cos(w) > -0.01) & (d < r * 0.7)) * 1.0)
     rgb = mix(rgb, "COAL", (d < r) * 0.95)
+    f = mix(f, "DIRT", 0.30 + 0.6 * ss(0.40, 0.75, c.n(0.05, 5 + seed, 3)))
+    if seed:                                                       # this one's glass is cracked
+        f = mix(f, "TAR", (np.abs(du * 0.7 + dv - 0.012 + 0.02 * (c.n(0.03, 4, 1) - 0.5)) < 0.004) * 0.9)
     return np.where((d < r * 0.82)[..., None], f, rgb)
 
 
@@ -122,7 +125,7 @@ def board_door(c, rgb):
     rgb = mix(rgb, ramp(0.5 + 0.7 * (c.n(0.05, 42) - 0.5), ["WALLPAPER_DARK", "WALLPAPER", "SAFETY_YELLOW_FADED"]), c.poly(tri) * keep * 0.9)
     rgb = mix(rgb, "TAR", c.strokes([tri + tri[:1]], 0.014) * keep * 0.9)
     rgb = mix(rgb, "OXIDE_RED", c.strokes([[(cu + 0.018, cv - 0.07), (cu - 0.028, cv + 0.016), (cu + 0.022, cv + 0.012), (cu - 0.018, cv + 0.072)]], 0.017) * keep)
-    rgb = brushed(c, rgb, c.text("380 В", 0.09, 0.80, 0.045, 0.012, 14, 0.03), "OXIDE_RED", 0.85)
+    rgb = brushed(c, rgb, c.text("380 В", 0.07, 0.79, 0.058, 0.016, 14, 0.02), "TAR", 0.95)
     for i, (u, n) in enumerate(((0.12, "OXIDE_RED"), (0.24, "LOCO_GREEN"), (0.36, "OXIDE_RED"))):
         rgb = mix(rgb, "COAL", c.disc(u, 1.02, 0.030))
         rgb = mix(rgb, n, c.disc(u - 0.002, 1.016, 0.019))
@@ -189,13 +192,13 @@ def tool_board(c, rgb):
             rgb = mix(rgb, "COAL", np.roll(np.roll(m, 3, 0), 3, 1) * 0.6)
             rgb = mix(rgb, ramp(c.fine * 0.6 + 0.4 * c.n(0.05, 6), ["WOOD_DARK", "LEAD_GREY", "FENCE_GREY"]), m)
         else:
-            rgb = brushed(c, rgb, m, "PLASTER", 0.55)
+            rgb = brushed(c, rgb, m, "SILICATE", 0.80)
     saw = c.strokes([[(0.72, 0.16), (1.14, 0.16)], [(0.72, 0.16), (0.72, 0.26)], [(1.14, 0.16), (1.14, 0.26)]], 0.014)
     rgb = mix(rgb, "COAL", np.roll(saw, 4, 0) * 0.6)
     rgb = mix(mix(rgb, "LEAD_GREY", saw), "FENCE_GREY", c.strokes([[(0.70, 0.26), (1.17, 0.265)]], 0.008))
     rgb = mix(rgb, "VARNISH", c.strokes([[(1.18, 0.24), (1.25, 0.33)]], 0.032))
-    rgb = brushed(c, rgb, np.maximum(c.strokes([[(0.80, 0.46), (1.18, 0.46)]], 0.022), c.rect(1.12, 0.40, 1.19, 0.52)), "PLASTER", 0.55)
-    return mix(rgb, "TAR", ss(0.60, 0.72, c.n(0.16, 12, 3)) * 0.45)
+    rgb = brushed(c, rgb, np.maximum(c.strokes([[(0.80, 0.46), (1.18, 0.46)]], 0.022), c.rect(1.12, 0.40, 1.19, 0.52)), "SILICATE", 0.80)
+    return mix(rgb, "TAR", ss(0.60, 0.72, c.n(0.16, 12, 3)) * 0.25)
 
 
 def bottle_words(text, colour="PLASTER"):

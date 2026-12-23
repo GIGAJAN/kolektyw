@@ -250,15 +250,15 @@ ELEVATED@1 L1 · STAIRS_UP@18 L1
 ### STAIRS_UP (1)
 - stZap · L21 · x -43.6…-38.4 · z 52.6…53.8 · to 4 · in zaplecze
 
-## halls/warsztaty/buildings.json (357 lines)
-ITEMS@1 L4 · ANNEX@86 D8 · STRIP@123 D14
+## halls/warsztaty/buildings.json (386 lines)
+ITEMS@1 L4 · ANNEX@86 D10 · STRIP@152 D14
 ### ITEMS (4)
 - placKol · L56 · lot/plac zestawów kołowych · x -88…-66 · z 112…136.5 · in wiata
 - przybudowka · L4 · old/przybudówka (obecna) · x -88…-42 · z 95.2…100.2
 - warsztaty · L24 · old/warsztaty, dach „piła” (obe… · x -88…-42 · z 73.2…95.2
 - wiata · L71 · oldObj/wiata kół · x -86…-70 · z 115…131 · in placKol
 ### STRIP (1)
-- roofDoor · L141 · x -46.9…-42.4 · z 93.2…95 · in warsztaty
+- roofDoor · L170 · x -46.9…-42.4 · z 93.2…95 · in warsztaty
 
 ## halls/warsztaty/interiors.json (3 lines)
 halls@1 D0
@@ -424,6 +424,9 @@ _gatehousesComment@160 "Rooms outside t…" · gatehouses@161 L3 · _barriersCom
 - gateOffice · L163 · x -67…-63.9 · z 143.9…151.6 · in biuro
 - gatePortiernia · L164 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
 - warsztatLok · L165 · x 58.4…67.6 · z -27.6…-22.5 · in lokomotywownia
+
+## props_annex.json (22 lines)
+_comment@1 "Written by tool…" · meshes@1 L20
 
 ## props_canteen.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1

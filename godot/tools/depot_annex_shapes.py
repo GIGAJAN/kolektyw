@@ -52,8 +52,8 @@ def bunk(S):
             row.append((x + (0.05 * np.sin(i * 1.7) if k == 0 else 0), y + max(fold, -0.004) if i < 4 else y + (0.05 * np.sin(x * 4 + 1) if i == 5 else 0), z + (fold * 0.6 if i > 3 else 0)))
         g.append(row)
     S.grid(g, "cloth", names="FELT_BLACK FELT_GREY MORTAR_GREY SILICATE_DARK", decal=own.blanket, dens=1.15, weave=0.10)
-    S.tube([(-0.44, 0.585, 0.07), (-0.41, 0.59, 0.40), (-0.45, 0.58, 0.79)], [0.035, 0.045, 0.032], 6, "cloth", names="FELT_BLACK FELT_GREY MORTAR_GREY SILICATE_DARK", squash=A(1, 0.7, 1), dens=1.2)
-    S.tube([(-0.72, 0.60, 0.10), (-0.70, 0.625, 0.17), (-0.71, 0.62, 0.42), (-0.69, 0.62, 0.62), (-0.70, 0.60, 0.69)], [0.06, 0.155, 0.165, 0.155, 0.05], 8, "cloth", squash=A(1, 0.40, 1), bump=0.012,
+    S.tube([(-0.44, 0.585, 0.07), (-0.41, 0.59, 0.40), (-0.45, 0.58, 0.79)], [0.035, 0.045, 0.032], 6, "cloth", names="FELT_BLACK FELT_GREY MORTAR_GREY SILICATE_DARK", solid=False, squash=A(1, 0.7, 1), dens=1.2)
+    S.tube([(-0.72, 0.60, 0.10), (-0.70, 0.625, 0.17), (-0.71, 0.62, 0.42), (-0.69, 0.62, 0.62), (-0.70, 0.60, 0.69)], [0.06, 0.155, 0.165, 0.155, 0.05], 8, "cloth", solid=False, squash=A(1, 0.40, 1), bump=0.012,
            names="WOOL_DARK WALLPAPER_DARK WHITEWASH_DARK PLASTER", decal=lambda c, rgb: kit.mix(rgb, "WOOD", kit.ss(0.58, 0.66, c.n(0.10, 5, 3)) * 0.5), dens=1.4)
 
 
@@ -78,7 +78,7 @@ def den_table(S):
     rod(S, [(mx + 0.040, top + 0.070, mz), (mx + 0.068, top + 0.062, mz + 0.006), (mx + 0.066, top + 0.030, mz + 0.006), (mx + 0.040, top + 0.022, mz)], 0.0055, CREAM, 4, dens=2.2, damp=0)
     newspaper(S, 0.36, 0.42, 14, 0.44, top + 0.006)
     S.box((0.40, top + 0.018, 0.17), (0.24, 0.018, 0.15), "wood", rot=(0, -8, 0), tone="dark", dens=1.9, damp=0, skip="-y")
-    S.tube([(0.34, top + 0.055, 0.17), (0.355, top + 0.060, 0.172), (0.44, top + 0.058, 0.165), (0.455, top + 0.053, 0.163)], [0.030, 0.042, 0.043, 0.036], 7, "stuff", names="WOOD_DARK VARNISH WALLPAPER_DARK", squash=A(1, 0.85, 1), dens=2.2, damp=0,
+    S.tube([(0.34, top + 0.055, 0.17), (0.355, top + 0.060, 0.172), (0.44, top + 0.058, 0.165), (0.455, top + 0.053, 0.163)], [0.030, 0.042, 0.043, 0.036], 7, "stuff", names="WOOD_DARK VARNISH WALLPAPER_DARK", solid=False, squash=A(1, 0.85, 1), dens=2.2, damp=0,
            capmat=("stuff", dict(names="WALLPAPER_DARK WALLPAPER", grit=0.5)))
 
 
@@ -103,7 +103,7 @@ def locker(S):
         rod(S, [(x, y + 0.05, 0.478), (x, y + 0.045, 0.505), (x + 0.004, y - 0.05, 0.505), (x, y - 0.055, 0.478)], 0.007, None, 4, dens=2.2)
     # on top: a parcel tied with string and a helmet nobody wears
     S.box((-0.19, 1.84, 0.24), (0.32, 0.17, 0.27), "stuff", rot=(0, 11, 0), j=0.008, names="WOOD_DARK WOOD STRAW", skip="-y", damp=0, decal=lambda c, rgb: kit.mix(rgb, "WALLPAPER_LIGHT", ((np.abs(c.u - c.w / 2) < 0.006) | (np.abs(c.v - c.h / 2) < 0.006)) * 0.7))
-    S.lathe((0.19, 1.765, 0.26), [(0.142, 0), (0.120, 0.016), (0.112, 0.070), (0.080, 0.118), (0.010, 0.138)], 9, "heat_steel", tones=["WOOD", "WALLPAPER_DARK", "SAFETY_YELLOW_FADED"], lost=0.05, dens=1.7, damp=0, squash=A(0.9, 1, 1.05))
+    S.lathe((0.19, 1.765, 0.26), [(0.142, 0), (0.120, 0.016), (0.112, 0.070), (0.080, 0.118), (0.010, 0.138)], 9, "heat_steel", tones=["WOOD", "WALLPAPER_DARK", "SAFETY_YELLOW_FADED"], lost=0.05, dens=1.7, damp=0, solid=False, squash=A(0.9, 1, 1.05))
 
 
 def den_wall(S):
@@ -118,10 +118,10 @@ def den_wall(S):
         rod(S, [(x + dx, 1.815, 0.02), (x + dx, 1.80, 0.070), (x + dx, 1.835, 0.085)], 0.006, None, 4, dens=2)
     q = dict(names="GUARD_QUILT GUARD_COAT_DARK GUARD_OLD_TROUSERS GUARD_OLD_COAT", damp=0, dens=1.3, weave=0.03)
     cx = x + 0.01
-    S.tube([(cx, 1.80, 0.085), (cx + 0.004, 1.755, 0.095), (cx, 1.70, 0.100), (cx - 0.004, 1.45, 0.105), (cx + 0.006, 1.18, 0.110), (cx + 0.012, 0.98, 0.115)], [0.055, 0.090, 0.175, 0.205, 0.215, 0.235], 10, "cloth", squash=A(1, 1, 0.42), bump=0.014, caps=False, decal=own.quilt, **q)
+    S.tube([(cx, 1.80, 0.085), (cx + 0.004, 1.755, 0.095), (cx, 1.70, 0.100), (cx - 0.004, 1.45, 0.105), (cx + 0.006, 1.18, 0.110), (cx + 0.012, 0.98, 0.115)], [0.055, 0.090, 0.175, 0.205, 0.215, 0.235], 10, "cloth", solid=False, squash=A(1, 1, 0.42), bump=0.014, caps=False, decal=own.quilt, **q)
     for s in (-1, 1):
-        S.tube([(cx + s * 0.155, 1.69, 0.100), (cx + s * 0.205, 1.56, 0.115), (cx + s * 0.222, 1.32, 0.120), (cx + s * (0.215 + 0.01 * s), 1.10, 0.135)], [0.050, 0.064, 0.058, 0.052], 7, "cloth", squash=A(1, 1, 0.8), bump=0.007, decal=own.quilt, **q)
-    S.tube([(cx - 0.17, 1.86, 0.075), (cx - 0.165, 1.80, 0.085), (cx - 0.16, 1.735, 0.09)], [0.030, 0.088, 0.080], 8, "cloth", names="GUARD_FUR_DARK GUARD_FUR GUARD_COLLAR_FUR", squash=A(1, 1, 0.7), bump=0.012, damp=0, dens=1.6)
+        S.tube([(cx + s * 0.155, 1.69, 0.100), (cx + s * 0.205, 1.56, 0.115), (cx + s * 0.222, 1.32, 0.120), (cx + s * (0.215 + 0.01 * s), 1.10, 0.135)], [0.050, 0.064, 0.058, 0.052], 7, "cloth", solid=False, squash=A(1, 1, 0.8), bump=0.007, decal=own.quilt, **q)
+    S.tube([(cx - 0.17, 1.86, 0.075), (cx - 0.165, 1.80, 0.085), (cx - 0.16, 1.735, 0.09)], [0.030, 0.088, 0.080], 8, "cloth", names="GUARD_FUR_DARK GUARD_FUR GUARD_COLLAR_FUR", solid=False, squash=A(1, 1, 0.7), bump=0.012, damp=0, dens=1.6)
 
 
 # ================================================================ the gate room
@@ -144,7 +144,7 @@ def fire_board(S):
         S.box((0, y, 0.006), (0.98, 0.07, 0.012), "wood", tone="dark", skip="-z")
     # --- a pointed bucket, the long hook, the axe
     x, y, z = -0.27, 1.50, 0.155
-    S.tube([(x, y + 0.13, z), (x, y + 0.12, z), (x + 0.004, y - 0.17, z - 0.03), (x + 0.004, y - 0.18, z - 0.03)], [0.118, 0.120, 0.020, 0.004], 9, "heat_steel", tones=own.RED, lost=0.12, dens=1.7, caps=False)
+    S.tube([(x, y + 0.13, z), (x, y + 0.12, z), (x + 0.004, y - 0.17, z - 0.03), (x + 0.004, y - 0.18, z - 0.03)], [0.118, 0.120, 0.020, 0.004], 9, "heat_steel", tones=["LEAD_GREY", "FENCE_GREY", "SILICATE_DARK"], lost=0.16, dens=1.7, caps=False)
     S.tube([(x, y + 0.128, z), (x, y + 0.040, z), (x, y + 0.039, z)], [0.112, 0.082, 0.003], 9, "heat_steel", tones=None, dens=1.3, caps=False, solid=False)
     rod(S, bent([(x - 0.115, y + 0.12, z), (x - 0.075, y + 0.235, 0.075), (x + 0.075, y + 0.235, 0.075), (x + 0.115, y + 0.12, z)], 0.03), 0.005, None, 4, dens=2)
     rod(S, [(x, y + 0.245, 0.03), (x, y + 0.232, 0.085), (x, y + 0.26, 0.092)], 0.007, None, 4, dens=2)
@@ -153,8 +153,8 @@ def fire_board(S):
     for xx in (-0.36, 0.30):
         rod(S, [(xx, 1.098 - 0.045 * (xx + 0.36), 0.03), (xx, 1.062 - 0.045 * (xx + 0.36), 0.075), (xx, 1.10 - 0.045 * (xx + 0.36), 0.105)], 0.007, None, 4, dens=2)
     beam(S, (0.075, 1.72, 0.070), (0.125, 1.24, 0.070), (0.024, 0.032), tone="varnish", dens=1.7)
-    S.box((0.030, 1.685, 0.070), (0.150, 0.075, 0.022), "heat_steel", rot=(0, 0, 6), tones=own.RED, lost=0.2, dens=2.3, taper=A(1, 1))
-    S.box((-0.062, 1.675, 0.070), (0.045, 0.125, 0.012), "heat_steel", rot=(0, 0, 6), tones=None, dens=2.3)
+    S.box((0.030, 1.685, 0.070), (0.150, 0.075, 0.022), "heat_steel", rot=(0, 0, 6), tones=paint.GREY, lost=0.2, dens=2.3, taper=A(1, 1))
+    S.box((-0.062, 1.675, 0.070), (0.045, 0.125, 0.012), "heat_steel", rot=(0, 0, 6), tones=["FENCE_GREY", "SILICATE"], lost=0.1, dens=2.3)
     for xx in (0.055, 0.135):
         rod(S, [(xx, 1.625, 0.03), (xx, 1.620, 0.100)], 0.006, None, 4, dens=2)
     # --- the sand box with its slanted lid, not quite shut
@@ -442,12 +442,18 @@ def shelf(S):
     rod(S, [(0.79, at[0] + 0.33, 0.19), (0.79, at[0] + 0.375, 0.21), (0.79, at[0] + 0.375, 0.31), (0.79, at[0] + 0.33, 0.33)], 0.009, paint.GREEN, 4)
 
 
+def full_sack(S, c, s):
+    n = len(S.solids)
+    sack(S, c, s)
+    del S.solids[n:]                                               # its own shadow box is fatter than its shoulders and would blacken it
+
+
 def brooms(S):
     """The corner of whoever sweeps here. x 0 = x -43.7."""
     stick = ["WOOD_DARK", "WOOD", "STRAW"]
     # --- a besom, head up; a yard brush; a mop: all leaning on the wall, none of them the same way
     S.tube([(-0.95, 0.0, 0.30), (-0.93, 0.90, 0.13)], 0.015, 5, "wood", tone="brown", dens=1.4)
-    S.tube([(-0.93, 0.86, 0.137), (-0.929, 0.98, 0.120), (-0.927, 1.18, 0.105), (-0.920, 1.42, 0.110)], [0.022, 0.036, 0.075, 0.120], 8, "stuff", names="WOOD_DARK WOOD VARNISH", grit=0.6, bump=0.014, squash=A(1, 1, 0.75), dens=1.8, decal=own.twigs, damp=0)
+    S.tube([(-0.93, 0.86, 0.137), (-0.929, 0.98, 0.120), (-0.927, 1.18, 0.105), (-0.920, 1.42, 0.110)], [0.022, 0.036, 0.075, 0.120], 8, "stuff", names="WOOD_DARK WOOD VARNISH", grit=0.6, bump=0.014, solid=False, squash=A(1, 1, 0.75), dens=1.8, decal=own.twigs, damp=0)
     rod(S, [(-0.66, 0.10, 0.25), (-0.72, 1.45, 0.03)], 0.014, stick, 5, 0.0)
     S.box((-0.655, 0.115, 0.255), (0.36, 0.045, 0.070), "wood", rot=(8, 8, 2), tone="dark", dens=1.6)
     S.box((-0.655, 0.050, 0.265), (0.34, 0.100, 0.062), "stuff", rot=(8, 8, 2), names="MUD WOOD_DARK WOOL_DARK", taper=A(0.96, 0.8), dens=1.9, decal=own.twigs, skip="+y-y")
@@ -458,9 +464,9 @@ def brooms(S):
     rod(S, [(x + 0.02, 0.13, z + 0.02), (x - 0.05, 1.38, 0.03)], 0.014, stick, 5, 0.0)
     S.tube([(x + 0.012, 0.34, z - 0.02), (x + 0.014, 0.28, z - 0.01), (x + 0.02, 0.12, z + 0.01)], [0.025, 0.085, 0.105], 8, "cloth", names="MUD CINDER WOOL_DARK SILICATE_DARK", bump=0.016, dens=1.6, decal=own.twigs)
     # --- two sacks, one leaning on the other
-    sack(S, (0.36, 0.31, 0.28), (0.50, 0.62, 0.42))
+    full_sack(S, (0.36, 0.31, 0.28), (0.50, 0.62, 0.42))
     S.frame((0.84, 0, 0.27), (0, 0, 7))
-    sack(S, (0, 0.265, 0), (0.44, 0.52, 0.40))
+    full_sack(S, (0, 0.265, 0), (0.44, 0.52, 0.40))
     S.frame()
     S.grid([[(0.10 + 0.14 * k, 0.010 * (1 - abs(i - 1)) * (0 < k < 4) + 0.001, 0.46 + 0.045 * i + 0.012 * np.sin(k * 2.2)) for k in range(5)] for i in range(3)], "stuff", names="CONCRETE_DARK SILICATE_DARK CONCRETE", grit=0.6, dust=0)     # what leaked out of it
 
