@@ -96,7 +96,7 @@ func _drawn(map: Node, id: String, hall: Rect2) -> TriangleMesh:
 	var home: Node = null
 	for c: Dictionary in map.get("cells").cells:
 		if c["zone"] == map.get("cells").zone_of(id):
-			home = (c["interior"] as Node).get_node_or_null("%s_%s" % [MoonPatches.NAME, id])
+			home = (c["interior"] as Node).get_node_or_null(MoonPatches.NAME + "/" + id)
 	var faces := PackedVector3Array()
 	if home == null:
 		fails.append("%s draws no moonlight" % id)

@@ -5,7 +5,7 @@
 #            shaders/moon_patch.gdshaderinc. So the moon brightens the concrete with its joints and oil instead of lying on it like paint.
 #   shafts:  one mesh for the hall, shaders/moon_shaft.gdshader.
 #   at():    how much moonlight reaches a point, for stealth (#582).
-# The depot is night only. When it gets a day, hide the nodes "MoonPatches_*" and let at() return 0.
+# The depot is night only. When it gets a day, hide the nodes "MoonPatches" and let at() return 0.
 class_name MoonPatches
 extends RefCounted
 
@@ -71,9 +71,14 @@ static func build(cells: Depot6Cells, map: Node3D) -> void:
 			continue
 		var h: Dictionary = halls()[id]
 		var tex := _texture(id)
+		var all := home.get_node_or_null(NAME)  # one per interior, a child for each hall; player_stealth.gd looks for this very name (#582)
+		if all == null:
+			all = Node3D.new()
+			all.name = NAME
+			home.add_child(all)
 		var root := Node3D.new()
-		root.name = "%s_%s" % [NAME, id]  # several halls share one interior
-		home.add_child(root)
+		root.name = id
+		all.add_child(root)
 		var coarse := _coarse(h)
 		for s: Array in _surfaces(map, h, id):
 			_light_up(root, s[0], float(s[1]), h, tex, coarse)
