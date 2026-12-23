@@ -17,6 +17,8 @@ const LedgeScript := preload("res://scripts/player_ledge.gd")
 const LeanScript := preload("res://scripts/player_lean.gd")
 const SlideScript := preload("res://scripts/player_slide.gd")
 const LadderScript := preload("res://scripts/player_ladder.gd")
+const MoveProfile := preload("res://scripts/move_profile.gd")
+const FeelScript := preload("res://scripts/player_feel.gd")
 const PlayerStealthScript := preload("res://scripts/player_stealth.gd")
 const StealthEyeScript := preload("res://scripts/stealth_eye.gd")
 const NoiseBarScript := preload("res://scripts/noise_bar.gd")
@@ -53,6 +55,7 @@ var _fov_ease: float
 var _land_dip: float
 var _land_dip_min_fall: float
 var _land_dip_recover: float
+var _land_dip_full_speed: float  # 0 = the dip grows with the height fallen; else with the landing speed
 var _sprint_seconds: float
 var _refill_walking: float
 var _refill_still: float
@@ -74,6 +77,8 @@ var _ledge: LedgeScript
 var _lean: LeanScript
 var _slide: SlideScript
 var _ladder: LadderScript
+var _feel: FeelScript
+var _fall_speed := 0.0   # m/s downwards in the last tick of a fall
 var ladder_active: bool:  # read by Ladder to hide its prompt while climbing
 	get: return _ladder != null and _ladder.active
 var cart: Node = null    # the scrap cart in my hands (#850, scrap_cart.gd): it drives, both hands are on it
@@ -142,6 +147,7 @@ func _ready() -> void:
 	_lean = LeanScript.new(_cfg)
 	_slide = SlideScript.new(_cfg)
 	_ladder = LadderScript.new(_cfg)
+	_feel = FeelScript.new(_cfg)
 	_eye = _eye_stand
 	_base_fov = _camera.fov
 	_apply_capsule(false)
@@ -200,7 +206,7 @@ func _setup_interaction() -> void:
 	add_child(health)
 
 func _load_numbers() -> void:
-	_cfg = GameData.load_data("player")["PLAYER"] as Dictionary
+	_cfg = MoveProfile.numbers()
 	_walk_speed = float(_cfg["walkSpeed"])
 	_run_speed = float(_cfg["runSpeed"])
 	_crouch_speed = float(_cfg["crouchSpeed"])
@@ -220,6 +226,7 @@ func _load_numbers() -> void:
 	_land_dip = float(_cfg["landDip"])
 	_land_dip_min_fall = float(_cfg["landDipMinFall"])
 	_land_dip_recover = float(_cfg["landDipRecover"])
+	_land_dip_full_speed = float(_cfg["landDipFullSpeed"])
 	_sprint_seconds = float(_cfg["sprintSeconds"])
 	_refill_walking = float(_cfg["refillWalking"])
 	_refill_still = float(_cfg["refillStill"])
@@ -548,6 +555,7 @@ func _physics_process(delta: float) -> void:
 	var moving := input.length_squared() > 0.0
 
 	# Sprint with stamina: runs dry -> winded until it refills a bit.
+	var was_running := _running
 	if _winded and _stamina >= _sprint_again_at:
 		_winded = false
 	# In the air a run that was on at take-off goes on while a move key is held: a sprint jump does not brake (#824).
@@ -563,6 +571,8 @@ func _physics_process(delta: float) -> void:
 		_stamina = minf(1.0, _stamina + delta / refill)
 	if on_floor:
 		_air_run = _running
+		if was_running and not moving:
+			_feel.stopped_running()
 
 	var speed := _crouch_speed if _crouched else (_run_speed if _running or carried else _walk_speed)  # out of breath mid-air still lands at speed
 	speed *= health.speed_factor()
@@ -592,6 +602,7 @@ func _physics_process(delta: float) -> void:
 
 	# Stairs and kerbs: walk up onto a low step (the camera eases up), and down again (floor snap does the drop).
 	var snapped := false
+	_fall_speed = maxf(0.0, -velocity.y)
 	if start_floor and on_floor and velocity.y <= 0.01 and _stairs.walk(self, delta):
 		_hover = 0.0  # over steps: walk() has moved the body along their edges
 	else:
@@ -616,7 +627,8 @@ func _physics_process(delta: float) -> void:
 		health.fell(_launch_y - global_position.y)  # from the ground you left: a jump's own height does not count
 		var drop := _peak_y - global_position.y
 		if drop >= _land_dip_min_fall:
-			_dip = minf(_land_dip, _land_dip * drop / 1.5)
+			var hard := _fall_speed / _land_dip_full_speed if _land_dip_full_speed > 0.0 else drop / 1.5
+			_dip = minf(_land_dip, _land_dip * hard)
 			var ps := _raid_sounds("player")  # the landing is the loudest step (placeSounds.js footstep)
 			_step_sound(float(ps["landVolume"]) * minf(1.6, 0.6 + drop * 0.35))
 			health.landed(drop)
@@ -818,7 +830,9 @@ func _update_camera(delta: float, on_floor: bool) -> void:
 	var bob_target := minf(hspeed / _walk_speed, 1.2) if on_floor else 0.0
 	_bob_amt = lerpf(_bob_amt, bob_target, 1.0 - exp(-10.0 * delta))
 	_bob_phase += hspeed * delta / STRIDE_LENGTH * TAU
-	var bob := sin(_bob_phase * 2.0) * _bob_amount * _bob_amt * _bob_scale()
+	var wave := _feel.bob(delta, step_progress()) if _feel.bob_follows_steps else sin(_bob_phase * 2.0)
+	var bob := wave * _bob_amount * _bob_amt * _bob_scale()
+	_feel.update(delta, velocity.dot(global_basis.x) if on_floor else 0.0, _bob_scale())
 
 	_dip -= _dip * minf(1.0, delta * _land_dip_recover)
 	_stairs.update(delta)
@@ -827,10 +841,10 @@ func _update_camera(delta: float, on_floor: bool) -> void:
 	var legs: int = health.level("legs")
 	var step_len: float = _limp.stride(float(ps["runStride"] if _running else ps["walkStride"]), legs)
 	_limp.update(delta, legs, on_floor and hspeed > 0.3 and not _slide.active, _walked / step_len, _bob_scale(), bool(Engine.get_meta("tilt_on", true)), health.sway_deg(), health.sway_dip_m())
-	_head.position = Vector3(_lean.offset.x, _eye + _limp.cam_y + bob - (_dip if bool(Engine.get_meta("dip_on", true)) else 0.0) + _stairs.cam_offset + _lean.offset.y, _lean.offset.z)
+	_head.position = Vector3(_lean.offset.x, _eye + _limp.cam_y + bob - (_dip + _feel.nod if bool(Engine.get_meta("dip_on", true)) else 0.0) + _stairs.cam_offset + _lean.offset.y, _lean.offset.z - (_feel.nod if bool(Engine.get_meta("dip_on", true)) else 0.0))
 	# Camera roll: the lean tilts it, a slide tilts it a little the other way round.
 	_slide_roll = lerpf(_slide_roll, _slide.tilt() if _slide.active else 0.0, 1.0 - exp(-10.0 * delta))
-	_head.rotation.z = (_lean.roll + _slide_roll + _limp.cam_roll) if bool(Engine.get_meta("tilt_on", true)) else 0.0  # comfort: no roll
+	_head.rotation.z = (_lean.roll + _slide_roll + _limp.cam_roll + _feel.roll) if bool(Engine.get_meta("tilt_on", true)) else 0.0  # comfort: no roll
 
 	# A little wider field of view while sprinting (and sliding).
 	var boost_on := bool(Engine.get_meta("sprint_fov_on", true))
