@@ -53,7 +53,7 @@
     {"id": "lokomotywownia", "part": 0, "side": "E", "at": -16, "y": 5.5},
     {"id": "portiernia", "part": 0, "side": "S", "at": 22.87, "y": 2.7, "flicker": true},
     {"id": "stolowka", "part": 0, "side": "W", "at": 71.5, "y": 3.8},
-    {"id": "magMat", "part": 0, "side": "W", "at": 90, "y": 3.8},
+    {"id": "magMat", "part": 0, "side": "W", "at": 86.5, "y": 3.4},
     {"id": "kantor", "part": 0, "side": "S", "at": 6, "y": 5.5},
     {"id": "garaz", "part": 0, "side": "E", "at": 114, "y": 4.5}
   ]
