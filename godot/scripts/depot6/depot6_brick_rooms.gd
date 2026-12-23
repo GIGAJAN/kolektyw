@@ -136,7 +136,7 @@ static func _row(walls: Array, c: Vector3, n: Vector3) -> int:
 	for w: Dictionary in walls:
 		var across := c.x if w["along_z"] else c.z
 		var along := c.z if w["along_z"] else c.x
-		if c.y > float(w["top"]) + 0.01 or across < float(w["lo"]) - 0.01 or across > float(w["hi"]) + 0.01 or along < float(w["a0"]) - 0.01 or along > float(w["a1"]) + 0.01:
+		if c.y > float(w["top"]) + 0.01 or across < float(w["lo"]) - 0.01 or across > float(w["hi"]) + 0.01 or along < float(w["a0"]) - _post(w, "a0") - 0.01 or along > float(w["a1"]) + _post(w, "a1") + 0.01:
 			continue
 		var looks := (n.x if w["along_z"] else n.z) * float(w["way"])
 		if looks < -0.5 and w["wall"]["between"]:
@@ -145,3 +145,8 @@ static func _row(walls: Array, c: Vector3, n: Vector3) -> int:
 			return w["row"]
 		found = w["row"]
 	return found
+
+# How far a wall runs on past its end `e`: in a corner turning outwards a post as thick as the wall may stand there (Depot6Skins.plugs).
+static func _post(w: Dictionary, e: String) -> float:
+	var corner: Array = (w["wall"].get("joins", {}) as Dictionary).get(e + "_corner", [])
+	return 0.0 if corner.is_empty() or absf(float(w["wall"][e]) - float(w[e])) > 0.01 else float(w["hi"]) - float(w["lo"])
