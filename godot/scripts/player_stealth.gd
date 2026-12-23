@@ -24,6 +24,7 @@ var stance := "stand"     # "stand" / "crouch"
 var move := "still"       # "still" / "walk" / "run" / "slide" / "ladder" / "ledge" (what the noise is based on)
 var surface := "concrete"
 var torch_on := false
+var cover := 1.0          # share of your visibility left while something hides you (under a car, #862)
 var lamps_near := 0       # how many lamps lit you at the last measurement (tests, debugging)
 
 var _player: CharacterBody3D
@@ -113,7 +114,7 @@ func _update(st: Dictionary) -> void:
 	var rest := Sense.noise(stance, "still", surface, {"panting": float(st["panting"]), "bump": _bump})
 	noise = maxf(clampf(maxf(feet, rest), 0.0, 1.0), _cart)
 	light = Sense.light_level(torch_on, _lamps)
-	visibility = Sense.visibility(light, stance, speed_frac, {"torch_on": torch_on})
+	visibility = Sense.visibility(light, stance, speed_frac, {"torch_on": torch_on}) * cover
 
 # How fast you really go, as a share of the full pace of what you are doing on the legs you have (#931): pushing the cart or
 # starting to walk is below it. Hurt legs (or a dog holding you) lower the full pace too, so a limp stays as loud as #763 made it.

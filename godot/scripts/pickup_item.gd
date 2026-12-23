@@ -50,7 +50,7 @@ func _ready() -> void:
 			mat = tinted
 			mesh.rotation.y = deg_to_rad(50.0)  # side on, a bit of the wound end showing: end-on it reads as a disc
 			half_h = 0.0
-		"pack", "splint", "flask", "tin":  # the same model as in the bag (#784, #785, #786); it lies on its own base
+		"pack", "splint", "flask", "tin", "catcon":  # the same model as in the bag (#784, #785, #786); it lies on its own base
 			mesh.mesh = SackItems.mesh_of(item_id)
 			mat = SackItems.material()
 			half_h = 0.0
