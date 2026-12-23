@@ -1,4 +1,11 @@
 {"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
-  {"piece": "boiler_a", "layer": "solid", "at": 0, "vertices": 1793, "corners": 5856},
-  {"piece": "run_ogrzewanie", "layer": "solid", "at": 48526, "vertices": 1916, "corners": 5748}
+  {"piece": "boiler_a", "layer": "solid", "at": 0, "vertices": 1607, "corners": 5268},
+  {"piece": "boiler_b", "layer": "solid", "at": 43570, "vertices": 1633, "corners": 5412},
+  {"piece": "boiler_c", "layer": "solid", "at": 88080, "vertices": 1620, "corners": 5340},
+  {"piece": "run_kanciapa", "layer": "solid", "at": 132120, "vertices": 3241, "corners": 10284},
+  {"piece": "run_sien", "layer": "solid", "at": 218630, "vertices": 1208, "corners": 3768},
+  {"piece": "run_ogrzewanie", "layer": "solid", "at": 250614, "vertices": 3885, "corners": 11418},
+  {"piece": "run_woda", "layer": "solid", "at": 350676, "vertices": 2485, "corners": 7302},
+  {"piece": "run_gaz", "layer": "solid", "at": 414674, "vertices": 868, "corners": 2784},
+  {"piece": "run_skladzik", "layer": "solid", "at": 437962, "vertices": 1564, "corners": 4854}
 ]}

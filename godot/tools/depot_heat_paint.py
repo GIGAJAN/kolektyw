@@ -16,6 +16,20 @@ BLUE = ["GUARD_OLD_COAT_DARK", "GUARD_OLD_COAT", "GUARD_OLD_COAT", "LEAD_GREY"]
 OXIDE = ["BRICK_SOOT", "OXIDE_RED", "OXIDE_RED", "BRICK_DARK"]
 
 
+SALT = {}                                                          # piece -> number: gives the same shape other stains
+
+
+def salted(painter):
+    """Paints a piece of SALT with its own noise, so a second boiler is not a copy of the first."""
+    def paint(c, **o):
+        k = SALT.get(c.ch.part["piece"], 0)
+        if k:
+            plain = c.n
+            c.n = lambda cell, seed=0, octaves=2, own=False: plain(cell, seed + k * 997, octaves, own)
+        return painter(c, **o)
+    return paint
+
+
 def brown(c, k=0.0):
     return ramp(0.5 + k + 0.8 * (c.n(0.10, 12, 3) - 0.5) + 0.3 * (c.fine - 0.5), RUSTS)
 
@@ -44,7 +58,7 @@ def bolt(c, rgb, d, lit, size=0.013):
     return mix(rgb, "LEAD_GREY", (lit < size * 0.45) * 0.85)
 
 
-def jacket(c, at, seed=1, number="", **_):
+def jacket(c, at, seed=1, number="", tear=None, dents=(), **_):
     """The boiler's jacket and domed top, one picture. at = z of the boiler's middle."""
     x, y, z = c.P[..., 0], c.P[..., 1], c.P[..., 2] - at
     th = np.arctan2(x, z)                                          # 0 = the front, + = the viewer's right
@@ -76,15 +90,20 @@ def jacket(c, at, seed=1, number="", **_):
     rgb = mix(rgb, ramp(0.5 + 0.9 * (small - 0.5) + 0.3 * (c.fine - 0.5), ["TAR", "GUARD_LENS_OFF", "LEAD_GREY"]), (strap < 0.022) * 1.0)
     rgb = mix(rgb, "COAL", ((strap >= 0.022) & (y < 1.02) & (strap < 0.031)) * 0.7)
     # one sheet tore off its rivets on the side of the door: rock wool, and the vessel's rust deep in it
-    s = (1.72 - th) * 0.63                                         # from the lap towards the front; the tear is widest at y 1.35
-    e = np.maximum(s - 0.36 * ss(1.04, 1.24, y) * ss(1.78, 1.36, y) - 0.10 * (c.n(0.08, 21, 3) - 0.5), -s) + 0.105
-    hole = (e < 0.105) & (y > 1.05)
+    lap_at, lift, wide_open = tear or (1.72, 0.0, 0.0)
+    s = (lap_at - th) * 0.63                                       # from the lap towards the front; the tear is widest at y 1.35
+    e = np.maximum(s - wide_open * ss(1.04 + lift, 1.24 + lift, y) * ss(1.78 + lift, 1.36 + lift, y) - 0.10 * (c.n(0.08, 21, 3) - 0.5), -s) + 0.105
+    hole = (e < 0.105) & (y > 1.05) & (y < 1.94) & (tear is not None)
     wool = ramp(0.50 + 0.9 * (c.n(0.032, 22) - 0.5) + 0.5 * (c.fine - 0.5), ["SOOT", "WOOL_DARK", "WOOL_DARK", "WOOL"])
     rgb = np.where(hole[..., None], wool, rgb)
     rgb = np.where((e < -0.055 + 0.10 * (small - 0.5))[..., None], brown(c, -0.2), rgb)
     rgb = mix(rgb, "COAL", hole * np.clip(ss(0.082, 0.105, e), 0, 1) * 0.75)
-    rgb = mix(rgb, "TILE_GREEN_GREY", ((e >= 0.105) & (e < 0.113)) * 0.6)                    # bright bent edge of the sheet
+    rgb = mix(rgb, "TILE_GREEN_GREY", ((e >= 0.105) & (e < 0.113)) * (tear is not None) * 0.6)                    # bright bent edge of the sheet
     rgb = mix(rgb, "WOOD_DARK", ss(0.14, 0.02, arc(1.50) + 0.08 * (small - 0.5)) * (y < 1.06) * ss(0.7, 1.15, y) * 0.5)
+    for a, h, _ in dents:                                          # knocked in: the paint cracked round it, bare in the fold
+        d = np.hypot(arc(a), y - h) + 0.10 * (small - 0.5)
+        rgb = mix(rgb, "SOOT", ss(0.20, 0.03, d) * 0.45)
+        rgb = np.where(((d < 0.030) | ((np.abs(d - 0.145) < 0.008) & (small > 0.45)))[..., None], brown(c), rgb)
     # rust runs from the bolts of the top joint, each its own length
     for i in range(26):
         a, ln, w = r.uniform(-np.pi, np.pi), r.choice((0.12, 0.25, 0.45, 0.8), p=(0.4, 0.3, 0.2, 0.1)) * r.uniform(0.7, 1.3), r.uniform(0.005, 0.013)
@@ -113,12 +132,13 @@ def jacket(c, at, seed=1, number="", **_):
     return mix(rgb, "SOOT", hang * 0.38)
 
 
-def sleeve(c, at, cement, **_):
-    """Where a pipe goes through a wall: a steel sleeve in a smear of cement. at = the pipe's (y, z), cement = how far out the cement begins."""
-    d = np.hypot(c.P[..., 1] - at[0], c.P[..., 2] - at[1])
+def sleeve(c, at, cement, axis=0, **_):
+    """Where a pipe goes through a wall or a floor: a steel sleeve in a smear of cement. at = a point of the pipe, axis = the way it runs, cement = how far out the cement begins."""
+    a, b = [i for i in range(3) if i != axis]
+    d = np.hypot(c.P[..., a] - at[a], c.P[..., b] - at[b])
     t = 0.5 + 0.6 * (c.n(0.06, 71, 3) - 0.5) + 0.3 * (c.fine - 0.5)
     rgb = ramp(t, ["CONCRETE_DARK", "SILICATE_DARK", "MORTAR_GREY", "CONCRETE"])
-    rgb = mix(rgb, "WOOD_DARK", (c.n(0.05, 72, 2) > 0.55) * (c.P[..., 1] < at[0]) * 0.7)          # the sleeve has rusted into it
+    rgb = mix(rgb, "WOOD_DARK", (c.n(0.05, 72, 2) > 0.55) * (c.P[..., 1] < at[1]) * 0.7)          # the sleeve has rusted into it
     return np.where((d < cement + 0.006 * (c.fine - 0.5))[..., None], brown(c), rgb)
 
 
@@ -229,3 +249,34 @@ def plinth(c, wet=(), **_):
         rgb = mix(rgb, "WOOD_DARK", ss(r * 0.75, r * 0.3, d) * 0.6)
         rgb = mix(rgb, "WHITEWASH_DARK", ((np.abs(d - r) < 0.010) & (c.fine > 0.3)) * 0.6)
     return rgb
+
+
+def enamel(c, tap=None, drain=None, **_):
+    """The sink: white enamel gone yellow, knocked off black at the rims, rust under the tap (tap, drain = points)."""
+    small = c.n(0.06, 81, 3)
+    rgb = ramp(0.55 + 0.6 * (c.n(0.20, 82) - 0.5) + 0.35 * (small - 0.5) + 0.15 * (c.fine - 0.5), ["SILICATE_DARK", "WHITEWASH_DARK", "PLASTER", "WHITEWASH_LIGHT"])
+    hold = 0.6 * small + 0.25 * c.fine + 0.34 * ss(0.030, 0.0, c.edge)
+    if tap is not None:                                            # what drips runs from under the tap to the drain
+        p, a, b = c.P, np.array(tap), np.array(drain)
+        t = np.clip(((p - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1)
+        d = np.linalg.norm((p - (a + t[..., None] * (b - a)))[..., [0, 2]], axis=-1) + 0.05 * (small - 0.5)
+        rgb = mix(rgb, "WOOD_DARK", ss(0.075, 0.03, d) * 0.65)
+        rgb = mix(rgb, "RUST", (d < 0.026) * (c.fine > 0.2) * 0.75)
+        rgb = mix(rgb, "COAL", (np.hypot(p[..., 0] - b[0], p[..., 2] - b[2]) < 0.028) * (c.N[..., 1] > 0.5) * 1.0)
+    else:
+        rgb = mix(rgb, "WOOD_DARK", runs((hold > 0.70).astype(float), 0.16 * c.dens * kit.SS, 0.9 + 0.1 * small) * 0.6)
+    rgb = np.where((hold > 0.66)[..., None], brown(c, 0.05), rgb)
+    return np.where((hold > 0.71)[..., None], ramp(c.fine, ["COAL", "GUARD_LENS_OFF"]), rgb)
+
+
+def motor(c, axis_at, **_):
+    """The pump's motor: cooling ribs along it are drawn, oil and dust between them. axis_at = (y, z) of its shaft."""
+    rgb = coat(c, GREEN, 0.10 + 0.10 * ss(0.012, 0.0, c.edge), -0.06)
+    if c.face == "skin":
+        a = np.degrees(np.arctan2(c.P[..., 1] - axis_at[0], c.P[..., 2] - axis_at[1])) % 15
+        rgb = mix(rgb, "COAL", (a < 6) * 0.72)
+        rgb = mix(rgb, "TILE_GREEN_GREY", ((a > 13) & (c.fine > 0.35)) * 0.5)
+    else:
+        d = np.hypot(c.P[..., 1] - axis_at[0], c.P[..., 2] - axis_at[1])
+        rgb = mix(rgb, "COAL", ((d < 0.09) & (np.abs((d * 1000) % 22 - 11) < 5)) * 0.8)          # the slots of the fan's cover
+    return mix(rgb, "TAR", (c.n(0.07, 91, 2) > 0.62) * 0.5)

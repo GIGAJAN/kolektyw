@@ -98,13 +98,27 @@
     "part": [[-80, 97.2, 98.2], [-73, 97.2, 98.2], [-62, 96.0, 97.0], [-55, 96.0, 97.0], [-50, 96.0, 97.0]],
     "cellarDoor": {"x": -49.58, "z0": 98.65, "z1": 99.55, "y": -2.5, "top": 2.0, "text": "Zamknięte"},
     "heat": {
-      "_comment": "Electric boilers and wall pipes (#945, scripts/depot6/depot6_annex_props.gd). The meshes are baked from these numbers: after changing them run tools/bake_depot_props.py - heat, then --import. wallZ = inner face of the outer wall, floor = floor top. runs = one baked piece per room: x = inner faces of its side walls, brackets = x of the wall brackets; the pipes go intoWall m into both walls. boilers = piece and x of the middle; solid = its collider round that x, [x0, x1, y0, y1, z0, z1]. drops = x of the pipe that comes down from supply / return / water, from the boiler's middle.",
-      "wallZ": 99.8, "floor": 0.1, "pipeZ": 99.6, "boilerZ": 99.05, "intoWall": 0.1,
+      "_comment": "Electric boilers, wall pipes and what hangs on them (#945, scripts/depot6/depot6_annex_props.gd). The meshes are baked from these numbers: after changing them run tools/bake_depot_props.py - heat, then --import. Map metres. Nothing may touch or cross the glass-block windows (y 2.8..4.4, see ANNEX _comment): the mains hang above them, the header under them, risers and drops stand on the brick between. wallZ = inner face of the outer wall, floor = floor top. runs = one baked piece per room: x = inner faces of its side walls, brackets = x of the wall brackets (below = how far the bar goes under the lowest pipe); the pipes go intoWall m into both walls, except where ends gives [from, to] of a pipe that turns off. boilers = piece and x of the middle; solid = its collider round that x, [x0, x1, y0, y1, z0, z1]. header = the low pipes behind the boilers: x [west, east], y, z, r, cableY = height of each boiler's conduit on the wall. risers = x of the pipes and conduits from the header to the mains and the ceiling. radiator, sink, water, cellarDrop = x and heights of the drops in the den, the water room and the store. solids = [x0, x1, y0, y1, z0, z1] colliders of the radiator, the sink and the pump.",
+      "wallZ": 99.8, "floor": 0.1, "ceiling": 6.0, "pipeZ": 99.6, "boilerZ": 99.05, "intoWall": 0.1,
       "pipeY": {"supply": 5.6, "return": 5.35, "water": 5.15}, "pipeR": {"supply": 0.08, "return": 0.08, "water": 0.04},
-      "runs": [{"room": "ogrzewanie", "piece": "run_ogrzewanie", "x": [-72.9, -62.1], "brackets": [-72.5, -70.5, -68.3, -66.35, -64.8, -63.0]}],
-      "boilers": [{"piece": "boiler_a", "x": -71.6}],
+      "runs": [
+        {"room": "kanciapa", "piece": "run_kanciapa", "x": [-87.6, -80.1], "brackets": [-86.6, -83.9, -82.1, -80.6]},
+        {"room": "sien", "piece": "run_sien", "x": [-79.9, -73.1], "brackets": [-79.3, -77.5, -75.4, -73.6], "below": 0.04},
+        {"room": "ogrzewanie", "piece": "run_ogrzewanie", "x": [-72.9, -62.1], "brackets": [-72.5, -70.5, -68.3, -66.35, -64.8, -63.0]},
+        {"room": "woda", "piece": "run_woda", "x": [-61.9, -55.1], "brackets": [-61.3, -59.0, -57.2, -55.45], "ends": {"water": [[-62.0, -60.38], [-55.62, -55.0]]}},
+        {"room": "gaz", "piece": "run_gaz", "x": [-54.9, -50.1], "brackets": [-54.3, -52.4, -50.7]},
+        {"room": "skladzik", "piece": "run_skladzik", "x": [-49.9, -42.4], "brackets": [-49.2, -47.1, -45.3, -43.5], "ends": {"supply": [[-50.0, -42.62]], "return": [[-50.0, -42.82]], "water": [[-50.0, -42.97]]}}
+      ],
+      "boilers": [{"piece": "boiler_a", "x": -71.6}, {"piece": "boiler_b", "x": -69.4}, {"piece": "boiler_c", "x": -67.2}],
       "solid": [-0.6, 0.6, 0.0, 2.5, 98.45, 99.75],
-      "drops": {"supply": 0.0, "return": -0.5, "water": 0.5}
+      "header": {"x": {"supply": [-70.84, -66.44], "return": [-72.1, -67.3], "water": [-71.1, -66.58]}, "y": {"supply": 2.61, "return": 2.48, "water": 2.385}, "z": {"supply": 99.68, "return": 99.68, "water": 99.7},
+        "r": {"supply": 0.06, "return": 0.06, "water": 0.026}, "cableY": [2.22, 2.26, 2.3], "brackets": [-71.85, -70.35, -68.15]},
+      "risers": {"z": 99.4, "supply": -66.82, "return": -67.3, "water": -66.58, "cables": [-66.1, -66.2, -66.3]},
+      "radiator": {"x": [-85.8, -84.7], "y": [0.2, 0.8], "z": 99.6, "supply": -84.5, "return": -84.25},
+      "sink": {"x": [-87.5, -86.9], "rim": 0.85, "z": [99.42, 99.78], "drop": -87.2},
+      "water": {"down": -60.3, "up": -55.7, "y": 1.1, "meter": -59.95, "pump": [-57.4, -56.4]},
+      "cellarDrop": {"supply": -42.5, "return": -42.7, "water": -42.9},
+      "solids": [[-85.85, -84.2, 0.0, 0.85, 99.42, 99.8], [-87.55, -86.85, 0.0, 0.9, 99.4, 99.8], [-57.45, -56.35, 0.0, 0.8, 99.25, 99.8]]
     }
   },
   "STRIP": {
