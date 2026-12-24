@@ -54,6 +54,8 @@ uniform float damp_max = 1.9;
 uniform float damp_strength = 1.0;
 uniform float streak_amount = 0.8;   // water runs
 uniform float old_soot = 0.75;       // big dark areas anywhere
+uniform vec4 deep_soot : source_color = vec4(0.0);  // rooms full of smoke: soot colour, and how far (a) sooty bricks go towards it (0 = off, the pictures as they are)
+uniform float coal_m = 0.0;          // coal dust on the foot of the wall, about this high (m, 0 = off); counts as the darkest soot
 uniform float washed = 0.8;          // big pale areas anywhere, and the lime line above the damp
 uniform float ragged = 0.5;          // how much the grain breaks up the edges
 uniform float far_calm = 0.0;         // how much coarser the bricks are read far away (0 = off)
@@ -250,6 +252,11 @@ void fragment() {
 	} else if (pale * 2.0 + g > 0.5) {
 		i = 5 + int(clamp(floor(pale * 2.0 + g + 0.5), 1.0, 2.0));
 	}
+	float deep = i > 0 && i < 6 ? 0.4 + 0.2 * float(i < 4 ? i : 1) : 0.0;                     // in steps like the pictures, so the edges stay hard; damp takes a film too, or it would glow between the soot
+	if (coal_m > 0.0 && !flat_face && up < coal_m * (0.4 + s1 * 0.8 + run * 0.4 + g * 0.3)) {
+		i = 3;
+		deep = 1.2;
+	}
 #ifdef CUT
 	if (arch && i < 3) i += 1;                                           // smoke and rain sit on the arches
 	if (texture(cut, UV).g > 0.5 && i < 3 && s1 + g * 0.2 < 0.72) i = 7;  // lettering in lime paint, half gone
@@ -285,6 +292,9 @@ void fragment() {
 #else
 	ALBEDO = state(i, uv, gx, gy);
 #endif
+	if (deep_soot.a > 0.0) {
+		ALBEDO = mix(ALBEDO, deep_soot.rgb, min(deep_soot.a * deep, 0.9));
+	}
 	ROUGHNESS = 0.9;
 	METALLIC = 0.0;
 	SPECULAR = 0.2;

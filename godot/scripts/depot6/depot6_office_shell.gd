@@ -2,7 +2,7 @@
 # floor, tall pilasters, framed windows with hoods, a plain great cornice with dentils and nothing above it; portals with pediments at the
 # three outer doors, balustrades on the two annexes. Also the wooden frames of the inner doors and the name board.
 # Brick and cast concrete are the photo pictures of the grey walls (#714): one shared material, a piece only names its row (WallPhoto).
-# Numbers: office.json "exterior". Everything is visual; only the outer door leaves have colliders.
+# Numbers: office.json "exterior". Everything is visual, no colliders.
 class_name Depot6OfficeShell
 extends RefCounted
 
@@ -18,7 +18,7 @@ static func build(z: Depot6Zone, d: Dictionary, info: Dictionary) -> void:
 	for x in e["annexes"]:
 		_annex(z, x, e["annex"])
 	for en in e["entrances"]:
-		_entrance(z, en, e["portal"], e["leaf"])
+		_entrance(z, en, e["portal"])
 	z.merge.wall_data = was
 	for p in info["partitions"]:
 		for g in p["gaps"]:
@@ -197,8 +197,8 @@ static func _annex(z: Depot6Zone, x: Dictionary, A: Dictionary) -> void:
 			var a := lerpf(lo, hi, (i + 0.5) / n)
 			_b(z, f, a - hw, a + hw, y0, y1, mid + hw, mid - hw)
 
-# Portal: two pilasters, a beam and a pediment; a step and the door leaf standing open.
-static func _entrance(z: Depot6Zone, en: Dictionary, p: Dictionary, lf: Dictionary) -> void:
+# Portal: two pilasters, a beam and a pediment, and a step. The door itself is a SwingDoor (depot6_doors.gd).
+static func _entrance(z: Depot6Zone, en: Dictionary, p: Dictionary) -> void:
 	var a0 := float(en["a"][0])
 	var a1 := float(en["a"][1])
 	var f := _face(en["side"], float(en["c"]), a0 - 1.0, a1 + 1.0, 0.0, 4.0)
@@ -214,9 +214,6 @@ static func _entrance(z: Depot6Zone, en: Dictionary, p: Dictionary, lf: Dictiona
 	_b(z, f, a0 - m, a1 + m, y0, p["y"][1], 0.0, p["entOut"])
 	_gable(z, f, a0 - m, a1 + m, float(p["y"][1]), float(p["rise"]), float(p["entOut"]))
 	_b(z, f, a0 - float(p["stepMore"]), a1 + float(p["stepMore"]), 0.0, p["stepH"], -0.4, p["stepOut"])
-	var h := float(en["leaf"])
-	var t := float(lf["t"]) * (1.0 if h > a0 else -1.0)  # opened inwards, just past the jamb
-	_b(z, f, minf(h, h + t), maxf(h, h + t), 0.1, float(lf["top"]), -0.4, -0.4 - (a1 - a0), String(lf["colour"]), true)
 
 # Casing on both faces of a partition door and a thin lining in the gap.
 static func _frame(z: Depot6Zone, p: Dictionary, g: Array, top: float, f: Dictionary) -> void:

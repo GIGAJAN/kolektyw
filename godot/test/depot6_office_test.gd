@@ -232,6 +232,8 @@ func _test_layout(off: Dictionary) -> void:
 		solids.append({"aabb": p["aabb"], "floor": int(p["floor"])})
 	for sb in shell:
 		solids.append({"aabb": sb["aabb"], "floor": -1})
+	for sb in off["solids"]:  # the wall between the two flights of stairs
+		solids.append({"aabb": sb["aabb"], "floor": -1})
 	for f in off["faces"]:
 		var fi := roundi((float(f["y"]) - 0.0) / 3.3)
 		var plane := float(f["c"])
