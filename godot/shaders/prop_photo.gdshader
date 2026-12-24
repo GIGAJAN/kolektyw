@@ -64,7 +64,8 @@ uniform float ragged = 0.4;        // how much the grain breaks up the edges
 uniform float far_calm = 1.25;     // hard pixels grow with distance: 1 = one screen pixel, more = calmer
 uniform float marked = 0.6;        // share of drums with a stencil
 
-varying vec4 face;
+varying vec2 at_face;
+varying flat vec2 face_size;  // flat: blended between corners it gets rounding noise, which moved the stains of long faces every frame (the transfer table's deck)
 varying flat vec2 what;
 varying flat vec2 foot;
 varying flat vec3 n;
@@ -92,7 +93,8 @@ float word(float i, vec2 q) {
 }
 
 void vertex() {
-	face = CUSTOM0;
+	at_face = CUSTOM0.xy;
+	face_size = CUSTOM0.zw;
 	what = UV;
 	foot = UV2;
 	n = mat3(MODEL_MATRIX) * NORMAL;
@@ -104,14 +106,14 @@ void fragment() {
 	float fam = (foot.y >= -0.5 ? floor(foot.y + 0.5) : part_a[k].y) * 4.0;
 	float seed = what.y;
 	bool lies = abs(n.y) > 0.7;
-	vec2 full = face.zw;
-	vec2 dx = dFdx(face.xy) * PPM;
-	vec2 dy = dFdy(face.xy) * PPM;
+	vec2 full = face_size;
+	vec2 dx = dFdx(at_face) * PPM;
+	vec2 dy = dFdy(at_face) * PPM;
 	float longest = max(length(dx), length(dy));
 	float size = clamp(sqrt(abs(dx.x * dy.y - dx.y * dy.x)), longest / 4.0, longest) * far_calm;
 	float lod = clamp(floor(log2(max(size, 1.0)) + 0.5), 0.0, 5.0);
 	float cell = exp2(lod);
-	vec2 f = clamp((floor(face.xy * PPM / cell) + 0.5) * cell / PPM, vec2(0.0), full);   // the hard pixel on the face
+	vec2 f = clamp((floor(at_face * PPM / cell) + 0.5) * cell / PPM, vec2(0.0), full);   // the hard pixel on the face
 	float line = max(PX, cell * PX);
 	bool near = cell < 3.0;
 	bool mid_near = cell < 5.0;

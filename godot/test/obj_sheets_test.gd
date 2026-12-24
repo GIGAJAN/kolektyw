@@ -30,6 +30,7 @@ func _process(_delta: float) -> bool:
 	_frames += 1
 	if _frames < 3:
 		return false
+	_check_flat_size()
 	_check_map()
 	if _fails.is_empty():
 		print("OBJ_SHEETS OK")
@@ -151,6 +152,13 @@ func _check_variants() -> void:
 	for key in ["v", "n", "uv", "fd", "ft"]:
 		if a[key] != c[key]:
 			_fails.append("same props built twice gave different %s" % key)
+
+# The size of a face picks its stains, so it must reach the pixels exact ("flat"): blended between the corners it carries rounding
+# noise, and the stains of long plates (the 26 m deck of the transfer table) jumped with every step of the camera.
+func _check_flat_size() -> void:
+	var code := (load("res://shaders/prop_photo.gdshader") as Shader).code
+	if not code.contains("varying flat vec2 face_size;") or not code.contains("vec2 full = face_size;"):
+		_fails.append("prop_photo.gdshader: the face size must be a flat varying, else long plates flicker")
 
 # The finished map: triangles in the halls between the floor and the roof that wear something flat, and any trace of the old atlas.
 func _check_map() -> void:
