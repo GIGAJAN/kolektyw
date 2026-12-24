@@ -151,7 +151,27 @@
     "ledgeQuickBelow": 1.0,
     "ledgeRest": 0.25,
     "coyoteTime": 0.12,
-    "jumpBuffer": 0.12
+    "jumpBuffer": 0.12,
+    "strafeRollDeg": 0,
+    "stopDip": 0,
+    "stopDipTime": 0.3,
+    "landDipFullSpeed": 0
+  },
+  "moveProfile": "thief",
+  "MOVE_PROFILES": {
+    "_comment": "Movement feel (#1074, scripts/move_profile.gd): what a profile names here replaces the number in PLAYER. moveProfile picks one: thief is the default (start the game with -- move=classic to compare). classic = the game as it was. thief = Thief / Dishonored: quicker pull-ups, crouch and lean, a slight roll into strafes, a nod when you stop from a run, a landing dip by speed. Walk, run and crouch speeds stay the same in both: the noise bar, the guards and the hands read them from PLAYER.",
+    "classic": {},
+    "thief": {
+      "crouchEase": 14,
+      "leanEase": 14,
+      "ledgeTime": 0.36,
+      "ledgeTimePerM": 0.18,
+      "ledgeQuickBelow": 0.8,
+      "strafeRollDeg": 1.2,
+      "stopDip": 0.035,
+      "landDip": 0.11,
+      "landDipFullSpeed": 9
+    }
   },
   "SNEAK_VIGNETTE": {
     "maxAlpha": 0.5,

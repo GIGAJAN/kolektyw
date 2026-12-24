@@ -1,0 +1,30 @@
+{
+  "_comment": "The shots of the test videos (tools/mechanics_reel.py), in order. 'course' is scripted in reel_course.gd, the rest in reel_shots.gd.",
+  "videos": {
+    "ruch_przed_po": [
+      { "id": "course", "profile": "classic" },
+      { "id": "course", "profile": "thief" }
+    ],
+    "mechaniki": [
+      { "id": "title", "profile": "thief" },
+      { "id": "wake", "profile": "thief" },
+      { "id": "torch", "profile": "thief" },
+      { "id": "wall", "profile": "thief" },
+      { "id": "loot", "profile": "thief" },
+      { "id": "cart", "profile": "thief" },
+      { "id": "stove", "profile": "thief" },
+      { "id": "strip", "profile": "thief" },
+      { "id": "electronics", "profile": "thief" },
+      { "id": "anvil", "profile": "thief" },
+      { "id": "phone", "profile": "thief" },
+      { "id": "map", "profile": "thief" },
+      { "id": "sneak", "profile": "thief" },
+      { "id": "caught", "profile": "thief" },
+      { "id": "rub", "profile": "thief" },
+      { "id": "car", "profile": "thief" },
+      { "id": "throw", "profile": "thief" },
+      { "id": "bandage", "profile": "thief" },
+      { "id": "elevator", "profile": "thief" }
+    ]
+  }
+}

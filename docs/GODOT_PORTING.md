@@ -40,6 +40,11 @@ Ma wypisać `SMOKE OK`. Przy błędzie: `SMOKE FAIL: <powód>`.
 
 Wszystkie testy naraz, tak jak na GitHubie (#737): `python godot/test/run_tests.py` (po 4 naraz, każdy z własnym pustym folderem zapisu; bez okien, z niskim priorytetem). Jeden test: `python godot/test/run_tests.py stove`. Lista testów i warunek zaliczenia każdego: `godot/test/ci_tests.txt`; nowy test to nowa linijka w tej liście, nie nowy krok w `.github/workflows/godot.yml`.
 
+## Nagranie testowe mechanik (#1074)
+`python godot/tools/mechanics_reel.py <folder na filmy>` nagrywa `ruch_przed_po.mp4` (ten sam tor: ruch classic i thief) i `mechaniki.mp4` (przegląd gry). Gra idzie przez `quiet.py` (żadnych okien), z pustym folderem zapisu na każde ujęcie (twój zapis jest bezpieczny), potrzebny `ffmpeg`. Tylko jedno ujęcie: `python godot/tools/mechanics_reel.py <folder> mechaniki --only stove,phone`. Ujęcia: `godot/tools/mechanics_reel.json`, ich scenariusze: `reel_course.gd` i `reel_shots.gd`. Na Linuksie bez ekranu uruchom pod `xvfb-run` z programowym Vulkanem.
+
+Profil ruchu do porównania w grze: `moveProfile` w `godot/data/player.json` (domyślnie `thief`, stary ruch to `classic`) albo start `zlomiarz.exe -- move=classic`.
+
 ## Jak przetestować PR
 1. GitHub → PR → zakładka **Checks** → workflow **godot** (zielony).
 2. Na dole strony przebiegu: **Artifacts → zlomiarz-windows** (ZIP).
