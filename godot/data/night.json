@@ -3,7 +3,7 @@
   "readability": "off",
   "_spill": "what a real torch throws beside its cone: a weak warm light at the hand, no shadow (scripts/torch.gd). energy against the beam's 3.25; range m; fade = how fast it falls off; at = from the grip along the torch, m.",
   "spill": { "energy": 0.13, "range": 4.5, "fade": 0.4, "at": [0.0, 0.1, 0.25] },
-  "_underCar": "beamPicture = the torch under a car shines through the picture of an uneven beam. With it that torch gives no light at all while your own torch counts as switched on (it always does down there, for the guards); a plain cone works.",
+  "_underCar": "beamPicture = the torch under a car shines through the picture of an uneven beam. With the picture that torch often gives no light at all: 9 of 12 tries over the six cars on a freshly loaded car park, cause in the engine not found; a plain cone always works.",
   "underCar": { "beamPicture": false },
   "_moon": "cold: how much of its own colour the moonlight on a surface has, 1 = as painted; more = colder, never brighter (shaders/moon_patch.gdshaderinc).",
   "moon": { "cold": 2.5 }

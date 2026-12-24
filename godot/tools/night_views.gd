@@ -1,7 +1,7 @@
 # Can you read the night? (#1083) Twelve fixed night views, each with the torch off and on: how much of the picture is black and how well the
 # thing you must see there stands out. Needs a real window, the numbers come from the finished picture (after the retro pass):
-#   python godot/tools/quiet.py --fixed-fps 60 --resolution 1280x720 -s res://tools/night_views.gd -- out=<absolute folder> [only=d6_yard,car_under] [readability=on] [ambient=0.5]
-# ambient = what if the whole place were lighter (only for these pictures).
+#   python godot/tools/quiet.py --fixed-fps 60 --resolution 1280x720 -s res://tools/night_views.gd -- out=<absolute folder> [only=d6_yard,car_under] [readability=on] [ambient=0.5] [check]
+# ambient = what if the whole place were lighter (only for these pictures). check = are the TARGETS met (the sample must be on)?
 # Writes <view>_<off|on>.png, <view>_<off|on>_mask.png (magenta = the thing, green = what it is judged against) and numbers.json.
 #   python godot/tools/night_table.py <before folder> <after folder>      prints the table before -> after
 # The brightness of a pixel is its luma as the monitor gets it, in % of white (not linear light). BLACK: under 3 %. Contrast = the mean of
@@ -31,6 +31,13 @@ const VIEWS := {
 	"plots_path": {"place": "plots", "eye": Vector3(2.0, 1.7, 10.0), "look": Vector3(1.6, 0.2, 4.0),
 		"strip": [Vector3(1.68, 0.03, 4.6), Vector3(0.9, 0.04, 2.6)], "beside": [Vector3(3.3, 0.05, 4.6), Vector3(0.9, 0.04, 2.6)]},
 	"plots_anvil": {"place": "plots", "eye": Vector3(-2.4, 1.7, 13.9), "mesh": Vector3(-3.86, 0.45, 16.96)},
+}
+
+# What the sample promises, at least / at most.
+const TARGETS := {
+	"car_under_on": {"contrast": [2.5, INF], "black": [40.0, 80.0]},        # the converter reads, most of the picture stays black
+	"d6_hall_moon_on": {"contrast": [2.5, INF], "tint": [3.0, 6.0]},        # the patch beside the torch is there, and cold
+	"d6_corridor_on": {"feet": [5.0, 40.0], "black": [25.0, 60.0]},         # ground and walls beside the beam, still a dark corridor
 }
 
 var _place: Node3D
@@ -66,7 +73,16 @@ func _run() -> void:
 	var f := FileAccess.open(out + "/numbers.json", FileAccess.WRITE)
 	f.store_string(JSON.stringify(numbers, "\t"))
 	f.close()
-	quit(0)
+	var bad := 0
+	if "check" in OS.get_cmdline_user_args():
+		for id: String in TARGETS:
+			for key: String in TARGETS[id]:
+				var want: Array = TARGETS[id][key]
+				if numbers.has(id) and (numbers[id][key] < want[0] or numbers[id][key] > want[1]):
+					bad += 1
+					print("FAIL: %s %s is %.2f, wanted %s" % [id, key, numbers[id][key], want])
+		print("NIGHT VIEWS OK" if bad == 0 else "NIGHT VIEWS FAILED: %d" % bad)
+	quit(0 if bad == 0 else 1)
 
 # ---- the view ----
 
