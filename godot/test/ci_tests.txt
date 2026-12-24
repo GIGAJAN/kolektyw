@@ -240,3 +240,4 @@ res://test/pgr_buildings_test.gd --fixed-fps 60 | PGR BUILDINGS OK | all
 res://test/pgr_loot_test.gd --fixed-fps 60 | PGR LOOT OK | all | lock=net
 res://test/pgr_watch_test.gd --fixed-fps 60 | PGR WATCH OK | all
 res://test/perf_places_test.gd --fixed-fps 60 | PERF PLACES OK | script+exit
+res://test/export_data_test.gd | EXPORT DATA OK | all | a raw data file type is missing from include_filter in export_presets.cfg: the downloaded game would not have it
