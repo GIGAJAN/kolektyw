@@ -47,11 +47,11 @@
     },
     {
       "id": "f2",
-      "item": "circuit_board",
+      "item": "power_cable_copper",
       "pos": [
         -45.0,
         0.0,
-        40.5
+        40.25
       ]
     },
     {

@@ -146,11 +146,11 @@
     },
     {
       "id": "f8",
-      "item": "military_board",
+      "item": "lead_sheathed_cable",
       "pos": [
         -47.0,
         0.0,
-        17.0
+        15.4
       ]
     },
     {
@@ -158,7 +158,7 @@
     },
     {
       "id": "f10",
-      "item": "circuit_board",
+      "item": "power_cable_aluminium",
       "pos": [
         1.0,
         0.0,
@@ -167,7 +167,7 @@
     },
     {
       "id": "f11",
-      "item": "relay_silver",
+      "item": "telephone_cable",
       "pos": [
         21.0,
         0.0,
@@ -323,6 +323,321 @@
     },
     {
       "$part": "ax8"
+    },
+    {
+      "id": "gt1",
+      "item": "telephone_cable",
+      "pos": [
+        21.0,
+        0.0,
+        39.8
+      ]
+    },
+    {
+      "id": "gt2",
+      "item": "power_cable_aluminium",
+      "pos": [
+        21.0,
+        0.0,
+        63.5
+      ]
+    },
+    {
+      "id": "gt3",
+      "item": "power_cable_aluminium",
+      "pos": [
+        22.0,
+        0.0,
+        83.0
+      ]
+    },
+    {
+      "id": "gt4",
+      "item": "telephone_cable",
+      "pos": [
+        20.0,
+        0.0,
+        88.0
+      ]
+    },
+    {
+      "id": "gt5",
+      "item": "power_cable_aluminium",
+      "pos": [
+        23.0,
+        0.0,
+        92.0
+      ]
+    },
+    {
+      "id": "gt6",
+      "item": "telephone_cable",
+      "pos": [
+        21.0,
+        0.0,
+        96.5
+      ]
+    },
+    {
+      "id": "gt7",
+      "item": "telephone_cable",
+      "pos": [
+        4.0,
+        0.0,
+        83.0
+      ]
+    },
+    {
+      "id": "gt8",
+      "item": "telephone_cable",
+      "pos": [
+        2.0,
+        0.0,
+        91.0
+      ]
+    },
+    {
+      "id": "gt9",
+      "item": "power_cable_aluminium",
+      "pos": [
+        63.5,
+        0.0,
+        32.0
+      ]
+    },
+    {
+      "id": "gt10",
+      "item": "telephone_cable",
+      "pos": [
+        20.0,
+        0.0,
+        70.0
+      ]
+    },
+    {
+      "id": "gt11",
+      "item": "telephone_cable",
+      "pos": [
+        -2.0,
+        0.0,
+        95.0
+      ]
+    },
+    {
+      "id": "of1",
+      "item": "military_board",
+      "pos": [
+        -68.5,
+        6.6,
+        150.2
+      ]
+    },
+    {
+      "id": "of2",
+      "item": "silver_spoons",
+      "pos": [
+        -72.4,
+        6.6,
+        149.2
+      ]
+    },
+    {
+      "id": "of3",
+      "item": "wristwatch",
+      "pos": [
+        -82.0,
+        6.6,
+        143.2
+      ]
+    },
+    {
+      "id": "of4",
+      "item": "medal",
+      "pos": [
+        -81.5,
+        6.6,
+        149.6
+      ]
+    },
+    {
+      "id": "of5",
+      "item": "old_coins",
+      "pos": [
+        -77.8,
+        3.3,
+        144.3
+      ]
+    },
+    {
+      "id": "of6",
+      "item": "old_radio",
+      "pos": [
+        -74.4,
+        0.0,
+        149.6
+      ]
+    },
+    {
+      "id": "of7",
+      "item": "old_radio",
+      "pos": [
+        -74.6,
+        3.3,
+        149.4
+      ]
+    },
+    {
+      "id": "fd1",
+      "item": "lead_sheathed_cable",
+      "pos": [
+        -44.5,
+        0.0,
+        111.9
+      ]
+    },
+    {
+      "id": "fd3",
+      "item": "scrap_radiator",
+      "pos": [
+        -45.0,
+        0.0,
+        130.0
+      ]
+    },
+    {
+      "id": "fd4",
+      "item": "scrap_beam",
+      "pos": [
+        -24.8,
+        0.0,
+        111.5
+      ]
+    },
+    {
+      "id": "fd5",
+      "item": "scrap_radiator",
+      "pos": [
+        -23.0,
+        0.0,
+        130.0
+      ]
+    },
+    {
+      "id": "fd6",
+      "item": "battery_plates",
+      "pos": [
+        -44.5,
+        0.0,
+        120.0
+      ]
+    },
+    {
+      "id": "fd7",
+      "item": "scrap_beam",
+      "pos": [
+        -30.0,
+        0.0,
+        137.0
+      ]
+    },
+    {
+      "id": "fd8",
+      "item": "battery_plates",
+      "pos": [
+        -38.0,
+        0.0,
+        112.0
+      ]
+    },
+    {
+      "id": "fd9",
+      "item": "scrap_radiator",
+      "pos": [
+        -45.0,
+        0.0,
+        125.0
+      ]
+    },
+    {
+      "id": "ga1",
+      "item": "scrap_rim",
+      "pos": [
+        -18.5,
+        0.0,
+        123.5
+      ]
+    },
+    {
+      "id": "ga2",
+      "item": "scrap_radiator",
+      "pos": [
+        -8.0,
+        0.0,
+        123.5
+      ]
+    },
+    {
+      "id": "ga3",
+      "item": "battery_plates",
+      "pos": [
+        -13.0,
+        0.0,
+        114.0
+      ]
+    },
+    {
+      "id": "sp1",
+      "item": "lead_sheathed_cable",
+      "pos": [
+        -51.5,
+        0.0,
+        116.8
+      ]
+    },
+    {
+      "id": "sp2",
+      "item": "scrap_radiator",
+      "pos": [
+        -53.0,
+        0.0,
+        114.0
+      ]
+    },
+    {
+      "id": "tm1",
+      "item": "traction_motor",
+      "pos": [
+        70.0,
+        0.0,
+        -21.0
+      ]
+    },
+    {
+      "id": "lk2",
+      "item": "scrap_rod",
+      "pos": [
+        88.4,
+        0.0,
+        -25.0
+      ]
+    },
+    {
+      "id": "lk3",
+      "item": "scrap_beam",
+      "pos": [
+        60.0,
+        0.0,
+        -12.0
+      ]
+    },
+    {
+      "id": "mz2",
+      "item": "scrap_rim",
+      "pos": [
+        90.0,
+        0.0,
+        42.4
+      ]
     }
   ],
   "_parts": [
