@@ -19,6 +19,7 @@ const SlideScript := preload("res://scripts/player_slide.gd")
 const LadderScript := preload("res://scripts/player_ladder.gd")
 const MoveProfile := preload("res://scripts/move_profile.gd")
 const FeelScript := preload("res://scripts/player_feel.gd")
+const EdgeScript := preload("res://scripts/player_edge.gd")
 const PlayerStealthScript := preload("res://scripts/player_stealth.gd")
 const StealthEyeScript := preload("res://scripts/stealth_eye.gd")
 const NoiseBarScript := preload("res://scripts/noise_bar.gd")
@@ -81,6 +82,9 @@ var _ladder: LadderScript
 var _feel: FeelScript
 var _blend_from := Vector3.ZERO  # world: where the view was minus where the ladder put it
 var _blend_t := 0.0
+var _feel: FeelScript
+var _edge: EdgeScript
+var _load_factor := 1.0   # what a heavy bag leaves of walk and run speed (#1084)
 var _blend_len := 0.0
 var _fall_speed := 0.0   # m/s downwards in the last tick of a fall
 var ladder_active: bool:  # read by Ladder to hide its prompt while climbing
@@ -152,6 +156,7 @@ func _ready() -> void:
 	_lean = LeanScript.new(_cfg)
 	_slide = SlideScript.new(_cfg)
 	_ladder = LadderScript.new(_cfg)
+	_edge = EdgeScript.new(_cfg)
 	_feel = FeelScript.new(_cfg)
 	_eye = _eye_stand
 	_base_fov = _camera.fov
@@ -598,6 +603,9 @@ func _physics_process(delta: float) -> void:
 	velocity.x = horizontal.x
 	velocity.z = horizontal.y
 
+	# Crouched at a drop: stop or slide along it, unless you mean to go down (player_edge.gd).
+	var careful: bool = _crouched and on_floor and not _slide.active and not Input.is_action_pressed("sprint") and (cuffs == null or not cuffs.cuffed)
+	_edge.hold_back(self, delta, wish, careful)
 	if hovering and not is_on_floor():
 		velocity.y = -HOVER_PRESS  # just above the tread: a gentle press, so the body settles onto it as it walks over the edge
 	elif not on_floor:
