@@ -253,6 +253,23 @@ func quad(p: Vector3, q: Vector3, r: Vector3, s: Vector3, n: Vector3, colour: St
 	_tri(b, p, q, r, n)
 	_tri(b, p, r, s, n)
 
+# Loose triangles (three points each) that all look roughly towards `side`: one crooked surface, all of it in one chunk (#1018).
+func crooked(pts: PackedVector3Array, side: Vector3, colour: String) -> void:
+	if pts.is_empty():
+		return
+	var lo := pts[0]
+	var hi := pts[0]
+	for p in pts:
+		lo = lo.min(p)
+		hi = hi.max(p)
+	var b := _bucket(colour, (lo.x + hi.x) * 0.5, (lo.z + hi.z) * 0.5)
+	_piece_top = hi.y
+	_grow(b, lo, hi)
+	for i in range(0, pts.size(), 3):
+		var n := (pts[i + 1] - pts[i]).cross(pts[i + 2] - pts[i])
+		if n.length_squared() > 1e-10:
+			_tri(b, pts[i], pts[i + 1], pts[i + 2], n.normalized() * (1.0 if n.dot(side) > 0.0 else -1.0))
+
 # tri() and quad() of a photo part: the flat piece is its own face, measured in its own plane like the faces of prism_uv().
 func _flat_uv(pts: Array[Vector3], n: Vector3, part: int) -> void:
 	var right := Vector3.RIGHT if absf(n.y) > 0.99 else Vector3(n.z, 0, -n.x).normalized()
