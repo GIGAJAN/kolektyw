@@ -53,6 +53,8 @@ Every one of these cost real time. Do not pay for them twice.
 
 **A number a shader feeds into `hash()` must be a `varying flat`.** Blended between corners, even a constant (the size of a face) gets rounding noise; the hash blows it up and the stains of long faces jump with every camera step (the transfer table's deck, `prop_photo.gdshader`). It looks like two surfaces fighting, but it is not.
 
+**A box that ends exactly at a ground hole flickers.** The ground layers (`areas_and_roads`, 0 to 0.05 m) are cut at the hole too, so their cut edges lie in the same plane as the box's face (the coping of the transfer-table pit). Let the box hang over the hole by 2 cm (`copingLip` in `shells.json`).
+
 **The walkable mesh sometimes never joined the map when a place was loaded again** (Godot 4.8's threaded navigation update): guards stood at (0, 0, 0) all raid, no error printed. The threaded update is now off for the whole project (`project.godot`, `[navigation]`, #1060); never switch a map over while the game runs: a threaded build in flight at that moment is stranded and the map never changes again.
 
 **`Object3D.position` is read-only in three.js.** It is defined with

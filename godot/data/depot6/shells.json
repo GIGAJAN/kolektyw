@@ -302,7 +302,7 @@
 
   "table": {
     "_comment": "Transfer-table pit (#456): a hole in the ground with concrete walls INSIDE the TABLE rect, a floor (floorMat: poured concrete with the floor_wear shader, #504), 4 rails, 2 ramps out at the north end, and a static walkable deck at the south dead end (moving it is a later issue). The deck plate top is 0.08 so the player rolls onto it from the ground (no step-up). Free height under the plate is 1.25 m: a crouched capsule (1.17) fits, a standing one does not.",
-    "floorY": -1.5, "floorT": 0.5, "floorMat": "js:js_floor_heavy", "wallT": 0.3, "copingW": 0.4, "copingH": 0.06,
+    "floorY": -1.5, "floorT": 0.5, "floorMat": "js:js_floor_heavy", "wallT": 0.3, "copingW": 0.4, "copingH": 0.06, "copingLip": 0.02,
     "railX": [-29, -22, -16, -9], "railW": 0.2, "railH": 0.15,
     "deck": {
       "inset": 0.1, "plateY0": -0.1, "plateY1": 0.08, "girderT": 0.3, "girderY0": -0.25, "legY0": -1.35, "leg": 0.4,
