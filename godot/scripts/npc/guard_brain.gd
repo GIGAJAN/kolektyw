@@ -4,8 +4,10 @@
 #   patrol      GuardPatrol walks his beat (the brain only listens and looks).
 #   suspicious  something half-noticed (a shape in the dark, a sound he is not sure of: margin from `suspectMargin` up): he stops,
 #               turns and looks toward it. After `reactionDelay` of it being clearly there: SEEN -> chase, HEARD -> check.
-#               If it does not repeat for `suspiciousFor` seconds he shrugs and goes back to his beat.
-#   check       walks to the place he heard something, looks around for `checkLookSeconds`; sees you -> chase; nothing -> return.
+#               If it does not repeat for `suspiciousFor` seconds he shrugs and goes back to his beat. Still only half there after
+#               `checkAfter` seconds of it (#1092: nobody stands staring) -> check: he walks over to where he last looked, his
+#               eyes and torch on the spot; at the latest after `suspiciousMaxSeconds` if it comes and goes.
+#   check       walks to the place he heard or half-saw something, looks around for `checkLookSeconds`; sees you -> chase; nothing -> return.
 #               Also entered by hear_point(): a noise that is not the player (a thrown stone, #323) heard by his ear maths,
 #               and when a loaded scrap cart left standing is in his eye (#851, _notice_cart).
 #   chase       runs at you (his run speed), re-aims every `chaseRepath`. Within `catchDistance` with a clear line -> CAUGHT.
@@ -98,6 +100,7 @@ var _repath_t := 0.0
 var _check_pos := Vector3.ZERO
 var _phase := "walk"           # check / search: walk | look
 var _phase_t := 0.0
+var _half_t := 0.0              # seconds this look he has had something only half noticed (#1092)
 var _search_left := 0.0
 var _base_yaw := 0.0
 var _looking := false
@@ -563,6 +566,7 @@ func _enter_suspicious() -> void:
 	set_state("suspicious")
 	guard.stop()
 	_quiet_t = 0.0
+	_half_t = 0.0
 	_looking = true
 	_look_point = _stim_pos + Vector3(0.0, 1.0, 0.0)
 	guard.model.look_at_point(_look_point)
@@ -577,11 +581,29 @@ func _act_suspicious(dt: float) -> void:
 		_enter_chase(best["player"] as Node3D)
 	elif hear >= 1.0:
 		_enter_check()
+	elif _wants_a_closer_look(dt):
+		_check_half_noticed()
 	elif _quiet_t >= float(cfg["suspiciousFor"]) and spot <= 0.0 and hear <= 0.0:
 		_end_look()
 		if _cuffed_look and _about != null and is_instance_valid(_about) and is_cuffed(_about):
 			_say_line()   # seen him, still in his cuffs
 		_go_back(false)
+
+# Half noticed for long enough (#1092). Not while it is plainly there: then he is getting sure and chases from where he stands.
+func _wants_a_closer_look(dt: float) -> bool:
+	if not best.is_empty() and _score(best) >= 1.0:
+		return false
+	if _stimulated():
+		_half_t += dt
+	# The margin: 150 steps of 1/60 s are not quite 2.5. The second cap: a shape that comes and goes never adds up to checkAfter.
+	return _half_t > 0.0 and (_half_t >= float(cfg["checkAfter"]) - 0.0001 or _state_t >= float(cfg["suspiciousMaxSeconds"]))
+
+# He goes to see, his eyes and torch on the spot while he walks.
+func _check_half_noticed() -> void:
+	_enter_check()
+	_looking = true
+	_look_point = _check_pos + Vector3(0.0, 1.0, 0.0)
+	guard.model.look_at_point(_look_point)
 
 func _enter_check() -> void:
 	set_state("check")
@@ -598,6 +620,7 @@ func _act_check(dt: float) -> void:
 		return
 	if hear >= 1.0 and _flat_dist(_stim_pos, _check_pos) > 3.0:
 		_phase = "walk"      # a new noise somewhere else: go there instead
+		_end_look()
 		hear = 0.0
 		_check_pos = _stim_pos
 		guard.go_to(_check_pos, false)
@@ -606,6 +629,7 @@ func _act_check(dt: float) -> void:
 			_phase = "look"
 			_phase_t = 0.0
 			_base_yaw = guard.rotation.y
+			_end_look()
 			guard.stop()
 			guard.model.play("look_around")
 	else:
@@ -651,6 +675,7 @@ func hear_point(pos: Vector3, loudness: float, source := Vector3.INF) -> bool:
 		_phase = "walk"
 		_state_t = 0.0
 		_check_pos = pos
+		_end_look()
 		guard.go_to(pos, false)
 		return true
 	_end_look()

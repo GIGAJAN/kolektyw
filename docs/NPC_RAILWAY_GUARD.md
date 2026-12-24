@@ -273,6 +273,10 @@ If one open doorway or gate lets it round, it reaches him at x0.63 (-4 dB, what 
 about 19 m instead of 10 m (30 m in the open). The dog's ears follow the same rule, its nose does not. Numbers:
 `cornerHearing` in `godot/data/guard_brain.json`; the test for "round a corner" is the player's (`docs/ACOUSTICS.md`).
 
+**Half noticed** (Godot, #1092): a shape or sound he is not sure of gets a short look (2.5 s), then he walks over, eyes and torch
+on the spot: he finds you, or looks round for 4 s and returns. No endless stare. Staying still is no longer safe; creep away
+as he starts. Numbers: `checkAfter`, `suspiciousMaxSeconds` in `godot/data/guard_brain.json`.
+
 **Arm's reach** (Godot, #1085): within 0.8 m (flat, any direction, any light, nothing solid between) he feels and hears you:
 after 0.6 s of game time like that he goes for you (at that range: cuffs); out of reach sooner, nothing. Meanwhile the bars go red.
 So he cannot walk into you unnoticed. Not for a cuffed man. Numbers: `touchDistance`, `touchTime` in `godot/data/guard_brain.json`.

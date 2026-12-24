@@ -58,6 +58,10 @@ threshold (the "tick") from `detection.js`. Only the drawing changes.
 2. **Near the threshold**: half open, a few veins from the corners.
 3. **Seen**: wide open, redder sclera, clear veins, orange rim.
 
+While a guard is only unsure of you (Godot, #1092) the eye and bars show your level against his tick as usual: no extra mark.
+After about 2.5 s of it he walks over (you see him move and his torch turn to the spot): that is the moment to creep away.
+The tick drops as he comes closer.
+
 ## 4. How it is drawn (the recipe)
 
 All in one canvas pass per redraw (every 0.1 s like the bars, plus during a blink):
