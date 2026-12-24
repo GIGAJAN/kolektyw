@@ -1,11 +1,16 @@
 # The inside of the buildings listed in data/wall_photo.json "insides" (#811, first the material store) wears photo surfaces: on the faces
 # that look into a room no old brick, plaster, lamperia or walkway steel is left, and the new look covers the walls the plan says are there.
+# The brick rooms round the halls ("brickRooms": paint shop, forge, staff room, annex) and the foundry, loco shed, boiler house, canteen, foreman's office, pump house and compressor house the same, for their brick only;
+# the two plastered garages (garaz, garMur) and the sand house (piaskownica) are in the same list, with photo plaster;
+# the extra darkness of the two smoky ones ("deep_soot", "coal_m") must not reach any other wall.
 #   godot --headless --path godot -s res://test/depot6_room_skin_test.gd      prints "DEPOT6_ROOM_SKIN OK"
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const OLD := ["js_silicate", "js_brick_red", "js_brick_dark", "js_plaster", "js_plaster_wall", "js_concrete_wall", "grating_deck", "grating_deck_light", "grating_deck_heavy"]
 const OLD_COLOURS := ["LAMPERIA_GREEN", "LAMPERIA_LINE"]  # flat palette colours of the old paint
+const BRICK_ROOMS := ["lakiernia", "kuznia", "socjal", "przybudowka", "odlewnia", "lokomotywownia", "kotlownia", "stolowka", "garaz", "garMur", "kantor", "pompownia", "sprez", "piaskownica"]
+const SMOKY := {"deep_soot": ["odlewnia", "kotlownia"], "coal_m": ["kotlownia", "garaz", "sprez", "piaskownica"]}  # uniform -> the only rooms that name it
 const SHARE := 0.95  # of the wall and floor area the plan promises
 
 var _fails := 0
@@ -31,6 +36,11 @@ func _run() -> void:
 	_check(insides.has("magMat"), "the material store is not on the list")
 	for id: String in insides if not insides.is_empty() else {"magMat": {}}:
 		_building(map, id)
+	for id: String in BRICK_ROOMS:
+		_brick_room(map, id)
+	for r: PackedVector4Array in WallPhoto._rows:  # a wall that counts its bricks from too far away smears into stripes (-1000 = counts from the depot's own corner)
+		_check(absf(r[1].x) <= 1000.0, "the wall %v counts its bricks from %.0f m away" % [r[0], r[1].x])
+	_smoke(map)
 	map.queue_free()
 	await process_frame
 	print("DEPOT6_ROOM_SKIN OK" if _fails == 0 else "DEPOT6_ROOM_SKIN FAIL: %d" % _fails)
@@ -122,6 +132,125 @@ func _building(map: Node, id: String) -> void:
 		var c := Vector3((float(e["rect"]["x0"]) + float(e["rect"]["x1"])) * 0.5, 1.0, (float(e["rect"]["z0"]) + float(e["rect"]["z1"])) * 0.5)
 		if rooms.any(func(r: AABB) -> bool: return r.has_point(c)):
 			_check(e.get("look", "") == "photo" and got["steel"] > 0.0, "%s: walkway or stair %s has no photo steel" % [id, e["id"]])
+
+# A room of bare photo brick: its walls as the plan gives them, less doors and glazed windows.
+func _brick_room(map: Node, id: String) -> void:
+	var shells := GameData.load_data("depot6/shells")
+	var parts := Depot6Walls.rects_of(GameData.load_data("depot6/buildings")["ITEMS"].filter(func(b: Dictionary) -> bool: return b["id"] == id)[0], shells)
+	var rooms: Array[AABB] = []
+	for p: Dictionary in parts:
+		rooms.append(AABB(Vector3(p["x0"], 0.0, p["z0"]), Vector3(p["x1"] - p["x0"], p["h"], p["z1"] - p["z0"])))
+	var want := 0.0
+	for r in rooms:
+		want += 2.0 * (r.size.x + r.size.z) * r.size.y
+		for o in rooms:  # parts of one building are open to each other up to the lower roof
+			var open := minf(o.size.y, r.size.y)
+			if o != r and (absf(o.end.x - r.position.x) < 0.01 or absf(r.end.x - o.position.x) < 0.01):
+				want -= maxf(minf(o.end.z, r.end.z) - maxf(o.position.z, r.position.z), 0.0) * open
+			elif o != r and (absf(o.end.z - r.position.z) < 0.01 or absf(r.end.z - o.position.z) < 0.01):
+				want -= maxf(minf(o.end.x, r.end.x) - maxf(o.position.x, r.position.x), 0.0) * open
+		for d: Dictionary in map.get("info")["doors"]:
+			var at := Vector3(d["x"], 1.0, d["z"])
+			if r.grow(0.05).has_point(at) and not r.grow(-0.05).has_point(at):
+				want -= (float(d["b"]) - float(d["a"])) * float(d["top"])
+	for w: Dictionary in WallPhoto.walls:
+		if w["id"] == id and not w["between"]:
+			for g: Vector4 in w["gaps"]:
+				if g.z > 0.3:
+					want -= (g.y - g.x) * (g.w - g.z)
+	for w: Dictionary in GameData.load_data("depot6/strip")["walls"]:  # partitions: brick on both sides, they cut a part into two rooms
+		if w["place"] != id:
+			continue
+		_check(w["axis"] == "x", "%s: this test knows only partitions along x" % id)
+		var m2 := (float(w["a"][1]) - float(w["a"][0])) * float(w["h"])
+		for g: Array in w.get("doors", []):
+			m2 -= (float(g[1]) - float(g[0])) * float(GameData.load_data("depot6/strip")["doorTop"])
+		for g: Array in w.get("windows", []):
+			m2 -= (float(g[1]) - float(g[0])) * (float(g[2]) - float(g[3]))
+		want += 2.0 * m2
+		var cut: Array[AABB] = []
+		for r in rooms:
+			for span: Vector2 in [Vector2(r.position.z, minf(r.end.z, w["c"][0])), Vector2(maxf(r.position.z, w["c"][1]), r.end.z)]:
+				if span.y - span.x > 0.2:
+					cut.append(AABB(Vector3(r.position.x, 0.0, span.x), Vector3(r.size.x, r.size.y, span.y - span.x)))
+		rooms = cut
+	if id == "przybudowka":
+		for p: Dictionary in map.get("annex")["partitions"]:
+			var gap: Rect2 = p["doors"][0]
+			want += 2.0 * (p["aabb"].size.z * p["aabb"].size.y - gap.size.y * float(p["doorTop"]))
+			var cut: Array[AABB] = []
+			for r in rooms:  # it makes two rooms of one
+				for span: Vector2 in [Vector2(r.position.x, minf(r.end.x, gap.position.x)), Vector2(maxf(r.position.x, gap.end.x), r.end.x)]:
+					if span.y - span.x > 0.2:
+						cut.append(AABB(Vector3(span.x, 0.0, r.position.z), Vector3(span.y - span.x, r.size.y, r.size.z)))
+			rooms = cut
+	var posts := 0.0  # a post in an inner corner has four sides, two of them buried in the walls (Depot6Skins.plugs)
+	for w: Dictionary in WallPhoto.walls:
+		for e: String in ["inner0", "inner1"]:
+			if w["id"] == id and w.get(e, false):
+				posts += 4.0 * 0.4 * float(w["top"]) * 0.5  # both walls of the corner know it
+	var inner: Dictionary = GameData.load_data("depot6/garages")["brick"]
+	if inner["id"] == id:  # thin plastered walls make three garages of it, each with its own walls
+		var half := float(inner["innerWallT"]) * 0.5
+		for z: float in inner["innerWallsZ"]:
+			var last: AABB = rooms.pop_back()
+			rooms.append(AABB(last.position, Vector3(last.size.x, last.size.y, z - half - last.position.z)))
+			rooms.append(AABB(Vector3(last.position.x, 0.0, z + half), Vector3(last.size.x, last.size.y, last.end.z - z - half)))
+			want += 2.0 * (float(inner["innerWallX"][1]) - float(inner["innerWallX"][0])) * float(inner["height"]) - 4.0 * half * last.size.y
+	var olds := ["js_brick_red", "js_brick_dark", "js_silicate", "js_plaster_wall"] + (["js_plaster"] if inner["id"] == id else [])  # what the thin walls wore
+	var got := 0.0
+	var old := 0.0
+	var mine: Material = WallPhoto._materials.get(WallPhoto.PREFIX + "inside_" + id)
+	_check(mine != null, "%s: no photo wall was laid" % id)
+	for m: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not rooms.any(func(r: AABB) -> bool: return r.intersects(m.global_transform * m.get_aabb())):
+			continue
+		for s in m.mesh.get_surface_count():
+			var mat := m.get_active_material(s)
+			var is_old := mat != null and mat.resource_path.get_file().get_basename() in olds
+			if not is_old and (mine == null or mat != mine):
+				continue
+			var a := m.mesh.surface_get_arrays(s)
+			if a[Mesh.ARRAY_INDEX] != null:
+				continue
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+			for i in range(0, v.size(), 3):
+				if absf(n[i].y) > 0.5:
+					continue
+				var p := [m.global_position + v[i], m.global_position + v[i + 1], m.global_position + v[i + 2]]
+				for r in rooms:
+					var c: Vector3 = (p[0] + p[1] + p[2]) / 3.0
+					if n[i].dot(r.get_center() - c) < 0.5:  # backs and edges, inside the walls
+						continue
+					if is_old:
+						old += _seen(p, n[i], r)
+					else:
+						got += _seen(p, n[i], r)
+	print("%s: brick %.1f of %.1f m2, old %.2f m2" % [id, got, want, old])
+	_check(old < 0.1, "%s: %.1f m2 of old brick look into it" % [id, old])
+	_check(got > want * SHARE and got < want * 1.05 + posts, "%s: %.1f m2 of photo brick, want %.1f" % [id, got, want])
+
+# The extra soot is off in the shader itself and on every wall in the depot whose room does not name it.
+func _smoke(map: Node) -> void:
+	var mine := {}
+	for id in BRICK_ROOMS:
+		mine[WallPhoto._materials.get(WallPhoto.PREFIX + "inside_" + id)] = id
+	var seen := {}
+	for m: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
+		for s in (m.mesh.get_surface_count() if m.mesh != null else 0):
+			var mat := m.get_active_material(s) as ShaderMaterial
+			if mat == null or seen.has(mat) or not mat.shader.get_shader_uniform_list().any(func(u: Dictionary) -> bool: return u["name"] == "soot_share"):
+				continue
+			seen[mat] = true
+			for k: String in SMOKY:
+				var v: Variant = mat.get_shader_parameter(k)
+				if v == null:
+					v = RenderingServer.shader_get_parameter_default(mat.shader.get_rid(), k)
+				var on: float = 0.0 if v == null else (v if v is float else (v.a if v is Color else v.w))
+				_check((on > 0.0) == (mine.get(mat, "") in SMOKY[k]), "%s is %.2f on %s" % [k, on, mine.get(mat, "a wall that does not name it")])
+	_check(seen.size() > 10, "only %d photo brick materials found" % seen.size())
+	print("extra soot checked on %d brick materials" % seen.size())
 
 # Brick right behind the plaster of the end room: nobody sees it, so it must not count twice.
 func _covered(p: Array, n: Vector3, name: String) -> bool:

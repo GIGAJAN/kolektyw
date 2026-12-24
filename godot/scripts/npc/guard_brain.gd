@@ -20,6 +20,10 @@
 #               Numbers: data/guard_brain.json "stagger".
 #   caught      cuffing you (CuffScene). Then your bag is taken (RaidRun.cuffed()), you stay cuffed and the raid goes on, he
 #               says "Spadaj." and goes back to his beat (return). Signal `caught`.
+# TOUCH (#1085): a man within arm's reach (`touchDistance`, flat, any direction, any light, nothing between) is felt and heard
+# breathing. `touchTime` of game time like that and he is found out: chase (which at that range is the catch). Out of reach
+# sooner: nothing happens. Meanwhile `spot` fills and the player's eye tick drops to 1, so the HUD shows it. It also covers
+# walking into somebody he has not noticed: the bodies stop 0.65 m apart, inside the reach. Not for a cuffed man.
 # CUFFED (#957): a player in cuffs is left alone until he frees himself, and `freeGrace` seconds more. He fills neither `spot`
 # nor `hear`, so he is never chased or cuffed again; a guard who sees or hears him only turns and looks (suspicious), says his
 # line and goes back to the beat, at most once per `cuffedLookEvery` seconds. A noise made where he stands (the edge he rubs
@@ -48,6 +52,7 @@ const PlayerSense := preload("res://scripts/stealth_sense.gd")
 const PixelFont := preload("res://scripts/pixel_font.gd")
 const STAND_IN_GROUP := "guard_stand_in"   # a friend in a joint raid, as the host's guards sense him
 const HEARERS_GROUP := "guard_hearers"     # told of a line or a bark, to pass it on to the friends (net_guards.gd)
+const TOUCH_STATES := ["patrol", "suspicious", "check", "search", "return"]
 const TICK_CLAIM := &"tick_claim"          # on a player's eye: [brain id, his distance, his age (s of game time)] of who set the tick
 
 signal state_changed(old_state: String, new_state: String)
@@ -65,6 +70,7 @@ var best: Dictionary = {}      # the most-noticed player at the last look: see _
 var caught_count := 0
 var peace: Dictionary = {}     # player instance id -> seconds left in which he does not exist for this guard
 var bound: Dictionary = {}     # player instance id -> [seconds of grace left, where he stands]: cuffed or just freed (#957)
+var touch: Dictionary = {}     # player instance id -> seconds of game time he has been within arm's reach (#1085)
 var _looked: Dictionary = {}   # player instance id -> seconds before this guard turns to that cuffed man again
 var _cuffed_look := false      # the current suspicion is about a cuffed man: he says his line when he gives it up
 var tick_usec := 0             # total microseconds spent in tick() (the test measures the average)
@@ -173,6 +179,7 @@ func tick(dt: float, players: Array) -> void:
 	_stagger_wait = maxf(0.0, _stagger_wait - dt)
 	_tick_peace(dt)
 	_tick_bound(dt, players)
+	_tick_touch(dt, players)
 	_sense_acc += dt
 	if _sense_acc >= float(cfg["senseEvery"]):
 		_sense(_sense_acc, players)
@@ -392,6 +399,40 @@ static func _num_of(o: Variant, name_: String, default: Variant) -> Variant:
 	var v: Variant = (o as Object).get(name_)
 	return default if v == null else v
 
+# ---- within arm's reach (#1085) ------------------------------------------------------------------------------
+
+# Every step, not only at each look (senseEvery): a brush-past just under touchTime must not be rounded up to it.
+func _tick_touch(dt: float, players: Array) -> void:
+	if not (state in TOUCH_STATES) or age < float(cfg["arrivalGrace"]):
+		touch.clear()
+		return
+	var near := {}
+	for p in players:
+		if not is_instance_valid(p) or not (p is Node3D):
+			continue
+		var id := (p as Object).get_instance_id()
+		if peace.has(id) or bound.has(id) or (p.has_method("is_sensed") and not p.call("is_sensed")) or not _within_reach(p as Node3D):
+			continue
+		var t: float = float(touch.get(id, 0.0)) + dt
+		near[id] = t
+		spot = maxf(spot, minf(1.0, t / float(cfg["touchTime"])))
+		if t >= float(cfg["touchTime"]) - 0.0001:   # the margin: 36 steps of 1/60 s are not quite 0.6
+			touch.clear()
+			_end_look()
+			_enter_chase(p as Node3D)
+			return
+	touch = near
+
+# Flat distance, the same floor (as for the catch), and no wall between: a man behind a thin partition is not touched.
+func _within_reach(p: Node3D) -> bool:
+	var d := p.global_position - guard.global_position
+	if absf(d.y) >= 1.5 or Vector2(d.x, d.z).length() > float(cfg["touchDistance"]):
+		return false
+	var crouched: bool = String(_num_of(p.get("stealth"), "stance", "stand")) == "crouch"
+	var chest := p.global_position + Vector3(0.0, float(cfg["crouchHeight"] if crouched else cfg["standHeight"]), 0.0)
+	var eyes := guard.eye_position()
+	return not _blocked(eyes, chest, p) or (p.has_method("head_world_position") and not _blocked(eyes, p.call("head_world_position"), p))
+
 # ---- cuffed (#957) -------------------------------------------------------------------------------------------
 
 # Who is in cuffs, or got out of them less than `freeGrace` seconds ago.
@@ -458,6 +499,8 @@ func _feed_eye() -> void:
 		var claim: Array = eye.get_meta(TICK_CLAIM, [0, INF, 0.0])
 		if float(r["dist"]) <= float(cfg["eyeFeedRange"]):
 			var th := Sense.thresholds_for(r["inputs"])
+			if touch.has((r["player"] as Object).get_instance_id()):
+				th = {"noise": 1.0, "vis": 1.0}   # at arm's reach anything of you is enough: the bars go red (#1085)
 			if th["noise"] != null or th["vis"] != null:
 				if claim[0] == me or not is_instance_id_valid(claim[0]) or _claim_stale(claim) or float(r["dist"]) <= float(claim[1]):
 					eye.call("set_tick", {"vis": 101.0 if th["vis"] == null else float(th["vis"]), "noise": 101.0 if th["noise"] == null else float(th["noise"])})

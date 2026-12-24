@@ -167,7 +167,7 @@
    "side": 1,
    "a": [
     18.4,
-    19.9
+    19.91
    ],
    "style": "lam"
   },
@@ -216,6 +216,7 @@
    ],
    "style": "tile"
   },
+  {"id": "dJ", "place": "stolowka", "axis": "z", "c": 19.9, "side": 1, "a": [64.1, 64.41], "style": "lam"},
   {
    "id": "bW",
    "place": "stolowka",

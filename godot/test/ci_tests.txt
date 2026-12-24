@@ -145,6 +145,7 @@ res://test/depot6_gallery_test.gd | DEPOT6 GALLERY OK | all
 res://test/guard_patrol_test.gd --fixed-fps 60 | GUARD PATROL OK | all
 res://test/guard_brain_test.gd | GUARD BRAIN OK | all
 res://test/guard_corner_hearing_test.gd | GUARD CORNER OK | all
+res://test/guard_touch_test.gd | GUARD TOUCH OK | all
 res://test/stagger_test.gd --fixed-fps 60 | STAGGER OK | all
 res://test/cuff_scene_test.gd | CUFF SCENE OK | all
 res://test/guard_model_test.gd | GUARD MODEL OK | all
@@ -195,6 +196,7 @@ res://test/title_sounds.gd --fixed-fps 60 | TITLE SOUNDS OK | script
 res://test/heat_signs_test.gd | HEAT_SIGNS OK | all
 res://test/plots_heat_test.gd --fixed-fps 60 | PLOTS_HEAT OK | all
 res://test/depot6_wall_photo_test.gd | DEPOT6_WALL_PHOTO OK | all
+res://test/depot6_wall_slits_test.gd | DEPOT6_WALL_SLITS OK | all
 res://test/depot6_rolling_photo_test.gd | DEPOT6_ROLLING_PHOTO OK | all
 res://test/depot6_ballast_test.gd | DEPOT6 BALLAST OK | all
 res://test/depot6_old_photo_test.gd | DEPOT6_OLD_PHOTO OK | all

@@ -11,7 +11,7 @@ const SP := preload("res://scripts/depot6/depot6_strip_parts.gd")
 const OPR := preload("res://scripts/depot6/depot6_office_props.gd")
 
 # zone_of: Callable(building id) -> Depot6Zone; doors: the builder's door list (the automatic outer doors).
-static func build(zone_of: Callable, doors: Array) -> Dictionary:
+static func build(zone_of: Callable, doors: Array, partitions := []) -> Dictionary:
 	var d: Dictionary = GameData.load_data("depot6/strip")
 	var info := {"partitions": [], "colliders": [], "counters": [], "keep_hard": [], "keep_soft": [], "props_placed": 0, "props_dropped": [],
 		"lamperia_quads": 0, "floor_quads": 0, "doors": []}
@@ -31,6 +31,7 @@ static func build(zone_of: Callable, doors: Array) -> Dictionary:
 	for r in d["rooms"]:
 		_room(zone_of.call("stolowka" if String(r["id"]) in ["dining", "kitchen", "bath"] else "magMat"), d, r, info)
 	Depot6RoomSkin.dress(zone_of, info["partitions"])  # photo surfaces inside the buildings listed in wall_photo.json "insides" (#811)
+	Depot6BrickRooms.dress(zone_of, info["partitions"] + partitions)  # and the brick rooms round the big halls, "brickRooms"; the halls took their own sides of the walls long ago
 	return info
 
 # --- partitions and lamperia ------------------------------------------------------------------------------------------
