@@ -1,8 +1,8 @@
 {
-  "_comment": "Reading the night (#1083, scripts/night.gd). One switch for the whole sample: readability = off (the game as it was) / on. Only light the player sees: stealth never reads any of it. Measure with tools/night_views.gd.",
-  "readability": "off",
+  "_comment": "Reading the night (#1083, scripts/night.gd). One switch: readability = on (accepted by Maciej on 2026-12-24, with the spill at half the sample's strength: 0.065, 2 % of the beam) / off (the game as it was). Only light the player sees: stealth never reads any of it. Measure with tools/night_views.gd.",
+  "readability": "on",
   "_spill": "what a real torch throws beside its cone: a weak warm light at the hand, no shadow (scripts/torch.gd). energy against the beam's 3.25; range m; fade = how fast it falls off; at = from the grip along the torch, m.",
-  "spill": { "energy": 0.13, "range": 4.5, "fade": 0.4, "at": [0.0, 0.1, 0.25] },
+  "spill": { "energy": 0.065, "range": 4.5, "fade": 0.4, "at": [0.0, 0.1, 0.25] },
   "_moon": "cold: how much of its own colour the moonlight on a surface has, 1 = as painted; more = colder, never brighter (shaders/moon_patch.gdshaderinc).",
   "moon": { "cold": 2.5 }
 }
