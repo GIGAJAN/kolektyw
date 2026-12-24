@@ -408,8 +408,7 @@ def press_fittings(m):
         if ln > 0.2:
             m.tube([end - Y * 0.012, end + Y * 0.035], [0.021, 0.025], 6, "knob", dens=2.2)
     # bits left on the floor under it: an oil pool, a bar, a ring that came off an axle
-    oval(m, 1.72, 0.72, 0.80, 0.42, "wl_oil", n=10)
-    oval(m, 0.60, 1.44, 1.00, 0.40, "wl_oil", y=0.003, n=9)
+    oval(m, 1.72, 0.76, 0.85, 0.55, "wl_oil", n=13)
     m.tube([(2.45, 0.022, 0.78), (3.18, 0.022, 0.60)], 0.021, 6, "raw", dens=1.4)
     ring = [A(2.42 + 0.115 * np.cos(q), 0.024, 1.17 + 0.115 * np.sin(q)) for q in np.arange(8) * np.pi / 4]
     m.S.tube(ring, 0.022, 3, "machine", closed=True, **m.opts("raw", dict(dens=1.6)))
