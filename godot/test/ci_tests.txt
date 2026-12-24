@@ -32,8 +32,15 @@ res://test/depot6_tank_flat_test.gd | TANK FLAT OK | all
 res://test/depot6_wrecks_test.gd | DEPOT6 WRECKS OK | all
 res://test/depot6_old_concrete_test.gd | DEPOT6 OLD CONCRETE OK | all
 res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
+res://test/depot6_annex_test.gd --fixed-fps 60 | DEPOT6 ANNEX OK | all
 res://test/depot6_roof_walk_test.gd --fixed-fps 60 | DEPOT6 ROOF WALK OK | all
 res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
+res://test/move_profile_test.gd --fixed-fps 60 | MOVE PROFILE OK | all+exit
+res://test/move_smooth_test.gd --fixed-fps 30 | MOVE SMOOTH OK | all+exit
+res://test/move_smooth_test.gd --fixed-fps 60 | MOVE SMOOTH OK | all+exit
+res://test/move_smooth_test.gd --fixed-fps 75 | MOVE SMOOTH OK | all+exit
+res://test/move_smooth_test.gd --fixed-fps 144 | MOVE SMOOTH OK | all+exit
+res://test/move_smooth_test.gd --fixed-fps 60 -- move=classic | MOVE SMOOTH OK | all+exit
 res://test/stairs_test.gd --fixed-fps 60 -- synthetic | STAIRS OK | all
 res://test/stairs_test.gd --fixed-fps 60 -- real | STAIRS OK | all
 res://test/controls_feel_test.gd --fixed-fps 60 | CONTROLS FEEL OK | all
@@ -87,6 +94,7 @@ res://test/bed_test.gd | BED OK | all
 res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
 res://test/cellar_sounds_test.gd | CELLAR_SOUNDS OK | all
 res://test/acoustics_test.gd | ACOUSTICS OK | all
+res://test/annex_sounds_test.gd | ANNEX_SOUNDS OK | all
 res://test/muffle_test.gd | MUFFLE OK | all
 res://test/phone_test.gd | PHONE OK | all
 res://test/upgrade_shop_test.gd | UPGRADE SHOP OK | all
