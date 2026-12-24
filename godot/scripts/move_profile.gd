@@ -1,6 +1,6 @@
 # Which set of movement numbers the player uses (#1074): data/player.json PLAYER, with MOVE_PROFILES[<name>] laid over it.
 # "classic" overrides nothing (the game as it was); "thief" is the Thief / Dishonored feel. Picked, first match wins:
-# Engine meta "move_profile" (tests, the video tool), `-- move=thief` on the command line, "moveProfile" in player.json.
+# Engine meta "move_profile" (tests, the video tool), `-- move=classic` on the command line, "moveProfile" in player.json ("thief").
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")

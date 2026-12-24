@@ -5,6 +5,7 @@ extends SceneTree
 
 const Measure := preload("res://test/move_measure.gd")
 const GameData := preload("res://scripts/game_data.gd")
+const MoveProfile := preload("res://scripts/move_profile.gd")
 
 # name: [classic as measured before #1074, tolerance, thief lowest, thief highest]
 const WANT := {
@@ -37,6 +38,9 @@ func _initialize() -> void:
 
 func _run() -> void:
 	await process_frame
+	# With nothing asked for, the game plays "thief" (decided 2026-12-24); "classic" stays selectable.
+	if OS.get_cmdline_user_args().is_empty() and MoveProfile.active() != "thief":
+		_fails.append("the default profile is '%s', not thief" % MoveProfile.active())
 	var got := {}
 	for profile in ["classic", "thief"]:
 		var mm := Measure.new(self)

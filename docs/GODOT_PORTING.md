@@ -43,7 +43,7 @@ Wszystkie testy naraz, tak jak na GitHubie (#737): `python godot/test/run_tests.
 ## Nagranie testowe mechanik (#1074)
 `python godot/tools/mechanics_reel.py <folder na filmy>` nagrywa `ruch_przed_po.mp4` (ten sam tor: ruch classic i thief) i `mechaniki.mp4` (przegląd gry). Gra idzie przez `quiet.py` (żadnych okien), z pustym folderem zapisu na każde ujęcie (twój zapis jest bezpieczny), potrzebny `ffmpeg`. Tylko jedno ujęcie: `python godot/tools/mechanics_reel.py <folder> mechaniki --only stove,phone`. Ujęcia: `godot/tools/mechanics_reel.json`, ich scenariusze: `reel_course.gd` i `reel_shots.gd`. Na Linuksie bez ekranu uruchom pod `xvfb-run` z programowym Vulkanem.
 
-Profil ruchu do porównania w grze: `moveProfile` w `godot/data/player.json` (`classic` / `thief`) albo start `zlomiarz.exe -- move=thief`.
+Profil ruchu do porównania w grze: `moveProfile` w `godot/data/player.json` (domyślnie `thief`, stary ruch to `classic`) albo start `zlomiarz.exe -- move=classic`.
 
 ## Jak przetestować PR
 1. GitHub → PR → zakładka **Checks** → workflow **godot** (zielony).
