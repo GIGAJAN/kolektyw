@@ -260,7 +260,7 @@ ITEMS@1 L4 · ANNEX@86 D10 · STRIP@152 D14
 ### STRIP (1)
 - roofDoor · L170 · x -46.9…-42.4 · z 93.2…95 · in warsztaty
 
-## halls/warsztaty/interiors.json (100 lines)
+## halls/warsztaty/interiors.json (99 lines)
 halls@1 D1
 
 ## halls/warsztaty/levels.json (200 lines)

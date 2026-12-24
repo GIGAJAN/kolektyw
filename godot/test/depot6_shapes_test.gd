@@ -28,11 +28,11 @@ const WORKSHOP := [
 	["lathe", -73.0, 83.5, LATHE, Vector3.FORWARD, MAX_TRIS],
 	["press", -57.6, 77.2, PRESS, Vector3.BACK, MAX_TRIS],
 	["press_b", -53.2, 77.2, PRESS, Vector3.BACK, MAX_TRIS],
-	["press_b", -60.3, 83.5, PRESS, Vector3.FORWARD, MAX_TRIS],
-	["press_c", -52.6, 83.5, PRESS, Vector3.FORWARD, MAX_TRIS],
-	["press_big", -56.3, 83.45, Vector3(3.6, 4.8, 2.5), Vector3.FORWARD, 2600],  # the hero piece of the hall
+	["press_b", -61.6, 77.2, PRESS, Vector3.BACK, MAX_TRIS],
+	["press_c", -52.4, 83.5, PRESS, Vector3.FORWARD, MAX_TRIS],
+	["press_big", -57.1, 83.85, Vector3(3.6, 4.8, 2.5), Vector3.FORWARD, 2600],  # the hero piece of the hall
 	["sheetstack", -55.4, 76.9, STACK, Vector3.RIGHT, 300],
-	["sheetstack_b", -61.4, 76.9, STACK, Vector3.RIGHT, 300],
+	["sheetstack_b", -61.2, 83.5, STACK, Vector3.RIGHT, 300],
 	["sheetstack", -48.6, 82.9, STACK, Vector3.BACK, 300],
 ]
 
