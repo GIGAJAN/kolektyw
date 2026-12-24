@@ -1,21 +1,19 @@
-# Paints the two pictures of the first-person torch hand (#837), hard pixels, palette colours only, nothing mixed, seeded:
+# Paints the picture of the first-person hands (#837), hard pixels, palette colours only, nothing mixed, seeded:
 #   godot --headless --path godot -s res://tools/make_arms_texture.gd ; then --import   (test/torch_hand_test.gd compares with a fresh bake)
 #   - props/fp_arms/arms_grimy.png (512 px): skin and jacket sleeve on the UVs of the CC0 pack "PSX First Person Arms" (see CREDITS.txt
 #     there; layout arms_uv.png). The pack's own picture arms_01.png only gives the light and shade of its creases and nails. Rows 0-289 the
 #     hand (back of it on the left, palm on the right); below it the arm lies on its side, the wrist at the right end: bare up to the
 #     block Sleeve.CLOTH, which is the jacket sleeve (scripts/fp_sleeve.gd).
-#   - materials/torch/torch.png (128 x 256): the tin torch, butt at the top, lens at the bottom (scripts/fp_torch_mesh.gd).
+#   (The torch has its own: tools/bake_torch.gd.)
 extends SceneTree
 
 const Sleeve := preload("res://scripts/fp_sleeve.gd")
-const TorchMesh := preload("res://scripts/fp_torch_mesh.gd")
 const SRC := "res://props/fp_arms/arms_01.png"
 const ARMS := "res://props/fp_arms/arms_grimy.png"
 # Dark to light: the guards' dried, sallow skin with the shades of the same hand on the pause watch.
 const SKIN: Array[Color] = [Palette.SOOT, Palette.PLASTER_GROOVE, Palette.EYE_CREASE, Palette.GUARD_SKIN_DRIED_SHADE, Palette.GUARD_SKIN_DRIED, Palette.EYE_SKIN]
 const GRIME: Array[Color] = [Palette.MUD, Palette.SOOT, Palette.PLASTER_GROOVE, Palette.WOOD_DARK]
 const CLOTH: Array[Color] = [Palette.FELT_BLACK, Palette.STEEL_DARK, Palette.BALLAST, Palette.GUARD_GREEN_DARK, Palette.GUARD_GREEN, Palette.BUM_PATCH_A, Palette.PAINT_GREEN_FADED]
-const TIN: Array[Color] = [Palette.NEAR_BLACK, Palette.FELT_BLACK, Palette.STEEL_DARK, Palette.BALLAST, Palette.CONCRETE_DARK, Palette.GUARD_TORCH, Palette.GUARD_CUFF_STEEL]
 # On the back of the hand (pixels): where the finger joints are [middle, half size], and the nails [middle of the free edge, half width].
 const JOINTS := [[Vector2(97, 152), Vector2(11, 9)], [Vector2(124, 146), Vector2(11, 10)], [Vector2(162, 143), Vector2(12, 10)], [Vector2(202, 150), Vector2(11, 10)],
 	[Vector2(87, 110), Vector2(8, 6)], [Vector2(122, 93), Vector2(9, 7)], [Vector2(164, 86), Vector2(9, 7)], [Vector2(201, 95), Vector2(9, 7)],
@@ -25,9 +23,9 @@ const NAILS := [[Vector2(74, 61), 7.0], [Vector2(115, 26), 8.0], [Vector2(164, 1
 static var _n := FastNoiseLite.new()
 
 func _initialize() -> void:
-	for job: Array in [[ARMS, arms()], [TorchMesh.SHEET, torch()]]:
-		(job[1] as Image).save_png(ProjectSettings.globalize_path(job[0]))
-		print("BAKED %s: %d colours" % [job[0], colours(job[1])])
+	var img := arms()
+	img.save_png(ProjectSettings.globalize_path(ARMS))
+	print("BAKED %s: %d colours" % [ARMS, colours(img)])
 	quit()
 
 static func colours(img: Image) -> int:
@@ -151,50 +149,3 @@ static func _sleeve(img: Image, rng: RandomNumberGenerator) -> void:
 				if p.distance_to(near) < 2.6:   # held by big uneven stitches
 					c = Palette.STRAW if _noise(near.x, near.y, 3.5, 8.0) > 0.58 else Palette.FELT_BLACK
 			img.set_pixel(int(Sleeve.CLOTH.end.x) - 1 - y, int(Sleeve.CLOTH.position.y) + x, c)
-
-# ---- torch ----
-
-static func torch() -> Image:
-	var rng := _begin(1837)
-	var w := 128
-	var h := 256
-	var img := Image.create_empty(w, h, false, Image.FORMAT_RGB8)
-	for y in h:
-		var t := float(y) / h
-		for x in w:
-			var u := x * TAU / w
-			var a := Vector2(cos(u), sin(u)) * 20.0
-			var big := clampf(0.5 + 0.75 * _n.get_noise_3d(a.x / 13.0, a.y / 13.0, y / 22.0), 0.0, 1.0)
-			var small := clampf(0.5 + 0.75 * _n.get_noise_3d(a.x / 3.0, a.y / 3.0, y / 5.0 + 40.0), 0.0, 1.0)
-			var v := 3.95 + (big - 0.5) * 2.6 + (small - 0.5) * 1.5
-			if t > 0.23 and t < 0.72:          # pressed flutes along the barrel, polished dull by the hand
-				v += [-2.3, -0.6, 0.5, 0.9, 0.5, 0.1, -0.3, -1.2][x % 8]
-			elif t > 0.11 and t < 0.19 and x % 4 == 0:
-				v -= 1.9                       # the knurled cap
-			var seam := 99.0                   # everything collects at the joints
-			for s: float in [0.06, 0.105, 0.195, 0.225, 0.728, 0.762, 0.915]:
-				seam = minf(seam, absf(t - s) * h)
-			if seam < 1.0:
-				v = 0.6
-			var rust := small * 0.6 + big * 0.5 - seam * 0.035 - 0.42
-			if t < 0.06:                       # the butt: bare steel gone brown, a slot in the middle
-				rust += 0.18
-			var c := _tone(TIN, v)
-			if rust > 0.2:
-				c = Palette.RUST if small < 0.72 else Palette.RUST_BRIGHT
-			elif rust > 0.12:
-				c = Palette.WOOD_DARK
-			if t > 0.92 and t < 0.99 and rust < 0.2:    # the lens ring: brighter, turned grooves, chewed by concrete
-				c = _tone(TIN, 4.6 + (small - 0.5) * 2.4 - (1.6 if y % 5 == 0 else 0.0))
-			if x > 24 and x < 42 and t > 0.63 and t < 0.715:   # the slide switch in its slot
-				var knob := y > 168 and y < 176
-				c = Palette.OXIDE_RED if knob and small > 0.3 else (Palette.STEEL_DARK if knob else Palette.NEAR_BLACK)
-			img.set_pixel(x, y, c)
-	for i in 46:   # scratches: across the head and the cap, where it is dropped and put down
-		var head := i % 3 > 0
-		var p := Vector2(rng.randf() * w, rng.randf_range(196, 253) if head else rng.randf_range(14, 60))
-		var d := Vector2.from_angle(rng.randf_range(-0.7, 0.7))
-		for k in rng.randi_range(4, 15):
-			var q := p + d * k
-			img.set_pixel(posmod(int(q.x), w), clampi(int(q.y), 0, h - 1), Palette.ALUMINIUM if i % 4 else Palette.FELT_BLACK)
-	return img

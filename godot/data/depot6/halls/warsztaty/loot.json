@@ -158,6 +158,81 @@
         7.0,
         92.8
       ]
+    },
+    {
+      "id": "ax1",
+      "item": "scrap_radiator",
+      "pos": [
+        -85.0,
+        0.0,
+        98.6
+      ]
+    },
+    {
+      "id": "ax2",
+      "item": "scrap_rod",
+      "pos": [
+        -74.4,
+        0.0,
+        99.3
+      ]
+    },
+    {
+      "id": "ax3",
+      "item": "motor_winding",
+      "pos": [
+        -65.0,
+        0.0,
+        98.9
+      ]
+    },
+    {
+      "id": "ax4",
+      "item": "power_cable_copper",
+      "pos": [
+        -62.9,
+        0.0,
+        97.9
+      ]
+    },
+    {
+      "id": "ax5",
+      "item": "scrap_rod",
+      "pos": [
+        -52.6,
+        0.0,
+        97.9
+      ]
+    },
+    {
+      "id": "ax6",
+      "item": "battery_plates",
+      "pos": [
+        -47.0,
+        0.0,
+        97.9
+      ]
+    },
+    {
+      "id": "ax7",
+      "item": "bottle",
+      "pos": [
+        -86.3,
+        0.0,
+        98.3
+      ]
+    },
+    {
+      "id": "ax8",
+      "item": "coax_cable",
+      "spot": "wall",
+      "pos": [
+        -68.0,
+        0.0,
+        95.4
+      ],
+      "h": 1.5,
+      "snap": true
     }
   ]
 }

@@ -22,16 +22,23 @@ static func pits(tracks: Array) -> Array:
 		out.append(Rect2(float(p["x0"]), z - h, float(p["x1"]) - float(p["x0"]), 2.0 * h))
 	return out
 
+# Everything dug out below the floor: the tunnels, and the cellars (#945: the foot of a stair down that does not lead to a tunnel).
+static func _dug(lv: Dictionary) -> Array:
+	return (lv["UNDER"]["tunnels"] as Array) + (lv["UNDER"].get("cellars", []) as Array)
+
 # Holes in the ground. all = pits + tunnels + stairs down (the ground colliders); open = what you can see into from the
-# floor (pits and stairs down; the tunnel is covered by its own ceiling, so floors above it stay whole).
+# floor (pits and stairs down; the tunnel is covered by its own ceiling, so floors above it stay whole);
+# cellars = the stairs of `open` that go down to a cellar.
 static func holes(lv: Dictionary, tracks: Array) -> Dictionary:
 	var open := pits(tracks)
 	for s in lv["UNDER"]["stairs"]:
 		open.append(rect(s["rect"]))
 	var all := open.duplicate()
-	for t in lv["UNDER"]["tunnels"]:
+	for t in _dug(lv):
 		all.append(rect(t["rect"]))
-	return {"all": all, "open": open}
+	var ids := (lv["UNDER"].get("cellars", []) as Array).map(func(t: Dictionary) -> String: return t["id"])
+	var cellars := (lv["UNDER"]["stairs"] as Array).filter(func(s: Dictionary) -> bool: return ids.has(s["tunnel"])).map(func(s: Dictionary) -> Rect2: return rect(s["rect"]))
+	return {"all": all, "open": open, "cellars": cellars}
 
 # Holes cut into the ceiling of the back rooms (the antresola): stairs up that stand inside `r`.
 # Stair rects that open a hole in a slab of height h: only flights that LAND on it (an office floor must not get a hole
@@ -106,7 +113,7 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 	for s in lv["UNDER"]["stairs"]:
 		var sr := rect(s["rect"])
 		var depth := 0.0
-		for t in tunnels:
+		for t in _dug(lv):
 			if t["id"] == s["tunnel"]:
 				depth = float(t["depth"])
 				var tr := rect(t["rect"])
@@ -130,6 +137,10 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 		var mid := tr.get_center()
 		_tunnel(zone_at.call(mid.x, mid.y), tr, float(t["depth"]), info["pits"], lv["UNDER"]["stairs"], c)
 		info["tunnels"].append({"id": t["id"], "rect": tr, "depth": float(t["depth"])})
+	for t in lv["UNDER"].get("cellars", []):
+		var tr := rect(t["rect"])
+		var mid := tr.get_center()
+		_tunnel(zone_at.call(mid.x, mid.y), tr, float(t["depth"]), [], lv["UNDER"]["stairs"], c)
 	var holder := Node3D.new()
 	holder.name = "Ladders"
 	parent.add_child(holder)

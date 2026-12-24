@@ -30,7 +30,12 @@ func _run() -> void:
 		for w in r["windows"]:
 			# Hand-placed rows (#618, shells.json windowRows: one small window per floor) keep the sill rule but not the hall size.
 			var rows: bool = ((preload("res://scripts/game_data.gd").load_data("depot6/shells") as Dictionary).get("windowRows", {}) as Dictionary).has(String(r["id"]))
-			if w["kind"] == "steel" and (w["y0"] < 1.2 - 0.001 or (not rows and ((w["a1"] - w["a0"]) < 3.5 or (w["y1"] - w["y0"]) < 2.0))):
+			# The low walls' small steel window ("low") has the size and sill of shells.json facade lowW / lowY0 / lowY1.
+			if w.has("low"):
+				var F: Dictionary = (preload("res://scripts/game_data.gd").load_data("depot6/shells") as Dictionary)["facade"]
+				if r["h"] >= float(F["tallMinH"]) or absf(w["a1"] - w["a0"] - float(F["lowW"])) > 0.001 or absf(w["y0"] - float(F["lowY0"])) > 0.001 or absf(w["y1"] - float(F["lowY1"])) > 0.001:
+					fails.append("small steel window of the wrong size or on a tall wall in %s" % r["id"])
+			elif w["kind"] == "steel" and (w["y0"] < 1.2 - 0.001 or (not rows and ((w["a1"] - w["a0"]) < 3.5 or (w["y1"] - w["y0"]) < 2.0))):
 				fails.append("steel window too low or small in %s" % r["id"])  # #579: sill never below 1.2 m
 			if w["kind"] == "flat" and r["h"] >= 6.0 and (r["color"] == "brick" or r["color"] == "silicate") and not ["zaplecze", "przybudowka", "socjal"].has(r["id"]):
 				fails.append("tall brick window left as a flat sticker in %s" % r["id"])
