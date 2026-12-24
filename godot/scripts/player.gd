@@ -742,8 +742,6 @@ func start_climb(ladder: Node3D) -> void:
 func _ladder_tick(delta: float) -> void:
 	_stairs.stop()
 	var dir := _axis("move_back", "move_forward")
-	if _blend_t < _blend_len:
-		dir = 0.0  # still getting on: climbing on top of the glide would make the view jump again
 	var seen := head_world_position()
 	var res: int = _ladder.tick(self, delta, dir, Input.is_action_pressed("interact"), 0.0, health.climb_time_factor())
 	_lean_want = Vector2.ZERO

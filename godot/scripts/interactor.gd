@@ -19,6 +19,8 @@ var _body: CollisionObject3D
 var _reach := 2.2
 var _buffer_s := 0.0
 var _buffer := -1.0       # seconds an E press with nothing to use is still waiting
+var _cool := 0.0          # just used something: a second tap must not grab whatever comes up next
+var _was_climbing := false
 var _was_pressed := false
 var _holding: InteractableScript = null
 var _hold_time := 0.0
@@ -46,16 +48,23 @@ func _physics_process(delta: float) -> void:
 	_was_pressed = pressed
 	# E a moment before the prompt shows still counts, once, for the first thing that comes up (#1084).
 	_buffer -= delta
-	if _body.get("ladder_active") == true:
-		_buffer = -1.0  # that press was for the ladder
+	_cool -= delta
+	var climbing: bool = _body.get("ladder_active") == true
+	if climbing or _was_climbing:
+		_buffer = -1.0  # that press was for the ladder (let go: it must not grab it again)
 	elif just:
-		_buffer = _buffer_s if aimed == null else -1.0
+		_buffer = _buffer_s if aimed == null and _cool <= 0.0 else -1.0
+		if aimed != null:
+			_cool = _buffer_s * 2.0
 	elif aimed != null and _buffer > -0.001:
 		_buffer = -1.0
 		just = true
+		_cool = _buffer_s * 2.0
 		if aimed.hold_seconds <= 0.0:
 			aimed.used.emit()
+			_was_climbing = climbing
 			return
+	_was_climbing = climbing
 	if aimed == null or not pressed:
 		_holding = null
 		_hold_time = 0.0

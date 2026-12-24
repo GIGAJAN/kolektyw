@@ -143,7 +143,10 @@ func _process(delta: float) -> void:
 	if cam == null:
 		return
 	# The map asks only how far you are and where you look; in the cellar there is earth behind it, here the walls have to be asked.
-	_map.set("max_distance", float(_cfg["map"]["reach"]) if inside(cam.global_position) or _clear_to_map(cam.global_position) else 0.0)
+	# And not while E already means something else (the telephone is near the line of sight from the doorway).
+	var p := get_parent().get_node_or_null("Player")
+	var taken: bool = p != null and p.get("aimed") != null
+	_map.set("max_distance", float(_cfg["map"]["reach"]) if not taken and (inside(cam.global_position) or _clear_to_map(cam.global_position)) else 0.0)
 	for one in [_phone, _map]:
 		one.visible = _seen(cam.global_position, one.to_global(_cfg_at(one)))
 	if not lit:
