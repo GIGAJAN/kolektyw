@@ -322,7 +322,7 @@ static func _stair_rail_colliders(zone: Depot6Zone, si: Dictionary, c: Dictionar
 	var t := float(c["rail"]["t"])
 	var band := float(c["rail"]["stairBand"])
 	var n := maxi(1, ceili(run / float(c["stairs"]["tread"])))
-	var half := Vector2(absf(u.x), absf(u.y)) * (run / n * 0.5) + Vector2(absf(u.y), absf(u.x)) * (t * 0.5)  # flights run along x or z
+	var across := Vector2(absf(u.y), absf(u.x)) * (t * 0.5)  # flights run along x or z
 	var sides := {}
 	for r: Dictionary in si["rails"]:
 		sides[float(r["side"])] = true
@@ -330,9 +330,10 @@ static func _stair_rail_colliders(zone: Depot6Zone, si: Dictionary, c: Dictionar
 		var line := Vector2(lo.x, lo.z) + Vector2(-u.y, u.x) * side * (float(si["w"]) * 0.5 - t * 0.5)
 		for i in n:
 			var s := run * (float(i) + 0.5) / n
-			var p := line + u * s
+			var p := line + u * maxf(0.0, s - run / n * 0.5 - 0.01)  # 1 cm into the next box: a ray must not slip through the joint
+			var q := line + u * minf(run, s + run / n * 0.5 + 0.01)
 			var top := lo.y + d.y * s / run + float(c["rail"]["h"])
-			zone.collider(p.x - half.x, p.x + half.x, top - band, top, p.y - half.y, p.y + half.y)
+			zone.collider(minf(p.x, q.x) - across.x, maxf(p.x, q.x) + across.x, top - band, top, minf(p.y, q.y) - across.y, maxf(p.y, q.y) + across.y)
 
 # Handrails round a hole with stairs down: both long sides and the low end (the high end is where you walk in).
 static func _hole_rails(zone: Depot6Zone, pen: Depot6GalleryPhoto.Pen, r: Rect2, up: String, c: Dictionary) -> void:
