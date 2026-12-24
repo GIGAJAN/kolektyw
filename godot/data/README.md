@@ -24,6 +24,8 @@ Jeden plik `.js` = jeden `.json` (o tej samej nazwie), `src/data/depot6/` trafia
 
 **Wyjątek: `heat_signs.json` jest pisany ręcznie** (co widać w piwnicy na kolejnych poziomach Heat i protokół po nalocie, #683: jak często ktoś staje przy okienku, latarka, niebieskie światło, kartki, rzut i kamera protokołu; czytają go `scripts/heat_signs.gd` i `scripts/raid_protocol.gd`. Progi Heat są w kodzie `heat_logic.gd`, nie tutaj).
 
+**Wyjątek: `night.json` jest pisany ręcznie** (czytelność nocy, #1083: wyłącznik `readability` i liczby próbki: światło obok stożka latarki, chłód plam księżyca; czyta go `scripts/night.gd`). Nie zmienia niczego, co widzą strażnicy.
+
 **Wyjątek: `health.json` jest pisany ręcznie** (zdrowie, #762: HP nóg i rąk, progi stanów, obrażenia od upadku, spowolnienie i ślizg, napisy; czyta go `scripts/player_health.gd`).
 
 ## Funkcje pominięte (trzeba je napisać jako kod w Godocie)

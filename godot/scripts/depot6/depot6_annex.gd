@@ -20,11 +20,13 @@ static func build(parent: Node3D, zone: Depot6Zone, bld: Dictionary, cfg: Dictio
 	var z0 := r.position.y + wt / 2.0  # the wall shared with the workshops stands on the border
 	var z1 := r.end.y - wt
 	var h := float(cfg["height"][d["host"]])
-	var info := {"gaps": [], "rooms": []}
+	var info := {"gaps": [], "rooms": [], "partitions": []}  # partitions: for the photo brick (Depot6BrickRooms), as in Depot6Strip
 	for p in d["part"]:
 		var x := float(p[0])
 		zone.wall("z", z0, z1, x - t / 2.0, x + t / 2.0, h, String(d["color"]), [{"a": float(p[1]), "b": float(p[2]), "top": float(d["doorTop"])}])
-		info["gaps"].append(Rect2(x - t / 2.0, float(p[1]), t, float(p[2]) - float(p[1])))
+		var gap := Rect2(x - t / 2.0, float(p[1]), t, float(p[2]) - float(p[1]))
+		info["gaps"].append(gap)
+		info["partitions"].append({"aabb": AABB(Vector3(x - t / 2.0, 0.0, z0), Vector3(t, h, z1 - z0)), "doors": [gap], "doorTop": float(d["doorTop"]), "windows": [], "color": String(d["color"]), "host": String(d["host"]), "zone": zone})
 	for room in d["rooms"]:
 		var a := float(room["x"][0])
 		var b := float(room["x"][1])
