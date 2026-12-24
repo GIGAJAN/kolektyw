@@ -49,8 +49,7 @@ func _run() -> void:
 	for id in ["old_photo", "hall_wall_photo", "hall_concrete_photo", "wall_photo"]:
 		_check(box.has(id), "the signal box has no %s: %s" % [id, box])
 	var yard := _shaders(b.old_models["graveyard"]["node"])
-	_check(int(yard.get("rolling_wear", 0)) == 13, "12 dead wagons and the loco should wear the rolling stock's paint: %s" % yard)
-	_check(yard.has("old_photo"), "the stacks have no photo surface")
+	_check(yard.keys() == ["rolling_wear"] and int(yard["rolling_wear"]) == 14, "12 dead wagons, the loco and the stacks should wear the rolling stock's paint: %s" % yard)
 	_check(_shaders(b.zone_nodes["trees"]).keys() == ["growth_photo"], "groves: %s" % _shaders(b.zone_nodes["trees"]))
 	_check(int(_shaders(b.zone_nodes["old"]).get("growth_photo", 0)) >= 6, "the graveyard growth is missing")
 	var hut := b.zone_nodes["yard"].get_node_or_null("WeigherHut") as MeshInstance3D

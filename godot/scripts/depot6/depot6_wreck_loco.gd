@@ -79,7 +79,7 @@ static func _frames(p: Pen, o: Dictionary) -> void:
 	Parts.plank(p, Vector3(0, 1.05, 8.7), Vector3(0.05, 0.92, 9.0), 0.16, 0.07)
 	# the cylinder on one side: block, covers, the steam chest above it; on the other only the bolted face is left
 	var x := -0.98
-	p.paint("black", Pen.GEAR, 0.0)
+	p.paint("black", Pen.SCRAP, 0.1)
 	p.lathe(Vector3(x, 0.78, -7.2), Vector3.BACK, Vector3.UP, [Vector2(0.0, -0.60), Vector2(0.22, -0.58), Vector2(0.36, -0.52), Vector2(0.36, -0.46), Vector2(0.31, -0.46), Vector2(0.31, 0.46), Vector2(0.36, 0.46), Vector2(0.36, 0.52), Vector2(0.10, 0.55), Vector2(0.10, 0.70), Vector2(0.0, 0.70)], 9)
 	p.lathe(Vector3(x, 1.26, -7.2), Vector3.BACK, Vector3.UP, [Vector2(0.0, -0.62), Vector2(0.19, -0.60), Vector2(0.19, 0.60), Vector2(0.0, 0.62)], 8)
 	p.box(Vector3(-0.95, 0.85, -7.62), Vector3(-0.5, 1.32, -6.78), "xX")
@@ -198,8 +198,8 @@ static func _barrel(p: Pen, o: Dictionary, rng: RandomNumberGenerator) -> void:
 			p.paint("black", Pen.HOLE)
 			p.plate(Vector3(x, y, TUBE_PLATE), Vector3.RIGHT, Vector3.UP, Vector3.FORWARD, Kit.circle(Vector2.ZERO, 0.055, 5), [], 0.0, 0.004, "f")
 			var l := rng.randf_range(0.10, 0.75) if rng.randf() < 0.75 else rng.randf_range(1.2, 3.2)
-			if y > AXIS + 0.05 and l > 1.0:
-				l = 0.3   # the upper ones had to go to get the crown off
+			if y > AXIS + 0.05:
+				l = minf(l, 0.24)   # the upper ones had to go to get the crown off
 			var sag := l * l * 0.03
 			p.paint("steel", Pen.SCRAP, rng.randf_range(0.0, 0.3))
 			p.tube([Vector3(x, y, TUBE_PLATE + 0.03), Vector3(x + rng.randf_range(-0.05, 0.05) * l, y - sag, TUBE_PLATE + 0.03 + l)], 0.048, 4)

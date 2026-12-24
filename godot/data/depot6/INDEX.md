@@ -567,6 +567,9 @@ siding@13879 L181 · sidingAtFence@14967 D4
 ## vl10.json (41 lines)
 _comment@1 "The VL10 electr…" · track@2 "t6" · s@3 28 · sec@4 D27 · bogie@19 D7 · roof@22 D5 · repair@29 D16 · look@37 D3 · gearLook@38 D5 · colour@39 D1
 
+## wrecks.json (32 lines)
+_comment@1 "The wrecks of d…" · wagons@2 L12 · loco@16 D12 · stacks@30 D4
+
 ## yard.json (129 lines)
 _comment@1 "Depot 6 stage 6…" · defs@2 D8 · areas@12 D5 · ramp@108 D3 · plate@113 D8 · hutFloor@117 D4 · hutWindow@121 D8 · tower@122 D9
 ### areas (4)
