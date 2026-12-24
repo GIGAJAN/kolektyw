@@ -47,6 +47,11 @@ static func _brick(zone: Depot6Zone, id: String, d: Dictionary, partitions: Arra
 				uv2.append(Vector2(row, 0.0))
 	if v.is_empty():
 		return
+	put(zone, id, d["brick"], v, n, uv2)
+	WallPhoto._materials[BRICK + id].set_shader_parameter("sheet", WallPhoto.sheet())
+
+# Triangles that carry their row of the table (uv2) become one mesh of the shared brick shader with this room's own wear numbers.
+static func put(zone: Depot6Zone, id: String, wear: Dictionary, v: PackedVector3Array, n: PackedVector3Array, uv2: PackedVector2Array) -> void:
 	var lo := v[0]
 	var hi := v[0]
 	for p in v:
@@ -54,9 +59,8 @@ static func _brick(zone: Depot6Zone, id: String, d: Dictionary, partitions: Arra
 		hi = hi.max(p)
 	zone.merge._b[BRICK + id] = {"colour": BRICK + id, "v": v, "n": n, "uv2": uv2, "lo": lo, "hi": hi}
 	var m := WallPhoto.shared(preload("res://shaders/wall_shared_photo.gdshader"), "grey")
-	for k: String in d["brick"]:
-		m.set_shader_parameter(k, float(d["brick"][k]))
-	m.set_shader_parameter("sheet", WallPhoto.sheet())
+	for k: String in wear:
+		m.set_shader_parameter(k, Color(Palette.SOOT, float(wear[k])) if k == "deep_soot" else float(wear[k]))
 	WallPhoto._materials[BRICK + id] = m
 
 # The building's walls seen from inside, one row each in the table of the shared brick shader: {box (plan), y0, y1, along_z, row}.

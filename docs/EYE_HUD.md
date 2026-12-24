@@ -10,6 +10,9 @@
 >
 > In a joint raid the guest's eye and bars get their ticks from the host's brains, through the same `set_tick` / `set_dog` calls (#914, `net_guards.gd`).
 >
+> Arm's reach (#1085): while a guard is within 0.8 m of you, his tick on both bars drops to 1, so the visibility bar turns red and
+> the eye opens wide, as when you are seen. It lasts the 0.6 s before he goes for you, or until you get out of reach.
+>
 > **Status: BUILT (#322): `src/raid/stealthEye.js` + `eyeDraw.js`, numbers in `EYE_HUD` in `src/data/stealth.js`. Planned and agreed on 6 December 2026.** It replaces the two stealth bars
 > HAŁAS / WIDOCZNOŚĆ (`src/raid/stealthBars.js`) with one bloodshot, tired eye under the crosshair.
 > Live sketch: open `tools/eye-preview.html` (three fixed states plus an eye driven by sliders).

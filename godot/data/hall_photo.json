@@ -61,8 +61,8 @@
       { "id": "tunnel", "rect": [-43.6, -42, 34, 77.2], "y": [-2.9, -2.49], "water": 1.2, "wear": { "worn": 0.6, "blots": 0.9, "track_half": 1.2, "bay": 0.8, "aside": 411.7 } },
       { "id": "paint", "rect": [-88, -34, 23, 31.5], "track_z": [28], "wear": { "worn": 0.0, "rail_oil": 1.0, "under_wagon": 0.5, "dry_edge": 1.2, "aside": 451.3 } },
       { "id": "forge", "rect": [-42, -24, 73.2, 97.2], "wear": { "worn": 0.2, "patches": 1.0, "aside": 487.7 } },
-      { "id": "foundry", "rect": [-46, -22, 109, 140], "wear": { "worn": 0.3, "patches": 1.2, "aside": 541.9 } },
-      { "id": "compressor", "rect": [-54, -48, 112, 118], "wear": { "worn": 0.3, "patches": 1.0, "aside": 577.3 } },
+      { "id": "foundry", "rect": [-46, -22, 109, 140], "wear": { "worn": 0.9, "patches": 1.8, "aside": 541.9 } },
+      { "id": "compressor", "rect": [-54, -48, 112, 118], "wear": { "worn": 1.5, "patches": 1.8, "aside": 577.3 } },
       { "id": "annex", "rect": [-88, -42, 95.2, 100.2], "wear": { "aside": 613.1 } },
       { "id": "shed", "rect": [56, 96, -28, -9.5], "track_z": [-19, -13], "wear": { "worn": 0.1, "rail_oil": 0.6, "under_wagon": 0.1, "aside": 659.9 } }
     ]
