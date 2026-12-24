@@ -495,7 +495,7 @@ patchKinds@196 L2 · patchH@197 0.1 · dockH@199 1.2 · bund@200 D3 · tankVH@20
 dystrH@206 1.8 · trafo@207 D5 · skip@209 L6 · props@210 L8 · wallKinds@211 L4 · oldModels@212 D9 · zones@224 D8 · cells@235 D5 · cellFloor@239 D5
 _hallFloorComment@240 "Hall floors by …" · hallFloor@241 D3 · _cellsComment@246 "hale = one cell…" · openWalls@247 L3
 _openWallsComment@252 "Shared walls re…" · columns@253 D6 · openRange@254 12 · cellCheckSeconds@255 0.3 · floorH@256 0.1
-_floorHComment@257 "The JS floor wa…" · streaming@259 D9 · ground@271 D5 · fence@279 D23 · tracks@287 D22 · table@302 D12 · levels@313 D10
+_floorHComment@257 "The JS floor wa…" · streaming@259 D9 · ground@271 D5 · fence@279 D23 · tracks@287 D22 · table@302 D12 · levels@313 D11
 bounds@323 D3 · nav@324 D12 · graveyardGrowth@330 D9 · oldParts@348 D4
 
 ## stones.json (13 lines)
