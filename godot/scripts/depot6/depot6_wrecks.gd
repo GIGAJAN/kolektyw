@@ -9,6 +9,9 @@ const GameData := preload("res://scripts/game_data.gd")
 const Pen := preload("res://scripts/depot6/depot6_wagon_pen.gd")
 const Kit := preload("res://scripts/depot6/depot6_loco_kit.gd")
 const Box := preload("res://scripts/depot6/depot6_wreck_box.gd")
+const Open := preload("res://scripts/depot6/depot6_wreck_open.gd")
+const Loco := preload("res://scripts/depot6/depot6_wreck_loco.gd")
+const Tank := preload("res://scripts/depot6/depot6_wreck_tank.gd")
 
 static var _cache := {}
 
@@ -28,9 +31,29 @@ static func model(i: int) -> Dictionary:
 		"box":
 			Box.draw(p, o, rng)
 			kind = "old_box"
+		"open":
+			Open.draw(p, o, rng)
+			kind = "old_open"
+		"flat":
+			Open.draw_flat(p, o, rng)
+			kind = "old_open"
+		"tank":
+			Tank.draw(p, o, rng)
+			kind = "old_tank"
 	var made := Kit.mesh([[p, Kit.paint_material(kind, o.get("look", {}))]])
 	_cache[i] = made
 	return made
+
+# {mesh, tris, radius} of the locomotive.
+static func loco() -> Dictionary:
+	if not _cache.has("loco"):
+		var o: Dictionary = cfg()["loco"]
+		var p := Pen.new()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = int(o["seed"])
+		Loco.draw(p, o, rng)
+		_cache["loco"] = Kit.mesh([[p, Kit.paint_material("wreck", o["look"])]])
+	return _cache["loco"]
 
 # Where wagon i stands. The old models had their own zero; ours is the rail head, `sink` = how far the wreck stands below it (m).
 static func stand(i: int, rail_top: float) -> Transform3D:

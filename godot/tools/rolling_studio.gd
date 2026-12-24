@@ -1,6 +1,6 @@
 # One rail vehicle of depot 6 alone on a piece of track, in seconds instead of the minutes the whole depot takes (needs a window: quiet.py):
 #   python3 godot/tools/quiet.py --resolution 960x540 -s res://tools/rolling_studio.gd -- shots=<folder>/<prefix> [v=covered] [model=0] [only=side,end] [grey] [raw]
-# v = a kind of data/depot6/rolling.json, model = its variant; v=wreck = a wreck of the graveyard, model = its number in wrecks.json. grey = one plain grey paint: only the shape is left to judge.
+# v = a kind of data/depot6/rolling.json, model = its variant; v=wreck = a wreck of the graveyard, model = its number in wrecks.json, or loco. grey = one plain grey paint: only the shape is left to judge.
 # raw = without the PS1 picture (retro pass). Views ending in _torch are lit by the hand torch alone. Prints triangles and surfaces.
 extends SceneTree
 
@@ -82,6 +82,14 @@ const MORE := {
 		"roof_back": [Vector3(4.6, 6.6, 6.2), Vector3(0.0, 2.8, 0.4)],
 		"bogie": [Vector3(-3.1, 0.75, -3.6), Vector3(-1.0, 0.65, -2.5)],
 		"low": [Vector3(-3.4, 0.5, 2.0), Vector3(0.0, 1.0, -0.2)],
+		"loco_side": [Vector3(-11.5, 2.4, 0.0), Vector3(0.0, 1.6, 0.0)],
+		"loco_side2": [Vector3(11.5, 2.4, 0.0), Vector3(0.0, 1.6, 0.0)],
+		"loco_front": [Vector3(-4.2, 2.2, -12.4), Vector3(0.0, 1.8, -6.6)],
+		"loco_back": [Vector3(4.4, 2.4, 12.4), Vector3(0.0, 1.9, 6.0)],
+		"loco_top": [Vector3(-4.6, 5.2, -2.0), Vector3(0.0, 1.8, -5.6)],
+		"loco_wheels": [Vector3(-4.2, 1.2, -2.6), Vector3(-0.8, 0.8, -0.8)],
+		"near": [Vector3(-3.6, 1.7, -1.6), Vector3(-0.4, 1.7, 0.6)],
+		"near2": [Vector3(3.6, 1.7, 2.4), Vector3(0.4, 1.9, 0.6)],
 		"wall_torch": [Vector3(-2.9, 1.45, 3.0), Vector3(-1.3, 1.9, 2.2)],
 	},
 	"open": {
@@ -132,7 +140,7 @@ func _run() -> void:
 	var rolling: Dictionary = GameData.load_data("depot6/rolling")
 	var zone := Depot6Zone.new("studio", cfg, 0.0)
 	if arg["v"] == "wreck":  # one of the graveyard's: model = its place in data/depot6/wrecks.json
-		var made := Depot6Wrecks.model(int(arg["model"]))
+		var made := Depot6Wrecks.loco() if arg["model"] == "loco" else Depot6Wrecks.model(int(arg["model"]))
 		zone.custom_meshes.append({"mesh": made["mesh"], "pos": Vector3(0, float(cfg["tracks"]["railTop"]), 0), "yaw": 0.0, "radius": made["radius"], "tris": made["tris"], "name": "wreck"})
 	else:
 		Depot6Rolling._wagon(zone, Vector2.ZERO, Vector2(0, 1), atan2(-1.0, 0.0), rolling["kinds"][arg["v"]], cfg, int(arg["model"]))
