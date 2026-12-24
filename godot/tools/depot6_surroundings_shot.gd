@@ -37,12 +37,13 @@ const VIEWS := {
 	"high_gallery_south": [Vector3(2.0, 8.7, 75.0), 8.0, -3.0, false],
 	"yard_north": [Vector3(4.0, 1.7, 107.0), 178.0, 6.0, false],
 	"station_south": [Vector3(-2.0, 2.8, -3.0), 40.0, 4.0, false],
-	# the planted poplars along the north fence (#1098): along the row both ways from the gate, from the works, close with the torch
-	"poplars_east": [Vector3(-60.0, 1.7, 155.4), -112.0, 8.0, false],
-	"poplars_west": [Vector3(-60.0, 1.7, 155.4), 112.0, 8.0, false],
-	"poplars_east_torch": [Vector3(-57.5, 1.7, 155.4), -135.0, 4.0, true],
-	"poplars_row": [Vector3(-38.0, 1.7, 155.4), -108.0, 14.0, false],
-	"poplars_works": [Vector3(-60.0, 1.7, 118.0), 180.0, 6.0, false],
+	# the planted poplars (#1098): along each row, from the works, close with the torch
+	"poplars_south": [Vector3(-99.0, 1.7, 7.6), -97.0, 8.0, false],
+	"poplars_south_torch": [Vector3(-70.0, 1.7, 7.4), -120.0, 4.0, true],
+	"poplars_station": [Vector3(-30.0, 1.7, -8.5), 118.0, 6.0, false],
+	"poplars_road": [Vector3(31.5, 1.7, 36.0), -172.0, 8.0, false],
+	"poplars_road_south": [Vector3(31.5, 1.7, 100.0), -8.0, 8.0, false],
+	"poplars_yard": [Vector3(14.0, 1.7, 56.0), -100.0, 8.0, false],
 }
 
 func _initialize() -> void:

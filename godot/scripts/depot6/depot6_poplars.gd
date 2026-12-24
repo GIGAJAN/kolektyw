@@ -1,5 +1,5 @@
-# The planted poplars round depot 6 (#1098): evenly spaced rows of tall narrow Lombardy poplars just outside the works fence, nobody has
-# looked after them since the eighties. Visual only: no colliders, no lights, no shadows. Real trunk and branches as far up as the player
+# The planted poplars round depot 6 (#1098): rows of tall narrow Lombardy poplars by the works fence, nobody has looked after them
+# since the eighties, so the spacing, sizes and leans have gone uneven. No lights, no shadows; the trunks are solid (colliders()). Real trunk and branches as far up as the player
 # sees them close, the crown on crossed cards. plan() = which tree stands where, build() = the meshes. Numbers: data/depot6/poplars.json.
 class_name Depot6Poplars
 extends RefCounted
@@ -29,18 +29,15 @@ static func plan(cfg: Dictionary, row: Dictionary) -> Array[Dictionary]:
 	while s <= float(row["to"]) + 0.001:
 		if not (row["gaps"] as Array).any(func(g: Array) -> bool: return s > float(g[0]) and s < float(g[1])):
 			spots.append(s)
-		s += float(cfg["pitch"])
+		s += r.randf_range(cfg["pitch"][0], cfg["pitch"][1])
+	spots = spots.filter(func(_s: float) -> bool: return r.randf() >= float(cfg["bare"]))
 	var kinds := _kinds(cfg, spots, row, r)
 	var along := Vector2(1, 0) if row["axis"] == "x" else Vector2(0, 1)
 	var across := Vector2(along.y, along.x)
 	var j := float(cfg["jitter"])
 	var out: Array[Dictionary] = []
 	for i in spots.size():
-		var a := spots[i] + r.randf_range(-j, j)
-		a = clampf(a, float(row["from"]), float(row["to"]))
-		for g in row["gaps"]:
-			if a > float(g[0]) and a < float(g[1]):
-				a = spots[i]
+		var a := spots[i]
 		var t := {"kind": kinds[i], "h": r.randf_range(cfg["height"][0], cfg["height"][1]), "crown": r.randf_range(cfg["crown"][0], cfg["crown"][1]), "foot": r.randf_range(cfg["foot"][0], cfg["foot"][1]), "seed": r.randi()}
 		if kinds[i] == "topped":
 			t["h"] = r.randf_range(cfg["toppedHeight"][0], cfg["toppedHeight"][1])
@@ -65,9 +62,9 @@ static func _kinds(cfg: Dictionary, spots: Array[float], row: Dictionary, r: Ran
 	out.fill("tree")
 	var free: Array[int] = []
 	for i in n:
-		if not (row["gaps"] as Array).any(func(g: Array) -> bool: return minf(absf(spots[i] - float(g[0])), absf(spots[i] - float(g[1]))) < float(cfg["pitch"])):
+		if not (row["gaps"] as Array).any(func(g: Array) -> bool: return minf(absf(spots[i] - float(g[0])), absf(spots[i] - float(g[1]))) < float(cfg["pitch"][0])):
 			free.append(i)
-	for k in [["dead", int(cfg["dead"])], ["stump", roundi(n * float(cfg["missing"]))], ["topped", roundi(n * float(cfg["topped"]))]]:
+	for k in [["dead", int(row["dead"])], ["stump", roundi(n * float(cfg["missing"]))], ["topped", roundi(n * float(cfg["topped"]))]]:
 		for c in int(k[1]):
 			if free.is_empty():
 				return out
@@ -76,6 +73,15 @@ static func _kinds(cfg: Dictionary, spots: Array[float], row: Dictionary, r: Ran
 			for near in [i - 1, i, i + 1]:
 				free.erase(near)
 	return out
+
+# ---- solid trunks, as the groves have them: a box up to TRUNK_TOP, a stump only as high as it is
+static func colliders(zone: Depot6Zone) -> void:
+	var cfg := GameData.load_data("depot6/poplars")
+	for row: Dictionary in cfg["rows"]:
+		for t in plan(cfg, row):
+			var half: float = float(t["foot"]) * 0.42  # the box is a little inside the flared foot
+			var at: Vector2 = t["pos"]
+			zone.collider(at.x - half, at.x + half, 0.0, minf(t["h"], Depot6Trees.TRUNK_TOP), at.y - half, at.y + half)
 
 # ---- the meshes
 # Adds the node "Poplars" to the map and returns it.
