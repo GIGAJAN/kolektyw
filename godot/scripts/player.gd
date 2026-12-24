@@ -36,7 +36,6 @@ const STRIDE_LENGTH := 1.6
 const LIGHT_ENERGY_SCALE := 2.5
 const BOB_FOLLOW := 30.0   # per second: hides the jump of the step length when you start or stop running
 const HOVER_PRESS := 0.4  # m/s downwards while hovering over a step edge (see _hover)
-const LADDER_LAG := 0.25  # m: climbing waits while the view is still further behind than this (see _ladder_tick)
 
 var _cfg: Dictionary
 var _walk_speed: float
@@ -743,8 +742,6 @@ func start_climb(ladder: Node3D) -> void:
 func _ladder_tick(delta: float) -> void:
 	_stairs.stop()
 	var dir := _axis("move_back", "move_forward")
-	if _view_lag().y * dir < -LADDER_LAG:  # grabbed from well below (or above): the view catches up first, or both moves add up to a jump
-		dir = 0.0
 	var seen := head_world_position()
 	var res: int = _ladder.tick(self, delta, dir, Input.is_action_pressed("interact"), 0.0, health.climb_time_factor())
 	_lean_want = Vector2.ZERO
@@ -766,10 +763,10 @@ func _ladder_tick(delta: float) -> void:
 		_hands.call("set_walk", 0.0, _bob_phase)
 
 # The ladder puts the body somewhere else at once; the view glides there instead (#1084). Position only: the mouse keeps
-# the view. Longer for a longer way, so that no tick moves it more than ladderBlendStep (smoothstep peaks at 1.5 x the mean).
+# the view. The time comes from the way to go, for any ladder, so that no tick moves it more than ladderBlendStep.
 func _blend_view_from(seen: Vector3) -> void:
 	var off := seen - head_world_position()
-	_blend_len = clampf(1.5 * off.length() / (float(_cfg["ladderBlendStep"]) * 60.0), float(_cfg["ladderBlendMin"]), float(_cfg["ladderBlendMax"]))
+	_blend_len = clampf(1.0 / (1.0 - BLEND_RAMP) * off.length() / (float(_cfg["ladderBlendStep"]) * 60.0), float(_cfg["ladderBlendMin"]), float(_cfg["ladderBlendMax"]))
 	_blend_from = off
 	_blend_t = 0.0
 	_head.position += global_basis.inverse() * off
@@ -777,14 +774,21 @@ func _blend_view_from(seen: Vector3) -> void:
 	_snap_view()
 
 func _view_offset(delta: float) -> Vector3:
-	_blend_t = minf(_blend_t + delta, _blend_len)
-	return global_basis.inverse() * _view_lag()
-
-# World: how far the view still is from where the ladder put it.
-func _view_lag() -> Vector3:
 	if _blend_t >= _blend_len:
 		return Vector3.ZERO
-	return _blend_from * (1.0 - smoothstep(0.0, _blend_len, _blend_t))
+	_blend_t += delta
+	return global_basis.inverse() * _blend_from * (1.0 - _ease_ramps(minf(1.0, _blend_t / _blend_len)))
+
+# 0..1 -> 0..1: speeds up over the first BLEND_RAMP of the time, steady, slows over the last; the top speed is only
+# 1 / (1 - BLEND_RAMP) of the mean (smoothstep's is 1.5 of it), so a long way does not need a long time.
+const BLEND_RAMP := 1.0 / 6.0
+static func _ease_ramps(t: float) -> float:
+	var top := 1.0 / (1.0 - BLEND_RAMP)
+	if t < BLEND_RAMP:
+		return top * t * t / (2.0 * BLEND_RAMP)
+	if t > 1.0 - BLEND_RAMP:
+		return 1.0 - top * (1.0 - t) * (1.0 - t) / (2.0 * BLEND_RAMP)
+	return top * (t - BLEND_RAMP * 0.5)
 
 # Slide: C or Ctrl while sprinting (see player_slide.gd). Returns true if a slide started.
 func _try_slide(by_ctrl: bool) -> bool:
