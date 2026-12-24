@@ -58,6 +58,15 @@ WASD chodzenie, Shift bieg (stamina), Ctrl trzymany lub C przełącznik: kucanie
 **Czucie sterowania (#824)**: chód 4,0, bieg 6,5, kucanie 2,9, ślizg od 8,0 m/s (`data/player.json`); mysz `mouseRadPerCount` 0,0011 rad na punkt razy „Czułość myszy” (100 punktów = 6,3°); skok w sprincie trzyma prędkość; pole widzenia 59° w pionie = 90° w poziomie na 16:9 (kamera i `settings.json` trzymają pion, szafka pokazuje poziom); `version` w `settings.json` zeruje raz stare `mouse` i `fov`. Test: `test/controls_feel_test.gd` (`CONTROLS FEEL OK`).
 Ręce: darmowy (CC0) model "PSX First Person Arms" (Drillimpact, `props/fp_arms/`, kredyty w CREDITS.txt) z NASZĄ teksturą (`tools/make_arms_texture.gd`), kod w `scripts/fp_arms.gd`: prawa pięść trzyma latarkę, lewa dłoń pcha drzwi (E, animacja z paczki). F wsuwa/wysuwa latarkę. Latarka to osobny obiekt fizyczny (`scenes/torch.tscn`, `scripts/torch.gd`): jest zawsze w dłoni (BoneAttachment3D na kości dłoni + znacznik Grip), nie da się jej odłożyć (#838). Nasze ręce zbudowane w kodzie (`scripts/fp_hand.gd`) zostają jako zapas (flaga `USE_PACK_ARMS` w `player.gd`). Rekwizyty PSX Post-Soviet są **licencjonowane, bez redystrybucji**: leżą w `godot/licensed/` (poza gitem, patrz `.git/info/exclude`), a `scripts/local_props.gd` po cichu je pomija, gdy folderu nie ma (CI).
 
+**Wygoda sterowania (#1084)**, liczby w `data/player.json`, test `test/controls_comfort_test.gd`:
+- Drabina: obraz dojeżdża na miejsce (bez obracania widoku), najwyżej 5,5 cm na klatkę.
+- E wciśnięte do 0,15 s przed pojawieniem się podpowiedzi działa raz; trzymane E się nie powtarza.
+- Napis [E] jest o jeden rozmiar większy (`promptScale`). Wychylenie rusza łagodnie (`leanEaseIn`).
+- W kucki nie schodzisz z progu wyższego niż 0,6 m (`player_edge.gd`): skok, wstanie, sprint albo 0,6 s pchania w krawędź puszcza.
+- Pełny plecak (20 kg): chód i bieg 15% wolniej (`loadSlow`); kucanie, wózek i hałas bez zmian.
+- Mapa w stróżówce działa też z progu; ściany nadal ją zasłaniają.
+- Kiosk mówi, gdzie trafiła kupiona rzecz (`data/shop.json` `BOUGHT`).
+
 ## Jak przenieść kolejne miejsce (skrypt, nie ręcznie)
 Miejsce przenosi **skrypt**: gra JS zapisuje wygląd miejsca do `.glb`, a Godot układa z tego scenę. Jedno miejsce = jeden PR. Gotowe: piwnica (`cellar`), podwórko (`courtyard`) z placem budowy windy (wygląd każdego etapu), kotłownia (`testBuilding`, niżej), zajezdnia (`depot`, noc); w kolejce: garaż, komisariat, targ.
 
