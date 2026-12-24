@@ -2,13 +2,26 @@
 #   godot --headless --path godot -s res://test/depot6_halls_test.gd
 # Checks, for the wagon hall, the loco hall and the paint shop: enough props; every collider of the props keeps clear of
 # the track corridors (+-1.7 m), the pits, the stairs (+1.5 m), the ladder feet (+1.2 m), the doors and gates (2.5 m in front)
-# and the tunnel stairs; nothing stands taller than a walkway's underside above it; the interiors are drawn only near.
+# and the tunnel stairs, the machines of the workshops hall (#609) too, which leave its aisle z 79.6..81.6 free; nothing stands taller than a walkway's underside above it; the interiors are drawn only near.
 # Prints "DEPOT6 HALLS OK" (exit 0) or "DEPOT6 HALLS FAIL: <reason>" (exit 1).
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const MIN_PROPS := {"halaWag": 40, "halaLok": 35, "lakiernia": 30}
 const HALL_RECT := {"halaWag": Rect2(-88, 31.5, 54, 20.8), "halaLok": Rect2(-88, 57.2, 54, 16), "lakiernia": Rect2(-88, 23, 54, 8.5)}
+
+# The workshops hall (#609), in the order of its data: centre x, centre z, size of the box. ON_BENCH = boxes standing on a bench of the list, after it:
+# centre x, centre z, size, height of their foot over the floor.
+const LATHE := Vector3(3.0, 1.25, 1.2)
+const PRESS := Vector3(1.6, 2.9, 1.8)
+const WORKSHOP := [
+	[-66.0, 77.6, LATHE], [-70.4, 77.6, LATHE], [-74.8, 77.6, LATHE], [-64.2, 83.5, LATHE], [-68.6, 83.5, LATHE], [-73.0, 83.5, LATHE],
+	[-57.6, 77.2, PRESS], [-53.2, 77.2, PRESS], [-61.6, 77.2, PRESS], [-52.4, 83.5, PRESS],
+	[-57.1, 83.85, Vector3(3.6, 4.8, 2.5)],
+	[-55.4, 76.9, Vector3(1.0, 0.6, 2.0)], [-61.2, 83.5, Vector3(1.0, 0.6, 2.0)], [-48.6, 82.9, Vector3(2.0, 0.6, 1.0)],
+	[-77.5, 83.5, Vector3(2.2, 0.9, 0.8)],
+]
+const ON_BENCH := [[-77.18, 83.5, Vector3(0.4, 1.0, 0.6), 0.9]]  # the bench drill
 
 var _fails: Array[String] = []
 
@@ -48,6 +61,24 @@ func _run() -> void:
 			for w in walks:
 				if (w[0] as Rect2).intersects(r):
 					_check(c.y + s.y / 2.0 <= float(w[1]) - 0.5, "%s: collider at (%.1f, %.1f) pokes into walkway at %.1f m" % [id, c.x, c.z, w[1]])
+	# The workshops hall (#609): the lathe is cover for a crouching player, the press for a standing one.
+	var wr2 := Rect2(-88, 73.2, 46, 15)
+	var bxs: Array = b.halls["boxes"].get("warsztaty", [])
+	var want: Array[AABB] = []
+	for m: Array in WORKSHOP + ON_BENCH:
+		var ms: Vector3 = m[2]
+		want.append(AABB(Vector3(float(m[0]) - ms.x / 2.0, 0.1 + (float(m[3]) if m.size() > 3 else 0.0), float(m[1]) - ms.z / 2.0), ms))
+	_check(int(b.halls["props"].get("warsztaty", 0)) == WORKSHOP.size(), "warsztaty: expected %d machines and stacks, got %s" % [WORKSHOP.size(), str(b.halls["props"].get("warsztaty", 0))])
+	_check(bxs.size() == WORKSHOP.size() + ON_BENCH.size(), "warsztaty: expected %d boxes, got %d" % [WORKSHOP.size() + ON_BENCH.size(), bxs.size()])
+	_check((b.halls["skipped"].get("warsztaty", ["hall missing"]) as Array).is_empty(), "warsztaty: data drops props: %s" % str(b.halls["skipped"].get("warsztaty")))
+	for i in mini(bxs.size(), want.size()):
+		var bb := AABB((bxs[i][0] as Vector3) - (bxs[i][1] as Vector3) / 2.0, bxs[i][1])
+		_check(bb.position.distance_to(want[i].position) < 0.01 and bb.size.distance_to(want[i].size) < 0.01, "warsztaty: machine box %d is %s" % [i, str(bb)])
+		var r := Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z)
+		_check(wr2.grow(-0.45).encloses(r) and not r.intersects(Rect2(-88, 79.6, 46, 2.0)), "warsztaty: a machine stands in the aisle or outside")
+		for d in b.info["doors"]:
+			var dr := Rect2(float(d["c"]) - 2.5, float(d["a"]), 5.0, float(d["b"]) - float(d["a"])) if d["axis"] == "z" else Rect2(float(d["a"]), float(d["c"]) - 2.5, float(d["b"]) - float(d["a"]), 5.0)
+			_check(not dr.intersects(r), "warsztaty: a machine blocks a door at (%.1f, %.1f)" % [d["x"], d["z"]])
 	# Mercury lamps (#466): clear of walkways, floor and the crane bridge; some flicker; dead share as in the data.
 	var mer: Dictionary = GameData.load_data("depot6/interiors")["mercury"]
 	var inter: Dictionary = GameData.load_data("depot6/interiors")

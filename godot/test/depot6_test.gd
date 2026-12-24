@@ -209,7 +209,8 @@ func _test_reachable() -> void:
 			queue.append(n)
 	print("walkable flood fill: %d cells reached in %d ms" % [reached, Time.get_ticks_msec() - t0])
 	for place in [["wagon hall inside", -60.0, 38.5], ["paint shop inside", -60.0, 24.8], ["loco hall inside", -60.0, 65.0],
-			["back-rooms corridor", -60.0, 56.3], ["workshops", -65.0, 84.0], ["forge", -30.0, 85.0], ["foundry yard", -40.0, 143.5],
+			["back-rooms corridor", -60.0, 56.3], ["workshops aisle", -65.0, 80.6], ["workshops behind the north lathes", -65.0, 85.5], ["workshops behind the south lathes", -70.4, 76.0],
+			["workshops west of the big press", -59.8, 83.8], ["workshops east of the big press", -54.3, 83.8], ["forge", -30.0, 85.0], ["foundry yard", -40.0, 143.5],
 			["garage alley", 50.0, 67.0], ["inside the garage row", -0.0, 0.0], ["station platform side", -30.0, -9.0],
 			["loco shed inside", 75.0, -16.0], ["fuel bund inside", 20.0, 137.0], ["warehouse yard", 80.0, 50.0], ["graveyard", 66.0, 112.0],
 			["far north-west corner", -95.0, 150.0], ["far south-east corner", 97.0, -37.0]]:

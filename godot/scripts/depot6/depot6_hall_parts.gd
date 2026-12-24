@@ -159,6 +159,18 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 			cylt(zone, x, z, fl + h * 0.3, fl + h * 0.3 + 0.05, r + 0.015, hoop, hoop)
 			cylt(zone, x, z, fl + h * 0.7, fl + h * 0.7 + 0.05, r + 0.015, hoop, hoop)
 			zone.collider(x - r, x + r, fl, fl + h, z - r, z + r)
+		"hall_lathe", "press", "press_big", "sheetstack", "drill_bench":  # baked real shapes (#609, tools/depot_machines_shapes.py; plain "lathe" is the small one of the yard shed); "piece" = which variant
+			# The operator stands on the +z side, or +x with ax "z"; "flip" is a half turn: -z, or -x.
+			var turned: bool = p.get("ax", "x") == "z"
+			var s := -1.0 if p.get("flip", false) else 1.0
+			Depot6Shapes.place(zone, "machines", String(p.get("piece", k.trim_prefix("hall_"))), {"o": at(p, (hl if turned else -hl) * s, -hd * s), "vv": (Vector2(1, 0) if turned else Vector2(0, 1)) * s, "fy": fl})
+			var low := float(q.get("top", h))  # a bench: its box ends at the top, the machine standing on it has a box of its own
+			solid(zone, p, -hl, hl, -hd, hd, fl, fl + low)
+			if q.has("on"):  # x, z = its middle from the back left corner, as the operator sees it
+				var on: Dictionary = q["on"]
+				var a := (float(on["x"]) - hl) * s * (-1.0 if turned else 1.0)
+				var c := (float(on["z"]) - hd) * s
+				solid(zone, p, a - float(on["l"]) / 2.0, a + float(on["l"]) / 2.0, c - float(on["d"]) / 2.0, c + float(on["d"]) / 2.0, fl + low, fl + h)
 		"bottle":  # n gas bottles in a row, visual only
 			for i in int(p.get("n", 1)):
 				var c := at(p, float(i) * 0.26, 0.0)
