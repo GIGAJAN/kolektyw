@@ -339,12 +339,13 @@ depot@1 L54 · _parts@327 L5
 ## material_allowlist.json (16 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L3 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D8
 
-## moon_patches.json (903 lines)
-_comment@2 "Moonlight in th…" · look@3 D16 · halls@66 D5
-### halls (5)
+## moon_patches.json (1131 lines)
+_comment@2 "Moonlight in th…" · look@3 D16 · halls@66 D6
+### halls (6)
 - halaLok · L503 · x -88…57.2 · z -34…73.2 · in table
 - halaWag · L67 · x -88…31.5 · z -34…52.3
 - lakiernia · L837 · x -88…23 · z -34…31.5
+- odlewnia · L902 · x -46…109 · z -22…140
 - warsztaty · L304 · x -88…73.2 · z -42…95.2 · in table
 - zaplecze · L737 · x -88…52.3 · z -34…57.2
 

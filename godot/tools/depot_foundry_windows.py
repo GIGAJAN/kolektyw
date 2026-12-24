@@ -2,12 +2,10 @@
 """The see-through windows of depot 6's foundry: what the game has to know about them, from the same Window definitions the baked
 walls are made of (depot_foundry_shapes.py, depot_foundry_sides.py), and the painted glass taken out of the walls.
 
-  python godot/tools/depot_foundry_windows.py            writes data/depot6/foundry_windows.json (no photos, no painting: seconds)
-  python godot/tools/depot_foundry_windows.py clear      also takes the painted panes out of data/depot6/props_foundry*.bin
+  python godot/tools/depot_foundry_windows.py        writes data/depot6/foundry_windows.json (no photos, no painting: seconds)
 
-bake_depot_props.py does both by itself. `clear` gives an already baked wall what its next bake gives it, and leaves every other
-triangle and the whole picture alone; on a wall that is clear already it changes nothing.
-Only panes with paper or paint behind them ("p") stay in the shape: nobody sees through those.
+bake_depot_props.py does it by itself, and calls clear() on every finished wall. The panes are still painted, so that no other
+picture moves in the atlas; only panes with paper or paint behind them ("p") stay in the shape: nobody sees through those.
 """
 import json, os, sys
 sys.dont_write_bytecode = True
@@ -93,34 +91,8 @@ def write(sets=None):
     return len(rows)
 
 
-def read(base):
-    info = json.load(open(base + ".json", encoding="utf8"))
-    blob = open(base + ".bin", "rb").read()
-    kind = np.dtype([("p", "<i2", 3), ("n", "i1", 4), ("t", "<u2", 2)])
-    out = {}
-    for m in info["meshes"]:
-        v = np.frombuffer(blob, kind, m["vertices"], m["at"])[np.frombuffer(blob, "<u4", m["corners"], m["at"] + m["vertices"] * kind.itemsize)]
-        out[m["piece"], m["layer"]] = [(np.array(q["p"]) / 2000.0, np.array(q["n"][:3]) / 127.0, tuple(np.array(q["t"]) / 65535.0)) for q in v]
-    return out, info["_comment"]
-
-
 def main():
-    sets = built()
-    print("%d windows written" % write(sets))
-    if sys.argv[1:] != ["clear"]:
-        return
-    from bake_cellar_props import save_meshes
-    for name, f in sets:
-        base = os.path.join(DATA, "props_" + name)
-        meshes, comment = read(base)
-        was = sum(len(v) for v in meshes.values()) // 3
-        for (piece, layer), v in meshes.items():
-            if piece in ("front", "south"):                        # their round window: the only faces in its plane that look out
-                y = 16.0 - f.shift[piece][1]
-                v = [q for k in range(0, len(v), 3) for q in v[k:k + 3] if not all(abs(t[0][2] - GLASS) < 4e-4 and t[1][2] > 0.9 and np.hypot(t[0][0] - 8.0 + f.shift[piece][0], t[0][1] - y) < 1.46 for t in v[k:k + 3])]
-            meshes[piece, layer] = clear(v, [w for q, _, w in f.glazed if q == piece], f.shift[piece])
-        save_meshes(meshes, base, comment)
-        print("%s: %d triangles, %d before" % (name, sum(len(v) for v in meshes.values()) // 3, was))
+    print("%d windows written" % write())
 
 
 if __name__ == "__main__":
