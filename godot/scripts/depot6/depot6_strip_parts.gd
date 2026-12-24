@@ -21,7 +21,7 @@ static func make(c: Dictionary, kind: String, p: Dictionary, k: Dictionary, rng:
 		"locker": _locker(c, w, d, h)
 		"lbench": _lbench(c, w, d, h)
 		"shower": _shower(c, w)
-		"drain": _drain(c, w, d)
+		"drain": _drain(c, w, d, float(p.get("lift", 0.0)))
 		"rack": _rack(c, w, d, h, rng, bool(p.get("photo", false)))
 		"crate": _crate(c, w, d, h, bool(p.get("photo", false)))
 		"wagonik": _wagonik(c, w, d, bool(p.get("photo", false)))
@@ -131,10 +131,12 @@ static func _shower(c: Dictionary, w: float) -> void:
 	OP._b(c, w * 0.5 - 0.08, w * 0.5 + 0.08, 0.14, 0.3, 1.93, 1.98, "alu")  # head
 	OP._b(c, w * 0.5 - 0.05, w * 0.5 + 0.05, 0.0, 0.1, 1.2, 1.28, "copper")  # valve
 
-static func _drain(c: Dictionary, w: float, d: float) -> void:
-	OP._b(c, 0.0, w, 0.0, d, 0.0, 0.015, "sootBlack")
+# lift = how far the floor's skin lies above the floor level the drain is counted from.
+static func _drain(c: Dictionary, w: float, d: float, lift: float) -> void:
+	var y := lift + 0.015
+	OP._b(c, 0.0, w, 0.0, d, 0.0, y, "sootBlack")
 	for i in 4:
-		OP._b(c, 0.06 + i * (w - 0.12) / 4.0, 0.06 + i * (w - 0.12) / 4.0 + 0.05, 0.04, d - 0.04, 0.015, 0.02, "steel")
+		OP._b(c, 0.06 + i * (w - 0.12) / 4.0, 0.06 + i * (w - 0.12) / 4.0 + 0.05, 0.04, d - 0.04, y, y + 0.005, "steel")
 
 # --- material store ------------------------------------------------------------------------------------------------
 

@@ -478,37 +478,36 @@ bounds@322 D3 · nav@323 D12 · graveyardGrowth@329 D9 · oldParts@347 D4
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8
 
-## strip.json (1054 lines)
+## strip.json (1007 lines)
 _comment@2 "Depot 6 stage 6…" · seed@3 "strip" · doorW@4 1 · doorTop@5 2.2 · partColor@6 "silicate" · floorLift@7 0 · doorGrow@8 1 · places@9 D2
-_skinComment@23 "Photo surfaces …" · skin@24 D1 · styles@43 D3 · walls@92 L3 · faces@176 L14 · floors@332 L2 · counters@356 L2 · keep@384 D2
-kinds@506 D16 · rooms@605 L6
+_skinComment@23 "Photo surfaces …" · skin@24 D3 · styles@42 D5 · walls@64 L3 · faces@148 L13 · floors@295 L1 · counters@308 L2 · keep@336 D2
+kinds@458 D16 · rooms@557 L6
 ### walls (3)
-- canteenBath · L94 · x 63.9 · z 64.1 · h 4.5
-- issue · L146 · x 93.9 · z 94.1 · h 4.5
-- kitchen · L116 · x 69.4 · z 69.6 · h 4.5
-### floors (2)
-- dining · L334 · x 18.4…24.6 · z 64.1…69.4 · in stolowka
-- issue · L345 · x 19.9…24.6 · z 94.1…97.6 · in magMat
+- canteenBath · L66 · x 63.9 · z 64.1 · h 4.5
+- issue · L118 · x 93.9 · z 94.1 · h 4.5
+- kitchen · L88 · x 69.4 · z 69.6 · h 4.5
+### floors (1)
+- issue · L118 · x 19.9…24.6 · z 94.1…97.6 · in magMat
 ### keep (12)
-- aisle · L414 · x 20.9…21.9 · z 84.9…93.6 · in magMat
-- doorway · L423 · x 18.4…21.9 · z 85.4…87.4 · in magMat
-- hatch · L387 · x 19.2…22.4 · z 68.3…70.7 · in stolowka
-- issueWin · L396 · x 20.2…23.4 · z 93.1…94.9 · in magMat
-- landing · L492 · x 18.5…20.9 · z 86.4…88 · in magMat
-- post1 · L432 · x 18.5…18.7 · z 80…80.2 · in magMat
-- post2 · L442 · x 18.5…18.7 · z 83.9…84.1 · in magMat
-- post3 · L452 · x 18.5…18.7 · z 87.8…88 · in magMat
-- post4 · L462 · x 24.3…24.5 · z 80…80.2 · in magMat
-- post5 · L472 · x 24.3…24.5 · z 83.9…84.1 · in magMat
-- post6 · L482 · x 24.3…24.5 · z 87.8…88 · in magMat
-- stairs · L405 · x 17.9…20.9 · z 87.4…93.2 · in magMat
+- aisle · L366 · x 20.9…21.9 · z 84.9…93.6 · in magMat
+- doorway · L375 · x 18.4…21.9 · z 85.4…87.4 · in magMat
+- hatch · L339 · x 19.2…22.4 · z 68.3…70.7 · in stolowka
+- issueWin · L348 · x 20.2…23.4 · z 93.1…94.9 · in magMat
+- landing · L444 · x 18.5…20.9 · z 86.4…88 · in magMat
+- post1 · L384 · x 18.5…18.7 · z 80…80.2 · in magMat
+- post2 · L394 · x 18.5…18.7 · z 83.9…84.1 · in magMat
+- post3 · L404 · x 18.5…18.7 · z 87.8…88 · in magMat
+- post4 · L414 · x 24.3…24.5 · z 80…80.2 · in magMat
+- post5 · L424 · x 24.3…24.5 · z 83.9…84.1 · in magMat
+- post6 · L434 · x 24.3…24.5 · z 87.8…88 · in magMat
+- stairs · L357 · x 17.9…20.9 · z 87.4…93.2 · in magMat
 ### rooms (6)
-- bath · L697 · x 19.9…24.6 · z 58.4…63.9 · y 0 · in stolowka
-- dining · L607 · x 18.4…24.6 · z 64.1…69.4 · y 0 · in stolowka
-- issue · L1017 · x 19.9…24.6 · z 94.1…97.6 · y 0 · in magMat
-- kitchen · L644 · x 18.4…24.6 · z 69.6…72.6 · y 0 · in stolowka
-- mezz · L918 · x 18.6…24.4 · z 80.1…88 · y 3 · in magMat
-- store · L783 · x 18.4…24.6 · z 79.4…93.6 · y 0 · in magMat
+- bath · L649 · x 19.9…24.6 · z 58.4…63.9 · y 0 · in stolowka
+- dining · L559 · x 18.4…24.6 · z 64.1…69.4 · y 0 · in stolowka
+- issue · L970 · x 19.9…24.6 · z 94.1…97.6 · y 0 · in magMat
+- kitchen · L596 · x 18.4…24.6 · z 69.6…72.6 · y 0 · in stolowka
+- mezz · L871 · x 18.6…24.4 · z 80.1…88 · y 3 · in magMat
+- store · L736 · x 18.4…24.6 · z 79.4…93.6 · y 0 · in magMat
 
 ## surroundings.json (78 lines)
 _comment@1 "What lies beyon…" · seed@2 746 · sides@3 D5 · ground@48 D3 · tracks@49 D1 · forest@50 D9 · above@62 D5 · shader@75 D8 · colors@76 D1
