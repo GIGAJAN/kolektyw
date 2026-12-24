@@ -33,6 +33,10 @@ res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
 res://test/depot6_annex_test.gd --fixed-fps 60 | DEPOT6 ANNEX OK | all
 res://test/depot6_roof_walk_test.gd --fixed-fps 60 | DEPOT6 ROOF WALK OK | all
 res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
+res://test/move_smooth_test.gd --fixed-fps 30 | MOVE SMOOTH OK | all+exit
+res://test/move_smooth_test.gd --fixed-fps 60 | MOVE SMOOTH OK | all+exit
+res://test/move_smooth_test.gd --fixed-fps 75 | MOVE SMOOTH OK | all+exit
+res://test/move_smooth_test.gd --fixed-fps 144 | MOVE SMOOTH OK | all+exit
 res://test/stairs_test.gd --fixed-fps 60 -- synthetic | STAIRS OK | all
 res://test/stairs_test.gd --fixed-fps 60 -- real | STAIRS OK | all
 res://test/controls_feel_test.gd --fixed-fps 60 | CONTROLS FEEL OK | all
@@ -48,6 +52,7 @@ res://test/live_wire_test.gd --fixed-fps 60 | LIVE WIRE OK | all
 res://test/rag_test.gd --fixed-fps 60 | RAG OK | all
 res://test/torch_hand_test.gd --fixed-fps 60 | TORCH HAND OK | all
 res://test/fp_second_hand_test.gd --fixed-fps 60 | FP SECOND HAND OK | all
+res://test/fp_sway_test.gd --fixed-fps 60 | FP SWAY OK | all
 res://test/depot6_strip_test.gd --fixed-fps 60 | DEPOT6 STRIP OK | all
 res://test/wear_layers_test.gd | WEAR_LAYERS OK | all
 res://test/smoke.gd | SMOKE OK | all+exit
@@ -162,6 +167,7 @@ res://test/net_car_test.gd | NET CAR OK | script | lock=net
 res://test/net_cart_test.gd | NET CART OK | script | lock=net
 res://test/net_sleep_vote_test.gd | NET SLEEP VOTE OK | script | lock=net
 res://test/net_guest_bag_test.gd | NET GUEST BAG OK | script | lock=net
+res://test/net_host_drop_test.gd --fixed-fps 60 | NET HOST DROP OK | all | lock=net
 res://test/net_version_test.gd | NET VERSION OK | script | lock=net
 res://test/net_scrap_test.gd | NET SCRAP OK | all | lock=net
 res://test/net_drop_test.gd | NET DROP OK | all | lock=net

@@ -144,7 +144,7 @@ func _sale_part() -> void:
 	_check(_panel.call("sell", "old_coins") == offer and int(_gs.state["money"]) == had + offer, "sell() paid something else than the offer")
 	_same()
 
-# The catalytic converter (#864): 160 flat, Heat +8 a sale, no haggling.
+# The catalytic converter (#864): 220 flat, Heat +8 a sale, no haggling.
 func _hot_part() -> void:
 	var id := "catalytic_converter"
 	_gs.add_item(id, 2)
@@ -152,15 +152,15 @@ func _hot_part() -> void:
 	_panel.close()
 	_panel.open()
 	var v = _panel.view
-	_check(v.things.has(id) and v.written[id][0] == 160, "the converter is not on the counter at 160")
+	_check(v.things.has(id) and v.written[id][0] == 220, "the converter is not on the counter at 220")
 	_click("tag:" + id)
 	v.finish()
-	_check(Lombard.offer_for(_gs, id) == 160 and not Lombard.has_haggled(_gs, id) and v.written[id][0] == 160, "he haggled over a converter")
+	_check(Lombard.offer_for(_gs, id) == 220 and not Lombard.has_haggled(_gs, id) and v.written[id][0] == 220, "he haggled over a converter")
 	for n in 2:
 		var had := int(_gs.state["money"])
 		var heat := float(_gs.state["heat"])
 		_click(id)
-		_check(int(_gs.state["money"]) == had + 160 and is_equal_approx(float(_gs.state["heat"]), heat + 8.0), "converter: paid %d, heat %.0f -> %.0f" % [int(_gs.state["money"]) - had, heat, _gs.state["heat"]])
+		_check(int(_gs.state["money"]) == had + 220 and is_equal_approx(float(_gs.state["heat"]), heat + 8.0), "converter: paid %d, heat %.0f -> %.0f" % [int(_gs.state["money"]) - had, heat, _gs.state["heat"]])
 		v.finish()
 	_check(_gs.count_item(id) == 0 and _panel.call("sell", id) == 0, "sold a converter I do not have")
 	# nobody else: the other buyers take metals only, and it is not one

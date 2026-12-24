@@ -231,11 +231,13 @@ func held(id: String) -> Transform3D:
 
 # The hand is turned about its own fist; the arm follows, and has to run off the bottom left of the view.
 func _place() -> void:
-	var arms := get_parent()
-	_spill.position = (_now[0] as Vector3) + _v(cfg["spill"]["at"])
+	var arms: Node3D = get_parent()
+	var place: Vector3 = _now[0]
+	var moved: Transform3D = arms.sway.move(place, -1.0)   # steps, turns and the wall, as the torch hand
+	_spill.position = moved * place + _v(cfg["spill"]["at"])
 	_spill.light_energy = float(cfg["spill"]["energy"]) * (1.0 - float(arms.get("_slide")))   # goes out with the torch
 	var shake: Vector2 = arms.get("shake") if arms.get("shake") != null else Vector2.ZERO   # hurt arms (#766)
 	var turn := Basis(Vector3.UP, -deg_to_rad(_now[2])) * Basis(Vector3.RIGHT, deg_to_rad(_now[1])) * Basis(Vector3.FORWARD, deg_to_rad(_now[3]))
 	var b := turn * AHEAD * (_to_rig * hand_frame()).basis.orthonormalized().inverse()
 	var wobble := Basis(Vector3.UP, deg_to_rad(shake.x)) * Basis(Vector3.RIGHT, deg_to_rad(shake.y))
-	_rig.transform = Transform3D(wobble, Vector3.ZERO) * Transform3D(b, (_now[0] as Vector3) - b * _fist)
+	_rig.transform = Transform3D(wobble, Vector3.ZERO) * moved * Transform3D(b, place - b * _fist)
