@@ -55,7 +55,44 @@
         "z1": 73.2
       },
       "h": 9,
-      "label": "chodnik suwnicy"
+      "label": "chodnik suwnicy",
+      "railGaps": [
+        {
+          "x0": -86.4,
+          "x1": -84.4,
+          "z0": 72.2,
+          "z1": 72.6
+        }
+      ]
+    },
+    {
+      "id": "podSwL",
+      "rect": {
+        "x0": -86.4,
+        "x1": -84.4,
+        "z0": 71.6,
+        "z1": 72.4
+      },
+      "h": 9,
+      "rails": [
+        "z0",
+        "x0",
+        "x1"
+      ],
+      "posts": false,
+      "label": "podest pod świetlikiem (#612)",
+      "hang": [
+        [
+          -86.37,
+          71.63,
+          11.7
+        ],
+        [
+          -84.43,
+          71.63,
+          11.7
+        ]
+      ]
     }
   ],
   "LADDERS": [
@@ -71,6 +108,27 @@
       "to": 9,
       "host": "halaLok",
       "from": 4.0
+    },
+    {
+      "id": "drSwL",
+      "rect": {
+        "x0": -86.2,
+        "x1": -85.4,
+        "z0": 72.15,
+        "z1": 72.95
+      },
+      "from": 9,
+      "to": 10.2,
+      "face": [
+        0,
+        1
+      ],
+      "exit": [
+        -85.8,
+        10.54,
+        73.9
+      ],
+      "host": "halaLok"
     }
   ],
   "STAIRS_UP": [

@@ -142,7 +142,8 @@
     "leanDistance": 0.7,
     "leanRollDeg": 8,
     "leanUp": 0.45,
-    "leanEase": 10,
+    "leanEase": 10.5,
+    "leanEaseIn": 0.065,
     "leanHeadRadius": 0.15,
     "stepCameraLerp": 10,
     "stepMaxSlopeDeg": 40,
@@ -151,7 +152,37 @@
     "ledgeQuickBelow": 1.0,
     "ledgeRest": 0.25,
     "coyoteTime": 0.12,
-    "jumpBuffer": 0.12
+    "jumpBuffer": 0.12,
+    "strafeRollDeg": 0,
+    "stopDip": 0,
+    "stopDipTime": 0.3,
+    "landDipFullSpeed": 0,
+    "_comfort": "#1084. ladderBlend*: the view glides onto and off a ladder: seconds at least / at most, metres a 1/60 s tick at most. eBuffer: seconds an early E still counts. edge*: crouched you do not walk off a drop higher than edgeDrop; edgeProbe = how thin a support still counts; push straight at it (share edgePush) for edgeHold seconds to go down. loadSlow (above) = share of walk and run speed lost with a full bag.",
+    "ladderBlendMin": 0.2,
+    "ladderBlendMax": 0.8,
+    "ladderBlendStep": 0.05,
+    "eBuffer": 0.15,
+    "edgeDrop": 0.6,
+    "edgeProbe": 0.1,
+    "edgeHold": 0.6,
+    "edgePush": 0.7,
+    "promptScale": 1.5
+  },
+  "moveProfile": "thief",
+  "MOVE_PROFILES": {
+    "_comment": "Movement feel (#1074, scripts/move_profile.gd): what a profile names here replaces the number in PLAYER. moveProfile picks one: thief is the default (start the game with -- move=classic to compare). classic = the game as it was. thief = Thief / Dishonored: quicker pull-ups, crouch and lean, a slight roll into strafes, a nod when you stop from a run, a landing dip by speed. Walk, run and crouch speeds stay the same in both: the noise bar, the guards and the hands read them from PLAYER.",
+    "classic": {},
+    "thief": {
+      "crouchEase": 14,
+      "leanEase": 16,
+      "ledgeTime": 0.36,
+      "ledgeTimePerM": 0.18,
+      "ledgeQuickBelow": 0.8,
+      "strafeRollDeg": 1.2,
+      "stopDip": 0.035,
+      "landDip": 0.11,
+      "landDipFullSpeed": 9
+    }
   },
   "SNEAK_VIGNETTE": {
     "maxAlpha": 0.5,

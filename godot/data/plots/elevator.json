@@ -14,7 +14,7 @@
   "slab": {"w": 3.0, "h": 0.42},
   "mast": {"_comment": "foot, head = half its width at 'from' and 'high'; first = how high stage 2 gets, high = with stage 4", "foot": 1.10, "head": 0.62, "from": 0.42, "first": 10.0, "high": 17.0},
   "tether": {"r": 0.05, "thins": 21.6, "to": 40.0},
-  "heap": [-1.0, 2.95],
+  "heap": [0.75, 3.35],
   "bench": {"at": [-2.85, 0.1], "ry": -60},
   "winch": [1.45, 2.35],
   "pole": {"at": [3.35, -0.9], "h": 10.6, "wires": [27.0, 8.6, -13.4], "sag": 1.1},
@@ -38,7 +38,7 @@
   "bodies": [
     {"_comment": "from = the stage it stands from; box = size, at = middle, ry in degrees", "name": "Bench", "from": 0, "box": [1.8, 0.86, 0.76], "at": [-2.85, 0.43, 0.1], "ry": -60},
     {"name": "Board", "from": 0, "box": [1.5, 1.95, 0.1], "at": [-2.43, 0.97, -0.15], "ry": -60},
-    {"name": "Heap", "from": 0, "box": [2.6, 0.42, 0.75], "at": [-1.0, 0.21, 2.95], "ry": 4},
+    {"name": "Heap", "from": 0, "box": [2.6, 0.42, 0.75], "at": [0.75, 0.21, 3.35], "ry": 4},
     {"name": "PostNW", "from": 1, "box": [0.18, 3.0, 0.2], "at": [-2.93, 1.5, -2.91]},
     {"name": "PostNE", "from": 1, "box": [0.18, 2.7, 0.2], "at": [2.91, 1.35, -3.01]},
     {"name": "PostSE", "from": 1, "box": [0.18, 3.2, 0.2], "at": [2.82, 1.6, 3.0]},

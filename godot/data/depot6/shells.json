@@ -50,8 +50,8 @@
     {
       "_comment": "One continuous sawtooth roof over the whole repair-works hall block (the item rects are merged where they share x0/x1 and touch in z). The zaplecze stands as tall as the halls under it; its rooms get a ceiling at innerH (stage 5 makes the antresola walkable). pitch 5.6 gives teeth of 5.58 m over the 50.2 m hall row and 5.5 m over the 22 m workshops, so the two pieces read as one roof.",
       "id": "halaZespol", "ids": ["lakiernia", "halaWag", "zaplecze", "halaLok", "warsztaty"], "kind": "saw", "h": 10, "pitch": 5.6,
-      "_walk": "The whole roof is solid and walked on (depot6_roof_walk.gd): from the top of drHal a ladder on every glazed face, in one row at ladderX. foot = glazing line to the climbing line, exit = glazing line back onto the slope (m).",
-      "walk": {"ladderX": -60, "foot": 0.6, "exit": 0.6}
+      "_walk": "The whole roof is solid and walked on (depot6_roof_walk.gd): from the top of drHal a ladder on every glazed face, in one row at ladderX. foot = glazing line to the climbing line, exit = glazing line back onto the slope (m). hatches = skylights that stand open, [x, z of the glazing line]: the ways up from the crane walkways (#612), west of the first column, which narrows the walkway too much to pass.",
+      "walk": {"ladderX": -60, "foot": 0.6, "exit": 0.6, "hatches": [[-85.8, 50.9], [-85.8, 73.2]]}
     }
   ],
   "foundry": {
@@ -69,6 +69,9 @@
     "gablePilasters": { "x": [-45.7, -41.6, -34.4, -30.3], "corner": [true, false, false, true], "w": 0.6, "out": 0.25, "cornerTop": 15.0, "cap": [0.8, 0.5] },
     "rake": [0.3, 0.1],
     "belt": [7.0, 7.3, 0.12],
+    "_roofsComment": "Wear of the three roofs (#1018, scripts/depot6/depot6_foundry_roofs.gd), metres. sag / dent = how far the hall roof hangs through and how unevenly (never more than most), rows = its pieces between the gables; eave = strips of felt over its edge: length from..to, hanging short..long, share that is gone; rim = least and most overhang of the low slabs, pool = hollows in them, cell = their pieces; capRows, dents [x, z, reach, up or down] = the bent cap of the lantern.",
+    "roofs": { "seed": 1018, "sag": 0.17, "dent": 0.06, "most": 0.25, "rows": 14, "eave": { "from": 0.7, "to": 1.8, "short": 0.05, "long": 0.24, "gone": 0.22 },
+      "rim": [0.04, 0.18], "pool": 0.07, "cell": 2.0, "capRows": 13, "dents": [[-39.9, 129.5, 3.2, -0.26], [-36.1, 116.0, 2.6, -0.2], [-36.1, 137.4, 2.2, 0.3], [-39.9, 119.0, 1.8, 0.14]] },
     "window": { "glassT": 0.06, "glassOut": 0.03, "mullion": 0.07, "mullionOut": 0.04, "barEvery": 0.9, "sillH": 0.12, "sillOut": 0.12, "archRise": 0.35, "archBand": 0.25, "brokenShare": 0.1 },
     "windows": [
       ["W", -46, 115, 3.0, 2.0, 11.0, 1], ["W", -46, 121, 3.0, 2.0, 11.0, 1], ["W", -46, 127, 3.0, 2.0, 11.0, 1], ["W", -46, 133, 3.0, 2.0, 11.0, 1],
@@ -99,6 +102,23 @@
    [16.4, 18, 0, 2.5, 67.35, 67.55], [16.4, 18, 0, 2.5, 69.45, 69.65],
    [16.4, 16.6, 0, 2.5, 67.55, 67.9], [16.4, 16.6, 0, 2.5, 69.1, 69.45], [16.4, 16.6, 2.2, 2.5, 67.9, 69.1],
    [16.3, 18, 2.5, 2.65, 67.25, 69.75]
+  ]},
+  "odlewnia": {"depth": 0.2, "pieces": [
+   {"set": "foundry", "piece": "front", "only": [["N", 140]], "at": [-46, 9, 140]},
+   {"set": "foundry_west", "piece": "west", "only": [["W", -46]], "at": [-46, 7, 124.5], "out": "W"},
+   {"set": "foundry_south", "piece": "south", "only": [["S", 109]], "at": [-38, 9, 109], "out": "S"},
+   {"set": "foundry_south", "piece": "south_annex", "only": [["S", 109]], "at": [-26, 0, 109], "out": "S"},
+   {"set": "foundry_east", "piece": "annex_east", "only": [["E", -22]], "at": [-22, 0, 120], "out": "E"},
+   {"set": "foundry_east", "piece": "upper", "only": [["E", -30], ["E", -29.8]], "at": [-29.8, 11, 123.5], "out": "E"},
+   {"set": "foundry_east", "piece": "short", "only": [["E", -30]], "at": [-30, 7, 139], "out": "E"},
+   {"set": "foundry_east", "piece": "step", "only": [["S", 131]], "at": [-26.9, 0, 130.8], "out": "S"},
+   {"set": "foundry_east", "piece": "melt_east", "only": [["E", -24]], "at": [-24, 0, 134.5], "out": "E"},
+   {"set": "foundry_east", "piece": "melt_north", "only": [["N", 138]], "at": [-27, 0, 138]},
+   {"set": "foundry_east", "piece": "annex_north", "only": [["N", 131]], "at": [-23, 0, 131]},
+   {"set": "foundry_east", "piece": "lantern_west", "only": [], "at": [-39.5, 10, 124.5], "out": "W"},
+   {"set": "foundry_east", "piece": "lantern_east", "only": [], "at": [-36.5, 10, 124.5], "out": "E"},
+   {"set": "foundry_east", "piece": "lantern_end", "only": [], "at": [-38, 10, 137]},
+   {"set": "foundry_east", "piece": "lantern_end", "only": [], "at": [-38, 10, 112], "out": "S"}
   ]}
  },
  "facade": {

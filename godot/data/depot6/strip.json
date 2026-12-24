@@ -172,6 +172,15 @@
    "style": "lam"
   },
   {
+   "id": "dP",
+   "place": "stolowka",
+   "axis": "z",
+   "c": 19.9,
+   "side": 1,
+   "a": [64.1, 64.41],
+   "style": "lam"
+  },
+  {
    "id": "kW",
    "place": "stolowka",
    "axis": "z",
