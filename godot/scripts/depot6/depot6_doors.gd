@@ -76,6 +76,8 @@ func _gaps(builder: Node3D, segs: Array) -> Array:
 	for g in (builder.get("wstrip") as Dictionary)["gaps"]:
 		var r: Rect2 = g["rect"]
 		_add_rect(out, r, r.size.x < r.size.y, float(ws["floors"][g["floor"]]["h0"]), float(ws["doorTop"]), "workshop")
+	for r: Rect2 in (builder.get("annex") as Dictionary)["gaps"]:
+		_add_rect(out, r, true, 0.0, float(GameData.load_data("depot6/buildings")["ANNEX"]["doorTop"]), "workshop")
 	return out
 
 func _add_rect(out: Array, r: Rect2, along_z: bool, y: float, top: float, from: String) -> void:
