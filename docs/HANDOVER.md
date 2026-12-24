@@ -51,6 +51,8 @@ Every one of these cost real time. Do not pay for them twice.
 
 **PNGs used in 3D must import with `mipmaps/generate=true`**, otherwise they shimmer at distance even with `texture_filter=2` (#497; project default now set in `[importer_defaults]`).
 
+**A number a shader feeds into `hash()` must be a `varying flat`.** Blended between corners, even a constant (the size of a face) gets rounding noise; the hash blows it up and the stains of long faces jump with every camera step (the transfer table's deck, `prop_photo.gdshader`). It looks like two surfaces fighting, but it is not.
+
 **The walkable mesh sometimes never joined the map when a place was loaded again** (Godot 4.8's threaded navigation update): guards stood at (0, 0, 0) all raid, no error printed. The threaded update is now off for the whole project (`project.godot`, `[navigation]`, #1060); never switch a map over while the game runs: a threaded build in flight at that moment is stranded and the map never changes again.
 
 **`Object3D.position` is read-only in three.js.** It is defined with
