@@ -250,15 +250,15 @@ ELEVATED@1 L1 · STAIRS_UP@18 L1
 ### STAIRS_UP (1)
 - stZap · L21 · x -43.6…-38.4 · z 52.6…53.8 · to 4 · in zaplecze
 
-## halls/warsztaty/buildings.json (320 lines)
-ITEMS@1 L4 · STRIP@86 D14
+## halls/warsztaty/buildings.json (386 lines)
+ITEMS@1 L4 · ANNEX@86 D10 · STRIP@152 D14
 ### ITEMS (4)
 - placKol · L56 · lot/plac zestawów kołowych · x -88…-66 · z 112…136.5 · in wiata
 - przybudowka · L4 · old/przybudówka (obecna) · x -88…-42 · z 95.2…100.2
 - warsztaty · L24 · old/warsztaty, dach „piła” (obe… · x -88…-42 · z 73.2…95.2
 - wiata · L71 · oldObj/wiata kół · x -86…-70 · z 115…131 · in placKol
 ### STRIP (1)
-- roofDoor · L104 · x -46.9…-42.4 · z 93.2…95 · in warsztaty
+- roofDoor · L170 · x -46.9…-42.4 · z 93.2…95 · in warsztaty
 
 ## halls/warsztaty/interiors.json (3 lines)
 halls@1 D0
@@ -281,8 +281,8 @@ ELEVATED@1 L6 · LADDERS@107 L1 · STAIRS_UP@130 L5
 - stWar2 · L158 · x -74…-69 · z 91.8…93.3 · to 7 · in warsztaty
 - stWarB · L133 · x -50…-44 · z 85.4…87.2 · to 3.5 · in warsztaty
 
-## halls/warsztaty/loot.json (163 lines)
-depot@1 L17
+## halls/warsztaty/loot.json (238 lines)
+depot@1 L25
 
 ## interiors.json (606 lines)
 _comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 · keepOut@17 D7 · defs@26 D21 · mercury@129 D8 · halls@173 D5 · _parts@598 L5
@@ -294,8 +294,8 @@ _comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 �
 _comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D12 · flicker@5 D5 · platform@6 D5 · office@19 D14 · gatehouse@27 D13 · moon@36 D9
 lamps@42 L15
 
-## levels.json (428 lines)
-ELEVATED@1 L21 · FIRE_WALLS@172 L1 · LADDERS@187 L11 · STAIRS_UP@281 L10 · UNDER@352 D2 · VERTICAL@397 L7 · WAGONS@406 L2 · _parts@420 L5
+## levels.json (453 lines)
+ELEVATED@1 L21 · FIRE_WALLS@172 L1 · LADDERS@187 L11 · STAIRS_UP@281 L10 · UNDER@352 D3 · VERTICAL@422 L7 · WAGONS@431 L2 · _parts@445 L5
 ### ELEVATED (12)
 - antMag · L120 · x 18.5…24.5 · z 80…88 · h 3 · in magMat
 - biuroP1 · L143 · x -92.6…-67.1 · z 140.9…152.1 · h 3.3 · in biuro
@@ -323,13 +323,15 @@ ELEVATED@1 L21 · FIRE_WALLS@172 L1 · LADDERS@187 L11 · STAIRS_UP@281 L10 · U
 - stBiuro2 · L339 · x -91.2…-86.2 · z 150.9…152.1 · to 6.6 · in biuro
 - stMag · L310 · x 18.5…20.3 · z 88…92 · to 3 · in magMat
 - stZasyp · L299 · x -23…-14.5 · z 137.2…139 · to 6
-### UNDER (3)
+### UNDER (5)
+- piwnica · L411 · zejście do piwnicy (drzwi z… · x -49.8…-48.7 · z 98.4…99.8 · in przybudowka
 - tunel · L356 · tunel −2,5 m · x -43.6…-42 · z 34…77.2 · in zaplecze
+- zejPiw · L397 · x -49.8…-44.7 · z 98.4…99.8 · in przybudowka
 - zejWar · L385 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
 - zejZap · L373 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
-## loot.json (311 lines)
-depot@1 L46 · _parts@303 L5
+## loot.json (335 lines)
+depot@1 L54 · _parts@327 L5
 
 ## material_allowlist.json (16 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L3 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D8
@@ -423,11 +425,17 @@ _gatehousesComment@160 "Rooms outside t…" · gatehouses@161 L3 · _barriersCom
 - gatePortiernia · L164 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
 - warsztatLok · L165 · x 58.4…67.6 · z -27.6…-22.5 · in lokomotywownia
 
+## props_annex.json (22 lines)
+_comment@1 "Written by tool…" · meshes@1 L20
+
 ## props_canteen.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1
 
 ## props_cars.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
+
+## props_heat.json (11 lines)
+_comment@1 "Written by tool…" · meshes@1 L9
 
 ## props_stops.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3

@@ -84,6 +84,72 @@
       ]
     }
   ],
+  "ANNEX": {
+    "_comment": "The workshops' annex (#945, scripts/depot6/depot6_annex.gd): one row of rooms, west to east. rooms = x range; part = the partition at x and its door [x, z0, z1], never on a glass-block window of the outer wall (they are 3.6 m wide, middles x -82, -70, -64, -58, -52, -46); cellarDoor = the shut door at the foot of the stairs zejPiw (levels.json UNDER): x of the leaf, z0, z1, floor y, top.",
+    "host": "przybudowka", "color": "silicate", "doorTop": 2.2,
+    "rooms": [
+      {"id": "kanciapa", "name": "kanciapa", "x": [-88, -80]},
+      {"id": "sien", "name": "sień", "x": [-80, -73]},
+      {"id": "ogrzewanie", "name": "ogrzewanie", "x": [-73, -62]},
+      {"id": "woda", "name": "węzeł wody", "x": [-62, -55]},
+      {"id": "gaz", "name": "węzeł gazu", "x": [-55, -50]},
+      {"id": "skladzik", "name": "składzik", "x": [-50, -42]}
+    ],
+    "part": [[-80, 97.2, 98.2], [-73, 97.2, 98.2], [-62, 96.0, 97.0], [-55, 96.0, 97.0], [-50, 96.0, 97.0]],
+    "cellarDoor": {"x": -49.58, "z0": 98.65, "z1": 99.55, "y": -2.5, "top": 2.0, "text": "Zamknięte"},
+    "heat": {
+      "_comment": "Electric boilers, wall pipes and what hangs on them (#945, scripts/depot6/depot6_annex_props.gd). The meshes are baked from these numbers: after changing them run tools/bake_depot_props.py - heat, then --import. Map metres. Nothing may touch or cross the glass-block windows (y 2.8..4.4, see ANNEX _comment): the mains hang above them, the header under them, risers and drops stand on the brick between. wallZ = inner face of the outer wall, floor = floor top. runs = one baked piece per room: x = inner faces of its side walls, brackets = x of the wall brackets (below = how far the bar goes under the lowest pipe); the pipes go intoWall m into both walls, except where ends gives [from, to] of a pipe that turns off. boilers = piece and x of the middle; solid = its collider round that x, [x0, x1, y0, y1, z0, z1]. header = the low pipes behind the boilers: x [west, east], y, z, r, cableY = height of each boiler's conduit on the wall. risers = x of the pipes and conduits from the header to the mains and the ceiling. radiator, sink, water, cellarDrop = x and heights of the drops in the den, the water room and the store. solids = [x0, x1, y0, y1, z0, z1] colliders of the radiator, the sink and the pump.",
+      "wallZ": 99.8, "floor": 0.1, "ceiling": 6.0, "pipeZ": 99.6, "boilerZ": 99.05, "intoWall": 0.1,
+      "pipeY": {"supply": 5.6, "return": 5.35, "water": 5.15}, "pipeR": {"supply": 0.08, "return": 0.08, "water": 0.04},
+      "runs": [
+        {"room": "kanciapa", "piece": "run_kanciapa", "x": [-87.6, -80.1], "brackets": [-86.6, -83.9, -82.1, -80.6]},
+        {"room": "sien", "piece": "run_sien", "x": [-79.9, -73.1], "brackets": [-79.3, -77.5, -75.4, -73.6], "below": 0.04},
+        {"room": "ogrzewanie", "piece": "run_ogrzewanie", "x": [-72.9, -62.1], "brackets": [-72.5, -70.5, -68.3, -66.35, -64.8, -63.0]},
+        {"room": "woda", "piece": "run_woda", "x": [-61.9, -55.1], "brackets": [-61.3, -59.0, -57.2, -55.45], "ends": {"water": [[-62.0, -60.38], [-55.62, -55.0]]}},
+        {"room": "gaz", "piece": "run_gaz", "x": [-54.9, -50.1], "brackets": [-54.3, -52.4, -50.7]},
+        {"room": "skladzik", "piece": "run_skladzik", "x": [-49.9, -42.4], "brackets": [-49.2, -47.1, -45.3, -43.5], "ends": {"supply": [[-50.0, -42.62]], "return": [[-50.0, -42.82]], "water": [[-50.0, -42.97]]}}
+      ],
+      "boilers": [{"piece": "boiler_a", "x": -71.6}, {"piece": "boiler_b", "x": -69.4}, {"piece": "boiler_c", "x": -67.2}],
+      "solid": [-0.6, 0.6, 0.0, 2.5, 98.45, 99.75],
+      "header": {"x": {"supply": [-70.84, -66.44], "return": [-72.1, -67.3], "water": [-71.1, -66.58]}, "y": {"supply": 2.61, "return": 2.48, "water": 2.385}, "z": {"supply": 99.68, "return": 99.68, "water": 99.7},
+        "r": {"supply": 0.06, "return": 0.06, "water": 0.026}, "cableY": [2.22, 2.26, 2.3], "brackets": [-71.85, -70.35, -68.15]},
+      "risers": {"z": 99.4, "supply": -66.82, "return": -67.3, "water": -66.58, "cables": [-66.1, -66.2, -66.3]},
+      "radiator": {"x": [-85.8, -84.7], "y": [0.2, 0.8], "z": 99.6, "supply": -84.5, "return": -84.25},
+      "sink": {"x": [-87.5, -86.9], "rim": 0.85, "z": [99.42, 99.78], "drop": -87.2},
+      "water": {"down": -60.3, "up": -55.7, "y": 1.1, "meter": -59.95, "pump": [-57.4, -56.4]},
+      "cellarDrop": {"supply": -42.5, "return": -42.7, "water": -42.9},
+      "solids": [[-85.85, -84.2, 0.0, 0.85, 99.42, 99.8], [-87.55, -86.85, 0.0, 0.9, 99.4, 99.8], [-57.45, -56.35, 0.0, 0.8, 99.25, 99.8]]
+    },
+    "furniture": {
+      "_comment": "What stands in the rooms (#945, scripts/depot6/depot6_annex_props.gd, meshes: tools/depot_annex_shapes.py, set 'annex'). Map metres. items: piece, at = [x, z] of its back on the wall, face = the way it looks (N, S, E, W), solid = its colliders [x0, x1, y0, y1, z0, z1] (none = it hangs on a wall or lies flat). power = the switchboard's cable: it leaves the south wall at feedX, feedY, runs west through the partition wallX and down into the board (middle boardX, cable feedIn m east of it); ceiling = where the conduits go. After changing power: bake again (python tools/bake_depot_props.py - annex, then --import).",
+      "power": {"feedX": -57.8, "feedY": 4.3, "wallX": -62.0, "boardX": -64.15, "feedIn": 0.45, "ceiling": 6.0},
+      "items": [
+        {"room": "kanciapa", "piece": "bunk", "at": [-87.6, 96.425], "face": "E", "solid": [[-87.6, -86.75, 0.0, 0.68, 95.45, 97.4]]},
+        {"room": "kanciapa", "piece": "den_table", "at": [-83.95, 95.4], "face": "N", "solid": [[-84.6, -83.3, 0.0, 0.86, 95.45, 96.15]]},
+        {"room": "kanciapa", "piece": "stool", "at": [-84.0, 96.5], "face": "N", "solid": [[-84.2, -83.8, 0.0, 0.55, 96.3, 96.7]]},
+        {"room": "kanciapa", "piece": "locker", "at": [-82.1, 95.4], "face": "N", "solid": [[-82.5, -81.7, 0.0, 1.9, 95.4, 95.9]]},
+        {"room": "kanciapa", "piece": "den_wall", "at": [-84.5, 95.4], "face": "N", "solid": []},
+        {"room": "sien", "piece": "bench", "at": [-73.1, 96.15], "face": "W", "solid": [[-73.6, -73.1, 0.0, 0.56, 95.5, 96.8]]},
+        {"room": "sien", "piece": "fire_board", "at": [-79.9, 99.05], "face": "E", "solid": [[-79.9, -79.5, 0.0, 0.62, 98.56, 99.54]]},
+        {"room": "ogrzewanie", "piece": "switchboard", "at": [-64.15, 95.4], "face": "N", "solid": [[-64.7, -63.6, 0.0, 2.0, 95.4, 95.75]]},
+        {"room": "woda", "piece": "feed", "at": [-60.8, 95.4], "face": "N", "solid": []},
+        {"room": "woda", "piece": "workbench", "at": [-58.75, 95.4], "face": "N", "solid": [[-59.6, -57.9, 0.0, 0.92, 95.4, 95.9]]},
+        {"room": "skladzik", "piece": "shelf", "at": [-48.2, 95.4], "face": "N", "solid": [[-49.2, -47.2, 0.0, 1.95, 95.4, 95.9]]},
+        {"room": "skladzik", "piece": "brooms", "at": [-43.7, 95.4], "face": "N", "solid": [[-44.8, -42.6, 0.0, 0.7, 95.4, 95.95]]}
+      ]
+    },
+    "gas": {
+      "_comment": "The gas pipe to the forge (#945), the same set and rules as furniture. It comes up out of the floor in the gas room at riserZ in a locked cage, climbs the brick beside the window, runs east at height y under the mains through the partition at partition, turns at turnX across the store, leaves the end wall (middle endX) at outZ, runs south at outX over the social room's flat roof (top roofY) on two stands and through the forge's north wall (middle forgeZ) down to a cock at cockY and into the floor. zone = whose node it hangs in: '' = the annex's rooms, roof = outdoors with the walls, forge = the forge's rooms, so each piece shows and hides with its place.",
+      "r": 0.045, "y": 4.85, "wallZ": 99.8, "riserZ": 99.45, "partition": -50.0, "turnX": -43.6, "outZ": 96.2, "endX": -42.0, "outX": -41.55, "roofY": 4.25, "forgeZ": 91.2, "cockY": 1.3, "ceiling": 6.0,
+      "items": [
+        {"zone": "", "piece": "gas_room", "at": [-54.4, 99.8], "face": "S", "solid": [[-54.9, -53.9, 0.0, 2.0, 98.7, 99.8]]},
+        {"zone": "", "piece": "cylinders", "at": [-50.7, 99.8], "face": "S", "solid": [[-51.1, -50.3, 0.0, 1.5, 99.35, 99.8]]},
+        {"zone": "", "piece": "gas_store", "at": [-50.0, 99.8], "face": "N", "solid": []},
+        {"zone": "roof", "piece": "gas_roof", "at": [-42.0, 96.2], "face": "N", "solid": [[-41.8, -41.48, 4.25, 4.92, 91.4, 96.27]]},
+        {"zone": "forge", "piece": "gas_forge", "at": [-41.55, 91.0], "face": "S", "solid": [[-41.68, -41.38, 0.0, 2.6, 90.78, 91.0]]}
+      ]
+    }
+  },
   "STRIP": {
     "_comment": "Workshop service strip (#606, scripts/depot6/depot6_workshop_strip.gd): 3 floors of rooms along the north wall of the workshops, x -88..-42, z 88.2..95.2. The slabs (warP1, warP2), balcony and stairs are in halls/warsztaty/levels.json. A floor: h0..h1 = its height range (walls stop under the slab above unless ceiling is false), hall = doors in the hall-side wall z 88.2 [a, b], windows = [a, b, top, sill] above the floor, part = doors in the partition at x [x, z0, z1]; rooms = x range + props. Wall props: wall S/N/W/E (S = the hall wall), u = along the wall (negative = from its end), v = gap to the wall, w/d/h override the kind. Floor props (hall kinds, interiors.json defs): x, z, ax. A prop in a keep-out is dropped, never moved. rails = steel handrails round stair holes {y, rect [x0, x1, z0, z1]}. keep = areas kept clear (the future roof door, #607).",
     "host": "warsztaty", "seed": "wstrip", "color": "silicate", "doorTop": 2.2, "doorGrow": 1.0,

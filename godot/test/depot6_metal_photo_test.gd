@@ -11,12 +11,14 @@ const ALLOWED := {
 	"Old_magazyn": "old exported model: its own look (Depot6OldSkin, depot6_old_photo_test)",
 	"Old_dworzec": "the same", "Old_wieza": "the same", "Old_budka": "the same", "Old_nastawnia": "the same",
 	"Doors": "handles and hinges of scripts/swing_door.gd, shared with the other places",
+	"CellarDoor": "the same leaf, shut for good (#945)",
 }
 # The solid boxes of the railings as they were with the sheet parapets (main, before #896). The pipes must not change them.
 # Two less since the new office (#740): 11.2 m on each upper floor stood right against its west wall, across the new corridor window.
 # Less the landing at +10 that the roof ladder replaced (7 boxes, 8 m).
-const RAIL_BOXES := 73
-const RAIL_METRES := 1014.4
+# And 3 boxes, 11.6 m more round the cellar stairs of the annex (#945: 5.1 + 5.1 + 1.4).
+const RAIL_BOXES := 76
+const RAIL_METRES := 1026.0
 
 var _fails: Array[String] = []
 
