@@ -70,8 +70,11 @@ def built():
 def write(sets=None):
     from depot_foundry_shapes import course
     n = lambda *v: [round(float(x), 4) for x in v]
-    rows = []
+    rows, round_ = [], []
     for _, f in sets or built():
+        for p, (x, y), r, bars, smashed in f.round:
+            dir = 1 if p.side in "NW" else -1
+            round_.append({"side": p.side, "c": p.c, "at": n(p.start + dir * x)[0], "dir": dir, "y": y, "r": r, "bars": [n(*b) for b in bars], "smashed": [list(q) for q in smashed]})
         for _, p, w in f.glazed:
             m, cw, rh = w.cu, (w.u1 - w.u0) / w.cols, (w.y1 - w.y0) / w.rows
             dir = 1 if p.side in "NW" else -1
@@ -83,9 +86,10 @@ def write(sets=None):
     text = ('{"_comment": "The see-through windows of the foundry, written by tools/depot_foundry_windows.py from the Window definitions of the baked walls, never by hand. '
             'side, c = the wall and its face, at = the window\'s middle along the wall, dir = which way u runs on the map (u = metres to the right of the middle, seen from outside), '
             'panes from the top row down: o whole, c cracked, g smashed, p papered, s sheet over it. arc = its top; bars [u0, u1, y0, y1]; hung = bars that hang [u, y, length, width, tilt]; '
-            'tin = sheets [u, y of a corner, width, height, tilt]; fill = bricked up from below to [u0, u1, y].",\n "glass": %s, "windows": [\n' % -GLASS)
+            'tin = sheets [u, y of a corner, width, height, tilt]; fill = bricked up from below to [u0, u1, y]. '
+            'round = the two round ones: middle, radius (12 sides, a corner on the right), bars [u0, u1, v0, v1] from the middle, smashed panes [column, row from below].",\n "glass": %s, "windows": [\n' % -GLASS)
     with open(os.path.join(DATA, "foundry_windows.json"), "w", encoding="utf8", newline="\n") as f:
-        f.write(text + ",\n".join("  " + json.dumps(r) for r in rows) + "\n]}\n")
+        f.write(text + ",\n".join("  " + json.dumps(r) for r in rows) + '\n], "round": [\n' + ",\n".join("  " + json.dumps(r) for r in round_) + "\n]}\n")
     return len(rows)
 
 
@@ -111,6 +115,9 @@ def main():
         meshes, comment = read(base)
         was = sum(len(v) for v in meshes.values()) // 3
         for (piece, layer), v in meshes.items():
+            if piece in ("front", "south"):                        # their round window: the only faces in its plane that look out
+                y = 16.0 - f.shift[piece][1]
+                v = [q for k in range(0, len(v), 3) for q in v[k:k + 3] if not all(abs(t[0][2] - GLASS) < 4e-4 and t[1][2] > 0.9 and np.hypot(t[0][0] - 8.0 + f.shift[piece][0], t[0][1] - y) < 1.46 for t in v[k:k + 3])]
             meshes[piece, layer] = clear(v, [w for q, _, w in f.glazed if q == piece], f.shift[piece])
         save_meshes(meshes, base, comment)
         print("%s: %d triangles, %d before" % (name, sum(len(v) for v in meshes.values()) // 3, was))

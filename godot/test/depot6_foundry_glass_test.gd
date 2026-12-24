@@ -71,6 +71,95 @@ func _tinned(r: Dictionary, u: float, y: float) -> bool:
 		var q := (Vector2(u, y) - Vector2(t[0], t[1])).rotated(-deg_to_rad(t[4]))
 		return q.x > -0.03 and q.x < float(t[2]) + 0.03 and q.y > -0.03 and q.y < float(t[3]) + 0.03)
 
+# The two round windows in the gables: glass or a hole in all nine panes, wall round them, the hall drawn before them.
+func _rounds(b: Node3D, cell: Dictionary, fails: Array[String]) -> void:
+	if Depot6FoundryGlass.rounds.size() != 2:
+		fails.append("%d round windows, not 2" % Depot6FoundryGlass.rounds.size())
+	for r: Dictionary in Depot6FoundryGlass.rounds:
+		var name := "round %s" % r["side"]
+		_collect(b, AABB(_face(r, r["at"] - 3.0, r["y"] - 2.5, 0.2), Vector3.ZERO).expand(_face(r, r["at"] + 3.0, r["y"] + 2.5, -0.6)))
+		for i in 3:
+			for j in 3:
+				var q := Vector2((i - 1) * 0.86 + 0.02, (j - 1) * 0.86 + 0.03)
+				var a := float(r["at"]) + float(r["dir"]) * q.x
+				if _meets(_solid, r, a, r["y"] + q.y):
+					fails.append("%s: something opaque in pane %d %d" % [name, i, j])
+				if _meets(_glass, r, a, r["y"] + q.y) == (r["broken"] as Array).has(Vector2i(i, j)):
+					fails.append("%s: pane %d %d is not what it should be" % [name, i, j])
+		var edge := []
+		for k in 36:
+			var d := Vector2.from_angle(TAU * k / 36.0) * (float(r["r"]) + 0.015)
+			edge.append([float(r["at"]) + d.x, float(r["y"]) + d.y])
+			if not _meets(_solid, r, float(r["at"]) + d.x * 1.3, float(r["y"]) + d.y * 1.3, 0.15, -0.1) or not _meets(_solid, r, float(r["at"]) + d.x * 1.3, float(r["y"]) + d.y * 1.3, -0.19):
+				fails.append("%s: no wall beside it at %d degrees" % [name, k * 10])
+		var open := _slits(r, edge)
+		if open > 0 or (r["broken"] as Array).size() > 5:
+			fails.append("%s: %d sight lines slip out, %d holes" % [name, open, (r["broken"] as Array).size()])
+		var eye := _face(r, r["at"], 0.0, 4.0)
+		b.get("cells").update(eye.x, eye.z)
+		if not (cell["interior"] as Node3D).visible:
+			fails.append(name + ": the hall is not drawn for someone looking in")
+
+# From inside the hall no line upwards reaches the sky but through a pane: eaves, ridge, gables, corners. Faces are one-sided.
+func _sky(b: Node3D, fails: Array[String]) -> void:
+	var soup := PackedVector3Array()
+	var panes := PackedVector3Array()
+	var hall := AABB(Vector3(-47, -1, 108), Vector3(26, 22, 33))
+	for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or not (m.global_transform * m.get_aabb()).intersects(hall):
+			continue
+		for k in m.mesh.get_surface_count():
+			var mat := m.get_active_material(k) as BaseMaterial3D
+			if mat != null and mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				continue
+			var arr := m.mesh.surface_get_arrays(k)
+			var v: PackedVector3Array = m.global_transform * (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+			var ix: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			for i in range(0, ix.size(), 3):
+				if hall.intersects(AABB(v[ix[i]], Vector3.ZERO).expand(v[ix[i + 1]]).expand(v[ix[i + 2]]).grow(0.001)):
+					soup.append_array([v[ix[i]], v[ix[i + 1]], v[ix[i + 2]]])
+	for r: Dictionary in Depot6FoundryGlass.records:  # every window as one plug, its bars and holes with it
+		var p := [_face(r, r["a0"], r["y0"], -0.1), _face(r, r["a1"], r["y0"], -0.1), _face(r, r["a1"], r["yt"] + r["rise"], -0.1), _face(r, r["a0"], r["yt"] + r["rise"], -0.1)]
+		panes.append_array([p[0], p[1], p[2], p[0], p[2], p[3]])
+	for r: Dictionary in Depot6FoundryGlass.rounds:
+		for i in 12:
+			var p := Vector2.from_angle(TAU * i / 12.0) * float(r["r"])
+			var q := Vector2.from_angle(TAU * (i + 1) / 12.0) * float(r["r"])
+			panes.append_array([_face(r, r["at"], r["y"], -0.1), _face(r, r["at"] + p.x, r["y"] + p.y, -0.1), _face(r, r["at"] + q.x, r["y"] + q.y, -0.1)])
+	var walls := TriangleMesh.new()
+	walls.create_from_faces(soup)
+	var plugs := TriangleMesh.new()
+	plugs.create_from_faces(panes)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1018
+	var out := {}
+	for eye: Vector3 in [Vector3(-38, 1.7, 124), Vector3(-45, 1.7, 110), Vector3(-31.5, 1.7, 110.5), Vector3(-31, 1.7, 139), Vector3(-44.6, 8.7, 125), Vector3(-41, 9.0, 137)]:
+		for k in 5000:
+			var d := Vector3.ZERO
+			if k < 3000:  # at the eaves, the feet of the gables, the corners
+				var t := rng.randf()
+				var aim: Vector3 = [Vector3(-45.6, 14, lerpf(109, 140, t)), Vector3(-30.2, 14, lerpf(109, 140, t)), Vector3(lerpf(-46, -30, t), lerpf(14, 18.5, 1.0 - absf(t * 2.0 - 1.0)), 109.4), Vector3(lerpf(-46, -30, t), lerpf(14, 18.5, 1.0 - absf(t * 2.0 - 1.0)), 139.6)][k % 4]
+				d = (aim + Vector3(rng.randfn(0, 0.12), rng.randfn(0, 0.12), rng.randfn(0, 0.12)) - eye).normalized()
+			else:
+				d = Vector3(rng.randfn(), absf(rng.randfn()) + 0.2, rng.randfn()).normalized()
+			var from := eye
+			var shut := not plugs.intersect_ray(eye, d).is_empty()
+			while not shut:
+				var hit := walls.intersect_ray(from, d)
+				if hit.is_empty():
+					break
+				var f := int(hit["face_index"]) * 3
+				if (soup[f + 2] - soup[f]).cross(soup[f + 1] - soup[f]).dot(d) < 0.0:
+					shut = true
+				from = (hit["position"] as Vector3) + d * 0.001
+			if not shut:
+				var at := eye + d * ((14.0 - eye.y) / d.y)
+				if Rect2(-48, 107, 20, 35).has_point(Vector2(at.x, at.z)):  # flatter lines leave by the gate, under the roof
+					out["%.0f %.0f from %.0f %.0f" % [at.x, at.z, eye.x, eye.z]] = 1
+	if not out.is_empty():
+		fails.append("the sky shows past the roof, where the line crosses 14 m: %s" % str(out.keys().slice(0, 12)))
+	print("hall roof: 30000 lines from inside, %d places open to the sky" % out.size())
+
 # The weigher's hut (yard.json hutWindow): see-through in both panes, wall under and beside it, the collider shut.
 func _hut(b: Node3D, space: PhysicsDirectSpaceState3D, fails: Array[String]) -> void:
 	var w: Dictionary = preload("res://scripts/game_data.gd").load_data("depot6/yard")["hutWindow"]
@@ -187,6 +276,8 @@ func _run() -> void:
 			fails.append("%s: only %d clear panes" % [name, clear])
 		print("%s: %d x %d panes, %d over the bricks, %d see-through, %d holes, %d cracked, %d papered; %d %% of the opening is see-through" % [name, r["nc"], r["nr"], glazed, clear,
 			(r["broken"] as Array).size(), (r["cracked"] as Array).size(), (r["papered"] as Array).size(), roundi(seen / 14.4)])
+	_rounds(b, cell, fails)
+	_sky(b, fails)
 	_hut(b, space, fails)
 	if fails.is_empty():
 		print("DEPOT6_FOUNDRY_GLASS OK")

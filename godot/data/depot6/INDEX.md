@@ -138,8 +138,8 @@ parts@39 D26 · look@46 D11
 _comment@1 "Depot 6 'charac…" · mapResolution@2 0.5 · margin@3 4 · profiles@4 D8 · buildings@14 D18 · indoorKinds@23 L4 · sources@24 L4
 oilAlongTracks@30 D5 · shader@31 D27
 
-## foundry_windows.json (20 lines)
-_comment@1 "The see-through…" · glass@2 0.2 · windows@2 L17
+## foundry_windows.json (23 lines)
+_comment@1 "The see-through…" · glass@2 0.2 · windows@2 L17 · round@20 L2
 
 ## foundry_zone.json (72 lines)
 _comment@1 "Depot 6 scrap y…" · doorFront@2 2.5 · doorSide@3 0.3 · ladderFoot@4 1.2 · gap@5 0.2 · obstacles@6 L3 · keepOut@7 L3 · yard@12 D8

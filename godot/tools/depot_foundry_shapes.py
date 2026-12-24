@@ -146,6 +146,7 @@ class Foundry(Canteen):
     def __init__(self, S):                                         # on purpose not the canteen's own: that one makes its walls
         S.frame()
         self.S, self.r, self.pictures = S, np.random.default_rng(self.SEED), []
+        self.round = []                                            # (its Place, middle, radius, bars, smashed panes) of the round windows
         self.glazed = []                                           # (piece, its Place, Window) of every window you can look through
         self.place, self.shift = None, {}                          # how the wall being made lies on the map (paint.Place); piece -> what remesh takes off (x, y)
 
@@ -542,15 +543,15 @@ class Foundry(Canteen):
                     self.fold(emit, ins[j], out[j], 0.06)
         self.face(F, ring_box, "ring", band, 0.06, oculus=OCULUS)
 
-        def pane(emit):
-            for i in range(12):
-                q = [(cx, cy), ins[i], ins[(i + 1) % 12]]
-                emit([(F.flat(*p, GLASS), F.out, p) for p in q])
-        self.face(F, (cx - r0, cx + r0, cy - r0, cy + r0), "round_glass", pane, GLASS, 52, oculus=OCULUS, smashed=smashed)
+        # its picture stays, so that no other picture moves, but nothing is drawn with it: the glass is real (depot_foundry_windows.py)
+        self.face(F, (cx - r0, cx + r0, cy - r0, cy + r0), "round_glass", lambda emit: None, GLASS, 52, oculus=OCULUS, smashed=smashed)
+        bars = []
         for u in (-0.48, 0.48):
             h = np.sqrt(r0 ** 2 - u * u) * 0.985
             self.bar((cx + u - 0.025, cy - h, GLASS), (cx + u + 0.025, cy + h, GLASS + 0.045), "steel", "ktb", dens=48)
             self.bar((cx - h, cy + u - 0.025, GLASS), (cx + h, cy + u + 0.025, GLASS + 0.04), "steel", "klr", dens=48)
+            bars += [(u - 0.025, u + 0.025, -h, h), (-h, h, u - 0.025, u + 0.025)]
+        self.round.append((self.place, (cx, cy), r0, bars, smashed))
 
     # -- pilasters, with bricks out of their corners
     def pier(self, i, x, spots, stump=2):

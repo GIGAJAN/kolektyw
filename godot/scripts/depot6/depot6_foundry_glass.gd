@@ -12,7 +12,8 @@ const ID := "odlewnia"
 const RIM := 0.02   # the hole in the strip of wall is this much bigger all round; the brick of the reveal fills it
 const BACK := 0.02  # how far the bars stand out of the glass on the hall side
 
-static var records: Array = []  # what was built, for the test and the moonlight: see _record
+static var records: Array = []  # the tall windows as built, for the test and the moonlight
+static var rounds: Array = []  # the two round ones in the gables
 
 static func windows() -> Array:
 	return GameData.load_data("depot6/foundry_windows")["windows"]
@@ -50,9 +51,13 @@ static func openings(id: String) -> Array:
 
 static func build(zone: Depot6Zone, cfg: Dictionary) -> void:
 	records = []
+	rounds = []
 	for w: Dictionary in windows():
 		if Depot6Skins.drawn(ID, cfg, w["side"], w["c"]):
 			_window(zone, cfg, w)
+	for w: Dictionary in GameData.load_data("depot6/foundry_windows")["round"]:
+		if Depot6Skins.drawn(ID, cfg, w["side"], w["c"]):
+			_round(zone, cfg, w)
 	Depot6SteelWindows.flush(zone)  # the walls were flushed before this
 
 static func _window(zone: Depot6Zone, cfg: Dictionary, w: Dictionary) -> void:
@@ -214,6 +219,57 @@ static func _arch(w: Dictionary, u: float) -> float:
 
 static func _pts(q: Array, at: Callable, o: float) -> Array:
 	return [at.call(q[0], q[2], o), at.call(q[1], q[2], o), at.call(q[1], q[4], o), at.call(q[0], q[3], o)]
+
+# A round window: the back of the gable under the roof with its hole (the shape is only the outside), the brick of the reveal, nine panes.
+static func _round(zone: Depot6Zone, cfg: Dictionary, w: Dictionary) -> void:
+	var s := {"side": w["side"], "axis": "x", "c": float(w["c"]), "T": float(cfg["foundry"]["hall"]["gableT"])}
+	var deep := float(GameData.load_data("depot6/foundry_windows")["glass"])
+	var T := float(s["T"])
+	var at := func(u: float, v: float, o: float) -> Vector3: return Depot6SteelWindows._p(s, float(w["at"]) + float(w["dir"]) * u, o, float(w["y"]) + v)
+	var ring := PackedVector2Array()
+	for i in 12:
+		ring.append(Vector2.from_angle(TAU * i / 12.0) * float(w["r"]))
+	var out := Depot6SteelWindows._out_normal(s)
+	var h: Dictionary = cfg["foundry"]["hall"]
+	var m := zone.merge
+	m.wall_data = Vector2(float(h["eave"]), float(hash(ID) % 1000) / 1000.0)  # as the wall under it: over its eave it is black with soot
+	var ey := float(h["eave"]) - float(w["y"])
+	var half := float(h["x1"]) - float(h["ridgeX"])
+	var slope := float(h["rise"]) / (half + float(h["overhang"]))
+	var back := PackedVector3Array()
+	for k: float in [-1.0, 1.0]:  # two halves, each round its side of the ring
+		var p := PackedVector2Array([Vector2(half * k, ey), Vector2(half * k, ey + float(h["overhang"]) * slope), Vector2(0, ey + float(h["rise"]))])
+		for i in 7:
+			p.append(ring[(3 + i) % 12] if k < 0.0 else ring[(15 - i) % 12])
+		p.append(Vector2(0, ey))
+		for i in Geometry2D.triangulate_polygon(p):
+			back.append(at.call(p[i].x, p[i].y, -T))
+	m.crooked(back, -out, WallPhoto.INSIDE)
+	for i in 12:
+		var a := ring[i]
+		var b := ring[(i + 1) % 12]
+		var mid := (a + b) * -0.5
+		m.quad(at.call(a.x, a.y, -deep), at.call(b.x, b.y, -deep), at.call(b.x, b.y, -T), at.call(a.x, a.y, -T), ((at.call(mid.x, mid.y, 0.0) as Vector3) - (at.call(0.0, 0.0, 0.0) as Vector3)).normalized(), WallPhoto.INSIDE)
+	m.wall_data = Vector2(INF, 0.5)
+	for b: Array in w["bars"]:
+		var upright: bool = float(b[3]) - float(b[2]) > float(b[1]) - float(b[0])
+		_box(zone, s, w, b[0], b[1], float(w["y"]) + float(b[2]), float(w["y"]) + float(b[3]), -deep, -deep - (BACK if upright else BACK * 0.8), "steel")
+	var SW: Dictionary = cfg["steelWindow"]
+	var g := Depot6SteelWindows._bucket(zone, Depot6SteelWindows.META_GLASS)
+	var lines := [-2.0, (float(w["bars"][0][0]) + float(w["bars"][0][1])) * 0.5, (float(w["bars"][2][0]) + float(w["bars"][2][1])) * 0.5, 2.0]
+	var gone := []
+	for i in 3:
+		for j in 3:
+			if (w["smashed"] as Array).any(func(q: Array) -> bool: return int(q[0]) == i and int(q[1]) == j):
+				gone.append(Vector2i(i, j))
+				continue
+			var cell := PackedVector2Array([Vector2(lines[i], lines[j]), Vector2(lines[i + 1], lines[j]), Vector2(lines[i + 1], lines[j + 1]), Vector2(lines[i], lines[j + 1])])
+			var col := Depot6SteelWindows._pane_color(SW, Palette.GLASS_DIRTY, 16 if w["side"] == "N" else 61, i, j, 3, int(SW["seed"]))
+			for piece: PackedVector2Array in Geometry2D.intersect_polygons(ring, cell):
+				for k in range(1, piece.size() - 1):
+					Depot6SteelWindows._tri(g, at.call(piece[0].x, piece[0].y, -deep), at.call(piece[k].x, piece[k].y, -deep), at.call(piece[k + 1].x, piece[k + 1].y, -deep), out, col)
+	_face_out(g)
+	rounds.append({"side": w["side"], "axis": "x", "c": s["c"], "out": 1.0 if w["side"] == "N" else -1.0, "at": float(w["at"]), "dir": float(w["dir"]), "y": float(w["y"]), "r": float(w["r"]), "lines": lines, "broken": gone})  # panes: [column, row from below]
 
 # The glass is drawn from both sides, and Godot turns the normal round on the back of a triangle: with the corners in the wrong order the
 # torch lights a pane only from the side it does not stand on (west and north walls), and the glass is black. So the order follows the normal.

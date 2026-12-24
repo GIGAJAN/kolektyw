@@ -1,6 +1,6 @@
 # Depot 6 foundry roofs (#1018): the same three tar roofs as before, old: the hall's sags between its gables, felt hangs in strips off
-# the eaves, the two low slabs have uneven edges, the cap of the lantern is bent. Undersides stay flat and closed, so nothing changes
-# from inside. Look only. Numbers: shells.json "foundry" (sizes) and "foundry.roofs" (wear, seeded).
+# the eaves, the two low slabs have uneven edges, the cap of the lantern is bent. The hall is open up to its roof: you see the slopes from
+# below. Look only. Numbers: shells.json "foundry" (sizes) and "foundry.roofs" (wear, seeded).
 class_name Depot6FoundryRoofs
 extends RefCounted
 
@@ -20,7 +20,8 @@ static func build(zone: Depot6Zone, f: Dictionary, glazed: bool) -> void:
 	Depot6Roofs.aim(zone, t[0], t[2], t[1], t[3], t[4], t[4] + float(f["slabT"]))
 	_slab(zone, w, rng, tar, t[0], t[1], t[2], t[3], func(_x: float) -> float: return float(t[4]) + float(f["slabT"]), float(f["slabT"]), {"x1": 1.0, "z0": 1.0, "z1": 1.0})
 
-# The hall: between the brick gables, a prism whose slopes hang through. Nothing moves at the gables and at the eaves.
+# The hall: between the brick gables, two slopes that hang through, a slab `hallT` thick (measured upright). Nothing moves at the gables
+# and at the eaves. The underside follows the slopes down to eave height, which it meets inside the walls, and is flat from there out.
 static func _hall(zone: Depot6Zone, f: Dictionary, w: Dictionary, rng: RandomNumberGenerator, tar: String) -> void:
 	var h: Dictionary = f["hall"]
 	var ey := float(h["eave"])
@@ -46,11 +47,18 @@ static func _hall(zone: Depot6Zone, f: Dictionary, w: Dictionary, rng: RandomNum
 	var pts := PackedVector3Array()
 	_grid(pts, grid)
 	zone.merge.crooked(pts, Vector3.UP, tar)
-	var lid := PackedVector3Array()
-	_quad(lid, Vector3(x0, ey, z0), Vector3(x1, ey, z0), Vector3(x1, ey, z1), Vector3(x0, ey, z1))
-	zone.merge.crooked(lid, Vector3.DOWN, tar)
-	for z: float in [z0, z1]:
-		zone.merge.tri(Vector3(x0, ey, z), Vector3(x1, ey, z), Vector3(cx, ey + rise, z), Vector3(0, 0, -1 if z == z0 else 1), tar)
+	var t := float(w["hallT"])
+	var meet := t * (cx - x0) / rise  # this far in from the eave the slab has its full thickness
+	var top := grid.map(func(row: Array) -> Array: return [row[0], (row[0] as Vector3).lerp(row[1], meet / (xs[1] - xs[0]))] + row.slice(1, -1) + [(row[-1] as Vector3).lerp(row[-2], meet / (xs[-1] - xs[-2])), row[-1]])
+	var low := top.map(func(row: Array) -> Array: return row.map(func(p: Vector3) -> Vector3: return Vector3(p.x, maxf(ey, p.y - t) if p.x > x0 + meet + 0.01 and p.x < x1 - meet - 0.01 else ey, p.z)))
+	var under := PackedVector3Array()
+	_grid(under, low)
+	zone.merge.crooked(under, Vector3.DOWN, tar)
+	for i: int in [0, n]:
+		var end := PackedVector3Array()
+		for k in (top[i] as Array).size() - 1:
+			_quad(end, top[i][k], top[i][k + 1], low[i][k + 1], low[i][k])
+		zone.merge.crooked(end, Vector3(0, 0, -1 if i == 0 else 1), tar)
 	# felt over the eaves: strips of different length, torn, some gone
 	var e: Dictionary = w["eave"]
 	for sd: float in [-1.0, 1.0]:
