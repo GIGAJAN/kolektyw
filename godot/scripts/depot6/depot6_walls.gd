@@ -290,7 +290,7 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			zone.wall_collider(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], ops, s["base"])
 		else:
 			var step: bool = s["kind"] == "step"
-			var foot := float(s["base"]) - (0.02 if step else 0.0)  # its underside level with the lower roof's would flicker in the ceiling
+			var foot := float(s["base"]) + (0.02 if step else 0.0)  # its underside level with the lower roof's would flicker in the ceiling
 			zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - foot, wcol, ops, not step, foot, Depot6Facade.holes_of(wins))
 			if step:
 				zone.wall_collider(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], ops, s["base"])
