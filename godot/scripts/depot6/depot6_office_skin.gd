@@ -26,6 +26,32 @@ static func setup(d: Dictionary) -> void:
 	for f: String in FLOORS:
 		_material("office_" + f, FLOOR, {"states": FLOORS[f]}, k["floor"])
 
+# Surfaces of another building with the same pictures -> materials "layer:<name>". skin.walls {name: {paint: "oil" / "tiles", numbers,
+# room_x: opposite walls read other pieces of the wear}}, skin.floors {name: {picture: one of FLOORS, numbers}}.
+static func walls(d: Dictionary) -> void:
+	var skin: Dictionary = d.get("skin", {})
+	var list: Dictionary = skin.get("walls", {})
+	for name: String in list:
+		_wall(name, TILES if list[name]["paint"] == "tiles" else PAINT, list[name]["numbers"])
+		if list[name].has("room_x"):
+			var m: ShaderMaterial = Depot6Merge._materials["layer:" + name]
+			m.set_shader_parameter("rooms", 1)
+			m.set_shader_parameter("room_x", Depot6RoomSkin._eight(PackedVector2Array([Vector2(list[name]["room_x"][0], list[name]["room_x"][1])])))
+			m.set_shader_parameter("room_wear", Depot6RoomSkin._eight(PackedVector4Array([Vector4.ZERO])))
+	var floors: Dictionary = skin.get("floors", {})
+	for name: String in floors:
+		_material(name, FLOOR, {"states": FLOORS[floors[name]["picture"]]}, floors[name]["numbers"])
+
+# Its floors and ceilings: skin.flats [{place, look, y, down, rects [[x0, x1, z0, z1]]}]. Returns how many floors were laid.
+static func flats(zone_of: Callable, d: Dictionary) -> int:
+	var laid := 0
+	for f: Dictionary in (d.get("skin", {}) as Dictionary).get("flats", []):
+		var down: bool = f.get("down", false)
+		for r: Array in f["rects"]:
+			_flat(zone_of.call(String(f["place"])), r + [f["y"]], Vector3.DOWN if down else Vector3.UP, "layer:" + String(f["look"]))
+			laid += 0 if down else 1
+	return laid
+
 # The key a colour of office.json is drawn with. Other buildings lay their floors with Depot6Office too and have no "skin".
 static func key(d: Dictionary, colour: String) -> String:
 	return String(((d.get("skin", {}) as Dictionary).get("keys", {}) as Dictionary).get(colour, colour))
