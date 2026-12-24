@@ -155,13 +155,18 @@ func _ladder() -> void:
 		var rows := []
 		for top: bool in [false, true]:
 			var from: Vector3 = l.exit if top else l.base - l.face * 1.2
-			await _stand(from)
-			await _aim(Vector3(l.base.x, l.top_y + 0.5 if top else l.base.y + 1.2, l.base.z) + l.face * 0.35)
+			# only from where the game would offer it: step closer until "[E]" shows (behind some ladders there is a hole)
+			var at: Vector3 = Vector3(l.base.x, l.top_y + 0.5 if top else l.base.y + 1.2, l.base.z) + l.face * 0.35
+			for back: float in [1.2, 0.9, 0.6, 0.3, 0.0]:
+				await _stand(from if top else l.base - l.face * back)
+				await _aim(at)
+				if p.get("aimed") != null and String(p.get("aimed").prompt_text).ends_with("po drabinie"):
+					break
 			var on := [0.0, 0.0]
 			var seen := _cam().global_position
 			var facing := -_cam().global_basis.z
 			p.call("start_climb", l)
-			await _watch(40, on, seen, facing)
+			await _watch(60, on, seen, facing)
 			var off := [0.0, 0.0]
 			_key(KEY_S if top else KEY_W, true)
 			for t in 1200:
@@ -176,6 +181,22 @@ func _ladder() -> void:
 			for w: Array in [on, off]:
 				_check(w[0] < 0.06 and w[1] < 3.0, "ladder %d jumps %.1f cm, %.1f deg" % [i, w[0] * 100.0, w[1]])
 		print("LADDER %d at %s: %s" % [i, (l.base as Vector3).snapped(Vector3.ONE * 0.1), "; ".join(rows)])
+	_world.free()
+	await _long_mount()
+
+# A ladder nobody has built yet: got on from 2 m off the climbing line, so that a future one cannot break the rule.
+func _long_mount() -> void:
+	await _flat_world()
+	var l: Node3D = Ladder.make(_world, Vector3(0, 0, -5), 4.0, Vector3(0, 0, -1), Vector3(0, 4, -6.5))
+	await _stand(Vector3(0, 0, -3))
+	var on := [0.0, 0.0]
+	var seen := _cam().global_position
+	var facing := -_cam().global_basis.z
+	p.call("start_climb", l)
+	await _watch(70, on, seen, facing)
+	print("LADDER from 2 m: %.1f cm, %.1f deg at most in a frame" % [on[0] * 100.0, on[1]])
+	_check(on[0] < 0.06 and on[1] < 3.0, "a 2 m mount jumps %.1f cm" % (on[0] * 100.0))
+	_check(_cam().global_position.distance_to(Vector3(0, 1.7, -5)) < 0.05, "a 2 m mount never arrived")
 
 # ---- 2. the E buffer ----
 
