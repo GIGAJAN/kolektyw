@@ -56,23 +56,21 @@ const VIEWS := {
 	"win_foundry_in": [Vector3(-38.0, 1.7, 121.0), 90.0, 28.0],
 	"win_foundry_up": [Vector3(-48.3, 1.7, 122.0), -76.0, 56.0],  # from the ground, up through the glass at the walkway
 	"win_foundry_moon": [Vector3(-37.0, 1.7, 111.5), 160.0, -4.0],  # the hall floor behind the window
-	"fdy_south": [Vector3(-33.0, 1.7, 102.5), 158.0, 50.0],  # the whole foundry: south front with the round window
+	"fdy_south": [Vector3(-33.0, 1.7, 102.5), 158.0, 50.0],
 	"fdy_annex": [Vector3(-19.4, 1.7, 109.6), 160.0, 14.0],
-	"fdy_upper": [Vector3(-1.0, 1.7, 119.0), 90.0, 16.0],  # over the garage roof: the only way to see the high east windows
 	"fdy_west": [Vector3(-61.0, 1.7, 127.0), -88.0, 14.0],
 	"fdy_in_west": [Vector3(-31.5, 1.7, 124.0), 90.0, 20.0],
 	"fdy_in_south": [Vector3(-38.0, 1.7, 127.0), 0.0, 32.0],
 	"fdy_in_roof": [Vector3(-38.0, 1.7, 118.5), 0.0, 60.0],
 	"fdy_in_east": [Vector3(-43.0, 1.7, 119.0), -90.0, 25.0],
 	"fdy_in_annex": [Vector3(-28.5, 1.7, 122.0), -90.0, 14.0],
-	"fdy_moon": [Vector3(-41.0, 5.0, 137.0), 0.0, -30.0],
 	"hut_out": [Vector3(65.3, 1.7, 27.75), 176.0, -6.0],
 	"hut_side": [Vector3(66.6, 1.7, 27.6), 135.0, -4.0],
 	"hut_in": [Vector3(64.6, 1.7, 32.2), 0.0, -4.0],
 	"tower_door": [Vector3(-50.0, 1.7, -9.0), 0.0, 0.0],
 }
 const PLACES := preload("res://test/depot6_perf.gd")
-const DARK := ["silicate_8m", "ware_15m", "garage_row", "office", "win_magmat_out", "win_magmat_close", "win_magmat_in", "win_magmat_in2", "win_garaz_out", "win_garaz_in", "win_loco_out", "win_loco_in", "win_foundry_out", "win_foundry_close", "win_foundry_high", "win_foundry_up", "win_foundry_in", "win_foundry_moon", "fdy_south", "fdy_west", "fdy_in_west", "fdy_in_south", "fdy_in_east", "fdy_moon", "hut_out"]
+const DARK := ["silicate_8m", "ware_15m", "garage_row", "office", "win_magmat_out", "win_magmat_close", "win_magmat_in", "win_magmat_in2", "win_garaz_out", "win_garaz_in", "win_loco_out", "win_loco_in", "win_foundry_out", "win_foundry_close", "win_foundry_high", "win_foundry_up", "win_foundry_in", "win_foundry_moon", "fdy_south", "fdy_west", "fdy_in_west", "fdy_in_south", "fdy_in_east", "hut_out"]
 
 var _scene: Node3D
 
