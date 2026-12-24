@@ -51,6 +51,10 @@ def depot():
             continue
         r = i["rect"]
         h = float(heights.get(iid, heights.get(key, default_h)))
+        if iid == "przybudowka":  # the annex rooms (#945) first: the first box that holds a point wins
+            for room in load("depot6/halls/warsztaty/buildings.json")["ANNEX"]["rooms"]:
+                preset = "corridor" if room["id"] == "ogrzewanie" else "small"  # the long boiler room rings more
+                out.append(box("annex_" + room["id"], preset, room["x"][0], room["x"][1], r["z0"], r["z1"], -0.5, h + 1.0))
         out.append(box(iid, BUILDINGS[key], r["x0"], r["x1"], r["z0"], r["z1"], -0.5, h + 1.0))
     # the back rooms under the antresola are low and tight; above them it is open to the halls
     z = next(i for i in items if i["id"] == "zaplecze")["rect"]
