@@ -200,3 +200,20 @@ Looting at crouch pace: cowshed A 41.5 kg / 71 s / quiet; cowshed B 29.2 kg / 37
 Transformer 27 kg / 5 s / dog; yard 13.3 kg / 14 s / quiet. All 46 finds: about 3 min of machine-exact looting plus the walks.
 A night from 21:00 lasts about 12 min; the watchman comes at 6-9 min. A bicycle bag holds 20 of 146 kg (with the Lada 40):
 the bag, not the clock, is what limits one player; the dogs and the watchman decide which building it is filled from.
+
+## Depot 6 loot spread (#1099, checked by `depot6_loot_balance_test`)
+
+Share of the value of all depot 6 loot (box parts behind pliers included), before -> after:
+
+| Area | Before | After | Target |
+|---|---|---|---|
+| By the gate | 4 % | 8 % | 10 % |
+| Halls (paint, wagon, loco hall, back rooms) | 27 % | 25 % | 25 % |
+| Workshops, annex, forge | 50 % | 20 % | 20 % |
+| Foundry, garage, compressor house | 5 % | 11 % | 10 % |
+| Office, 3 floors | 0 % | 22 % | 20 % |
+| Loco shed and store across the tracks | 0 % | 10 % | 10 % |
+| Trafo | 14 % | 5 % | 5 % |
+
+Total: 196 kg / 8849 rub -> 539 kg / 9239 rub. Most one 20 kg bag can carry: 6571 -> 4031 rub.
+Limited: 1 military board (was 2), 1 set of spoons (was 2), 4 circuit boards (was 8), 11 relays (was 16).
