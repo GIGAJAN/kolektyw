@@ -22,22 +22,26 @@ static func pits(tracks: Array) -> Array:
 		out.append(Rect2(float(p["x0"]), z - h, float(p["x1"]) - float(p["x0"]), 2.0 * h))
 	return out
 
+# Pits a machine stands in, away from any track (UNDER.pits, #609): built like an inspection pit, ramp at the x0 end.
+static func machine_pits(lv: Dictionary) -> Array:
+	return (lv["UNDER"].get("pits", []) as Array).map(func(p: Dictionary) -> Rect2: return rect(p["rect"]))
+
 # Everything dug out below the floor: the tunnels, and the cellars (#945: the foot of a stair down that does not lead to a tunnel).
 static func _dug(lv: Dictionary) -> Array:
 	return (lv["UNDER"]["tunnels"] as Array) + (lv["UNDER"].get("cellars", []) as Array)
 
 # Holes in the ground. all = pits + tunnels + stairs down (the ground colliders); open = what you can see into from the
 # floor (pits and stairs down; the tunnel is covered by its own ceiling, so floors above it stay whole);
-# cellars = the stairs of `open` that go down to a cellar.
+# cellars = those of `open` that cut only the floor they lie in: stairs down to a cellar, machine pits.
 static func holes(lv: Dictionary, tracks: Array) -> Dictionary:
-	var open := pits(tracks)
+	var open := pits(tracks) + machine_pits(lv)
 	for s in lv["UNDER"]["stairs"]:
 		open.append(rect(s["rect"]))
 	var all := open.duplicate()
 	for t in _dug(lv):
 		all.append(rect(t["rect"]))
 	var ids := (lv["UNDER"].get("cellars", []) as Array).map(func(t: Dictionary) -> String: return t["id"])
-	var cellars := (lv["UNDER"]["stairs"] as Array).filter(func(s: Dictionary) -> bool: return ids.has(s["tunnel"])).map(func(s: Dictionary) -> Rect2: return rect(s["rect"]))
+	var cellars := (lv["UNDER"]["stairs"] as Array).filter(func(s: Dictionary) -> bool: return ids.has(s["tunnel"])).map(func(s: Dictionary) -> Rect2: return rect(s["rect"])) + machine_pits(lv)
 	return {"all": all, "open": open, "cellars": cellars}
 
 # Holes cut into the ceiling of the back rooms (the antresola): stairs up that stand inside `r`.
@@ -57,7 +61,7 @@ static func stairs_in(lv: Dictionary, r: Rect2, h: float) -> Array:
 # Returns info for the tests: slabs, stairs, ladders, pits, tunnels.
 static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Array, buildings: Array, cfg: Dictionary, solids := Callable()) -> Dictionary:
 	var c: Dictionary = cfg["levels"]
-	var info := {"slabs": [], "stairs": [], "ladders": [], "pits": pits(tracks), "tunnels": []}
+	var info := {"slabs": [], "stairs": [], "ladders": [], "pits": pits(tracks) + machine_pits(lv), "tunnels": []}
 	var ground: Dictionary = holes(lv, tracks)
 	var skins := {}  # hall id (or the thing's own id outside) -> Depot6GalleryPhoto: all steel of one hall is one mesh (#896)
 	var skin_at := func(zone: Depot6Zone, at: Vector2, id: String, deck := Rect2(), trod := 0.0) -> Depot6GalleryPhoto:

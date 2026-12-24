@@ -6,8 +6,8 @@
       "floor": { "aside": 143.7, "worn": 0.55, "rail_oil": 1.7, "under_wagon": 0.7, "blots": 0.7 },
       "wall": { "aside": 211.3 }, "column": { "aside": 163.9 }, "pit": { "aside": 87.1 } },
     { "id": "war", "host": "warsztaty", "rect": [-88, -42, 73.2, 88.2], "ownRoof": true, "columnRows": [], "cutZ": 88.3, "backWall": true, "doorEdges": true,
-      "well": [-47.2, -42, 75.6, 77.2],
-      "from": { "floor": ["js:js_concrete"], "pit": ["js:js_concrete"] },
+      "well": [-47.2, -42, 75.6, 77.2], "machinePit": [-86, -78, 75.9, 78.5],
+      "from": { "floor": ["js:js_concrete"], "pit": ["js:js_concrete"], "machinePit": ["js:js_concrete", "js:js_concrete_wall", "js:js_concrete_dark"] },
       "pit": { "aside": 61.7, "bottom": -2.5 },
       "floor": { "aside": 318.9, "worn": -0.2, "gate_mud": 0.0, "blots": 0.6, "patches": 2.0 },
       "wall": { "aside": 407.5 }, "roof": { "aside": 129.0 } }
