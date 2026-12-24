@@ -117,10 +117,10 @@ static func _inner_corner(w: Dictionary, end: String, segs: Array) -> bool:
 # looks outside: all of an outer wall, and of a wall between two houses the part over the lower roof.
 # ops = its doors and see-through windows, wins = its other windows (Depot6Walls.emit_walls).
 static func key_for(s: Dictionary, ops: Array, wins: Array, cfg: Dictionary, segs: Array) -> String:
-	var is_shared := KINDS.has(s["color"])
+	var data := GameData.load_data("wall_photo")
+	var is_shared := KINDS.has(s["color"]) or (data["sharedRed"] as Array).has(s["owner"]["id"])  # a small red house in the common material: one draw, not one a wall
 	if s["color"] != "brick" and not is_shared:
 		return ""
-	var data := GameData.load_data("wall_photo")
 	var w := {"id": s["owner"]["id"], "side": "", "c": s["c"], "face": s["c"], "a0": s["a0"], "a1": s["a1"], "from": s["base"], "h": s["h"], "mat": "", "color": s["color"], "inside": INSIDES.get(s["color"], INSIDE), "top": s["h"], "along_z": s["axis"] == "z", "between": s["kind"] != "outer"}
 	if s["kind"] == "outer":
 		w["side"] = s["side"]
@@ -165,9 +165,9 @@ static func key_for(s: Dictionary, ops: Array, wins: Array, cfg: Dictionary, seg
 		w["cut"] = ops.size() + wins.filter(func(v: Dictionary) -> bool: return v.get("kind", "flat") != "flat").size()  # real holes; flat windows lie on the wall
 		w["turn"] = _turn(w, segs) if w["side"] in ["E", "S"] else -1000.0
 		if is_shared:
-			var foot := float(cfg["facade"]["plinthH"]) if s["color"] == "silicate" else float(data["plasterFoot"])
-			w["row"] = add_row(KINDS[s["color"]], s["axis"] == "z", w["a0"], w["a1"], w["from"], s["h"], w["turn"], holes,
-				Vector2(float(cfg["facade"]["lintelH"]), float(cfg["facade"]["lintelExtra"])) if s["color"] == "silicate" else Vector2.ZERO, foot if w["from"] < 0.01 else 0.0, float((data["tidy"] as Dictionary).get(w["id"], 0.0)))
+			var foot := float(cfg["facade"]["plinthH"]) if s["color"] != "plaster" else float(data["plasterFoot"])
+			w["row"] = add_row(KINDS.get(s["color"], RED), s["axis"] == "z", w["a0"], w["a1"], w["from"], s["h"], w["turn"], holes,
+				Vector2(float(cfg["facade"]["lintelH"]), float(cfg["facade"]["lintelExtra"])) if s["color"] != "plaster" else Vector2.ZERO, foot if w["from"] < 0.01 else 0.0, float((data["tidy"] as Dictionary).get(w["id"], 0.0)))
 			w["mat"] = SHARED
 			walls.append(w)
 			return "%s%d" % [PREFIX, walls.size() - 1]

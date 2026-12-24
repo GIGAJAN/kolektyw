@@ -267,11 +267,12 @@
     "range": 60,
     "margin": 5,
     "zoneRange": { "halls": 90, "foundry": 75, "shed": 75, "rolling": 75, "base": 0, "bounds": 0 },
-    "noShadow": ["base", "ground", "tracks"],
+    "noShadow": ["base", "ground", "tracks", "heatNode", "cell_wezel"],
+    "_noShadowComment": "heatNode, cell_wezel (#1103): one plain box throws the whole building's moon shadow (depot6_heat_node.gd), so its many small meshes need not.",
     "cell": 40,
     "shapeCell": 20,
     "_shapeCellComment": "metres: real-shaped props of one zone are merged per this square (#809, 0 = the whole zone). Smaller = less drawn out of view, more draws.",
-    "zoneCell": { "base": 0, "ground": 128, "tracks": 64, "fences": 64 }
+    "zoneCell": { "base": 0, "ground": 128, "tracks": 64, "fences": 64, "heatNode": 0 }
   },
 
   "ground": {

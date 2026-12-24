@@ -130,7 +130,8 @@ func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: D
 # Step 2: meshes and colliders become nodes under `parent`, hidden at first (update() shows them).
 func finish(parent: Node3D) -> void:
 	for c in cells:
-		var node := (c["zone"] as Depot6Zone).finish(parent, 0.0, 0.0)
+		var zone: Depot6Zone = c["zone"]
+		var node := zone.finish(parent, 0.0, 0.0, not (zone.cfg["streaming"]["noShadow"] as Array).has(zone.zone_name))
 		node.visible = false
 		c["interior"] = node
 	Depot6WarehouseWalls.dress(parent)  # photo brick on the finished goods shed (#714); here because the walls' table is complete now
