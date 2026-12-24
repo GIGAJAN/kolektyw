@@ -103,6 +103,13 @@ static func _slab(zone: Depot6Zone, p: Rect2, area: Rect2, others: Array, h: flo
 				size[ax] = LIP
 				size[al] = q.y - q.x
 				bits.append(Rect2(from, size))
+	for i in bits.size():  # a strip that runs to a corner of the building stops short there too
+		var q := bits[i]
+		var al := 1 if q.size.x < q.size.y else 0
+		var from := maxf(q.position[al], lo[al])
+		q.size[al] = minf(q.end[al], hi[al]) - from
+		q.position[al] = from
+		bits[i] = q
 	bits.push_front(Rect2(lo, hi - lo))
 	for b in bits:
 		zone.box_cut(b.position.x, b.end.x, 0.0, h, b.position.y, b.end.y, colour, holes, false)

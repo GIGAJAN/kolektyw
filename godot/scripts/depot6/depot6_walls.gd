@@ -289,8 +289,11 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			zone.wall(s["axis"], s["a0"] + s["T"], s["a1"] - s["T"], c0, c1, s["h"] - s["base"], wcol, ops, false, s["base"])
 			zone.wall_collider(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], ops, s["base"])
 		else:
-			var foot := float(s["base"]) - (0.02 if s["kind"] == "step" else 0.0)  # its underside level with the lower roof's would flicker in the ceiling
-			zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - foot, wcol, ops, true, foot, Depot6Facade.holes_of(wins))
+			var step: bool = s["kind"] == "step"
+			var foot := float(s["base"]) - (0.02 if step else 0.0)  # its underside level with the lower roof's would flicker in the ceiling
+			zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - foot, wcol, ops, not step, foot, Depot6Facade.holes_of(wins))
+			if step:
+				zone.wall_collider(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], ops, s["base"])
 		if s["kind"] == "outer":
 			var post: String = WallPhoto.walls[int(wall_key.trim_prefix(WallPhoto.PREFIX))]["inside"] if wall_key != "" else wcol  # it is only seen from the room
 			for q: Array in Depot6Skins.plugs(s, segs.map(func(g): return g["r"])):
