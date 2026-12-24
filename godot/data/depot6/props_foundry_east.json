@@ -1,12 +1,12 @@
 {"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
   {"piece": "annex_east", "layer": "solid", "at": 0, "vertices": 2839, "corners": 5307},
-  {"piece": "upper", "layer": "solid", "at": 60974, "vertices": 1265, "corners": 2262},
-  {"piece": "short", "layer": "solid", "at": 87732, "vertices": 172, "corners": 306},
-  {"piece": "step", "layer": "solid", "at": 91364, "vertices": 72, "corners": 138},
-  {"piece": "melt_east", "layer": "solid", "at": 92924, "vertices": 668, "corners": 1203},
-  {"piece": "melt_north", "layer": "solid", "at": 107088, "vertices": 616, "corners": 1101},
-  {"piece": "annex_north", "layer": "solid", "at": 120116, "vertices": 124, "corners": 237},
-  {"piece": "lantern_west", "layer": "solid", "at": 122800, "vertices": 256, "corners": 510},
-  {"piece": "lantern_east", "layer": "solid", "at": 128424, "vertices": 214, "corners": 384},
-  {"piece": "lantern_end", "layer": "solid", "at": 132956, "vertices": 52, "corners": 78}
+  {"piece": "upper", "layer": "solid", "at": 60974, "vertices": 1257, "corners": 2250},
+  {"piece": "short", "layer": "solid", "at": 87572, "vertices": 172, "corners": 306},
+  {"piece": "step", "layer": "solid", "at": 91204, "vertices": 72, "corners": 138},
+  {"piece": "melt_east", "layer": "solid", "at": 92764, "vertices": 668, "corners": 1203},
+  {"piece": "melt_north", "layer": "solid", "at": 106928, "vertices": 616, "corners": 1101},
+  {"piece": "annex_north", "layer": "solid", "at": 119956, "vertices": 124, "corners": 237},
+  {"piece": "lantern_west", "layer": "solid", "at": 122640, "vertices": 256, "corners": 510},
+  {"piece": "lantern_east", "layer": "solid", "at": 128264, "vertices": 214, "corners": 384},
+  {"piece": "lantern_end", "layer": "solid", "at": 132796, "vertices": 52, "corners": 78}
 ]}

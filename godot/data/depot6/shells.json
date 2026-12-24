@@ -81,13 +81,7 @@
       ["E", -22, 115, 1.8, 1.5, 7.0, 1], ["E", -22, 121, 1.8, 1.5, 7.0, 1], ["E", -22, 127.5, 1.8, 1.5, 7.0, 1],
       ["S", 109, -26, 1.8, 1.5, 7.0, 1]
     ],
-    "_seeThroughComment": "Which of the windows are real see-through ones (depot6_foundry_glass.gd): [side, centre along the wall], for E also the wall face. 'glass' overrules steelWindow for them: panes, thickW/thickD = the heavy bars at the thirds and every thickEvery rows, brokenPanes / paintedPanes = [fewest, most] in one window; small = the same for a window with fewer panes than 'under'; shut = no open sash there (a post of the walkway stands in its way).",
-    "seeThrough": [
-      ["W", 115], ["W", 121], ["W", 127], ["W", 133], ["S", -43.65], ["S", -38], ["S", -32.35], ["S", -26],
-      ["E", 113, -29.8], ["E", 119, -29.8], ["E", 125, -29.8], ["E", 115, -22], ["E", 121, -22], ["E", 127.5, -22]
-    ],
-    "glass": { "paneW": 0.5, "paneH": 0.6, "thickW": 0.07, "thickD": 0.05, "thickEvery": 5, "sillOut": 0.15, "sillColor": "rust", "sashShare": 0.6, "sashRows": 2, "shut": [["W", 133]], "brokenPanes": [3, 5], "paintedPanes": [0, 2],
-      "small": { "under": 40, "brokenPanes": [1, 3], "paintedPanes": [0, 1] } }
+    "glass": { "_comment": "Windows of the baked walls (depot6_foundry_glass.gd): how many smashed panes are real holes, [fewest, most] in one window, and in one with fewer than smallUnder panes; the others are cracked. Few, as the people asked.", "broken": [3, 5], "smallUnder": 25, "brokenSmall": [1, 3] }
   },
   "roofFlatT": 0.25,
   "roofWalk": ["przybudowka", "kuznia", "socjal"],

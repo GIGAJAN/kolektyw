@@ -1,4 +1,4 @@
-# Depot 6 foundry: the see-through windows (depot6_foundry_glass.gd) are real holes in the wall MESH, the wall COLLIDER stays whole.
+# Depot 6 foundry: real glass in the baked walls (depot6_foundry_glass.gd) and a hole behind it in the wall MESH, the wall COLLIDER stays whole.
 #   godot --headless --path godot -s res://test/depot6_foundry_glass_test.gd
 # Prints "DEPOT6_FOUNDRY_GLASS OK" (exit 0) or "DEPOT6_FOUNDRY_GLASS FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -6,6 +6,7 @@ extends SceneTree
 const THICK := 0.4
 var _solid: Array[TriangleMesh] = []
 var _glass: Array[TriangleMesh] = []
+var _faces := PackedVector3Array()  # all opaque triangles near the window, for sight lines: they are one-sided
 
 func _initialize() -> void:
 	_run()
@@ -18,6 +19,7 @@ func _face(r: Dictionary, a: float, y: float, o: float) -> Vector3:
 func _collect(map: Node3D, near: AABB) -> void:
 	_solid = []
 	_glass = []
+	_faces = PackedVector3Array()
 	for m: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
 		# the walkway inside runs right along the wall: you see it through the glass, it is not the wall
 		if m.mesh == null or String(m.name).begins_with("Gallery") or not (m.global_transform * m.get_aabb()).intersects(near):
@@ -34,24 +36,40 @@ func _collect(map: Node3D, near: AABB) -> void:
 			if v.is_empty() or not tm.create_from_faces(m.global_transform * v):
 				continue
 			var mat := m.get_active_material(k) as BaseMaterial3D
-			(_glass if mat != null and mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED else _solid).append(tm)
+			var clear := mat != null and mat.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED
+			(_glass if clear else _solid).append(tm)
+			if not clear:
+				_faces.append_array(m.global_transform * v)
 
 # Does the straight line through the wall at (a, y) meet one of these, from 0.15 m outside to just past the inner face?
-func _meets(soup: Array[TriangleMesh], r: Dictionary, a: float, y: float) -> bool:
-	return soup.any(func(tm: TriangleMesh) -> bool: return not tm.intersect_segment(_face(r, a, y, 0.15), _face(r, a, y, -THICK - 0.03)).is_empty())
+func _meets(soup: Array[TriangleMesh], r: Dictionary, a: float, y: float, from := 0.15, to := -THICK - 0.03) -> bool:
+	return soup.any(func(tm: TriangleMesh) -> bool: return not tm.intersect_segment(_face(r, a, y, from), _face(r, a, y, to)).is_empty())
 
-# The first thing of the hall (props, walkways, their posts) with a triangle in this box, "" when it is free.
-func _in_the_way(map: Node3D, interior: Node3D, box: AABB) -> String:
-	for m: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
-		if m.mesh == null or not (interior.is_ancestor_of(m) or String(m.name).begins_with("Gallery")) or String(map.get_path_to(m)).contains("MoonPatches"):
-			continue
-		if not (m.global_transform * m.get_aabb()).intersects(box):
-			continue
-		var v := m.mesh.get_faces()
-		for i in range(0, v.size(), 3):
-			if box.intersects(AABB(m.global_transform * v[i], Vector3.ZERO).expand(m.global_transform * v[i + 1]).expand(m.global_transform * v[i + 2])):
-				return String(m.name)
-	return ""
+# Sight lines from the hall that pass the opening just outside its edge, where strip of wall and baked shape meet: something must turn its face to each.
+func _slits(r: Dictionary, edge: Array) -> int:
+	var lines := []
+	for q: Array in edge:
+		for eye: Vector3 in [_face(r, r["at"] - 2.5, 1.7, -4.0), _face(r, r["at"], 5.0, -3.0), _face(r, r["at"] + 2.5, 9.0, -4.0)]:
+			var p := _face(r, q[0], q[1], -0.185)
+			lines.append([eye, p + (p - eye).normalized() * 0.6, false])
+	var tris := PackedVector3Array()
+	for i in range(0, _faces.size(), 3):  # only what lies in the wall
+		var mid := (_faces[i] + _faces[i + 1] + _faces[i + 2]) / 3.0
+		var o := ((mid.x if r["axis"] == "z" else mid.z) - float(r["c"])) * float(r["out"])
+		if o > -0.6 and o < 0.3:
+			tris.append_array([_faces[i], _faces[i + 1], _faces[i + 2]])
+	for i in range(0, tris.size(), 3):
+		var n := (tris[i + 2] - tris[i]).cross(tris[i + 1] - tris[i])
+		for l: Array in lines:
+			if not l[2] and n.dot(l[1] - l[0]) < 0.0 and Geometry3D.segment_intersects_triangle(l[0], l[1], tris[i], tris[i + 1], tris[i + 2]) != null:
+				l[2] = true
+	return lines.filter(func(l: Array) -> bool: return not l[2]).size()
+
+# Is this point of the window behind a sheet of tin nailed over it?
+func _tinned(r: Dictionary, u: float, y: float) -> bool:
+	return (r["tin"] as Array).any(func(t: Array) -> bool:
+		var q := (Vector2(u, y) - Vector2(t[0], t[1])).rotated(-deg_to_rad(t[4]))
+		return q.x > -0.03 and q.x < float(t[2]) + 0.03 and q.y > -0.03 and q.y < float(t[3]) + 0.03)
 
 # The weigher's hut (yard.json hutWindow): see-through in both panes, wall under and beside it, the collider shut.
 func _hut(b: Node3D, space: PhysicsDirectSpaceState3D, fails: Array[String]) -> void:
@@ -87,75 +105,89 @@ func _run() -> void:
 	await physics_frame
 	var cfg: Dictionary = preload("res://scripts/game_data.gd").load_data("depot6/shells")
 	var recs := Depot6FoundryGlass.records
-	if recs.is_empty() or recs.size() != (cfg["foundry"]["seeThrough"] as Array).size():
-		fails.append("%d windows built, %d asked for" % [recs.size(), (cfg["foundry"]["seeThrough"] as Array).size()])
+	var asked := (cfg["foundry"]["windows"] as Array)  # the list the dirt of the walls goes by
+	if recs.size() != 17 or asked.size() != 17:
+		fails.append("%d windows built, %d in shells.json" % [recs.size(), asked.size()])
+	for r: Dictionary in recs:
+		var here := [r["c"], r["at"], float(r["a1"]) - float(r["a0"]), r["y0"], r["yt"]]
+		if not asked.any(func(w: Array) -> bool: return w[0] == r["side"] and range(5).all(func(k: int) -> bool: return absf(float(w[k + 1]) - float(here[k])) < 0.05)):
+			fails.append("window %s %s %.1f is not in shells.json" % [r["name"], r["side"], r["at"]])
 	var space := b.get_world_3d().direct_space_state
 	var cell: Dictionary = b.get("cells").get_cell("odlewnia")
-	var patterns := {}
-	var sashes := 0
 	for r: Dictionary in recs:
-		var name := "%s %.1f" % [r["side"], (float(r["a0"]) + float(r["a1"])) * 0.5]
-		var a0: float = r["a0"]
-		var a1: float = r["a1"]
+		var name := "%s %.1f" % [r["side"], r["at"]]
+		var half := (float(r["a1"]) - float(r["a0"])) * 0.5
 		var y0: float = r["y0"]
 		var yt: float = r["yt"]
 		var rise: float = r["rise"]
-		var lo := _face(r, a0 - 1.0, y0 - 1.0, 0.2)
-		_collect(b, AABB(lo, Vector3.ZERO).expand(_face(r, a1 + 1.0, yt + 1.5, -0.6)))
-		var pw := (a1 - a0) / int(r["nc"])
+		var on := func(u: float) -> float: return float(r["at"]) + float(r["dir"]) * u
+		var foot := func(u: float) -> float:
+			for f: Array in r["fill"]:
+				if u > float(f[0]) and u < float(f[1]):
+					return f[2]
+			return y0
+		_collect(b, AABB(_face(r, r["a0"] - 1.0, y0 - 1.0, 0.2), Vector3.ZERO).expand(_face(r, r["a1"] + 1.0, yt + 1.5, -0.6)))
+		var pw := half * 2.0 / int(r["nc"])
 		var ph := (yt - y0) / int(r["nr"])
 		var clear := 0
-		var empty := 0
+		var glazed := 0
 		for j: int in r["nr"]:
 			for i: int in r["nc"]:
-				var c := Vector2i(i, j)
-				var a := a0 + (i + 0.5) * pw
-				var y := y0 + (j + 0.52) * ph  # off the diagonal two triangles share
-				if space.intersect_ray(PhysicsRayQueryParameters3D.create(_face(r, a, y, 0.3), _face(r, a, y, -0.3))).is_empty():
+				var c := Vector2i(i, j)  # from the left as seen from outside, from the top
+				var u := (i + 0.46) * pw - half
+				var y := yt - (j + 0.48) * ph  # off the diagonal two triangles share
+				if space.intersect_ray(PhysicsRayQueryParameters3D.create(_face(r, on.call(u), y, 0.3), _face(r, on.call(u), y, -0.3))).is_empty():
 					fails.append("%s: the wall collider has a hole at pane %s" % [name, c])
-				if (r["painted"] as Array).has(c):
+				if y < foot.call(u):
+					if not _meets(_solid, r, on.call(u), y, 0.15, -0.12) or not _meets(_solid, r, on.call(u), y, -0.19) or _meets(_glass, r, on.call(u), y):
+						fails.append("%s: the bricked-up part is not shut at pane %s" % [name, c])
 					continue
-				if (r["sash"] as Rect2i).has_point(c):  # its bars hang askew into the hall: only the wall itself must be gone
+				if y - 0.5 * ph < foot.call(u) - 0.01:
 					continue
-				if _meets(_solid, r, a, y):
+				glazed += 1
+				var dark: bool = (r["papered"] as Array).has(c) or _tinned(r, u, y)
+				if not dark and _meets(_solid, r, on.call(u), y):
 					fails.append("%s: something opaque in pane %s" % [name, c])
-				else:
-					clear += 1
-				if not _meets(_glass, r, a, y):
-					empty += 1
-					if not (r["broken"] as Array).has(c):
-						fails.append("%s: no glass in pane %s" % [name, c])
-		if not _meets(_solid, r, a0 - 0.3, y0 + 1.0) or not _meets(_solid, r, a1 + 0.3, y0 + 1.0):
-			fails.append(name + ": no wall beside the window, the test is blind")
-		if rise > 0.0:
-			for q: Array in [[a0 + 0.15, yt + rise * 0.8], [a1 - 0.15, yt + rise * 0.8]]:
-				if not _meets(_solid, r, q[0], q[1]):
-					fails.append("%s: you see through the corner over the arch at %.2f, %.2f" % [name, q[0], q[1]])
-			var beside := (a0 + a1) * 0.5 + pw * 0.25  # between the bars, with six columns and with three
-			if _meets(_solid, r, beside, yt + rise * 0.4) or not _meets(_glass, r, beside, yt + rise * 0.4):
-				fails.append(name + ": the glass does not reach up into the arch")
-		if (r["broken"] as Array).size() > 5 or (r["painted"] as Array).size() > 2:  # a person asked for few
-			fails.append("%s: %d panes broken, %d painted" % [name, (r["broken"] as Array).size(), (r["painted"] as Array).size()])
-		var pattern := str([r["nc"], r["nr"], r["broken"]])
-		if patterns.has(pattern):
-			fails.append(name + ": the same broken panes as in another window")
-		patterns[pattern] = true
-		var ajar: Rect2i = r["sash"]
-		if ajar.has_area():
-			sashes += 1
-			# the room the open sash swings through, inside the wall's inner face
-			var swing := AABB(_face(r, a0 + ajar.position.x * pw, y0 + ajar.position.y * ph, -THICK), Vector3.ZERO).expand(_face(r, a0 + ajar.end.x * pw, y0 + ajar.end.y * ph, -THICK - 0.35))
-			var hit := _in_the_way(b, cell["interior"], swing)
-			if hit != "":
-				fails.append("%s: the open sash runs into %s" % [name, hit])
-		var eye := _face(r, (a0 + a1) * 0.5, 0.0, 4.0)
+				if (r["papered"] as Array).has(c):
+					if not _meets(_solid, r, on.call(u), y):
+						fails.append("%s: the paper is gone from pane %s" % [name, c])
+					continue
+				clear += 0 if dark else 1
+				var glass := _meets(_glass, r, on.call(u), y)
+				if not glass and not (r["broken"] as Array).has(c):
+					fails.append("%s: no glass in pane %s" % [name, c])
+		for k: float in [-1.0, 1.0]:
+			if not _meets(_solid, r, on.call(k * (half + 0.3)), yt - 0.5) or not _meets(_solid, r, on.call(k * (half + 0.3)), yt - 0.5, -0.19):
+				fails.append(name + ": no wall beside the window")
+			if rise > 0.0 and (not _meets(_solid, r, on.call(k * (half - 0.1)), yt + rise * 0.8, 0.15, -0.1) or not _meets(_solid, r, on.call(k * (half - 0.1)), yt + rise * 0.8, -0.19)):
+				fails.append(name + ": you see through the corner over the arch")
+		if not _meets(_solid, r, r["at"], yt + rise + 0.15, -0.19) or not _meets(_solid, r, r["at"], float(r["low"]) - 0.15, -0.19):
+			fails.append(name + ": no wall over or under the window")
+		if _meets(_solid, r, on.call(0.1), yt + (rise * 0.4 if rise > 0.0 else -0.05)):
+			fails.append(name + ": the arch is not open to its top")
+		var edge := []
+		for k in 14:
+			var y := lerpf(float(r["low"]) + 0.1, yt - 0.05, k / 13.0)
+			edge.append_array([[on.call(-half - 0.012), y], [on.call(half + 0.012), y], [on.call(lerpf(-half, half, k / 13.0)), yt + rise + 0.012]])
+		var open := _slits(r, edge)
+		if open > 0:
+			fails.append("%s: %d sight lines slip out between the wall and the shape" % [name, open])
+		if (r["broken"] as Array).size() > 5:  # people asked for few
+			fails.append("%s: %d panes broken" % [name, (r["broken"] as Array).size()])
+		var eye := _face(r, r["at"], 0.0, 4.0)
 		b.get("cells").update(eye.x, eye.z)
 		if not (cell["interior"] as Node3D).visible:
 			fails.append(name + ": the hall is not drawn for someone looking in")
-		print("%s: %d x %d panes, %d see-through, %d broken (%d quite empty), %d painted, sash %s" % [name, r["nc"], r["nr"], clear, (r["broken"] as Array).size(), empty, (r["painted"] as Array).size(), r["sash"]])
+		var seen := 0
+		for j in 60:
+			for i in 24:
+				var u := lerpf(-half, half, (i + 0.47) / 24.0)
+				seen += 0 if _meets(_solid, r, on.call(u), lerpf(y0, yt, (j + 0.53) / 60.0)) else 1
+		if clear < 3:
+			fails.append("%s: only %d clear panes" % [name, clear])
+		print("%s: %d x %d panes, %d over the bricks, %d see-through, %d holes, %d cracked, %d papered; %d %% of the opening is see-through" % [name, r["nc"], r["nr"], glazed, clear,
+			(r["broken"] as Array).size(), (r["cracked"] as Array).size(), (r["papered"] as Array).size(), roundi(seen / 14.4)])
 	_hut(b, space, fails)
-	if sashes < 2:
-		fails.append("only %d windows stand ajar" % sashes)
 	if fails.is_empty():
 		print("DEPOT6_FOUNDRY_GLASS OK")
 		quit(0)

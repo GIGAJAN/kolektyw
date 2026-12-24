@@ -199,6 +199,10 @@ func _wall_piece_cut(axis: String, a: float, b: float, c0: float, c1: float, y0:
 	var from := a
 	for hh in holes:
 		_wall_piece(axis, from, maxf(from, hh["a0"]), c0, c1, hy0, hy1, colour, false)
+		if float(hh["y0"]) > hy0 + 0.01:  # a hole that starts higher or ends lower than its neighbours: wall under it and over it
+			_wall_piece(axis, maxf(from, hh["a0"]), hh["a1"], c0, c1, hy0, hh["y0"], colour, false)
+		if float(hh["y1"]) < hy1 - 0.01:
+			_wall_piece(axis, maxf(from, hh["a0"]), hh["a1"], c0, c1, hh["y1"], hy1, colour, false)
 		from = maxf(from, hh["a1"])
 	_wall_piece(axis, from, b, c0, c1, hy0, hy1, colour, false)
 	if solid:

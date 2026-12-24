@@ -64,13 +64,21 @@ const VIEWS := {
 	"fdy_in_roof": [Vector3(-38.0, 1.7, 118.5), 0.0, 60.0],
 	"fdy_in_east": [Vector3(-43.0, 1.7, 119.0), -90.0, 25.0],
 	"fdy_in_annex": [Vector3(-28.5, 1.7, 122.0), -90.0, 14.0],
+	"fdy_north": [Vector3(-39.5, 1.7, 151.0), -4.0, 32.0],
+	"fdy_east": [Vector3(-18.8, 1.7, 118.0), 122.0, 20.0],
+	"fdy_east_high": [Vector3(-14.0, 13.0, 119.0), 90.0, -4.0],
+	"fdy_close_n": [Vector3(-32.9, 1.7, 142.6), 10.0, 40.0],
+	"fdy_in_north": [Vector3(-36.0, 1.7, 122.0), 178.0, 28.0],
+	"fdy_oculus_n": [Vector3(-38.0, 8.0, 131.0), 180.0, 35.0],
+	"fdy_oculus_s": [Vector3(-38.0, 8.0, 118.0), 0.0, 35.0],
+	"fdy_oculus_out": [Vector3(-38.0, 15.0, 146.0), 0.0, 8.0],
 	"hut_out": [Vector3(65.3, 1.7, 27.75), 176.0, -6.0],
 	"hut_side": [Vector3(66.6, 1.7, 27.6), 135.0, -4.0],
 	"hut_in": [Vector3(64.6, 1.7, 32.2), 0.0, -4.0],
 	"tower_door": [Vector3(-50.0, 1.7, -9.0), 0.0, 0.0],
 }
 const PLACES := preload("res://test/depot6_perf.gd")
-const DARK := ["silicate_8m", "ware_15m", "garage_row", "office", "win_magmat_out", "win_magmat_close", "win_magmat_in", "win_magmat_in2", "win_garaz_out", "win_garaz_in", "win_loco_out", "win_loco_in", "win_foundry_out", "win_foundry_close", "win_foundry_high", "win_foundry_up", "win_foundry_in", "win_foundry_moon", "fdy_south", "fdy_west", "fdy_in_west", "fdy_in_south", "fdy_in_east", "hut_out"]
+const DARK := ["silicate_8m", "ware_15m", "garage_row", "office", "win_magmat_out", "win_magmat_close", "win_magmat_in", "win_magmat_in2", "win_garaz_out", "win_garaz_in", "win_loco_out", "win_loco_in", "win_foundry_out", "win_foundry_close", "win_foundry_high", "win_foundry_up", "win_foundry_in", "win_foundry_moon", "fdy_south", "fdy_west", "fdy_in_west", "fdy_in_south", "fdy_in_east", "fdy_north", "fdy_in_north", "fdy_oculus_n", "fdy_oculus_s", "hut_out"]
 
 var _scene: Node3D
 

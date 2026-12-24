@@ -124,7 +124,7 @@ func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: D
 				seen[k] = true
 				openings.append(Vector2(d["x"], d["z"]))
 		for m: String in cfg["cells"][id]:
-			openings.append_array(Depot6FoundryGlass.openings(cfg, m))  # you look into the hall through these windows
+			openings.append_array(Depot6FoundryGlass.openings(m))  # you look into the hall through these windows
 		cells.append({"id": id, "rect": Rect2(x0, z0, x1 - x0, z1 - z0), "interior": null, "openings": openings, "zone": zone, "members": cfg["cells"][id]})
 
 # Step 2: meshes and colliders become nodes under `parent`, hidden at first (update() shows them).

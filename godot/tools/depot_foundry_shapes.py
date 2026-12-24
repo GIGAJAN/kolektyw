@@ -14,6 +14,7 @@ import numpy as np
 from cellar_props_kit import MATS, PAL
 from depot_canteen_shapes import A, UP, Canteen, Side, area, rect, triangles
 import depot_foundry_paint as paint
+import depot_foundry_windows as real
 
 MATS["foundry"] = paint.foundry
 
@@ -49,6 +50,7 @@ class Window:
             self.cy, self.half = y1 + rise - self.r, np.arcsin(w / 2 / self.r)
         self.notches = []                                          # bricks gone at its edge: (side 0 left / 1 right, y0, y1, how wide)
         self.fill = None                                           # bricked up to these heights: [(u0, u1, y), ...]
+        self.bars = []                                             # its steel as drawn, (u0, u1, y0, y1): depot_foundry_windows.py
         self.lost, self.lone, self.ends, self.tin = (), (), [(-0.1, w + 0.1)], []      # fallen bricks of the arch, bars that hang, what is left of the sill, sheets (see sheets())
 
     def arc(self, out=0.0, n=8):
@@ -144,6 +146,7 @@ class Foundry(Canteen):
     def __init__(self, S):                                         # on purpose not the canteen's own: that one makes its walls
         S.frame()
         self.S, self.r, self.pictures = S, np.random.default_rng(self.SEED), []
+        self.glazed = []                                           # (piece, its Place, Window) of every window you can look through
         self.place, self.shift = None, {}                          # how the wall being made lies on the map (paint.Place); piece -> what remesh takes off (x, y)
 
     def build(self):
@@ -295,8 +298,14 @@ class Foundry(Canteen):
             self.face(F, (a - 1 / 32, b + 1 / 32, -0.0625, top + 1 / 32), "wall", mesh, caps=[], windows=[], jamb=(e, sg))
 
     # -- one window: reveal, brick arch, glass, steel bars, sill, sheets
+    def lath(self, w, u0, u1, y0, y1, d, skip, **o):
+        """A bar of the window's steel, its back in the plane of the glass; the game draws the half that shows in the hall."""
+        w.bars.append((u0, u1, y0, y1))
+        self.bar((u0, y0, GLASS), (u1, y1, GLASS + d), "steel", skip, **o)
+
     def window(self, w):
         F, D = self.F, GLASS
+        self.glazed.append((self.S.name, self.place, w))
         o = dict(win=w)
         for k, u in ((0, w.u0), (1, w.u1)):                        # where bricks are gone the reveal begins deeper
             cuts = sorted([q for q in w.notches if q[0] == k], key=lambda q: q[1])
@@ -320,7 +329,7 @@ class Foundry(Canteen):
             self.arch(w)
         else:
             self.soldiers(w)
-        # glass: one picture, every pane its own story
+        # glass: one picture, every pane its own story. Only the papered panes stay in the shape, the rest is real glass in the game
         self.quad(A(w.u0, w.y1 + w.rise, D), A(w.u1, w.y1 + w.rise, D), A(w.u1, w.y0, D), A(w.u0, w.y0, D), "glass", 52, **o)
         cw, rh = (w.u1 - w.u0) / w.cols, (w.y1 - w.y0) / w.rows
         low = max([q[2] for q in w.fill]) if w.fill else w.y0
@@ -328,10 +337,10 @@ class Foundry(Canteen):
         b = dict(dens=48, win=w)
         for i in range(1, w.cols):
             u = w.u0 + i * cw
-            self.bar((u - 0.022, min(low, w.bricked - 0.05 if w.fill else low), D), (u + 0.022, w.top(u), D + 0.045), "steel", "ktb", **b)
+            self.lath(w, u - 0.022, u + 0.022, min(low, w.bricked - 0.05 if w.fill else low), w.top(u), 0.045, "ktb", **b)
         for u, sk in ((w.u0, "l"), (w.u1 - 0.05, "r")):
-            self.bar((u, w.y0, D), (u + 0.05, w.y1, D + 0.05), "steel", "ktb" + sk, **b)
-        self.bar((w.u0, w.y0, D), (w.u1, w.y0 + 0.06, D + 0.05), "steel", "kblr", **b)
+            self.lath(w, u, u + 0.05, w.y0, w.y1, 0.05, "ktb" + sk, **b)
+        self.lath(w, w.u0, w.u1, w.y0, w.y0 + 0.06, 0.05, "kblr", **b)
         lone = w.lone                                              # a bar that rusted through and hangs
         for k in range(1, w.rows):
             y = w.y0 + k * rh
@@ -340,9 +349,9 @@ class Foundry(Canteen):
             big = 0.04 if k % 4 == 0 else 0.022
             if k in lone:
                 self.block(F, w.u0 + cw * 0.5, y - 0.10, D + 0.01, cw * 0.98, 0.044, 0.04, "steel", tilt=-13, **b)
-                self.bar((w.u0 + cw, y - big, D), (w.u1, y + big, D + 0.045), "steel", "klr", **b)
+                self.lath(w, w.u0 + cw, w.u1, y - big, y + big, 0.045, "klr", **b)
             else:
-                self.bar((w.u0, y - big, D), (w.u1, y + big, D + 0.05 if k % 4 == 0 else D + 0.04), "steel", "klr", **b)
+                self.lath(w, w.u0, w.u1, y - big, y + big, 0.05 if k % 4 == 0 else 0.04, "klr", **b)
         if w.fill:
             self.infill(w)
         self.sheets(w, cw, rh)
@@ -709,7 +718,8 @@ class Foundry(Canteen):
                     t = [(a, b, tuple(np.array([c[0], c[1], 1.0]) @ M)) for a, b, c in tri]
                     new.extend(t if g @ n < 0 else [t[0], t[2], t[1]])  # Godot: clockwise is the front
                 mesh(emit)
-            meshes[piece, "solid"] = [(p - off, n, uv) for p, n, uv in new + m[len(pics) * 6:]]
+            done = [(p - off, n, uv) for p, n, uv in new + m[len(pics) * 6:]]
+            meshes[piece, "solid"] = real.clear(done, [w for q, _, w in self.glazed if q == piece], off)
 
 
 def foundry(S):
