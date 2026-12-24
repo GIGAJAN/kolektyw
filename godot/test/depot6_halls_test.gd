@@ -68,8 +68,8 @@ func _run() -> void:
 				pend += 1
 				_check(float(rec["bottom"]) >= 3.1, "%s: lamp at (%.1f, %.1f) only %.1f m above the floor" % [id, rec["x"], rec["z"], rec["bottom"]])
 				for w in _walkways(id, lv):
-					if (w[0] as Rect2).intersects(lr):
-						_check(float(rec["bottom"]) >= float(w[1]) + 1.0, "%s: lamp at (%.1f, %.1f) hangs %.1f m over a walkway" % [id, rec["x"], rec["z"], float(rec["bottom"]) - float(w[1])])
+					if (w[0] as Rect2).intersects(lr):  # well over the head of a person standing up there
+						_check(float(rec["bottom"]) >= float(w[1]) + 2.5, "%s: lamp at (%.1f, %.1f) hangs %.1f m over a walkway" % [id, rec["x"], rec["z"], float(rec["bottom"]) - float(w[1])])
 				for c in inter["halls"][id].get("cranes", []):  # the bridge girder, its carriages and trolley
 					var cb := Rect2(float(c["x"]) - 1.2, float(c["z0"]), 2.4, float(c["z1"]) - float(c["z0"]))
 					if cb.intersects(lr):
@@ -131,7 +131,7 @@ func _blockers(id: String, tracks: Array, lv: Dictionary, lh: Dictionary, doors:
 		if s.get("host", "") == id:
 			out.append([Depot6Levels.rect(s["rect"]).grow(1.5), "stairs " + str(s["id"])])
 	for l in lv["LADDERS"]:
-		if l.get("host", "") == id:
+		if l.get("host", "") == id and float(l.get("from", 0.0)) < 2.5:  # not the ones that start up on a walkway
 			out.append([Depot6Levels.rect(l["rect"]).grow(1.2), "ladder " + str(l["id"])])
 	for d in doors:
 		var r := Rect2(float(d["c"]) - 2.5, float(d["a"]), 5.0, float(d["b"]) - float(d["a"])) if d["axis"] == "z" else Rect2(float(d["a"]), float(d["c"]) - 2.5, float(d["b"]) - float(d["a"]), 5.0)

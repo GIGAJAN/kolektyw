@@ -23,6 +23,7 @@ var tree_info := {}  # groves, trunks, shrubs, meshes, tris of the groves (#490)
 var vl10 := {}  # the VL10 under repair in the loco hall (#494): collider spots and bounds, read by the test
 var garages := {}  # garage leaves and interiors (Depot6Garages.build, stage 6c part B1), read by the tests
 var booth := {}  # foreman's glass booth on the gallery of the loco hall (Depot6ForemanBooth.build, #608), read by the tests
+var annex := {}  # rooms of the workshops' annex (Depot6Annex.build, #945), read by the doors and the tests
 var wstrip := {}  # service strip of the workshops, 3 floors of rooms (Depot6WorkshopStrip.build, #606), read by the tests
 var strip := {}  # canteen + baths and material store interiors (Depot6Strip.build, stage 6c part B2), read by the tests
 var office := {}  # office rooms, paint, floors and gate barriers (Depot6Office.build, stage 6c), read by the tests
@@ -86,13 +87,15 @@ func _add_loot() -> void:
 	sp.rest_on_floor = true
 	sp.name = "Loot"
 	add_child(sp)
-	add_child(preload("res://scripts/scrap_cart.gd").placed("depot"))  # the handcart by the vehicle (#850, data/cart.json)
+	if get_node("/root/GameState").state["cart_repaired"]:  # until the wreck at home is repaired there is none (#852)
+		add_child(preload("res://scripts/scrap_cart.gd").placed("depot"))  # the handcart by the vehicle (#850, data/cart.json)
 	var stones := PickupSpawnerScript.new()   # the throwing stones (#323): own file, so the loot numbers stay put
 	stones.place_id = "depot"
 	stones.data_name = "depot6/stones"
 	stones.name = "Stones"
 	add_child(stones)
 	preload("res://scripts/fuse_box.gd").add_all(self, boxes)  # electrical boxes on the walls (#846, data/depot6/boxes.json)
+	add_child(preload("res://scripts/live_wire.gd").new())  # the low live wire over the siding (#768)
 	var cuff_props := CuffPropsScript.new()   # the guards' crate and the bits of wire (#241, data/cuffing.json)
 	cuff_props.place_id = "depot6"
 	cuff_props.name = "CuffProps"
@@ -192,6 +195,7 @@ func _build() -> void:
 		if not Depot6Roofs.in_group(String(r["id"]), cfg):
 			Depot6Roofs.roof_for(zone_cache[r["id"]], r, cfg)
 	var group_roofs := Depot6Roofs.group_roofs(items, func(id): return zone_cache[id], cfg)
+	var roof_ladders := Depot6RoofWalk.ladders(self, group_roofs, cfg)  # over the hall roof, tooth by tooth
 
 	# 2. patches, dock, bund, shelter, containers, tanks, chimneys
 	for it in items:
@@ -212,7 +216,7 @@ func _build() -> void:
 			rects_by_id[r["id"]] = []
 		rects_by_id[r["id"]].append(r)
 	var stairs_up := (lv["STAIRS_UP"] as Array).map(func(st): return Depot6Levels.rect(st["rect"]))
-	cells.build_zones(rects_by_id, doors, bld["BACK"], cfg, lh["open"], stairs_up)  # nodes are made in step 6, after tracks and wagons joined them
+	cells.build_zones(rects_by_id, doors, bld["BACK"], cfg, lh["open"], stairs_up, lh["cellars"])  # nodes are made in step 6, after tracks and wagons joined them
 
 	# 4. ground, fences, trees, and what the old depot had (grey)
 	var map: Dictionary = trk["MAP"]
@@ -251,12 +255,17 @@ func _build() -> void:
 	garages = Depot6Garages.build(func(id: String) -> Depot6Zone: return zone_cache[id])  # leaves and interiors of the garages (#507)
 	strip = Depot6Strip.build(func(id: String) -> Depot6Zone: return zone_cache[id], doors)  # canteen + baths and material store interiors (#507)
 	wstrip = Depot6WorkshopStrip.build(cells.zone_of("warsztaty") as Depot6Zone, bld, lv, cfg, doors)  # rooms on 3 floors along the north wall of the workshops (#606)
+	annex = Depot6Annex.build(self, cells.zone_of("przybudowka") as Depot6Zone, bld, cfg, {"roof": zone_cache["socjal"], "forge": cells.zone_of("kuznia")})  # guard's den, heating, water, gas, store (#945)
 	booth = Depot6ForemanBooth.build(cells.zone_of("halaLok") as Depot6Zone)  # glass booth on the gallery (#608)
 	yard = Depot6Yard.build(zones["yard"], bld["ITEMS"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # hut, warehouse, ramp steps, weighbridge (#508)
 	shed = Depot6Shed.build(zones["shed"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # loco shed interior and the sand tower (#508)
 
 	Depot6Catenary.build(zones, cfg)  # overhead traction wires and their masts, zone "catenary" (#767)
 	Depot6GatehouseLight.props(zone_cache["portiernia"], GameData.load_data("depot6/lamps")["gatehouse"])  # window bars and the bulb (#693)
+	var office_lamps: Dictionary = GameData.load_data("depot6/lamps")["office"]
+	for p: Array in office_lamps["bulbs"]:  # the porter and the dispatcher are in
+		Depot6GatehouseLight.bulb(zone_cache["biuro"], p, float(office_lamps["ceiling"]))
+	Depot6GatehouseLight.glow(zone_cache["biuro"], office_lamps["windows"])
 
 	# 5. floor and invisible walls round the map edge, so nobody falls off or walks into the fog
 	var bd: Dictionary = cfg["bounds"]
@@ -273,6 +282,8 @@ func _build() -> void:
 	bz.collider(x0 - t, x0, 0.0, wh, z0, z1)
 	bz.collider(x1, x1 + t, 0.0, wh, z0, z1)
 
+	Depot6CastSkin.build(zones.values() + cells.cells.map(func(c: Dictionary) -> Depot6Zone: return c["zone"]))  # photo concrete on whatever is still painted (#1020)
+
 	# 6. nodes: meshes (switched by distance) and colliders
 	var no_shadow: Array = st["noShadow"]
 	for n in zones:
@@ -281,11 +292,13 @@ func _build() -> void:
 		zone_nodes[n] = z.finish(self, range_end, float(st["margin"]), not no_shadow.has(n))
 		Depot6WallDetails.attach_labels(z, zone_nodes[n], range_end + float(st["margin"]))
 	Depot6GatehouseLight.build(zone_nodes[zone_cache["portiernia"].zone_name], GameData.load_data("depot6/lamps")["gatehouse"])  # the weak warm light in its windows (#693)
+	for p: Array in office_lamps["bulbs"]:
+		Depot6GatehouseLight.build(zone_nodes[zone_cache["biuro"].zone_name], office_lamps, p, "office")
 	cells.finish(self)
 	for c in cells.cells:  # the loco's number plates go into its hall's interior node, so they show only when the hall does
 		if c["zone"] == Depot6VL10.label_zone:
 			Depot6VL10.attach_labels(c["interior"])
-	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "map": map, "cobra": cobra, "platform": platform, "vl10": vl10, "foundry_yard": foundry_yard}
+	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "roof_ladders": roof_ladders, "map": map, "cobra": cobra, "platform": platform, "vl10": vl10, "foundry_yard": foundry_yard}
 
 # Stage 5 (#464): walkways, stairs, ladders, pits and the tunnel go into the zone of the building they stand in (a hall
 # cell's interior when there is one), else into zone "levels".

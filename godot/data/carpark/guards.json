@@ -1,0 +1,66 @@
+{
+  "_comment": "The night car park's watchman and his dog (#863, scripts/carpark/carpark_watch.gd): the depot's guard and dog (same brains, models, sounds: data/guard_brain.json, data/dog.json), here sitting in the booth with the dog on a chain. PROVISIONAL numbers, to be tuned by playing. Metres on the lot's plan (x, z, as data/carpark/site.json), seconds, degrees. enabled false = nobody there.",
+  "enabled": true,
+  "night": true,
+  "_night": "true = he takes his torch when he steps out. The car park is only open at night.",
+  "tuning": {
+    "_comment": "How he moves: the depot's numbers (data/depot6/guards.json \"tuning\", explained there).",
+    "turnRate": 4.0, "accel": 4.0, "arriveRadius": 0.5, "pathDesired": 0.35, "stuckSeconds": 4.0, "stuckDistance": 0.3,
+    "animWalkSpeed": 0.9, "animRunSpeed": 2.5, "gravity": 9.8
+  },
+  "brain": {
+    "_comment": "This watchman's own BRAIN numbers, over data/guard_brain.json. checkMaxSeconds (global 25): the far row is a long walk from the booth, and hearing the grinder must end with him there (#864).",
+    "checkMaxSeconds": 45
+  },
+  "booth": {
+    "_comment": "seat = where he sits (middle of the booth: his ears are there). door = where he stands when he has stepped out.",
+    "seat": [10.35, 7.35],
+    "door": [8.75, 7.7],
+    "comeOutS": 1.5,
+    "_comeOutS": "seconds from being alarmed to being out of the door: a man puts his glass down, gets up and takes the torch",
+    "sit": {
+      "_comment": "His eyes while he sits: replaces BRAIN numbers of guard_brain.json. viewDistance: a man in a lit booth makes out little in the dark beyond the glass (7 m reaches the gate, not the car rows). coneAngle / coneSway: he only sees what is in front of the window.",
+      "viewDistance": 7, "coneAngle": 45, "coneSway": 10
+    },
+    "window": {
+      "_comment": "The lit pane, in the booth's own metres (data/carpark/sample.json \"booth\"; its front looks to -x): x just in front of the painted glass, z from, to; y from, to. Lit while he is in.",
+      "x": -1.02, "z": [-0.78, -0.22], "y": [1.05, 1.68]
+    }
+  },
+  "round": {
+    "everyS": [150, 240],
+    "_everyS": "seconds in the booth between two rounds, rolled each time: a bored man goes out to stretch his legs a few times in a half-hour raid"
+  },
+  "dog": {
+    "_comment": "Always one dog here. post = where the chain is pegged and the dog lies: EAST of the booth, away from the gate, so that one can creep in unsmelled. chainM = how far it can strain from the peg. yawDeg = the way it lies (125 = head to the gate).",
+    "post": [12.4, 4.6],
+    "chainM": 5.0,
+    "yawDeg": 125
+  },
+  "cut": {
+    "_comment": "Cutting a converter: he hears it from a point heardHeightM above the ground over the car (the screech of the saw carries over the roofs, so the other cars do not dull it), with cut.json's noise, told to him every heardEveryS seconds. guestNearM: a friend in a joint raid counts as the one cutting when a car is taken and he is this near its converter and as loud as cutting.",
+    "heardHeightM": 2.0,
+    "heardEveryS": 0.5,
+    "guestNearM": 3.0
+  },
+  "nav": {
+    "_comment": "The walkable mesh, baked when the place loads from its colliders; cell sizes and body as depot 6 (shells.json \"nav\"). y0..y1 = the height band baked.",
+    "cellSize": 0.15, "cellHeight": 0.1, "agentRadius": 0.3, "agentHeight": 1.8, "maxClimb": 0.2, "maxSlope": 40, "y0": -0.6, "y1": 3.0
+  },
+  "guards": [
+    {
+      "id": "W",
+      "_comment": "Kaban, the heavy one. route = his round, the first point is the booth door: along the lit front row and back.",
+      "variant": "kaban",
+      "speed": 1.05,
+      "runSpeed": 4.6,
+      "start": 0,
+      "route": [
+        { "x": 8.75, "z": 7.7 },
+        { "x": 3.5, "z": -0.6, "pause_s": 4.0, "look_yaw": 0 },
+        { "x": 13.0, "z": -0.8, "pause_s": 3.0, "look_yaw": 0 },
+        { "x": 21.0, "z": -0.6, "pause_s": 4.0, "look_yaw": 0 }
+      ]
+    }
+  ]
+}

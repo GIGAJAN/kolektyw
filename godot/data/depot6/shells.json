@@ -21,8 +21,10 @@
     "stolowka": 4.5, "magMat": 5.5, "g1_*": 2.6, "g2_*": 2.6, "g2b_*": 2.6, "garMur": 3
   },
   "heightDefault": 3.2,
+  "_flushStepsComment": "The wall of the tall part above a lower annex (office: lobby and gatehouse) stands in line with the facade, starts at this height and gets the same facade (depot6_walls.gd _flush_step).",
+  "flushSteps": { "biuro": 3.3 },
   "partHeight": {
-    "biuro": { "1": 4 },
+    "biuro": { "1": 4, "2": 3.6 },
     "stolowka": { "1": 4.5 },
     "magMat": { "1": 4.5 },
     "garaz": { "1": 3.5 },
@@ -47,7 +49,9 @@
   "roofGroups": [
     {
       "_comment": "One continuous sawtooth roof over the whole repair-works hall block (the item rects are merged where they share x0/x1 and touch in z). The zaplecze stands as tall as the halls under it; its rooms get a ceiling at innerH (stage 5 makes the antresola walkable). pitch 5.6 gives teeth of 5.58 m over the 50.2 m hall row and 5.5 m over the 22 m workshops, so the two pieces read as one roof.",
-      "id": "halaZespol", "ids": ["lakiernia", "halaWag", "zaplecze", "halaLok", "warsztaty"], "kind": "saw", "h": 10, "pitch": 5.6
+      "id": "halaZespol", "ids": ["lakiernia", "halaWag", "zaplecze", "halaLok", "warsztaty"], "kind": "saw", "h": 10, "pitch": 5.6,
+      "_walk": "The whole roof is solid and walked on (depot6_roof_walk.gd): from the top of drHal a ladder on every glazed face, in one row at ladderX. foot = glazing line to the climbing line, exit = glazing line back onto the slope (m). hatches = skylights that stand open, [x, z of the glazing line]: the ways up from the crane walkways (#612), west of the first column, which narrows the walkway too much to pass.",
+      "walk": {"ladderX": -60, "foot": 0.6, "exit": 0.6, "hatches": [[-85.8, 50.9], [-85.8, 73.2]]}
     }
   ],
   "foundry": {
@@ -65,6 +69,9 @@
     "gablePilasters": { "x": [-45.7, -41.6, -34.4, -30.3], "corner": [true, false, false, true], "w": 0.6, "out": 0.25, "cornerTop": 15.0, "cap": [0.8, 0.5] },
     "rake": [0.3, 0.1],
     "belt": [7.0, 7.3, 0.12],
+    "_roofsComment": "Wear of the three roofs (#1018, scripts/depot6/depot6_foundry_roofs.gd), metres. sag / dent = how far the hall roof hangs through and how unevenly (never more than most), rows = its pieces between the gables; eave = strips of felt over its edge: length from..to, hanging short..long, share that is gone; rim = least and most overhang of the low slabs, pool = hollows in them, cell = their pieces; capRows, dents [x, z, reach, up or down] = the bent cap of the lantern.",
+    "roofs": { "seed": 1018, "sag": 0.17, "dent": 0.06, "most": 0.25, "rows": 14, "eave": { "from": 0.7, "to": 1.8, "short": 0.05, "long": 0.24, "gone": 0.22 },
+      "rim": [0.04, 0.18], "pool": 0.07, "cell": 2.0, "capRows": 13, "dents": [[-39.9, 129.5, 3.2, -0.26], [-36.1, 116.0, 2.6, -0.2], [-36.1, 137.4, 2.2, 0.3], [-39.9, 119.0, 1.8, 0.14]] },
     "window": { "glassT": 0.06, "glassOut": 0.03, "mullion": 0.07, "mullionOut": 0.04, "barEvery": 0.9, "sillH": 0.12, "sillOut": 0.12, "archRise": 0.35, "archBand": 0.25, "brokenShare": 0.1 },
     "windows": [
       ["W", -46, 115, 3.0, 2.0, 11.0, 1], ["W", -46, 121, 3.0, 2.0, 11.0, 1], ["W", -46, 127, 3.0, 2.0, 11.0, 1], ["W", -46, 133, 3.0, 2.0, 11.0, 1],
@@ -76,13 +83,13 @@
     ]
   },
   "roofFlatT": 0.25,
-  "roofWalk": ["przybudowka"],
+  "roofWalk": ["przybudowka", "kuznia", "socjal"],
   "roofKerb": {
     "_comment": "#607: a low concrete kerb (attyka) on the open edges of the walkable annex roof, inside its edge. h 0.45 is just above the player's step-up (player.json stepHeight 0.4: lower and you would walk over it) and under what a jump clears, so you have to jump to fall off. No kerb on z0 (the workshops' wall); the north kerb stops for the steps stPow (x -51.6..-50.4).",
     "h": 0.45, "t": 0.25, "color": "concrete",
     "przybudowka": { "sides": ["x0", "z1", "x1"], "gaps": [{ "side": "z1", "a": -51.6, "b": -50.4 }] }
   },
-  "_roofWalkComment": "#607: flat roofs that are a floor you walk on (the roof of the workshops' annex, reached from the +7 strip by a door and steps, leads to the compressed-air pipe bridge). Their top (h + roofFlatT) is a collider; levels.json has a matching walkway (noSlab) so the tests know the floor.",
+  "_roofWalkComment": "#607: flat roofs that are a floor you walk on (the roof of the workshops' annex, reached from the +7 strip by a door and steps, leads to the compressed-air pipe bridge). kuznia and socjal: the lower roofs beside the hall roof, solid so that who falls off it lands on them and not inside the building. Their top (h + roofFlatT) is a collider; levels.json has a matching walkway (noSlab) so the tests know the floor.",
   "saw": { "pitch": 6, "rise": 2.5, "glassT": 0.06, "kerbH": 0.35, "mullionEvery": 1.2, "mullionW": 0.06, "mullionD": 0.10, "beamH": 0.12, "transomH": 0.06, "valleyBeamH": 0.45, "brokenShare": 0.08, "sheetShare": 0.06, "glassAlpha": 0.5, "seed": 578 },
   "gableRise": 3,
 
@@ -95,6 +102,23 @@
    [16.4, 18, 0, 2.5, 67.35, 67.55], [16.4, 18, 0, 2.5, 69.45, 69.65],
    [16.4, 16.6, 0, 2.5, 67.55, 67.9], [16.4, 16.6, 0, 2.5, 69.1, 69.45], [16.4, 16.6, 2.2, 2.5, 67.9, 69.1],
    [16.3, 18, 2.5, 2.65, 67.25, 69.75]
+  ]},
+  "odlewnia": {"depth": 0.2, "pieces": [
+   {"set": "foundry", "piece": "front", "only": [["N", 140]], "at": [-46, 9, 140]},
+   {"set": "foundry_west", "piece": "west", "only": [["W", -46]], "at": [-46, 7, 124.5], "out": "W"},
+   {"set": "foundry_south", "piece": "south", "only": [["S", 109]], "at": [-38, 9, 109], "out": "S"},
+   {"set": "foundry_south", "piece": "south_annex", "only": [["S", 109]], "at": [-26, 0, 109], "out": "S"},
+   {"set": "foundry_east", "piece": "annex_east", "only": [["E", -22]], "at": [-22, 0, 120], "out": "E"},
+   {"set": "foundry_east", "piece": "upper", "only": [["E", -30], ["E", -29.8]], "at": [-29.8, 11, 123.5], "out": "E"},
+   {"set": "foundry_east", "piece": "short", "only": [["E", -30]], "at": [-30, 7, 139], "out": "E"},
+   {"set": "foundry_east", "piece": "step", "only": [["S", 131]], "at": [-26.9, 0, 130.8], "out": "S"},
+   {"set": "foundry_east", "piece": "melt_east", "only": [["E", -24]], "at": [-24, 0, 134.5], "out": "E"},
+   {"set": "foundry_east", "piece": "melt_north", "only": [["N", 138]], "at": [-27, 0, 138]},
+   {"set": "foundry_east", "piece": "annex_north", "only": [["N", 131]], "at": [-23, 0, 131]},
+   {"set": "foundry_east", "piece": "lantern_west", "only": [], "at": [-39.5, 10, 124.5], "out": "W"},
+   {"set": "foundry_east", "piece": "lantern_east", "only": [], "at": [-36.5, 10, 124.5], "out": "E"},
+   {"set": "foundry_east", "piece": "lantern_end", "only": [], "at": [-38, 10, 137]},
+   {"set": "foundry_east", "piece": "lantern_end", "only": [], "at": [-38, 10, 112], "out": "S"}
   ]}
  },
  "facade": {
@@ -111,7 +135,7 @@
   },
 
   "steelWindow": {
-    "_comment": "Steel hall windows (#579, depot6_steel_windows.gd): a REAL hole in the visual wall (collider untouched), steel frame set 'recess' m in, glazing bars on a pane grid, dirty glass without shadow (the moon shines through). luksferIds get glass-block bands instead. Seeded by 'seed'.",
+    "_comment": "Steel hall windows (#579, depot6_steel_windows.gd): a REAL hole in the visual wall (collider untouched), steel frame set 'recess' m in, glazing bars on a pane grid, dirty glass without shadow (the moon shines through). luksferIds get glass-block bands instead, blockOf big glass-block windows. Seeded by 'seed'.",
     "luksferIds": ["zaplecze", "przybudowka", "socjal"],
     "w": 3.6, "h": 4.0, "topGap": 1.6, "minSill": 1.2, "paneW": 0.4, "paneH": 0.5, "minPanes": 4,
     "recess": 0.12, "frameW": 0.06, "frameD": 0.06, "barW": 0.025, "barD": 0.04,
@@ -119,16 +143,23 @@
     "sashShare": 0.35, "sashCols": 3, "sashRows": 2, "sashMinDeg": 15, "sashMaxDeg": 25, "sashBar": 0.04,
     "brokenShare": 0.08, "shardShare": 0.4, "boardWindowShare": 0.35, "boardMin": 2, "boardMax": 3, "boardT": 0.03, "boardRustShare": 0.4,
     "paintShare": 0.05, "paintPlasterShare": 0.4,
+    "low": { "_comment": "the small window of a low wall (facade lowW x lowY0..lowY1) overrules these: 2 x 2 panes, one board or two painted panes would shut it", "boardWindowShare": 0, "paintShare": 0 },
     "glassAlpha": 0.28, "glassAlphaLow": 0.55, "smearShare": 0.12, "seed": 579,
-    "block": { "size": 0.19, "grid": 0.2, "tallH": 1.6, "lowY0": 1.4, "lowH": 0.8, "mortarD": 0.1, "mortarFront": 0.03, "facet": 0.11, "edgeTone": 0.85, "facetTone": 1.12, "toneVar": 0.1, "alpha": 0.32, "facetAlpha": 0.5, "sillOut": 0.06, "lintelH": 0.2 }
+    "block": { "size": 0.19, "grid": 0.2, "tallH": 1.6, "lowY0": 1.4, "lowH": 0.8, "mortarD": 0.1, "mortarColor": "concrete", "mortarFront": 0.03, "facet": 0.11, "edgeTone": 0.85, "facetTone": 1.12, "toneVar": 0.1, "alpha": 0.32, "facetAlpha": 0.5, "sillOut": 0.06, "lintelH": 0.2 },
+    "blockOf": {
+      "_comment": "Low-walled buildings with their own big glass-block windows; these numbers overrule 'block'. size and mortarColor: 2 cm of dark grimy mortar, because 1 cm of light concrete flickers from 8 m. wallTopGap = from the top of the wall down to the glass (cornice 0.3, a strip of brick 0.5, the lintel 0.2), the height is whole blocks from the sill lowY0. w narrows by blocks down to minW beside a door (doorGap), pier = brick between two windows. holes: every window draws one of these as its number of knocked-out blocks, never over holesMax; in clusterShare of the windows two or three of them are side by side. crackShare = cracked blocks. mortarShare of the mortar between two holes is broken off. The glass is clearer here than in 'block' (edge + two facets together about half opaque), so the room shows through. px = pixel grid of the shards, crackW = width of a crack (m).",
+      "magMat": { "w": 2.2, "minW": 1.2, "lowY0": 0.9, "wallTopGap": 1.0, "pier": 1.0, "doorGap": 0.6, "seed": 5,
+        "holes": [0, 0, 2, 3, 4, 5], "holesMax": 5, "crackShare": 0.11, "clusterShare": 0.5, "mortarShare": 0.6, "shardShare": 0.45, "shardAlpha": 0.75,
+        "size": 0.18, "mortarColor": "darkConcrete", "facet": 0.14, "alpha": 0.22, "facetAlpha": 0.2, "px": 0.0125, "crackW": 0.009, "crackTone": 0.6, "crackAlpha": 0.9, "crackedTone": 1.1, "crackedThick": 1.15, "dirtLow": 0.35, "dirtSpot": 0.35 }
+    }
   },
 
   "wallDetails": {
     "_comment": "Stage B of #477 (depot6_wall_details.gd): gutters + downpipes, sliding gate leaves, signs (Label3D), cables and junk at the wall feet. Heights in m, 'out' = distance off the wall face. Foundry draws its own.",
     "skipIds": ["odlewnia"],
-    "gutter": { "minH": 3.5, "minLen": 8, "y0": 0.58, "y1": 0.32, "out": 0.3, "pipeEvery": 13, "pipeW": 0.14, "pipeOut": 0.24, "footOut": 0.5, "rustShare": 0.3 },
+    "gutter": { "skipIds": ["biuro"], "minH": 3.5, "minLen": 8, "y0": 0.58, "y1": 0.32, "out": 0.3, "pipeEvery": 13, "pipeW": 0.14, "pipeOut": 0.24, "footOut": 0.5, "rustShare": 0.3 },
     "gate": { "minTop": 4, "needH": 1.0, "share": 0.55, "maxW": 3.2, "twoMinW": 4.5, "twoShare": 0.5, "rustShare": 0.5, "color": {}, "out0": 0.14, "out1": 0.26 },
-    "sign": { "max": 12, "perId": 2, "w": 1.0, "h": 0.5, "doorY": 1.5, "gateY": 2.3, "fontSize": 40, "pixel": 0.0028,
+    "sign": { "skipIds": ["biuro"], "max": 12, "perId": 2, "w": 1.0, "h": 0.5, "doorY": 1.5, "gateY": 2.3, "fontSize": 40, "pixel": 0.0028,
       "doorTexts": ["WSTĘP\nWZBRONIONY", "MAGAZYN\nMAT.", "TYLKO DLA\nPRACOWNIKÓW", "ZAMYKAĆ\nDRZWI"],
       "gateTexts": ["UWAGA!\nSUWNICA", "HALA NR 2", "HALA NR 3", "UWAGA!\nPOCIĄGI"] },
     "cable": { "share": 0.4, "minH": 3.5, "minLen": 6, "y": 2.9, "boxY": 1.7, "spanMin": 4, "spanMax": 9 },
@@ -138,7 +169,7 @@
   "door": { "top": 2.2, "gateTop": 5, "gateTopLow": 4, "lowWall": 6, "autoWidth": 1.2 },
   "garageDoor": { "width": 2.4, "top": 2.2, "thick": 0.25, "side": { "g1_": "N", "g2_": "S", "g2b_": "S" } },
   "extraDoors": {
-    "przybudowka": [[-77.6, 95.2, -76.4, 95.2]],
+    "przybudowka": [[-77.6, 95.2, -76.4, 95.2], [-46.5, 95.2, -45.5, 95.2]],
     "odlewnia": [[-41, 140, -35, 140, 6.5], [-22, 124, -22, 125.2]],
     "lokomotywownia": [[56, -15.5, 56, -10.5, 5], [96, -15.5, 96, -10.5, 5], [56, -21.5, 56, -16.5, 5], [96, -21.5, 96, -16.5, 5]],
     "garMur": [[86, 60.9, 86, 63.5, 2.4], [86, 65.9, 86, 68.5, 2.4], [86, 70.9, 86, 73.5, 2.4]],
@@ -152,11 +183,13 @@
     "portiernia": [[23, 38.6, 23, 40.4, 2.1, 1.0], [21.9, 38, 22.7, 38, 2.1, 1.0]],
     "warsztaty": [[-45.1, 95.2, -43.9, 95.2, 9.2, 7.0]]
   },
-  "_windowRowsComment": "Hand-placed window rows (#618, depot6_facade.gd _row_windows) instead of the automatic row of a building: one steel window w wide for every x centre of a side (S/N/W/E) and every band [sill, top] (metres above the ground = one per floor; floor 0 / 1 / 2). {x, floors} puts a window on some floors only. A window never crosses a floor slab. The office (biuro) lists the same centres in the lamperia cut-outs of depot6_office.gd (it reads this list), so paint and windows agree.",
+  "_windowRowsComment": "Hand-placed window rows (#618, depot6_facade.gd _row_windows) instead of the automatic row of a building: one steel window w wide for every x centre of a side (S/N/W/E) and every band [sill, top] (metres above the ground = one per floor; floor 0 / 1 / 2). {x, floors} puts a window on some floors only. A window never crosses a floor slab. The office (biuro) lists the same centres in the lamperia cut-outs of depot6_office.gd (it reads this list), so paint and windows agree. style = steelWindow numbers replaced for this building (office: cream frames with 3 x 2 panes, dense glass, few broken).",
   "windowRows": {
     "biuro": {"w": 1.6, "bands": [[1.2, 2.6], [4.3, 5.8], [7.6, 9.1]],
       "S": [-90.95, -87.85, -84.6, -81.5, -78.3, -75.2, -72.05, -68.95],
-      "N": [{"x": -88.4, "floors": [1, 2]}, -82.95, -80.35, -77.3, -74.7, -71.55, -68.95]}
+      "N": [{"x": -88.4, "floors": [1, 2]}, -82.95, -80.35, -77.3, -74.7, -71.55, -68.95],
+      "W": [{"x": 146.8, "floors": [1, 2]}], "E": [{"x": 146.8, "floors": [1, 2]}],
+      "style": {"lintelOut": 0, "paneW": 0.53, "paneH": 0.75, "barW": 0.05, "frameColor": "plaster", "sashShare": 0, "brokenShare": 0, "paintShare": 0, "boardWindowShare": 0, "glassAlpha": 0.6, "glassAlphaLow": 0.75}}
   },
 
   "patchColor": { "wegiel": "coal", "bund": "dirt" },
@@ -258,8 +291,7 @@
     "sleeperL": 2.6, "sleeperT": 0.26, "sleeperY0": 0.04, "sleeperY1": 0.14, "sleeperStep": 0.65,
     "bedW": 3.0, "bedWNarrow": 2.4, "bedTop": 0.095, "flushRailY0": 0.095,
     "stop": {
-      "_comment": "Buffer stop at a track end E, d points away from the track: posts, a beam and two buffers; one collider 0.6 deep behind E.",
-      "post": 0.25, "postH": 1.3, "beamLen": 2.4, "beamDeep": 0.35, "beamY0": 0.85, "buf": 0.35, "bufOut": 0.45, "bufY": 1.06, "bufHalf": 0.17, "bufAcross": 0.875,
+      "_comment": "Buffer stop at a track end E, d points away from the track: one collider 0.6 deep behind E. What you see is the baked set 'stops' (#899, tools/depot_stops_shapes.py).",
       "colDeep": 0.6, "colAcross": 2.6, "colH": 1.4
     },
     "lever": { "side": 2.0, "box": 0.4, "boxH": 0.9, "leverT": 0.06, "leverH": 1.0, "lean": 0.3, "weight": 0.25 },
@@ -279,13 +311,13 @@
   },
 
   "levels": {
-    "_comment": "Stage 5 (#464, scripts/depot6/depot6_levels.gd): walkways of levels.json ELEVATED are steel slabs whose TOP is h, on posts (only up to postMaxH; higher ones hang from the hall or sit on the tanks), with a railing on both long sides (a gap where a ladder lands): the collider is a solid slab h high and t thick, what you see are pipes (#896, depot6_rails.gd): handrail and uprights pipe across, a middle pipe mid across at midY, uprights at most postStep apart (a piece under short gets one), a toe plate toeH x toeT; on stairs a side is left out where a wall or railing stands within clear of it. Slabs without a host are cut where a building taller than them stands. Stairs are a tilted collider (a ramp the player walks, at most 40 degrees) plus visual treads, carried by a steel beam on each side (stringer: t thick, from down below to up above the walking line) or, for concrete stairs, a sloped slab slabT thick. Inspection pits lie between the rails of tracks with 'pit' (tracks.json); the tunnel (levels.json UNDER) runs under the halls and opens into every pit it crosses. Its ceiling is the ground slab (ceilT), so the headroom is depth - ceilT. noSlab: walkways that are already a floor of something else (antZap = the ceiling of the back rooms, built by depot6_cells.gd).",
+    "_comment": "Stage 5 (#464, scripts/depot6/depot6_levels.gd): walkways of levels.json ELEVATED are steel slabs whose TOP is h, on posts (only up to postMaxH; higher ones hang from the hall or sit on the tanks), with a railing on both long sides (a gap where a ladder lands): the collider is a solid slab h high and t thick, what you see are pipes (#896, depot6_rails.gd): handrail and uprights pipe across, a middle pipe mid across at midY, uprights at most postStep apart (a piece under short gets one), a toe plate toeH x toeT; on stairs a side is left out where a wall or railing stands within clear of it. Slabs without a host are cut where a building taller than them stands. Stairs are a tilted collider (a ramp the player walks, at most 40 degrees) plus visual treads, carried by a steel beam on each side (stringer: t thick, from down below to up above the walking line) or, for concrete stairs, a sloped slab slabT thick. Inspection pits lie between the rails of tracks with 'pit' (tracks.json); the tunnel (levels.json UNDER) runs under the halls and opens into every pit it crosses. Its ceiling is the ground slab (ceilT), so the headroom is depth - ceilT. noSlab: walkways that are already a floor of something else (antZap = the ceiling of the back rooms, built by depot6_cells.gd; dachWag = a wagon roof, its collider is the wagon).",
     "slabT": 0.2, "post": 0.2, "postStep": 6, "postMaxH": 7.5,
     "rail": { "h": 1.0, "t": 0.05, "ladderGap": 1.4, "stairBand": 0.45, "pipe": 0.05, "mid": 0.04, "midY": 0.55, "postStep": 1.5, "short": 0.3, "toeH": 0.12, "toeT": 0.01, "clear": 0.15 },
     "stairs": { "tread": 0.28, "slabT": 0.3, "wallT": 0.15, "stringer": { "t": 0.06, "up": 0.12, "down": 0.22 } },
     "pit": { "depth": 1.4, "floorT": 0.3, "wallT": 0.15, "rampRun": 2.4 },
     "tunnel": { "floorT": 0.3, "wallT": 0.15, "ceilT": 0.3 },
-    "noSlab": ["antZap", "dachPrz"]
+    "noSlab": ["antZap", "dachPrz", "dachWag"]
   },
 
   "bounds": { "wallH": 4, "wallT": 1, "groundDepth": 1 },

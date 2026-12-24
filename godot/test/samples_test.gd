@@ -1,4 +1,4 @@
-# F9 and the look samples (#875): from the cellar every sample of data/samples.json loads in order, then the cellar again, and the
+# F9 and the look samples (#875): from home every sample of data/samples.json loads in order, then home again, and the
 # save is as it was (even after things were changed in a sample). Nothing happens in a raid; a missing scene is skipped.
 #   godot --headless --path godot -s res://test/samples_test.gd        prints "SAMPLES OK"
 extends SceneTree
@@ -34,7 +34,7 @@ func _run() -> void:
 	_gs = root.get_node("GameState")
 	_places.autostart = false
 	await process_frame
-	await _places.go("cellar", "", false)
+	await _places.go("plots", "", false)
 	await _settle()
 	_gs.state["money"] = 123
 	_gs.state["bag"] = ["medal"]
@@ -56,14 +56,14 @@ func _run() -> void:
 		var player := current_scene.get_node_or_null("Player") as Node3D
 		var spawn := current_scene.get_node_or_null(str(s["spawn"])) as Node3D
 		_check(player != null and spawn != null and player.global_position.distance_to(spawn.global_position) < 0.3, "not at the spawn of " + str(s["id"]))
-		_check(str(_gs.state["place"]) == "cellar", "the sample became the save's place")
+		_check(str(_gs.state["place"]) == "plots", "the sample became the save's place")
 		_check(str(_places._sample_line.text).contains(str(s["name"])) and _places._sample_words.visible, "no line with the name")
 		_gs.state["money"] = 999  # whatever happens there is undone on the way out
 		_gs.state["bag"].append("medal")
 	_f9()
 	await _settle()
-	_check(current_scene.name == "Cellar", "after the last sample: %s, not the cellar" % current_scene.name)
-	_check(not _places._sample_words.visible, "the sample's line stayed in the cellar")
+	_check(current_scene.name == "Plots", "after the last sample: %s, not home" % current_scene.name)
+	_check(not _places._sample_words.visible, "the sample's line stayed at home")
 	for k in watched:
 		# the clock runs again once home, so give it the fade's few game minutes of slack
 		if k == "minutes":
@@ -80,6 +80,6 @@ func _run() -> void:
 	current_scene.add_child(run)
 	_f9()
 	await _settle()
-	_check(current_scene.name == "Cellar", "F9 worked during a raid")
+	_check(current_scene.name == "Plots", "F9 worked during a raid")
 	print("SAMPLES %s (%d sample(s))" % ["OK" if _bad == 0 else "FAIL", real])
 	quit(0 if _bad == 0 else 1)

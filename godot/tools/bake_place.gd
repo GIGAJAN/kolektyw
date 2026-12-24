@@ -81,6 +81,7 @@ func _bake() -> int:
 	_add_doors()
 	_add_raid()
 	_add_map_board()
+	_add_chalk_board()
 	_add_sounds()
 	_add_dust()
 	var site_look := _add_elevator_site()
@@ -452,6 +453,17 @@ func _add_map_board() -> void:
 	board.rotation.y = deg_to_rad(float(cfg.get("yawDeg", 0.0)))
 	_add(_root, board, "MapBoard")
 
+# place_setup.json "chalkBoard": the black patch for chalk on the wall (scripts/chalk_board.gd, #953).
+func _add_chalk_board() -> void:
+	var cfg := _setup.get("chalkBoard", {}) as Dictionary
+	if cfg.is_empty():
+		return
+	var board := Node3D.new()
+	board.set_script(load("res://scripts/chalk_board.gd"))
+	board.position = _v3(cfg["position"])
+	board.rotation_degrees = Vector3(0.0, float(cfg.get("yawDeg", 0.0)), float(cfg.get("tiltDeg", 0.0)))
+	_add(_root, board, "ChalkBoard")
+
 # place_setup.json "props": restyled CC0 props (godot/props/<pack>/<name>.glb, see tools/restyle_props.gd), each
 # {"prop": "<pack>/<name>", "position": [x,y,z], "yawDeg", "pitchDeg"?, "collide"?: false}. Origin = bottom centre, so y is the
 # floor (or the tabletop). Solid ones get a box collider from props_index.json (swapped for yaw near 90/270).
@@ -509,7 +521,7 @@ func _add_pickups() -> void:
 func _add_cellar_stations() -> void:
 	var st := _setup.get("stations", {}) as Dictionary
 	# To add a station: one line here + `"<key>": true` in place_setup.json "stations".
-	var scripts := {"stash": ["stash_panel", "Stash"], "stove": ["stove_station", "Stove"], "strip": ["strip_station", "StripBench"], "bed": ["bed_station", "Bed"], "radio": ["radio_station", "Radio"], "police": ["police_raid", "PoliceRaid"], "heat": ["heat_meter", "HeatMeter"], "phone": ["phone_station", "Phone"]}
+	var scripts := {"stash": ["stash_panel", "Stash"], "stove": ["stove_station", "Stove"], "strip": ["strip_station", "StripBench"], "electronics": ["electronics_station", "ElectronicsBench"], "scrap": ["scrap_station", "ScrapStation"], "bed": ["bed_station", "Bed"], "radio": ["radio_station", "Radio"], "police": ["police_raid", "PoliceRaid"], "heat": ["heat_meter", "HeatMeter"], "phone": ["phone_station", "Phone"]}
 	for key in scripts.keys():
 		if st.has(key):
 			var node := Node3D.new()

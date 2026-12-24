@@ -1,7 +1,8 @@
 # Joint raids (#550), a child of the Net autoload ("Net/NetRaid"; RPCs need the same path on every peer).
 # Online, nobody drives off alone:
 #   1. Departure: a player picks a raid place on the cellar map -> propose(). The HOST owns the vote, one at a time:
-#      the proposer counts as yes, everybody else answers T / N on a paper panel; all yes = everybody travels at once
+#      the proposer counts as yes, everybody else answers T / N (one line on the screen, vote_line.gd; who said what is
+#      in chalk on the cellar wall, chalk_board.gd); all yes = everybody travels at once
 #      (the same trip card and world-clock minutes as offline, travel.gd), any N, a player leaving or 30 s of silence
 #      (net.json VOTE.timeoutSeconds) = cancelled.
 #   2. During the raid each player ends alone (raid_run.gd: car, time up, caught) and is paid / punished at that moment
@@ -10,17 +11,20 @@
 #      disappears for the others: place id "waiting").
 #   3. The host tracks who is done (a player who disconnects counts as done). When all are done everybody goes to the
 #      cellar together, and each sees his own pending note there.
+# The same vote also asks the room to sleep (#1038, kind "sleep", net_sleep.gd says what happens then).
 # Offline (Net.online false) none of this runs and the game is exactly as before.
 # Messages go guest -> host -> everybody, never guest to guest. Tests replace trip_fn / home_fn so no scene is loaded.
 class_name NetRaid
 extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
-const MenuArt := preload("res://scripts/menu_art.gd")
-const HudTape := preload("res://scripts/hud_tape.gd")
 const Travel := preload("res://scripts/travel.gd")
+const ChalkWait := preload("res://scripts/chalk_wait.gd")
+const VoteLine := preload("res://scripts/vote_line.gd")
 const VOTE_LAYER := 47   # over the HUD, under the menu (50)
-const WAIT_LAYER := 49   # a full dark screen, still under the menu so Esc works
+const WAIT_LAYER := 49   # the wall fills the screen, still under the menu so Esc works
+
+signal vote_changed        # a vote began, somebody answered, or it is over (chalk_board.gd redraws)
 
 var timeout := 30.0
 var trip_fn: Callable      # (place: Dictionary) -> start the trip; default: travel.gd on the current scene
@@ -29,23 +33,21 @@ var home_fn: Callable      # () -> everybody back to the cellar; default: Places
 var raid_place := ""       # the joint raid I am part of ("" = none)
 var raid_states := {}      # id -> "inside" | "clean" | "time" | "caught" | "gone" (copy of the host's list)
 var waiting := false       # on the waiting screen: out of the raid, in no place
-var vote_open := false     # a vote panel is on screen (or would be)
-var vote_place := ""
+var vote_open := false     # a vote is running
+var vote_kind := "raid"    # "raid" or "sleep"
+var vote_place := ""       # raid: the place id; sleep: the hour they would sleep to, "07:00"
 var vote_proposer := 0
 var vote_yes: Array = []   # ids that said yes (the proposer from the start)
+var vote_no := 0           # who said no and ended the last vote, 0 = nobody
 var last_message := ""     # the latest line shown as a note (tests read it)
 
 var _net: Node
-var _vote := {}            # host only: {place, proposer, yes, left}
+var _vote := {}            # host only: {kind, place, proposer, yes, left} (a sleep vote also end, planned)
 var _raid := {}            # host only: {place, states}
 var _answered := false
 var _vote_left := 0.0
-var _vote_layer: CanvasLayer
-var _vote_panel: Control
-var _vote_label: Label
-var _wait_layer: CanvasLayer
-var _wait_label: Label
-var _wait_sheet: TextureRect
+var _vote_line: VoteLine
+var _wait_wall: ChalkWait
 var _wait_since := 0.0     # ticks (ms) when I went to wait
 var _wait_remaining := 0.0 # my raid clock then (the friends' clocks started with mine)
 var _refresh := 0.0
@@ -70,8 +72,19 @@ static func place_info(place_id: String) -> Dictionary:
 static func is_raid_place(place_id: String) -> bool:
 	return bool(place_info(place_id).get("raid", false))
 
+static func place_name(place_id: String) -> String:
+	return String(place_info(place_id).get("name", place_id))
+
 func _name_of(id: int) -> String:
 	return String(_net.players[id]["name"]) if _net.players.has(id) else "?"
+
+## Am I on the raid (or waiting for its end)? raid_place alone is not enough: a late joiner hears the states too.
+func in_raid() -> bool:
+	return raid_place != "" and raid_states.has(_net.my_id())
+
+## Host: is a joint raid on?
+func raid_going() -> bool:
+	return not _raid.is_empty()
 
 # ---- 1. the vote ----
 
@@ -91,7 +104,12 @@ func _propose(place_id: String) -> void:
 		_server_propose(multiplayer.get_remote_sender_id(), place_id)
 
 func _server_propose(id: int, place_id: String) -> void:
-	if not _net.players.has(id) or not is_raid_place(place_id):
+	if is_raid_place(place_id):
+		start_vote("raid", id, place_id)
+
+## Host only: one vote at a time, none while a raid is on. `more` stays with the vote (net_sleep.gd).
+func start_vote(kind: String, id: int, what: String, more := {}) -> void:
+	if not _net.players.has(id):
 		return
 	if not _vote.is_empty():
 		_tell(id, "voteBusy")
@@ -99,9 +117,20 @@ func _server_propose(id: int, place_id: String) -> void:
 	if not _raid.is_empty():
 		_tell(id, "raidBusy")
 		return
-	_vote = {"place": place_id, "proposer": id, "yes": [id], "left": timeout}
-	_vote_start.rpc(place_id, id, timeout)
+	_vote = {"kind": kind, "place": what, "proposer": id, "yes": [id], "left": timeout}
+	_vote.merge(more)
+	_vote_start.rpc(what, id, timeout, kind)
 	_check_vote()
+
+## Host only: the open vote ends here, `key` says to everybody why.
+func cancel_vote(key: String, arg := "", said_no := 0) -> void:
+	if _vote.is_empty():
+		return
+	if String(_vote["kind"]) == "sleep" and key in ["voteSaidNo", "voteTimeout", "voteGone"]:
+		key = "sleepNo"   # whatever the reason, the plain answer to "shall we sleep"
+		arg = ""
+	_vote = {}
+	_vote_end.rpc(key, arg, said_no)
 
 # A one-line answer to one player (the host shows his own at once).
 func _tell(id: int, key: String, arg := "") -> void:
@@ -124,15 +153,17 @@ func _note(key: String, arg := "") -> void:
 		places.show_note(t, 4.0)
 
 @rpc("authority", "call_local", "reliable")
-func _vote_start(place_id: String, proposer: int, seconds: float) -> void:
+func _vote_start(place_id: String, proposer: int, seconds: float, kind := "raid") -> void:
 	vote_open = true
+	vote_kind = kind
 	vote_place = place_id
 	vote_proposer = proposer
 	vote_yes = [proposer]
+	vote_no = 0
 	_vote_left = seconds
 	_answered = proposer == _net.my_id()   # the proposer already said yes by asking
-	_build_vote_panel()
 	_refresh_vote()
+	vote_changed.emit()
 
 ## My own answer to the open vote (T = true, N = false).
 func answer(yes: bool) -> void:
@@ -154,8 +185,7 @@ func _server_answer(id: int, yes: bool) -> void:
 	if _vote.is_empty() or not _net.players.has(id) or (_vote["yes"] as Array).has(id):
 		return
 	if not yes:
-		_vote_end.rpc("voteSaidNo", _name_of(id))
-		_vote = {}
+		cancel_vote("voteSaidNo", _name_of(id), id)
 		return
 	(_vote["yes"] as Array).append(id)
 	_vote_sync.rpc(_vote["yes"])
@@ -165,6 +195,7 @@ func _server_answer(id: int, yes: bool) -> void:
 func _vote_sync(yes: Array) -> void:
 	vote_yes = yes.duplicate()
 	_refresh_vote()
+	vote_changed.emit()
 
 # Everybody in the room has said yes: go, all together.
 func _check_vote() -> void:
@@ -173,8 +204,12 @@ func _check_vote() -> void:
 	for id in _net.players:
 		if not (_vote["yes"] as Array).has(id):
 			return
+	var passed := _vote
 	var place: String = _vote["place"]
 	_vote = {}
+	if String(passed["kind"]) == "sleep":
+		_net.sleep.passed(passed)
+		return
 	var states := {}
 	for id in _net.players:
 		states[id] = "inside"
@@ -190,23 +225,26 @@ func _go(place_id: String, states: Dictionary) -> void:
 	trip_fn.call(place_info(place_id))
 
 @rpc("authority", "call_local", "reliable")
-func _vote_end(key: String, arg: String) -> void:
+func _vote_end(key: String, arg: String, said_no := 0) -> void:
+	vote_no = said_no
 	_close_vote()
 	_note(key, arg)
 
 func _close_vote() -> void:
+	if not vote_open:
+		return
 	vote_open = false
-	if _vote_layer != null:
-		_vote_layer.queue_free()
-		_vote_layer = null
+	if _vote_line != null:
+		_vote_line.queue_free()
+		_vote_line = null
+	vote_changed.emit()
 
 func _on_player_left(id: int) -> void:
 	if not _net.is_host:
 		return
 	if not _vote.is_empty():
-		if int(_vote["proposer"]) == id:
-			_vote = {}
-			_vote_end.rpc("voteGone", "")
+		if int(_vote["proposer"]) == id or String(_vote["kind"]) == "sleep":
+			cancel_vote("voteGone")
 		else:
 			(_vote["yes"] as Array).erase(id)
 			_vote_sync.rpc(_vote["yes"])
@@ -219,11 +257,12 @@ func _on_player_left(id: int) -> void:
 func _process(delta: float) -> void:
 	if _net == null or not _net.online:
 		return
+	if _net.state_sync.film_on:
+		_wait_since += delta   # the raid clock on the waiting wall stands still under the film (#1037)
 	if not _vote.is_empty():
 		_vote["left"] = float(_vote["left"]) - delta
 		if float(_vote["left"]) <= 0.0:
-			_vote = {}
-			_vote_end.rpc("voteTimeout", "")
+			cancel_vote("voteTimeout")
 	if vote_open:
 		_vote_left -= delta
 		_refresh += delta
@@ -292,6 +331,7 @@ func _check_raid_done() -> void:
 	for id in _raid["states"]:
 		if _raid["states"][id] == "inside":
 			return
+	get_tree().call_group("scrap_cart", "raid_done", _raid["states"])  # a cart the host left behind pays out now (#852)
 	_raid = {}
 	_all_home.rpc()
 
@@ -325,62 +365,33 @@ func _default_home() -> void:
 	if places != null:
 		places.go_home()
 
-# ---- looks: the vote panel and the waiting screen ----
+# ---- looks: the vote line and the waiting screen ----
 
-func _font() -> Font:
-	return HudTape.marker_font()   # the game's own font
-
-func _label(parent: Control, text: String, size: int, ink: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.add_theme_font_override("font", _font())
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", ink)
-	# No wrapping: the lines are short and set by us, so the sheet can be cut to the exact text size (_fit).
-	parent.add_child(l)
-	return l
-
-# A torn sheet of paper (menu_art.gd) with the question on it, pinned top left under the room badge.
-func _build_vote_panel() -> void:
-	if _vote_layer != null:
-		_vote_layer.queue_free()
-	_vote_layer = CanvasLayer.new()
-	_vote_layer.layer = VOTE_LAYER
-	add_child(_vote_layer)
-	_vote_panel = TextureRect.new()
-	_vote_panel.position = Vector2(24, 56)
-	_vote_panel.rotation = deg_to_rad(-1.2)
-	_vote_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_vote_layer.add_child(_vote_panel)
-	var box := VBoxContainer.new()
-	box.position = Vector2(34, 26)
-	box.add_theme_constant_override("separation", 4)
-	_vote_panel.add_child(box)
-	_vote_label = _label(box, "", 20, Palette.PANEL_DARK)
-
-# The sheet is cut to the text: its torn texture is made for the label's size (rounded up so the cache stays small).
-func _fit(sheet: TextureRect, label: Label, size_px: int, pad: Vector2, rnd_seed: int) -> void:
-	var text_size := _font().get_multiline_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size_px)   # exact now, a Label's own minimum size lags a frame
-	var need := text_size + Vector2(0.0, float(label.text.count("\n") + 1) * 6.0) + pad * 2.0
-	var w := int(ceil(need.x / 20.0)) * 20   # screen pixels, rounded up
-	var h := int(ceil(need.y / 20.0)) * 20
-	var tex: ImageTexture = MenuArt.scrap("paper", w, h, rnd_seed)["tex"]
-	sheet.texture = tex
-	sheet.size = tex.get_size()
-	sheet.pivot_offset = tex.get_size() * 0.5
+## Who is in the vote and what he said so far: "yes", "no" or "".
+func vote_rows() -> Array:
+	var out := []
+	for id in _net.players:
+		out.append({"name": _name_of(id), "answer": "yes" if vote_yes.has(id) else ("no" if id == vote_no else "")})
+	return out
 
 func _refresh_vote() -> void:
-	if _vote_label == null or not vote_open:
+	if not vote_open:
 		return
-	var info := place_info(vote_place)
-	var lines: Array[String] = []
-	lines.append(_net.text("voteAsk") % [_name_of(vote_proposer), String(info.get("name", vote_place))])
-	lines.append(_net.text("voteWaiting") if _answered else _net.text("voteQuestion") + "   " + _net.text("voteKeys"))
-	for id in _net.players:
-		lines.append("  %s: %s" % [_name_of(id), _net.text("voteYes") if vote_yes.has(id) else _net.text("voteMaybe")])
-	lines.append(_net.text("voteSeconds") % maxi(0, ceili(_vote_left)))
-	_vote_label.text = "\n".join(lines)
-	_fit(_vote_panel as TextureRect, _vote_label, 20, Vector2(34, 26), 77)
+	if _vote_line == null:
+		_vote_line = VoteLine.new()
+		_vote_line.layer = VOTE_LAYER
+		add_child(_vote_line)
+	var w: Dictionary = GameData.load_data("chalk_board")["WORDS"]
+	var line := String(w["answered"] if _answered else w["keys"]) % maxi(0, ceili(_vote_left))
+	if vote_kind == "sleep":   # who and until when is always on the line: nobody has to find the wall
+		_vote_line.say("%s   %s" % [String(w["sleepLine"]) % [_name_of(vote_proposer), vote_place], line])
+		return
+	var board := get_tree().get_first_node_in_group("chalk_board") as Node3D
+	var cam := get_viewport().get_camera_3d()
+	# no wall to read it from, or it is too far off (the allotments are big, #836)
+	if board == null or cam != null and cam.global_position.distance_to(board.global_position) > float(GameData.load_data("chalk_board")["LINE"]["readM"]):
+		line = "%s %s   %s" % [w["ask"], String(w["place"]) % place_name(vote_place), line]
+	_vote_line.say(line)
 
 func _enter_waiting(remaining: float) -> void:
 	waiting = true
@@ -392,57 +403,24 @@ func _enter_waiting(remaining: float) -> void:
 		player.set_physics_process(false)
 		player.set_process_input(false)
 		player.global_position = Vector3(0.0, -400.0, 0.0)
-	_wait_layer = CanvasLayer.new()
-	_wait_layer.layer = WAIT_LAYER
-	add_child(_wait_layer)
-	var dark := ColorRect.new()
-	dark.color = Palette.PANEL_DARK
-	dark.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_wait_layer.add_child(dark)
-	var title := HudTape.make(26, 9, null, "center", -0.02)
-	title.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	title.offset_top = 70.0
-	title.offset_bottom = 70.0
-	_wait_layer.add_child(title)
-	HudTape.set_text(title, _net.text("waitTitle"), Palette.FOG_CELLAR)
-	var sheet := TextureRect.new()
-	sheet.rotation = deg_to_rad(0.8)
-	_wait_layer.add_child(sheet)
-	_wait_sheet = sheet
-	var box := VBoxContainer.new()
-	box.position = Vector2(44, 34)
-	box.add_theme_constant_override("separation", 6)
-	sheet.add_child(box)
-	_wait_label = _label(box, "", 22, Palette.PANEL_DARK)
+	_wait_wall = ChalkWait.new()   # names in chalk on a brick wall (#954)
+	_wait_wall.layer = WAIT_LAYER
+	add_child(_wait_wall)
 	_refresh_wait()
 
+## The friends I wait for and how each of them stands ("inside", "clean", "time", "caught", "gone").
+func wait_rows() -> Array:
+	var out := []
+	for id in raid_states:
+		if id != _net.my_id() and _net.players.has(id):
+			out.append({"name": _name_of(id), "state": String(raid_states[id])})
+	return out
+
 func _refresh_wait() -> void:
-	if _wait_label == null:
+	if _wait_wall == null:
 		return
 	var left := maxf(0.0, _wait_remaining - (Time.get_ticks_msec() / 1000.0 - _wait_since))
-	var lines: Array[String] = []
-	for id in raid_states:
-		if id == _net.my_id() or not _net.players.has(id):
-			continue
-		var status: String
-		match String(raid_states[id]):
-			"inside":
-				status = _net.text("waitInside") % _clock(left)
-			"clean":
-				status = _net.text("waitClean")
-			"caught":
-				status = _net.text("waitCaught")
-			"gone":
-				status = _net.text("waitGone")
-			_:
-				status = _net.text("waitTime")
-		lines.append("%s: %s" % [_name_of(id), status])
-	lines.append("")
-	lines.append(_net.text("waitHome"))
-	_wait_label.text = "\n".join(lines)
-	_fit(_wait_sheet, _wait_label, 22, Vector2(44, 34), 78)
-	var view := get_viewport().get_visible_rect().size
-	_wait_sheet.position = view * 0.5 - _wait_sheet.size * 0.5 + Vector2(0.0, 20.0)
+	_wait_wall.say(_net.text("waitTitle"), wait_rows(), _clock(left), _net.text("waitHome"))
 
 # "3:12" like the raid clock (raid_run.gd clock_text without loading that script).
 static func _clock(seconds: float) -> String:
@@ -451,7 +429,6 @@ static func _clock(seconds: float) -> String:
 
 func _hide_wait() -> void:
 	waiting = false
-	if _wait_layer != null:
-		_wait_layer.queue_free()
-		_wait_layer = null
-	_wait_label = null
+	if _wait_wall != null:
+		_wait_wall.queue_free()
+		_wait_wall = null

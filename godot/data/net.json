@@ -18,12 +18,21 @@
     "port": 24680,
     "joinSeconds": 8,
     "upnpSeconds": 3,
-    "nameMax": 14
+    "nameMax": 14,
+    "version": "0.1.0",
+    "protocol": 1
   },
   "GUARDS": {
     "sendPerSecond": 10,
     "snapMetres": 3,
-    "turnDegrees": 6
+    "turnDegrees": 6,
+    "hudPerSecond": 10,
+    "_hudPerSecond": "times a second the host sends each guest the ticks for his eye and noise bar (#914): the guards look 10 times a second"
+  },
+  "GUEST_KEEP": {
+    "_comment": "The host vanishes mid-raid: a guest keeps his bag unless a guard had him (#1070). seenMemoryS: game seconds after being seen in which the haul is still lost (counted only while the host is talking). chaseNearM: metres within which a chasing guard or a loose dog counts as after him.",
+    "seenMemoryS": 20,
+    "chaseNearM": 25
   },
   "GUEST_SENSE": {
     "_comment": "A guest in a joint raid tells the host how visible, loud and lit he is (#911), so the host's guards can see and hear him. sendPerSecond: messages a second (10 = no step or clank is missed by more than a tenth of a second). staleSeconds: silent this long = unseen and unheard (a lost connection, or he has left the raid).",
@@ -45,7 +54,6 @@
     }
   ],
   "TEXTS": {
-    "screen": "GRA ZE ZNAJOMYMI",
     "nameLabel": "Twoje imię",
     "nameDefault": "Złomiarz",
     "addressLabel": "Adres kolegi (np. 192.168.0.5)",
@@ -66,35 +74,33 @@
     "hostGone": "Gospodarz zamknął pokój albo zerwało się połączenie.",
     "badAddress": "Wpisz adres kolegi.",
     "badge": "Pokój: %d/%d",
-    "room": "W pokoju:",
     "copy": "Skopiuj adres",
     "friendAddress": "Adres kolegi",
     "myAddress": "Adres dla kolegów:",
     "hostMark": "gospodarz",
-    "start": "Do piwnicy",
+    "start": "Na działkę",
     "copied": "Skopiowano.",
-    "voteAsk": "%s chce jechać na rajd: %s.",
-    "voteQuestion": "Jedziesz?",
-    "voteKeys": "[T] Tak     [N] Nie",
-    "voteWaiting": "Czekamy na zgodę kolegów.",
-    "voteSeconds": "Zostało %d s.",
-    "voteYes": "tak",
-    "voteNo": "nie",
-    "voteMaybe": "czeka…",
     "voteSaidNo": "%s nie chce jechać. Zostajecie w domu.",
     "voteTimeout": "Nikt nie odpowiedział na czas. Wyjazd odwołany.",
     "voteGone": "Ktoś wyszedł z pokoju. Wyjazd odwołany.",
     "voteBusy": "Już trwa głosowanie.",
     "raidBusy": "Koledzy są jeszcze na rajdzie.",
     "waitTitle": "Czekasz na kolegów",
-    "waitInside": "jeszcze w środku, zostało ok. %s",
-    "waitClean": "wrócił do auta",
-    "waitTime": "nie zdążył",
-    "waitCaught": "złapany",
-    "waitGone": "wyszedł z gry",
     "lootTooSlow": "Ktoś był szybszy.",
-    "waitHome": "Gdy wszyscy skończą, wrócicie do piwnicy razem."
+    "noMoney": "Brakuje pieniędzy.",
+    "noMetal": "Brakuje: %s %s.",
+    "waitHome": "Gdy wszyscy skończą, wrócicie na działkę razem.",
+    "sleepNo": "Nie wszyscy chcą spać.",
+    "sleepFilm": "Teraz nikt nie zaśnie. Ktoś jeszcze patrzy, jak leci winda.",
+    "wrongVersion": "Inna wersja gry: ty %s, gospodarz %s. Pobierzcie tę samą paczkę.",
+    "wrongVersionHost": "Inna wersja gry: ty %s, kolega %s. Pobierzcie tę samą paczkę.",
+    "oldVersion": "starsza",
+    "oldGuest": "Inna wersja gry: pobierzcie tę samą paczkę.",
+    "raidLineLost": "Połączenie zerwane w trakcie wypadu: łup z tej wyprawy przepadł.",
+    "raidHostGone": "Gospodarz zniknął w trakcie wypadu: zabierasz to, co masz w plecaku.",
+    "raidHostGoneSeen": "Gospodarz zniknął, a strażnik miał cię na oku: łup z tej wyprawy przepadł."
   },
+  "METAL_OF": {"steel": "stali", "aluminium": "aluminium", "lead": "ołowiu", "brass": "mosiądzu", "copper_burnt": "miedzi opalonej", "copper_bright": "miedzi błyszczącej", "silver": "srebra", "gold": "złota", "palladium": "palladu", "platinum": "platyny", "copper_ingot": "sztab miedzi"},
   "VOTE": {
     "timeoutSeconds": 30
   }

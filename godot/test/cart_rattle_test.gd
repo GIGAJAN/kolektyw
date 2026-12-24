@@ -10,6 +10,7 @@ const Cart := preload("res://scripts/scrap_cart.gd")
 const Cable := preload("res://scripts/cable_run.gd")
 const Pickup := preload("res://scripts/pickup_item.gd")
 const Sense := preload("res://scripts/npc/guard_sense.gd")
+const Steps := preload("res://scripts/stealth_sense.gd")
 const GameData := preload("res://scripts/game_data.gd")
 
 const HEAVY := "scrap_rod"
@@ -127,7 +128,9 @@ func _noise_cases() -> bool:
 			var rattle: float = _cart.rattle
 			var noise: float = _player.stealth_noise
 			var bar := _player.get_node("NoiseBar")
-			if _cart.ground != surface or _cart.clanks != 0 or absf(noise - maxf(rattle, 0.5)) > 0.02 or int(bar.level) != mini(100, roundi(noise * 100.0)):
+			# Behind the cart you walk below your full 4 m/s, so your own steps are softer than a walk (#931).
+			var steps: float = Steps.noise("stand", "walk", "concrete", {"pace": _cart.push_speed() / 4.0})
+			if _cart.ground != surface or _cart.clanks != 0 or absf(noise - maxf(rattle, steps)) > 0.02 or int(bar.level) != mini(100, roundi(noise * 100.0)):
 				_fail("%s %s: ground %s, clanks %d, rattle %.2f, noise %.2f, bar %d" % [surface, load_case[0], _cart.ground, _cart.clanks, rattle, noise, bar.level])
 				return false
 			levels[surface + " " + String(load_case[0])] = rattle
@@ -214,7 +217,7 @@ func _slow_cases() -> bool:
 			if code != KEY_NONE:
 				_key(code, true)
 			_key(KEY_W, true)
-			await _ticks(120)
+			await _ticks(60)   # up to speed in well under a second
 			var speed := await _measure_speed()
 			var crouched: bool = _player.get("_crouched")
 			got[code] = [speed, _cart.rattle, _player.stealth_noise]
@@ -228,13 +231,12 @@ func _slow_cases() -> bool:
 				if _cart.slow or absf(_cart.top_speed() - _cart.push_speed()) > 0.001:
 					_fail("released, still slow")
 					return false
-				await _ticks(60)
+				await _ticks(30)
 				var back := await _measure_speed()
 				if absf(back - float(got[KEY_NONE][0])) > 0.02 or absf(_cart.rattle - float(got[KEY_NONE][1])) > 0.01:
 					_fail("released: %.2f m/s, rattle %.2f" % [back, _cart.rattle])
 					return false
-			_key(KEY_W, false)
-			await _ticks(30)
+			_key(KEY_W, false)   # no settling: the next case builds a new world
 		var n: Array = got[KEY_NONE]
 		for code: Key in [KEY_CTRL, KEY_C]:
 			var s: Array = got[code]
@@ -242,6 +244,9 @@ func _slow_cases() -> bool:
 				_fail("slow %.0f kg: %s, normal %s" % [kg, s, n])
 				return false
 		var c: Array = got[KEY_CTRL]
+		if kg == 0.0 and (absf(float(c[2]) - float(c[1])) > 0.01 or float(c[2]) > float(n[2]) * 0.75):
+			_fail("empty cart pushed slowly: you are heard as %.2f (cart %.2f, normal push %.2f)" % [c[2], c[1], n[2]])
+			return false
 		print("| %.0f kg: %.2f -> %.2f m/s | %.3f | %.3f | %.1f m | %.1f m | %.2f | %.2f |" % [kg, n[0], c[0], n[1], c[1], n[1] * reach, c[1] * reach, n[2], c[2]])
 	return true
 
@@ -427,6 +432,7 @@ func _guard_cases() -> bool:
 
 func _depot_case() -> bool:
 	_gs.reset_state()
+	_gs.state["cart_repaired"] = true  # the wreck at home is paid for (#852)
 	_clear_world()
 	_world.free()
 	_world = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()

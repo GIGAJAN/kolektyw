@@ -199,6 +199,20 @@ static func open_wall(s: Dictionary, cfg: Dictionary) -> Dictionary:
 			return ow
 	return {}
 
+# shells.json "flushSteps" {id: base}: the wall of a tall part above a lower annex stands inside the tall part like its outer
+# walls, from `base` up, and gets the same facade. Without it the wall sits on the line and juts out of the facade by half its width.
+static func _flush_step(s: Dictionary, cfg: Dictionary) -> Dictionary:
+	var fs: Dictionary = cfg.get("flushSteps", {})
+	if s["kind"] != "step" or not fs.has(s["r"]["id"]):
+		return s
+	var out := s.duplicate()
+	var r_tall: bool = s["r"]["h"] >= s["other"]["h"]  # r is always the west / south rect of the pair
+	out["kind"] = "outer"
+	out["side"] = ("E" if r_tall else "W") if s["axis"] == "z" else ("N" if r_tall else "S")
+	out["base"] = float(fs[s["r"]["id"]])
+	out["r"] = s["r"] if r_tall else s["other"]
+	return out
+
 static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictionary) -> void:
 	var P: Dictionary = cfg["pilaster"]
 	Depot6Facade.reset()
@@ -208,6 +222,7 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 	for s in segs:
 		if s["base"] > 0.0 and s["h"] <= s["base"]:
 			continue
+		s = _flush_step(s, cfg)
 		var zone: Depot6Zone = zone_of.call(s["owner"])
 		var ow := open_wall(s, cfg)
 		if not ow.is_empty():
@@ -260,9 +275,13 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			photo = WallPhoto.skin_of(wall_key)
 			if photo != "":
 				s["photo"] = photo
-		if s["kind"] == "outer" and Depot6Skins.drawn(String(s["r"]["id"]), cfg):  # the outside is a baked shape (#804): same collider, only the inner strip drawn
-			var k := Depot6Skins.inner(s, segs.map(func(q): return q["r"]), cfg)
+		if Depot6Skins.cuts(s, cfg):  # the outside is a baked shape (#804): same collider, only the inner strip drawn
+			if wall_key != "":
+				WallPhoto.walls[int(wall_key.trim_prefix(WallPhoto.PREFIX))]["behind"] = true
+			var k := Depot6Skins.inner(Depot6Skins.as_outer(s), segs.map(func(q): return q["r"]), cfg)
 			zone.wall(s["axis"], k["a0"], k["a1"], k["c0"], k["c1"], s["h"] - s["base"], wcol, ops, false, s["base"])
+			for q: Array in Depot6Skins.laps(s, k, segs, cfg):
+				zone.wall(s["axis"], q[0], q[1], q[2], q[3], s["h"] - s["base"], WallPhoto.walls[int(wall_key.trim_prefix(WallPhoto.PREFIX))]["inside"] if wall_key != "" else wcol, [], false, s["base"])
 			zone.wall_collider(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], ops, s["base"])
 		else:
 			zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], wcol, ops, true, s["base"], Depot6Facade.holes_of(wins))
@@ -279,7 +298,7 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 		# darker pilasters on the long outer faces of tall brick buildings
 		if s["kind"] != "outer" or s["color"] != "brick" or s["h"] < float(P["minH"]) or s["a1"] - s["a0"] < 2.0 * float(P["every"]):
 			continue
-		var own := false  # a building can draw its own pilasters on a side (foundry gables)
+		var own := Depot6Skins.drawn(String(s["r"]["id"]), cfg, s["side"], s["c"])  # a building can draw its own pilasters on a side (foundry gables), a baked shape has them
 		for np in cfg.get("noPilasters", []):
 			if np[0] == s["r"]["id"] and np[1] == s["side"]:
 				own = true

@@ -1,0 +1,4 @@
+{"_comment": "Written by tools/bake_carpark_site.py, never by hand (#861).", "meshes": [
+  {"piece": "treea", "layer": "solid", "at": 0, "vertices": 2511, "corners": 8244},
+  {"piece": "treeb", "layer": "solid", "at": 68130, "vertices": 2511, "corners": 8244}
+]}

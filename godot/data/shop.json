@@ -1,13 +1,20 @@
 {
-  "_comment": "The kiosk (#760, #772; scripts/shop_logic.gd). The Trader's area: every number here is a PROPOSAL waiting for his tuning. One place for shop prices: where an item's own data has priceRub (health.json, items.json), this file wins. perDay = pieces on sale each game day; the shelf is full again when a new day starts.",
+  "BOUGHT": {"_comment": "where the bought thing went (#1084)", "item": "Kupiono: %s. Leży w szafie.", "tool": "Kupiono: %s. Masz na wyprawy."},
+  "_comment": "The kiosk (#760, #772; scripts/shop_logic.gd). The Trader's area: prices agreed 23.12 (Maciej, for the team); starting values, to be corrected after play. One place for shop prices: where an item's own data has priceRub (health.json, items.json), this file wins. perDay = pieces on sale each game day; the shelf is full again when a new day starts. tool = a tool of data/tools.json (its price is there): bought once, it goes to the tools, not the stash (#864).",
   "GOODS": [
     {"id": "bandage", "price": 15, "perDay": 3},
     {"id": "dressing", "price": 40, "perDay": 2},
     {"id": "splint", "price": 25, "perDay": 1},
     {"id": "sausage", "price": 30, "perDay": 3},
     {"id": "bottle", "price": 10, "perDay": 4},
-    {"id": "vodka", "price": 35, "perDay": 2}
+    {"id": "vodka", "price": 35, "perDay": 2},
+    {"id": "hacksaw", "tool": true},
+    {"id": "jack", "tool": true},
+    {"id": "angle_grinder", "tool": true},
+    {"id": "screwdriver", "tool": true},
+    {"id": "pliers", "tool": true},
+    {"id": "insulated_gloves", "tool": true}
   ],
   "SELLER": "Sprzedawczyni",
-  "LINES": {"money": "Za tyle? Najpierw uzbieraj.", "soldOut": "Nie ma. Jutro przywiozą."}
+  "LINES": {"money": "Za tyle? Najpierw uzbieraj.", "soldOut": "Nie ma. Jutro przywiozą.", "owned": "Jedną już masz. Drugiej nie sprzedam."}
 }

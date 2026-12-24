@@ -80,7 +80,7 @@ static func material() -> ShaderMaterial:
 	for p: String in _cfg["parts"]:
 		var d: Dictionary = _cfg["parts"][p]
 		nums.append(Vector4((_cfg["draws"] as Array).find(d.get("draw", "plain")), _fams[d["pic"]], float(d.get("rust", 1.0)), float(d.get("dirt", 0.0))))
-		more.append(Vector4(float(d.get("size", 1.0)), float(d.get("pale", 0.0)), 0.0, 0.0))
+		more.append(Vector4(float(d.get("size", 1.0)), float(d.get("pale", 0.0)), 1.0 if d.get("whole", false) else 0.0, 0.0))
 	_mat.set_shader_parameter("part_a", nums)
 	_mat.set_shader_parameter("part_b", more)
 	for k: String in _cfg["wear"]:

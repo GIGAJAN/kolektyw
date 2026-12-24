@@ -13,8 +13,12 @@ Numbers live in `src/data/`; this file explains why they are what they are, so t
 | UAZ | 25-35 |
 | Elevator finished | 40-60 |
 | Each tier pays clearly more than the one before | see "value of one raid" |
-| Gold and palladium for stage 5 | mostly from the radar base |
+| Gold and palladium for stage 5 | depot boards on the electronics bench on the allotments; palladium also from converters (the radar base is postponed) |
 | No money loops | nothing to buy low and sell high |
+
+**Buying upgrades (Godot, #1036).** By phone from the cellar: Kuźmicz, 6-14 (`scripts/upgrade_shop.gd`).
+Only levels up to `maxLevelSold` (2, `godot/data/upgrade_shop.json`) are sold, delivered at once, at the prices in
+`upgrades.json`. Level 3 waits for the generator and smelting.
 
 ### The simulation
 
@@ -114,6 +118,11 @@ From `src/data/loot.js` (what lies around), `src/data/items.js` (what is inside 
 
 The table above is the old by-hand estimate (before #93 prices); the simulation in the "Balance pass" section replaced it. In the simulated run (about 25 panel block, 5 phone exchange, 15 depot and 9 radar raids) steel and aluminium are the real limit: only motor windings, lead cable, TVs and fridges contain steel, so a player who is rich in roubles still has to spend about 20 days hunting steel and copper. Copper is the money metal: every donated kilo is a kilo not sold.
 
+PGR rule (#857, `godot/data/pgr/loot.json`): more scrap than three players with a car can carry (3 x 40 kg = 120 kg): 146.3 kg in 46 finds.
+Metal on the site: copper 31.6 kg, steel 45.0, aluminium 27.6, lead 5.6 (the rest is plastic and rust).
+Still a bicycle place: a lone cyclist (20 kg bag) takes about a seventh; the 25 kg electric motor needs the car.
+Back every game day, like every raid place. The 57.6 kg of cans, plates, rods and radiators goes through the torch and anvil (#1033): 48.6 kg of metal at level 1 (steel 27.2, aluminium 16.7, lead 4.8), 52.6 kg at level 2; 23 Heat at level 1, 11.5 at level 2.
+
 ### The six stages
 
 Days are the simulation's median (500 runs), see "Balance pass".
@@ -127,7 +136,7 @@ Days are the simulation's median (500 runs), see "Balance pass".
 | 5 | Sterowanie | 400 g silver, 15 g gold, 10 g palladium | 50 |
 | 6 | Start | 25 000 rub. | 53 |
 
-Stage 5 comes mostly from the radar base's military boards (about 5 g gold, 3 g palladium and 100 g silver per raid there, so 3-4 raids); no other place gives gold in worthwhile amounts. The launch money comes on top of upgrades (about 14 000) and the UAZ (8 000).
+Stage 5 (`godot/data/elevator.json`: 0.4 kg silver, 0.015 kg gold, 0.01 kg palladium) comes from the boards picked up in the depot (`godot/data/depot6/loot.json`), taken apart on the electronics bench on the allotments. Per board (`godot/data/items.json`): circuit board 0.3 g gold, 0.2 g palladium, 6 g silver; military board 1.5 g, 1 g, 20 g. Converters broken open on the anvil add 0.2 g palladium each (`items.json`). The radar base is postponed (no scene in `godot/data/travel_places.json`), so the radar figures in this document are for later. The launch money comes on top of upgrades (about 14 000) and the UAZ (8 000).
 
 If the finished game turns out faster or slower than 40-60 days, scale the needs of stages 1-4 first (steel decides the pace).
 
@@ -137,9 +146,18 @@ Data: `src/data/orders.js`. The owner offers 2 orders a day, you may carry 1 (2 
 
 Orders ask for steel and aluminium on purpose: they compete with the elevator, which is the "sell or build" tension. Brass is not ordered until a raid can really give it.
 
-## The kiosk (#760, #772): proposals
+### Buildable sheds
 
-**Not agreed: the Trader's numbers to tune.** All in `godot/data/shop.json` (it wins over any `priceRub` elsewhere). The shelf is full again every game day; in a room it is shared.
+- The first shed on the allotments (it holds the electronics bench) costs **600 rub. + 15 kg steel**, once (#834, agreed 23.12; `godot/data/plots/build.json`). Starting numbers, to be corrected after playing.
+- Sheds compete with the elevator for steel, which sets its pace: 15 kg is almost a third of the elevator's first stage (50 kg).
+
+### The scrap cart
+
+- Repairing the wreck costs **250 rub. + 8 kg steel**, once (#852; `godot/data/cart.json` `WRECK`). **Provisional**, set by the conductor on 23.12, to be corrected after playing. Saves from before the wreck keep their cart.
+
+## The kiosk (#760, #772)
+
+**Agreed 23.12 (Maciej, for the team); starting values, to be corrected after play.** All in `godot/data/shop.json` (it wins over any `priceRub` elsewhere). The shelf is full again every game day; in a room it is shared.
 
 | Thing | Price (rub.) | Pieces a day |
 |---|---|---|
@@ -149,3 +167,36 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 | Sausage | 30 | 3 |
 | Bottle | 10 | 4 |
 | Vodka (czekuszka) | 35 | 2 |
+
+### Catalytic converters and tools (#864)
+
+| Thing | Number |
+|---|---|
+| Converter, sold whole at the pawnshop | 220 rub, Heat +8 per sale |
+| Hacksaw (kiosk; needed to cut, 22 s) | 120 rub |
+| Jack (kiosk; seen under a car from about half the distance) | 350 rub |
+| Angle grinder (kiosk; 8 s, much louder) | 1500 rub, unchanged |
+| Screwdriver (kiosk; fuse box work time halved: 2.7 s to 1.35 s, #848) | 60 rub |
+| Pliers (kiosk; a fuse box gives x1.5 things: 4 to 6, 2 to 3) | 90 rub |
+| Insulated gloves (kiosk; no shock from a live fuse box) | 500 rub, unchanged |
+
+**The choice for each converter (#865, breaking it open decided by Maciej 23.12):**
+- Sell it whole: 220 rub now, Heat +8 at the pawnshop (decided by Maciej 23.12, #1070; was 160).
+- Break it open on the torch and anvil on the allotments (8.3 s, level 2: 6.3 s; Heat +6, level 2: +3; `scrap_station.json` `converter.heat`, was +1.8 / +0.9): 0.8 g platinum + 0.2 g palladium (about 260 rub, the same at any level) + 2.9 kg steel (level 2: 3.1 kg). 
+- Two converters:
+
+| | Money (base prices) | Heat | Torch work |
+|---|---|---|---|
+| Sold whole at the pawnshop | 440 rub at once | +16 | none |
+| Broken open, level 1 | about 531 rub of metal | +12 | about 17 s |
+| Broken open, level 2 | about 532 rub of metal (more steel) | +6 | about 13 s |
+- Elevator stage 5 needs 10 g of palladium = 50 converters, so the car park helps but the depot's boards stay the main source.
+
+A night on the car park carries 4 converters by bicycle = 880 rub, about a Lada depot raid, but with a 66-minute ride, a watchman and a dog.
+
+## PGR: which buildings (#858, measured by `pgr_watch_test`; provisional until played)
+
+Looting at crouch pace: cowshed A 41.5 kg / 71 s / quiet; cowshed B 29.2 kg / 37 s / dog; workshop 35.4 kg / 38 s / dog at the office desk.
+Transformer 27 kg / 5 s / dog; yard 13.3 kg / 14 s / quiet. All 46 finds: about 3 min of machine-exact looting plus the walks.
+A night from 21:00 lasts about 12 min; the watchman comes at 6-9 min. A bicycle bag holds 20 of 146 kg (with the Lada 40):
+the bag, not the clock, is what limits one player; the dogs and the watchman decide which building it is filled from.

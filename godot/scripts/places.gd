@@ -9,18 +9,18 @@ const GameData := preload("res://scripts/game_data.gd")
 const FADE_SECONDS := 0.45  # same as views.js
 
 # The one place that says where home is (#826): the end of a raid, waking after a knock-out, a new game and the police
-# all ask here. The launch scene (project.godot main_scene, and "current" below) is still the cellar.
+# all ask here. Home is the allotments (#836): the launch scene (project.godot main_scene, and "current" below) too.
 # A var only so that a test can point it elsewhere for a while.
-static var home_id := "cellar"
+static var home_id := "plots"
 
 # id -> scene and the name of the Marker3D where the player appears.
 const PLACES := {
-	"cellar": {"scene": "res://scenes/places/cellar.tscn", "spawn": "Spawn"},
-	"yard": {"scene": "res://scenes/places/courtyard.tscn", "spawn": "Spawn"},  # baked from the JS courtyard (#393)
+	"plots": {"scene": "res://scenes/places/plots.tscn", "spawn": "Spawn"},  # home (#836): you wake under the lean-to
+	"cellar": {"scene": "res://scenes/places/cellar.tscn", "spawn": "Spawn"},  # kept for later use, no way there for the player
 	"ps1_gallery": {"scene": "res://scenes/places/ps1_gallery.tscn", "spawn": "Spawn"},  # debug only: F8 (#472)
 }
 
-var current := "cellar"
+var current := "plots"
 var fading := false
 var autostart := true  # go to the saved place on launch
 var pending_note := ""  # shown once the next place has faded in ("Przywiozłeś: ...", see raid_run.gd)
@@ -137,13 +137,14 @@ func _process(_delta: float) -> void:
 	var entry := _entry(current)
 	_show_sample_line("" if get_tree().paused or entry.is_empty() else "%s · F9: dalej" % entry["name"])
 
-# The main scene starts as the cellar; if the save says elsewhere, jump there (scene is not in the tree before the first frame).
+# The main scene is home. It was built before the save was read, so a saved game loads its place again, home too: what
+# stands there (sheds, the tower, things on the ground) is read from the save as it is built.
 func _start() -> void:
 	await get_tree().process_frame
 	var gs := get_node("/root/GameState")
 	if autostart and gs.load_game():
 		var saved := str(gs.state["place"])
-		if PLACES.has(saved) and saved != current:
+		if PLACES.has(saved):
 			await go(saved, "", false)
 
 func go(id: String, spawn: String = "", fade := true) -> void:
@@ -200,9 +201,10 @@ func go_home() -> void:
 	await go(home_id)
 
 # A map trip swaps the scene itself (travel.gd), so it tells us where we are going (#703). The id is the one floor
-# items, raids and net_loot use: the scene name, except depot6 which is the travel place "depot".
+# items, raids and net_loot use: the travel place's, which for some places is not the scene name.
+const TRAVEL_IDS := {"depot6": "depot", "pgr": "kolkhoz"}
 func arrived(scene_name: String) -> void:
-	current = "depot" if scene_name == "depot6" else scene_name
+	current = TRAVEL_IDS.get(scene_name, scene_name)
 
 # A short line of paper-coloured text in the lower third; replaces the one on screen.
 func show_note(text: String, seconds: float) -> void:

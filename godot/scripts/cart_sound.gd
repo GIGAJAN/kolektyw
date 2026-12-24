@@ -6,6 +6,7 @@ extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const Sfx := preload("res://scripts/sfx.gd")
+const Acoustics := preload("res://scripts/acoustics.gd")
 const Art := preload("res://scripts/scrap_cart_art.gd")
 
 const RATE := 22050
@@ -43,6 +44,7 @@ func _play(kind: String, volume: float, pitch: float) -> void:
 	if not Sfx.available() or not is_inside_tree():
 		return
 	var p := AudioStreamPlayer3D.new()
+	p.bus = Acoustics.world_bus()
 	p.stream = stream(kind)
 	p.volume_db = Sfx.db(volume)
 	p.unit_size = float(_cfg["unitSize"])
@@ -50,6 +52,8 @@ func _play(kind: String, volume: float, pitch: float) -> void:
 	p.finished.connect(p.queue_free)
 	add_child(p)
 	p.position = Vector3(0.0, Art.WHEEL_R, 0.0)
+	if get_parent().get("pusher") == null:  # the cart you push is your own sound: never muffled
+		Acoustics.muffle(p)
 	p.play()
 
 static func stream(kind: String) -> AudioStreamWAV:

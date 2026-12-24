@@ -1,6 +1,17 @@
 {
   "ELEVATED": [
     {
+      "id": "dachWag",
+      "label": "dach wagonu na bocznicy (#768)",
+      "rect": {
+        "x0": -4.5,
+        "x1": 8.5,
+        "z0": 15.42,
+        "z1": 18.58
+      },
+      "h": 4.76
+    },
+    {
       "$part": "pomWag1"
     },
     {
@@ -138,9 +149,7 @@
       },
       "h": 3.3,
       "mat": "concrete",
-      "rails": [
-        "x0"
-      ],
+      "rails": [],
       "posts": false,
       "host": "biuro",
       "label": ""
@@ -155,9 +164,7 @@
       },
       "h": 6.6,
       "mat": "concrete",
-      "rails": [
-        "x0"
-      ],
+      "rails": [],
       "posts": false,
       "host": "biuro",
       "label": ""
@@ -179,6 +186,16 @@
     }
   ],
   "LADDERS": [
+    {
+      "id": "drWagR",
+      "rect": {
+        "x0": -5.4,
+        "x1": -4.8,
+        "z0": 16.7,
+        "z1": 17.3
+      },
+      "to": 4.76
+    },
     {
       "$part": "drWag"
     },
@@ -375,6 +392,31 @@
         "host": "warsztaty",
         "tunnel": "tunel",
         "up": "-x"
+      },
+      {
+        "id": "zejPiw",
+        "rect": {
+          "x0": -49.8,
+          "x1": -44.7,
+          "z0": 98.4,
+          "z1": 99.8
+        },
+        "host": "przybudowka",
+        "tunnel": "piwnica",
+        "up": "+x"
+      }
+    ],
+    "cellars": [
+      {
+        "id": "piwnica",
+        "rect": {
+          "x0": -49.8,
+          "x1": -48.7,
+          "z0": 98.4,
+          "z1": 99.8
+        },
+        "depth": 2.5,
+        "label": "zejście do piwnicy (drzwi zablokowane)"
       }
     ]
   },

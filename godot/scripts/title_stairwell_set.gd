@@ -246,6 +246,10 @@ func _fuse_cabinet() -> void:  # "settings": on the pier, door ajar; the inside 
 	cabinet.build(self)
 
 func _cellar(saved: bool) -> void:  # "continue": three steps down in the floor on the right, the door at their end
+	_steps_down()
+	_cellar_door(saved)
+
+func _steps_down() -> void:
 	const EDGE := -1.5   # where the floor ends
 	const RUN := 0.3
 	const RISE := 0.16
@@ -267,6 +271,8 @@ func _cellar(saved: bool) -> void:  # "continue": three steps down in the floor 
 	_quad("step_front", Vector3(1.3, 0.0, EDGE), Vector3(0, 0, -2.5 - EDGE), Vector3(0, -3 * RISE, 0), null, Rect2(0, 0.2, 0.8, 0.57))
 	_box("step_down", Vector3(1.26, 0.035, -2.0), Vector3(0.1, 0.07, 1.0), null, Rect2(0, 0.0, 0.1, 0.7))
 	_bar("steel", Vector3(1.26, 0.07, -1.54), Vector3(1.275, 0.36, -1.52), 0.035, 0.018)  # the rail itself went for scrap
+
+func _cellar_door(saved: bool) -> void:
 	var c := Vector3(1.83, 0.42, -2.49)
 	# Frame, black doorway behind the planks
 	for x: float in [-0.47, 0.47]:

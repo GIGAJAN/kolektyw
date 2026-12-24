@@ -43,30 +43,20 @@ func _ready() -> void:
 			mesh.mesh = c
 			mesh.rotation.z = PI * 0.5
 			half_h = 0.1
-		"roll":  # a roll of gauze lying on its side (#771)
-			var g := CylinderMesh.new()
-			g.top_radius = 0.035
-			g.bottom_radius = 0.035
-			g.height = 0.09
-			g.radial_segments = 10
-			mesh.mesh = g
-			mesh.rotation.z = PI * 0.5
-			half_h = 0.035
-		"pack", "splint", "flask", "tin":  # the same model as in the bag (#784, #785, #786); it lies on its own base
+		"roll":  # the bag's gauze roll, on its side (#771, #966), greyed by the skin colour so the torch does not blow it out
+			mesh.mesh = SackItems.mesh_of(item_id)
+			var tinted: StandardMaterial3D = SackItems.material().duplicate()
+			tinted.albedo_color = col
+			mat = tinted
+			mesh.rotation.y = deg_to_rad(50.0)  # side on, a bit of the wound end showing: end-on it reads as a disc
+			half_h = 0.0
+		"pack", "splint", "flask", "tin", "catcon", "rock":  # the same model as in the bag (#784, #785, #786); it lies on its own base
 			mesh.mesh = SackItems.mesh_of(item_id)
 			mat = SackItems.material()
 			half_h = 0.0
-		"rock":  # a lump of rubble (the throwing stone, #323)
-			var sp := SphereMesh.new()
-			sp.radius = 0.09
-			sp.height = 0.14
-			sp.radial_segments = 6
-			sp.rings = 4
-			mesh.mesh = sp
-			half_h = 0.06
 		"bottle":  # lying on its side (#755)
 			mesh.mesh = BottleScript.build_mesh()
-			mat = SausageScript.material()
+			mat = SackItems.material()
 			mesh.rotation.z = PI * 0.5
 			half_h = 0.036
 		"rod":  # a sausage lying on its bend: the same model as the thrown one (#890)
@@ -81,6 +71,11 @@ func _ready() -> void:
 			d.radial_segments = 10
 			mesh.mesh = d
 			half_h = 0.01
+	if item_id.begins_with("power_cable"):  # thick black cable (#1050): the bag's coil with its bright cut ends; a black roll was lost in the dark
+		mesh.mesh = SackItems.mesh_of(item_id)
+		mat = SackItems.material()
+		mesh.rotation = Vector3.ZERO
+		half_h = 0.0
 	mesh.material_override = mat
 	mesh.position.y = half_h
 	add_child(mesh)

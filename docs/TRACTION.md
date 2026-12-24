@@ -17,8 +17,8 @@ faint hum overhead.
 
 The rules, in plain words:
 
-- **Touch the wire with your body and you die at once.** No health bar, no second chance. It is
-  the one thing in the game that kills instantly.
+- **Come too close and it arcs to your hands; touch it and your raid is over.** (Godot, #768,
+  section 9; it replaces the old "die at once anywhere near it".)
 - **The poles are safe.** They are earthed to the rails with a steel strap, so you can
   put your hands on them and climb them. That is the real reason, not a game rule we invented.
 - **To cut the wire you need insulated gear.** Plain bolt cutters or the grinder will not do it —
@@ -253,15 +253,21 @@ signalling and layout).
 
 ## 9. In Godot (depot 6, #767)
 
-Scenery only; the burn is #768. Built by `godot/scripts/depot6/depot6_catenary.gd`, positions and wear in
+Scenery, except one live line (#768, below). Built by `godot/scripts/depot6/depot6_catenary.gd`, positions and wear in
 `godot/data/depot6/catenary.json`, real sizes still from `godot/data/catenary.json`. Test: `godot/test/depot6_catenary_test.gd`.
 
 - **Wired:** `main`, the passing `loop`, and the two loco shed roads (`shed1`, `shed2`) from the east up to the shed doors, where
   the wires end on a bolt in the wall. In depot 6 the tracks run along x, so "east side" above reads "south side" (z -3.1).
-- **Not wired:** goods and the works siding, the warehouse siding, the graveyard, the transfer table, and inside every hall.
+- **Not wired:** goods and the works siding, the warehouse siding (the dead-end siding at z 17 has the live wire), the graveyard, the transfer table, and inside every hall.
 - **Supports:** concrete masts wherever one fits; two beams (x 14 and x 36) where main, loop and goods lie too close together;
   lattice anchors with counterweights at the ends.
 - **Heights:** contact wire 6.2-6.5 m over the rail head (`railTop` 0.26 m above the ground).
-- **For #768:** `Depot6Catenary.wire_segments()` returns every straight piece of live wire in world coordinates:
-  `{line, wire: "contact" | "carrier", a, b}`. No wagon stands under a wire today: the wagons are on the siding (z 17), 12 m from the
-  loop's wire. Reaching a wire from a roof needs a wagon on `main` or `loop`, or a wire over the siding: a decision for the people.
+- **The live wire (#768):** line `siding` (`"live": true`), hung low on four masts (B1-B4, x -5.4 to 42, contact
+  wire 6.0 m over the rail at the masts) over the two covered wagons on the siding (z 17): about 1.4-1.5 m above their
+  roofs. A ladder on the west end of the first wagon (x -5, z 17; `levels.json` `drWagR`) gets you up. Every other line
+  is scenery.
+- **What it does** (`godot/scripts/live_wire.gd`, numbers `godot/data/health.json` `WIRE`): within 3 m of your head it
+  crackles and one caption warns you (once a raid). Within 1 m sideways, standing, it arcs to your hands (25 arm HP,
+  at most every 3 s); touching it (0.35 m) ends the raid through the knock-out (#765). Crouching passes under it, and
+  from the ground it is out of reach. The crack carries to guards. At night an insulator spits a small spark.
+  `Depot6Catenary.live_segments()` is what it measures; `wire_segments()` still gives every drawn piece.

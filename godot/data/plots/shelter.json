@@ -1,0 +1,35 @@
+{
+  "_comment": "The lean-to on the allotments where you live (#830). Metres in its own frame: x along the front, y up, z towards the open front, 0, 0 = the middle of its floor; 'at' and 'ry' put it on the site (site.json axes). Read by tools/bake_plots_shelter.py (shapes and pictures), tools/build_plots_shelter.gd (one scene) and scripts/plots/plots_shelter.gd (colliders, lamp, bed, wardrobe). After moving a wall or a thing here: bake, --import, build. After moving only 'at', 'ry', 'lamp', 'bodies': nothing to bake (but 'clear' weeds: bake_plots_site.py layout).",
+  "seed": 830,
+  "at": [10.3, 14.4], "ry": -30,
+  "small_things_m": 18,
+  "size": [4.5, 3.0], "back": 1.85, "front": 2.27, "overhang": {"back": 0.28, "front": 0.48, "side": 0.24},
+  "open": {"_comment": "the open part of the front, from x to x", "x": [-2.25, 0.35]},
+  "clear": {"_comment": "no weeds here: half width, half depth, middle z", "half": [2.7, 2.1], "z": 0.3},
+  "bed": {"_comment": "centre of the bed: the bed station (scripts/bed_station.gd) and its stool with the alarm clock hang on it", "at": [-1.17, 0.0, -0.99]},
+  "stash": {"_comment": "middle of the wardrobe's box, as box_centre of scripts/stash_panel.gd; its doors face -x. tint = palette colour laid over its veneer: it has stood in the damp for years", "at": [1.80, 0.95, 0.64], "tint": "CONCRETE_LIGHT"},
+  "chalk": {"_comment": "the black patch a vote for a joint raid is chalked on (scripts/chalk_board.gd), on the back wall over the crate, where the lamp lights it: the middle of the patch, 1.6 x 1.07 m.", "at": [0.12, 1.22, -1.40]},
+  "crate": [0.06, -1.13],
+  "hearth": [1.50, 1.98],
+  "pole": [-4.45, 1.35],
+  "lamp": {
+    "_comment": "The paraffin lamp on the crate: the only light inside. flicker = share of the strength it trembles by, dip = how deep and how often (per second) it nearly goes out.",
+    "at": [0.10, 0.70, -1.08], "color": "TORCH_BULB",
+    "light": {"energy": 0.7, "range": 3.6, "attenuation": 1.3},
+    "flicker": 0.14, "speed": 7.0, "dip": 0.35, "dips": 0.25
+  },
+  "bodies": [
+    {"name": "BackWall", "box": [4.6, 1.9, 0.16], "at": [0, 0.95, -1.5]},
+    {"name": "LeftWall", "box": [0.16, 2.1, 3.1], "at": [-2.25, 1.05, 0]},
+    {"name": "RightWall", "box": [0.16, 2.1, 3.1], "at": [2.25, 1.05, 0]},
+    {"name": "FrontWall", "box": [1.98, 2.2, 0.16], "at": [1.32, 1.1, 1.5]},
+    {"name": "Roof", "box": [5.0, 0.08, 3.8], "at": [0, 2.13, 0.1], "rx": -8},
+    {"name": "Bed", "box": [1.94, 0.46, 0.86], "at": [-1.17, 0.23, -0.99]},
+    {"name": "Crate", "box": [0.42, 0.5, 0.46], "at": [0.06, 0.25, -1.13]},
+    {"name": "Wardrobe", "box": [0.56, 1.92, 1.02], "at": [1.905, 0.96, 0.64]},
+    {"name": "Hearth", "box": [0.78, 0.36, 0.52], "at": [1.50, 0.18, 1.98]},
+    {"name": "Firewood", "box": [0.55, 0.34, 0.4], "at": [0.72, 0.17, 1.8]},
+    {"name": "Bucket", "box": [0.3, 0.3, 0.3], "at": [0.75, 0.15, -1.18]},
+    {"name": "Pole", "box": [0.12, 2.1, 0.12], "at": [-4.45, 1.05, 1.35]}
+  ]
+}

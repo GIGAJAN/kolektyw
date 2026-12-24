@@ -62,6 +62,15 @@ station platform, locomotive shed (south). A PR that breaks a limit is not merge
 6. **Railings and gratings are textures, not bars:** one quad with a small alpha-tested railing texture per walkway
    side, gratings as a texture on the slab. Bars made of boxes would cost tens of thousands of triangles.
 7. **No new real lights.** Hall lamps, the cupola glow, gate lamps: fake glow + light pool, as `lamps.js`. Exception: the cobra sodium lamps outside get a real `SpotLight3D` each (team decision on #478; fades out past ~35 m), since #693 with hard shadows (at most 4 of them light any measured view; worst measured view under 850 draws), plus one weak warm bulb inside the gatehouse.
+   Moonlight indoors (#581): `depot6_moon_patches.gd` draws the lit triangles once more, added on top, from a baked map per hall
+   (`data/depot6/moon_patches.json`), plus one mesh of shafts a hall: all halls together at most +28 draws and +4.9 k triangles in a view, about 0.6 s at load.
+   Halls: wagon hall, workshops, loco hall, back rooms, paint shop. Not the forge (its windows face away from the moon), the foundry
+   (painted panes on a whole wall) or the compressor house (no windows). The annex has glass blocks: they scatter the light, no patch.
+   The garage, the loco shed and the material store wait for #943. **Bake again**
+   (`godot --headless --path godot -s res://tools/bake_moon_patches.gd`, about 3 min) after a change of a hall's roof, windows, walkways,
+   wagons or the moon; `depot6_moon_patches_test.gd` says when. A floor or deck catches the light by its height (the baked patches), so a new
+   texture there needs nothing; a new material on a wall or prop needs its name in "look" / "on". `MoonPatches.at(point)` = 0..1 moonlight at any height (for #582). To add a hall: its id in `HALLS` of the
+   tool. Night only: the depot has no day; if it gets one, hide the `MoonPatches` nodes and let `at()` return 0.
 8. **Collisions stay boxes**, sorted into the existing obstacle grid (`src/raid/obstacleGrid.js`). Floors at
    height (walkways, mezzanines, tank roofs) are **walkable surfaces**: a list of rectangles with a height; the
    player stands on the highest one under the feet within a step. Stairs are ramps; ladders are a "climb" volume.

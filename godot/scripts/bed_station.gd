@@ -3,6 +3,7 @@
 # black, the world clock jumps (past midnight = a new day and new scrapyard prices, see world_clock.gd), a long sleep
 # lowers Heat and mends your legs and arms (player_health.gd), and a note says when you woke up. Numbers: data/cellar.json "BED" (+ "HEAT".dailyCooldown).
 # The collider is already baked in the cellar place.json (JS BED x -2.28, z -4.45); this node builds the model and the interaction.
+# With friends in the room, lying down starts a vote instead (#1038, net_sleep.gd); alone it is as described here.
 # The game is paused while it is open. The stool: bed_clock.gd, the walk to it: walk_up_view.gd, numbers of both: data/radio_and_bed.json. Baked by tools/bake_place.gd (place_setup.json "stations" -> "bed").
 extends Node3D
 
@@ -36,8 +37,19 @@ static func plan_minutes(gs: Node, key: String, cfg: Dictionary) -> float:
 	var d := target - float(gs.state["minutes"])
 	return d if d > 0.0 else d + 1440.0
 
+# A night's rest: the neighbours forget a little. Past midnight the clock already cooled (#435). In a room: the host's job.
+static func cool(gs: Node, minutes: float, day_before: int, cfg: Dictionary) -> void:
+	if minutes >= float(cfg["coolMinMinutes"]) and int(gs.state["day"]) == day_before:
+		var by := float(GameData.load_data("cellar")["HEAT"]["dailyCooldown"])
+		gs.state["heat"] = clampf(float(gs.state["heat"]) - by, 0.0, 100.0)
+
+static func wake_text(gs: Node, mended: String) -> String:
+	var text := "Obudziłeś się o %s · %s" % [Clock.time_text(float(gs.state["minutes"])), Clock.date_text(int(gs.state["day"]))]
+	return text if mended == "" else text + "\n" + mended
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # keeps working while the game is paused
+	add_to_group("bed")  # net_sleep.gd: the room's sleep uses this black screen
 	_gs = get_node("/root/GameState")
 	_cfg = GameData.load_data("cellar")["BED"]
 	_layer = CanvasLayer.new()
@@ -164,22 +176,23 @@ func apply(key: String) -> String:
 	var day_before := int(_gs.state["day"])
 	var clock := get_node_or_null("/root/WorldClock")
 	if clock != null:
-		clock.add_minutes(minutes)  # also refreshes the tape in the corner
+		clock.add_minutes(minutes)
 	else:
 		Clock.advance(_gs, minutes)
-	if minutes >= float(_cfg["coolMinMinutes"]) and int(_gs.state["day"]) == day_before:  # past midnight the clock already cooled (#435)
-		var cool := float(GameData.load_data("cellar")["HEAT"]["dailyCooldown"])
-		_gs.state["heat"] = clampf(float(_gs.state["heat"]) - cool, 0.0, 100.0)  # a night's rest: the neighbours forget a little
+	cool(_gs, minutes, day_before, _cfg)
 	var health := get_parent().get_node_or_null("Player/Health")  # your own legs and arms: a guest heals only himself
 	var mended: String = health.rest(minutes, float(_cfg["coolMinMinutes"])) if health != null else ""
 	_gs.save_game()
-	last_text = "Obudziłeś się o %s · %s" % [Clock.time_text(float(_gs.state["minutes"])), Clock.date_text(int(_gs.state["day"]))]
-	if mended != "":
-		last_text += "\n" + mended
+	last_text = wake_text(_gs, mended)
 	return last_text
 
 func sleep(key: String) -> void:
 	if busy:
+		return
+	var net := get_node_or_null("/root/Net")
+	if net != null and net.online and net.players.size() > 1:   # in company: get up again and let them vote
+		close(DisplayServer.get_name() == "headless")
+		net.sleep.propose(key)
 		return
 	busy = true
 	is_open = false
@@ -189,6 +202,21 @@ func sleep(key: String) -> void:
 		busy = false
 		_release()
 		return
+	_through_black(func() -> String:
+		_view.leave(true)
+		return apply(key), _release)
+
+# The room voted yes (net_sleep.gd): the same black screen for everybody; `act` does my sleeping and returns the note.
+# The world is not paused: whatever pause or screen I have is left alone.
+func room_sleep(act: Callable) -> void:
+	if busy:
+		act.call()
+		return
+	close(true)
+	busy = true
+	_through_black(act, Callable())
+
+func _through_black(act: Callable, after: Callable) -> void:
 	_fade = ColorRect.new()
 	_fade.color = Color.BLACK
 	_fade.modulate.a = 0.0
@@ -208,10 +236,10 @@ func sleep(key: String) -> void:
 	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw.tween_property(_fade, "modulate:a", 1.0, fs)
 	await tw.finished
-	_view.leave(true)
-	_fade_label.text = apply(key)
+	_fade_label.text = act.call()
 	await get_tree().create_timer(float(_cfg["noteSeconds"])).timeout
-	_release()
+	if after.is_valid():
+		after.call()
 	busy = false
 	var tw2 := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw2.tween_property(_fade, "modulate:a", 0.0, fs)

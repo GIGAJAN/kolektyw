@@ -6,7 +6,9 @@
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
+const Acoustics := preload("res://scripts/acoustics.gd")
 const News := preload("res://scripts/news_logic.gd")
+const Aftermath := preload("res://scripts/elevator_aftermath.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
 const RadioSet := preload("res://scripts/radio_set.gd")
 const WalkUpView := preload("res://scripts/walk_up_view.gd")
@@ -32,6 +34,7 @@ func _ready() -> void:
 	_cfg = GameData.load_data("news")["RADIO"]
 	_look = GameData.load_data("radio_and_bed")["RADIO_SET"]
 	_player = AudioStreamPlayer3D.new()
+	_player.bus = Acoustics.world_bus()
 	_player.position = radio_pos
 	_player.unit_size = float(_cfg["refDistance"])
 	_player.volume_db = linear_to_db(float(_cfg["sweepVolume"]))
@@ -121,7 +124,11 @@ func open(instant := false) -> void:
 	if is_open or _view.is_open():
 		return
 	is_open = true
-	_items = News.todays_bulletin(_gs)
+	_items = News.todays_bulletin(_gs).filter(func(it: Dictionary) -> bool: return not Aftermath.stale(_gs, it))
+	var word := Aftermath.radio_item(_gs)  # after the launch (#868): first on the scale
+	if not word.is_empty():
+		_items.push_front(word)
+		_gs.save_game()  # heard is heard, also after loading
 	shown_text = bulletin_text(_items)
 	get_tree().paused = true
 	if DisplayServer.get_name() != "headless":
@@ -161,6 +168,7 @@ func _exit_tree() -> void:
 func _switch(on: bool) -> void:
 	is_on = on
 	if on:
+		Acoustics.muffle(_player, true)
 		_player.play()
 	else:
 		_player.stop()

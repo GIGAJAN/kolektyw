@@ -9,6 +9,7 @@ extends SceneTree
 const Lombard := preload("res://scripts/lombard_logic.gd")
 const Art := preload("res://scripts/lombard_counter_art.gd")
 const CounterView := preload("res://scripts/lombard_counter_view.gd")
+const GameData := preload("res://scripts/game_data.gd")
 
 var _gs: Node
 var _panel: Node
@@ -37,7 +38,7 @@ func _initialize() -> void:
 	await process_frame
 	_panel = cellar.get_node("Phone").call("call_number", "pawnshop")
 	var chance = Lombard.cfg()["haggleWin"]
-	for part: Callable in [_empty_part, _counter_part, _haggle_part, _sale_part, _leave_part, _baked_part]:
+	for part: Callable in [_empty_part, _counter_part, _haggle_part, _sale_part, _hot_part, _leave_part, _baked_part]:
 		part.call()
 		if _bad:
 			break
@@ -142,6 +143,28 @@ func _sale_part() -> void:
 	var offer := Lombard.offer_for(_gs, "old_coins")
 	_check(_panel.call("sell", "old_coins") == offer and int(_gs.state["money"]) == had + offer, "sell() paid something else than the offer")
 	_same()
+
+# The catalytic converter (#864): 220 flat, Heat +8 a sale, no haggling.
+func _hot_part() -> void:
+	var id := "catalytic_converter"
+	_gs.add_item(id, 2)
+	_gs.state["heat"] = 10.0
+	_panel.close()
+	_panel.open()
+	var v = _panel.view
+	_check(v.things.has(id) and v.written[id][0] == 220, "the converter is not on the counter at 220")
+	_click("tag:" + id)
+	v.finish()
+	_check(Lombard.offer_for(_gs, id) == 220 and not Lombard.has_haggled(_gs, id) and v.written[id][0] == 220, "he haggled over a converter")
+	for n in 2:
+		var had := int(_gs.state["money"])
+		var heat := float(_gs.state["heat"])
+		_click(id)
+		_check(int(_gs.state["money"]) == had + 220 and is_equal_approx(float(_gs.state["heat"]), heat + 8.0), "converter: paid %d, heat %.0f -> %.0f" % [int(_gs.state["money"]) - had, heat, _gs.state["heat"]])
+		v.finish()
+	_check(_gs.count_item(id) == 0 and _panel.call("sell", id) == 0, "sold a converter I do not have")
+	# nobody else: the other buyers take metals only, and it is not one
+	_check(not Lombard.items()[id].get("valuable", false) and not GameData.load_data("metals")["METALS"].has(id), "somebody else could buy it")
 
 func _leave_part() -> void:
 	for key: Key in [KEY_E, KEY_ESCAPE]:

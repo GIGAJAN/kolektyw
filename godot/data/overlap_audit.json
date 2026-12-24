@@ -18,8 +18,6 @@
   {"map": "depot6", "pattern": "old/* [#ffffff]#*", "_why": "Grass and bushes of the wagon graveyard."}
  ],
  "allowed_pairs": [
-  {"map": "courtyard", "a": "Look/Group1/Mesh1? [m26_6d6b63]#*", "b": "Look/Group1/Mesh1? [m26_6d6b63]#*", "_why": "The four blocks closing the yard overlap at the corners, outside the playable side."},
-  {"map": "courtyard", "a": "Look/Group1/*Mesh* [m37_3e3022]#*", "b": "Look/Group1/*Mesh* [m37_3e3022]#*", "_why": "Branches grow out of their tree trunks."},
   {"map": "depot6", "a": "cell_hale/* [OXIDE_RED]#*", "b": "cell_hale/* [LOCO_GREEN]#*", "_why": "The two paint colours of the VL10 body: parts of one locomotive."},
   {"map": "depot6", "a": "cell_odlewnia/MeshInstance3D-3 [SOOT]#3", "b": "foundry/MeshInstance3D-* [wall_photo]#0", "_why": "Cupola furnace built into its brick stack, #664."},
   {"map": "depot6", "a": "cell_odlewnia/MeshInstance3D-2 [js_steel_dark]#19", "b": "foundry/MeshInstance3D-* [wall_photo]#0", "_why": "Cupola furnace built into its brick stack, #664."}

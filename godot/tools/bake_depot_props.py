@@ -31,10 +31,20 @@ import cellar_props_kit as kit                                    # noqa: E402
 from bake_cellar_props import save_meshes, save_png, write_materials  # noqa: E402
 import depot_cars_shapes                                          # noqa: E402
 import depot_canteen_shapes                                       # noqa: E402
+import depot_foundry_sides                                        # noqa: E402
+import depot_foundry_shapes                                       # noqa: E402
+import depot_stops_shapes                                         # noqa: E402
+import depot_heat_shapes                                          # noqa: E402
+import depot_annex_shapes                                         # noqa: E402
 
 DATA, MATS = os.path.join(HERE, "..", "data", "depot6"), os.path.join(HERE, "..", "materials", "depot6_props")
 #        shapes, atlas width, brightness
-SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1), "canteen": (depot_canteen_shapes.canteen, 2048, 1.0)}
+SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1), "canteen": (depot_canteen_shapes.canteen, 2048, 1.0),
+        "stops": (depot_stops_shapes.stops, 512, 1.0), "foundry": (depot_foundry_shapes.foundry, 2048, 1.0),
+        "foundry_west": (depot_foundry_sides.west, 2048, 1.0), "foundry_south": (depot_foundry_sides.south, 2048, 1.0),
+        "foundry_east": (depot_foundry_sides.east, 2048, 1.0),
+        "heat": (depot_heat_shapes.heat, 1024, 1.0),
+        "annex": (depot_annex_shapes.annex, 1024, 1.0)}
 
 
 def mipmaps_on(png):

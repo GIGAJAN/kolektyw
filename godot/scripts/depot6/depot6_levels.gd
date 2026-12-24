@@ -22,16 +22,23 @@ static func pits(tracks: Array) -> Array:
 		out.append(Rect2(float(p["x0"]), z - h, float(p["x1"]) - float(p["x0"]), 2.0 * h))
 	return out
 
+# Everything dug out below the floor: the tunnels, and the cellars (#945: the foot of a stair down that does not lead to a tunnel).
+static func _dug(lv: Dictionary) -> Array:
+	return (lv["UNDER"]["tunnels"] as Array) + (lv["UNDER"].get("cellars", []) as Array)
+
 # Holes in the ground. all = pits + tunnels + stairs down (the ground colliders); open = what you can see into from the
-# floor (pits and stairs down; the tunnel is covered by its own ceiling, so floors above it stay whole).
+# floor (pits and stairs down; the tunnel is covered by its own ceiling, so floors above it stay whole);
+# cellars = the stairs of `open` that go down to a cellar.
 static func holes(lv: Dictionary, tracks: Array) -> Dictionary:
 	var open := pits(tracks)
 	for s in lv["UNDER"]["stairs"]:
 		open.append(rect(s["rect"]))
 	var all := open.duplicate()
-	for t in lv["UNDER"]["tunnels"]:
+	for t in _dug(lv):
 		all.append(rect(t["rect"]))
-	return {"all": all, "open": open}
+	var ids := (lv["UNDER"].get("cellars", []) as Array).map(func(t: Dictionary) -> String: return t["id"])
+	var cellars := (lv["UNDER"]["stairs"] as Array).filter(func(s: Dictionary) -> bool: return ids.has(s["tunnel"])).map(func(s: Dictionary) -> Rect2: return rect(s["rect"]))
+	return {"all": all, "open": open, "cellars": cellars}
 
 # Holes cut into the ceiling of the back rooms (the antresola): stairs up that stand inside `r`.
 # Stair rects that open a hole in a slab of height h: only flights that LAND on it (an office floor must not get a hole
@@ -106,7 +113,7 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 	for s in lv["UNDER"]["stairs"]:
 		var sr := rect(s["rect"])
 		var depth := 0.0
-		for t in tunnels:
+		for t in _dug(lv):
 			if t["id"] == s["tunnel"]:
 				depth = float(t["depth"])
 				var tr := rect(t["rect"])
@@ -130,6 +137,10 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 		var mid := tr.get_center()
 		_tunnel(zone_at.call(mid.x, mid.y), tr, float(t["depth"]), info["pits"], lv["UNDER"]["stairs"], c)
 		info["tunnels"].append({"id": t["id"], "rect": tr, "depth": float(t["depth"])})
+	for t in lv["UNDER"].get("cellars", []):
+		var tr := rect(t["rect"])
+		var mid := tr.get_center()
+		_tunnel(zone_at.call(mid.x, mid.y), tr, float(t["depth"]), [], lv["UNDER"]["stairs"], c)
 	var holder := Node3D.new()
 	holder.name = "Ladders"
 	parent.add_child(holder)
@@ -147,7 +158,7 @@ static func _closest(r: Rect2, p: Vector2) -> Vector2:
 # "x0","x1","z0","z1"; default the two long sides), "posts": false (the floor rests on the building's walls),
 # "railGaps" (rects {x0,x1,z0,z1} where the handrails are left out, #606), "spans": ids of buildings the slab is NOT cut
 # round, because they are open to the building it stands in (the foreman's gallery runs from the loco hall on into the
-# workshops, one open space under columns, #608), "look": see Depot6GalleryPhoto.look_of (photo steel unless the deck is concrete; also for stairs and ladders).
+# workshops, one open space under columns, #608), "hang": thin rods [x, z, top y] that hold a landing from the roof (#612), "look": see Depot6GalleryPhoto.look_of (photo steel unless the deck is concrete; also for stairs and ladders).
 static func _slab(zone: Depot6Zone, pen: Depot6GalleryPhoto.Pen, r: Rect2, h: float, cuts: Array, gaps: Array, stair_holes: Array, ground_holes: Array, c: Dictionary, e := {}) -> void:
 	var t := float(c["slabT"])
 	var x0 := r.position.x
@@ -174,6 +185,8 @@ static func _slab(zone: Depot6Zone, pen: Depot6GalleryPhoto.Pen, r: Rect2, h: fl
 	if sides.has("x1"):
 		zone.box_cut(x1 - rt, x1, h, h + rh, z0, z1, "", rail_cuts)
 	Depot6Rails.along(pen, zone.boxes.slice(first), h, rl)
+	for q: Array in e.get("hang", []):
+		zone.box(float(q[0]) - 0.03, float(q[0]) + 0.03, h - t, float(q[2]), float(q[1]) - 0.03, float(q[1]) + 0.03, Depot6GalleryPhoto.part(look, "post", "prop:beam"), false)
 	if h > float(c["postMaxH"]) or not bool(e.get("posts", true)):
 		return  # crane walkways hang from the hall, the tank walkway sits on the tanks
 	var ps := float(c["post"])
@@ -394,13 +407,17 @@ static func _tunnel(zone: Depot6Zone, r: Rect2, depth: float, pit_list: Array, s
 		if not open:
 			zone.box(x0, x1, -depth, 0.0, ze[0], ze[1], "js:js_concrete_wall")
 
-# A ladder from the ground to the slab with the same height it touches. Returns {id, base, top, exit} or {} (no slab).
+# A ladder from the ground to the slab with the same height it touches. An "exit" with three numbers [x, y, z] needs no slab: it
+# steps off onto a sloping roof, lower than the edge it climbs over. Returns {id, base, top, exit} or {} (no slab).
 static func _ladder(holder: Node3D, l: Dictionary, slabs: Array) -> Dictionary:
 	var lr := rect(l["rect"])
 	var to := float(l["to"])
 	var best: Variant = null
 	var best_d := INF
 	var m := lr.get_center()
+	if (l.get("exit", []) as Array).size() == 3:
+		var e: Array = l["exit"]
+		return _put_ladder(holder, l, Vector3(m.x, float(l.get("from", 0.0)), m.y), Vector3(float(l["face"][0]), 0.0, float(l["face"][1])), Vector3(float(e[0]), float(e[1]), float(e[2])))
 	for s in slabs:
 		if not is_equal_approx(float(s["h"]), to):
 			continue
@@ -422,7 +439,10 @@ static func _ladder(holder: Node3D, l: Dictionary, slabs: Array) -> Dictionary:
 	if l.has("exit"):  # optional: where you step off (default: inside the walkway, past its edge)
 		exit2 = Vector2(float(l["exit"][0]), float(l["exit"][1]))
 	var base := Vector3(m.x, float(l.get("from", 0.0)), m.y)  # optional "from": the ladder starts on a roof, not the ground (#607)
-	var exit := Vector3(exit2.x, to, exit2.y)
+	return _put_ladder(holder, l, base, face, Vector3(exit2.x, to, exit2.y))
+
+static func _put_ladder(holder: Node3D, l: Dictionary, base: Vector3, face: Vector3, exit: Vector3) -> Dictionary:
+	var to := float(l["to"])
 	var ladder := Ladder.make(holder, base, to, face, exit)
 	Depot6GalleryPhoto.ladder(ladder)
 	return {"id": l["id"], "base": base, "top": to, "exit": exit}

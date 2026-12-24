@@ -12,15 +12,18 @@ For the next session, a person or Claude Code, so nobody rediscovers what alread
   and upgrade waves are merged (history: issue #66, `docs/ROADMAP.md`). Read it, don't build in it.
 - **The active game is the Godot one, in `godot/`.** What to build next:
   [`GODOT_GAMEPLAY_PLAN.md`](GODOT_GAMEPLAY_PLAN.md).
-- **In Godot today:** cellar (stove, cable stripping, bed, radio, phone, elevator payments),
+- **Home is the allotments** (`plots`, #836): a new game and an old save wake under the lean-to; the
+  courtyard is gone. The cellar is kept in the files (scene, data, stations, tests) for later use:
+  not home, and no way there for the player.
+- **In Godot today:** home (stove, cable stripping, electronics bench, torch and anvil for scrap, bed, radio, phone, elevator payments),
   world clock and night-only raids, scrapyard, pawnshop, shady garage, news moving prices,
-  bicycle → Łada → UAZ, Heat and the militia raid, the depot raid with loot, cables and exit
+  bicycle → Łada → UAZ, buying station upgrades by phone (levels 1-2), Heat and the militia raid, the depot raid with loot, cables and exit
   markers, throwing stones, the eye under the crosshair, a key rebinding screen, and
   multiplayer steps M1-M3 (`GODOT_MULTIPLAYER.md`).
 - **Guards and dogs** (patrol, chase, cuffing) are only in "Depo 6 (test)", the new depot
   still being built. The dog is leashed only. Cuffing ends the raid; the rest of #241 is open.
-- **Not ported yet:** the other raid places, the electronics and chemistry stations, buying
-  station upgrades, orders and reputation, the generator and power, the sausage (#324), music.
+- **Not ported yet:** the other raid places, the chemistry station,
+  orders and reputation, the generator and power, the sausage (#324), music.
 - **Tests:** 75 test scripts in `godot/test/`, run by the `godot` check on every pull request
   that changes `godot/` (the last two were added to it in #644).
 - **Nobody has written down a full playthrough of the Godot game yet.** That is the next real
@@ -48,7 +51,7 @@ Every one of these cost real time. Do not pay for them twice.
 
 **PNGs used in 3D must import with `mipmaps/generate=true`**, otherwise they shimmer at distance even with `texture_filter=2` (#497; project default now set in `[importer_defaults]`).
 
-**The walkable mesh sometimes never joined the map when a place was loaded again** (Godot 4.8's threaded navigation update): guards stood at (0, 0, 0) all raid, no error printed. `depot6_nav.gd` switches the threaded update off for its map and region; do the same for a new place with guards.
+**The walkable mesh sometimes never joined the map when a place was loaded again** (Godot 4.8's threaded navigation update): guards stood at (0, 0, 0) all raid, no error printed. The threaded update is now off for the whole project (`project.godot`, `[navigation]`, #1060); never switch a map over while the game runs: a threaded build in flight at that moment is stranded and the map never changes again.
 
 **`Object3D.position` is read-only in three.js.** It is defined with
 `Object.defineProperties` and no writable flag, so `Object.assign(mesh, { position: ... })`
@@ -84,6 +87,13 @@ movement and say so.
 
 **Agents in `.claude/agents/` load when a session starts.** A session opened before an agent
 was merged (or before `git pull`) can't use it. Open a new session.
+
+**Anything that expires on screen counts game time, not the computer's clock.** The noise bar forgot a silent dog
+(`dogStale`, `noise_bar.gd`) by `Time.get_ticks_msec`, while tests step game time: one stall of a loaded machine
+emptied the bar (#986). Add up `delta` instead (#991). The same went for a guard's claim on the eye's tick
+(`eyeClaimSeconds`, `guard_brain.gd`): a stall or a pause gave it to a farther guard (#994).
+
+**Measure draw calls only when Godot's log says "Forward+".** On a machine without Vulkan drivers Godot silently falls back to OpenGL (the log then names the Compatibility renderer), and that renderer reports about 200 more draw calls for the same view (plots at night: 639 instead of 426, PR #1011). Numbers taken that way cannot be compared with the limits in `docs/RULE_DETAILS.md` or with other PRs. On a Linux container `apt-get install -y mesa-vulkan-drivers` gives a software Vulkan that is enough for counting; screenshots from the fallback are still fine for looks.
 
 ## Decisions about the guard, as built
 

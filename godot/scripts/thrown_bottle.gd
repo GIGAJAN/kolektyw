@@ -7,15 +7,12 @@ extends ThrownStone
 
 const BottleSound := preload("res://scripts/bottle_sound.gd")
 const SausageScript := preload("res://scripts/thrown_sausage.gd")
+const SackItems := preload("res://scripts/bag_sack_items.gd")
 
 var _thrower: Object = null
 var _thrown_from := Vector3.ZERO   # where the thrower stood at the throw
 
-const SIDES := 8
-# [height, radius] from the dented bottom to the lip: a 0.5 l bottle, 28 cm
-const PROFILE := [[-0.128, 0.0], [-0.14, 0.03], [-0.132, 0.036], [-0.07, 0.036], [0.015, 0.036], [0.04, 0.036],
-	[0.062, 0.027], [0.085, 0.015], [0.128, 0.013], [0.13, 0.016], [0.14, 0.015]]
-
+const SIDES := 8   # of the broken neck
 func _init() -> void:
 	what = "bottle"
 
@@ -30,28 +27,9 @@ func _ready() -> void:
 		if _thrower is Node3D:
 			_thrown_from = (_thrower as Node3D).global_position
 
-# Green glass and a dirty paper label, one shade per corner so no face is flat. Along y, centred: hand, flight and floor share it.
+# The bag's bottle, about its own middle (bag_sack_items.gd): hand, flight, floor and bag share one model and one picture.
 static func build_mesh() -> ArrayMesh:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 755
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var rings := []
-	for p: Array in PROFILE:
-		var ring := []
-		for k in SIDES + 1:
-			var a := TAU * (k % SIDES) / SIDES
-			ring.append(Vector3(cos(a) * p[1], p[0], sin(a) * p[1]))
-		rings.append(ring)
-	for i in PROFILE.size() - 1:
-		var label := i == 3   # the band between -0.07 and 0.015
-		for k in SIDES:
-			var base: Color = Palette.PAPER.lerp(Palette.DIRT, 0.25) if label else (Palette.PAINT_GREEN_FADED if k == 1 else Palette.GUARD_BOTTLE)
-			for c: Array in [[i, k], [i + 1, k], [i + 1, k + 1], [i, k], [i + 1, k + 1], [i, k + 1]]:
-				st.set_color(base.lerp(Palette.NEAR_BLACK, rng.randf() * 0.35))
-				st.add_vertex(rings[c[0]][c[1]])
-	st.generate_normals()
-	return st.commit()
+	return SackItems.mesh_of("bottle_held")
 
 # What is left: the neck on its side and a scatter of curved slivers, within ~0.3 m.
 static func build_shards() -> ArrayMesh:

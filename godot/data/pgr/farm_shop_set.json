@@ -1,0 +1,18 @@
+{"_comment": "Written by tools/bake_pgr_farm.py, never by hand (#856).", "meshes": [
+  {"piece": "slide_0", "layer": "solid", "at": 0, "vertices": 136, "corners": 246},
+  {"piece": "slider_0", "layer": "solid", "at": 2888, "vertices": 152, "corners": 228},
+  {"piece": "sidedoor_0", "layer": "solid", "at": 5928, "vertices": 128, "corners": 192},
+  {"piece": "win_0", "layer": "solid", "at": 8488, "vertices": 160, "corners": 240},
+  {"piece": "win_0", "layer": "cut", "at": 11688, "vertices": 32, "corners": 48},
+  {"piece": "win_1", "layer": "solid", "at": 12328, "vertices": 160, "corners": 240},
+  {"piece": "win_1", "layer": "cut", "at": 15528, "vertices": 40, "corners": 60},
+  {"piece": "win_2", "layer": "solid", "at": 16328, "vertices": 256, "corners": 384},
+  {"piece": "win_2", "layer": "cut", "at": 21448, "vertices": 40, "corners": 60},
+  {"piece": "win_3", "layer": "solid", "at": 22248, "vertices": 256, "corners": 384},
+  {"piece": "win_3", "layer": "cut", "at": 27368, "vertices": 36, "corners": 54},
+  {"piece": "holedoor_0", "layer": "solid", "at": 28088, "vertices": 12, "corners": 18},
+  {"piece": "holedoor_1", "layer": "solid", "at": 28328, "vertices": 12, "corners": 18},
+  {"piece": "hoistrail_0", "layer": "solid", "at": 28568, "vertices": 48, "corners": 72},
+  {"piece": "hoist_0", "layer": "solid", "at": 29528, "vertices": 138, "corners": 462},
+  {"piece": "hoist_0", "layer": "cut", "at": 33308, "vertices": 16, "corners": 24}
+]}

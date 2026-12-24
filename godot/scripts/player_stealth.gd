@@ -7,6 +7,10 @@
 #  - the lamps near you: every OmniLight3D / SpotLight3D of the place, found once and kept (new ones are caught as they appear);
 #    a lamp counts only if you are inside its range (and its cone) and nothing solid is between it and you; your own torch and
 #    hands are skipped (your torch gives you away instead). A torch lying on the ground is a lamp like any other.
+#  - the moonlight through the roof and windows of the depot 6 halls (#582, MoonPatches.at: a baked map, no rays): the brightest of
+#    your chest, your head and four points a body's radius around the chest, so a thin glazing bar does not hide a whole man.
+#    Feet and shins in the light (same spread, LIGHT.footHeights) count at LIGHT.moonFeet, for the pale floor you stand on,
+#    It goes into the same light sum as the lamps (the `moon` extra), eased over LIGHT.moonSmooth seconds of game time,
 #  - the floor under you: a collider (or its parent) may carry the meta "surface" ("metal", "grass" ...; a SURFACES key of
 #    stealth.json). Nothing tagged = concrete. Places can tag floors later; nothing here has to change.
 # Numbers measured on the world are refreshed every LIGHT.updateEvery seconds (like the JS game), the rest every frame.
@@ -24,11 +28,15 @@ var stance := "stand"     # "stand" / "crouch"
 var move := "still"       # "still" / "walk" / "run" / "slide" / "ladder" / "ledge" (what the noise is based on)
 var surface := "concrete"
 var torch_on := false
+var cover := 1.0          # share of your visibility left while something hides you (under a car, #862)
 var lamps_near := 0       # how many lamps lit you at the last measurement (tests, debugging)
+var moon := 0.0           # 0..1: the moonlight from roof and windows counted on you, eased (moonlight_on)
 
 var _player: CharacterBody3D
 var _lights: Array = []       # OmniLight3D / SpotLight3D of the place
 var _lamps: Array = []        # last measurement: [{distance, range, energy}]
+var _moon_now := 0.0          # last measurement of the moonlight, what `moon` eases towards
+var _moon_drawn: Node         # the place's moon patches; null = no such thing here (the map's coordinates mean nothing elsewhere)
 var _every := 0.15
 var _timer := 0.0
 var _land_left := 0.0
@@ -46,8 +54,12 @@ func _ready() -> void:
 func _scan_lights() -> void:
 	for n in get_tree().root.find_children("*", "Light3D", true, false):
 		_add_light(n)
+	if _moon_drawn == null:
+		_moon_drawn = get_tree().root.find_child(MoonPatches.NAME, true, false)
 
 func _on_node_added(n: Node) -> void:
+	if n.name == MoonPatches.NAME:
+		_moon_drawn = n
 	if n is Light3D:
 		_add_light(n)
 
@@ -88,6 +100,7 @@ func _process(delta: float) -> void:
 	if _timer <= 0.0:
 		_timer = _every
 		_measure(st)
+	moon = move_toward(moon, _moon_now, delta / float(GameData.load_data("stealth")["LIGHT"]["moonSmooth"]))
 	_update(st)
 
 # The cheap part, every frame: posture, speed, noise and visibility from the last light measurement.
@@ -107,13 +120,27 @@ func _update(st: Dictionary) -> void:
 	else:
 		move = Sense.move_kind(speed_frac)
 	# Hurt legs (#763) make what your feet do louder (steps, a landing), not your breath or what your hands drop or tear.
-	var feet := Sense.noise(stance, move, surface, {"landing": _land_left > 0.0})
+	var feet := Sense.noise(stance, move, surface, {"landing": _land_left > 0.0, "pace": _pace(float(st["speed"]))})
 	if move != "ladder" and move != "ledge":
 		feet *= float(st.get("limp", 1.0))
 	var rest := Sense.noise(stance, "still", surface, {"panting": float(st["panting"]), "bump": _bump})
 	noise = maxf(clampf(maxf(feet, rest), 0.0, 1.0), _cart)
-	light = Sense.light_level(torch_on, _lamps)
-	visibility = Sense.visibility(light, stance, speed_frac, {"torch_on": torch_on})
+	var l_cfg: Dictionary = GameData.load_data("stealth")["LIGHT"]
+	var sky := {"moon": moon * float(l_cfg["moonPatch"])}
+	ambient = Sense.light_level(false, _lamps, sky)
+	beam = clampf(ambient / float(l_cfg["beam"]), 0.0, 1.0)
+	light = Sense.light_level(torch_on, _lamps, sky)
+	visibility = Sense.visibility(light, stance, speed_frac, {"torch_on": torch_on}) * cover
+
+# How fast you really go, as a share of the full pace of what you are doing on the legs you have (#931): pushing the cart or
+# starting to walk is below it. Hurt legs (or a dog holding you) lower the full pace too, so a limp stays as loud as #763 made it.
+func _pace(speed: float) -> float:
+	var p: Dictionary = GameData.load_data("player")["PLAYER"]
+	var full := float(p["crouchSpeed"] if stance == "crouch" else (p["runSpeed"] if move == "run" else p["walkSpeed"]))
+	var health: Node = _player.get("health")
+	if health != null:
+		full *= float(health.call("speed_factor"))
+	return speed / maxf(0.01, full)
 
 # The part that asks the world: lamps with a clear line to you, and the floor.
 func _measure(st: Dictionary) -> void:
@@ -132,10 +159,28 @@ func _measure(st: Dictionary) -> void:
 				_lamps.append(lamp)
 		i -= 1
 	lamps_near = _lamps.size()
-	ambient = Sense.light_level(false, _lamps)
-	var l_cfg: Dictionary = GameData.load_data("stealth")["LIGHT"]
-	beam = clampf(ambient / float(l_cfg["beam"]), 0.0, 1.0)
+	_moon_now = _moonlight(chest.y - _player.global_position.y)
 	surface = _surface_under()
+
+func _moonlight(chest_height: float) -> float:
+	if not is_instance_valid(_moon_drawn) or not _moon_drawn.is_inside_tree():
+		return 0.0
+	var feet := _player.global_position
+	var head: Vector3 = _player.call("head_world_position") if _player.has_method("head_world_position") else feet + Vector3.UP * chest_height
+	return moonlight_on(feet, chest_height, head)
+
+## 0..1: the moonlight that counts on a man standing at `feet`: the brightest point of his body, or moonFeet x the brightest
+## point of his feet and shins, whichever is more. Every height is taken in the middle and a body's radius to four sides.
+static func moonlight_on(feet: Vector3, chest_height: float, head: Vector3) -> float:
+	var l: Dictionary = GameData.load_data("stealth")["LIGHT"]
+	var r := float(GameData.load_data("player")["PLAYER"]["radius"])
+	var body := MoonPatches.at(head)
+	var legs := 0.0
+	for side: Vector3 in [Vector3.ZERO, Vector3(r, 0, 0), Vector3(-r, 0, 0), Vector3(0, 0, r), Vector3(0, 0, -r)]:
+		body = maxf(body, MoonPatches.at(feet + side + Vector3.UP * chest_height))
+		for h: float in l["footHeights"]:
+			legs = maxf(legs, MoonPatches.at(feet + side + Vector3.UP * h))
+	return maxf(body, float(l["moonFeet"]) * legs)
 
 # {distance, range, energy} of one light if it reaches you, else {}.
 func _lamp_data(l: Light3D, chest: Vector3, space: PhysicsDirectSpaceState3D) -> Dictionary:

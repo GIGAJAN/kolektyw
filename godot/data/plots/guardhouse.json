@@ -1,0 +1,35 @@
+{
+  "_comment": "The watchman's hut by the gate of the allotments (#833): the telephone and the wall map, and the radio under the lean-to. Metres in the hut's own frame: x along the front, y up, z towards the door, 0, 0 = middle of its floor; 'at' and 'ry' put it on the site (site.json axes). Read by tools/bake_plots_guardhouse.py (shapes and picture), tools/build_plots_guardhouse.gd (one scene), tools/build_plots_site.gd (no weeds and boards under it) and scripts/plots/plots_guardhouse.gd (colliders, lamp, stations). After moving a wall or a thing here: bake, --import, build. After moving 'at' or 'ry': bake too (the telephone wire ends on the lamp post), then tools/build_plots_site.gd. near_m = from how close the bulb throws shadows and lights what is not the hut.",
+  "seed": 833,
+  "near_m": 4.5,
+  "at": [7.1, 20.1], "ry": -86,
+  "size": [2.6, 3.0], "wall": 0.16, "front": 2.46, "back": 2.20,
+  "clear": {"_comment": "no grass and boards here: half width, half depth, middle z (more in front: the way from the path)", "half": [1.75, 2.7], "z": 1.0},
+  "door": {"_comment": "the free way in, from x to x, and the underside of the board over it", "x": [-1.06, -0.12], "h": 2.0},
+  "window": {"_comment": "in the front, it looks at the gate: from x to x, from y to y", "x": [0.30, 0.96], "y": [1.02, 1.72]},
+  "wire_to": {"_comment": "site.json axes: the top of the lamp post, the telephone wire ends there", "at": [4.62, 4.25, 21.25]},
+  "desk": {"x": [0.55, 1.12], "z": [-1.27, -0.10], "top": 0.76},
+  "phone": {"_comment": "phone_centre of scripts/phone_station.gd = middle of the telephone's board; it stands on the desk with its back to the right wall. The picture is taken from 0.78 m in front of it (data/phone.json 'pose').", "at": [0.985, 0.775, -0.50]},
+  "map": {"_comment": "middle of the wall map on the back wall; its picture is taken from 1.18 m in front of it (data/wall_map.json 'pose'). reach = from how far E opens it; from outside only through the open doorway (a ray checks the walls).", "at": [0.08, 1.53, -1.332], "reach": 3.0},
+  "radio": {"_comment": "in the lean-to's own frame (shelter.json): middle of the radio's back edge on the floor, turn, how high the crate under it is. The crate is the radio station's own.", "at": [1.42, -1.02], "ry": -14, "high": 0.62, "seen_m": 8},
+  "seen_m": {"_comment": "from how close the small parts of the telephone and the map are drawn", "phone": 8, "map": 9},
+  "lamp": {
+    "_comment": "The bare bulb on its wire: lit from dusk to dawn (plots_daylight.gd). dip, dips = how deep and how often (per second) the current drops.",
+    "at": [0.02, 1.93, -0.12], "color": "TORCH_BULB",
+    "light": {"energy": 0.85, "range": 3.6, "attenuation": 1.2},
+    "speed": 6.0, "dip": 0.45, "dips": 0.2
+  },
+  "bodies": [
+    {"name": "LeftWall", "box": [0.18, 2.4, 3.0], "at": [-1.22, 1.2, 0]},
+    {"name": "RightWall", "box": [0.18, 2.4, 3.0], "at": [1.22, 1.2, 0]},
+    {"name": "BackWall", "box": [2.6, 2.4, 0.18], "at": [0, 1.2, -1.42]},
+    {"name": "FrontPost", "box": [0.24, 2.4, 0.18], "at": [-1.18, 1.2, 1.42]},
+    {"name": "FrontWall", "box": [1.42, 2.4, 0.18], "at": [0.59, 1.2, 1.42]},
+    {"name": "OverDoor", "box": [0.98, 0.4, 0.18], "at": [-0.59, 2.2, 1.42]},
+    {"name": "Roof", "box": [3.1, 0.3, 3.6], "at": [0, 2.45, 0.05]},
+    {"name": "DoorLeaf", "box": [0.92, 2.0, 0.22], "at": [-1.53, 1.0, 1.62]},
+    {"name": "Desk", "box": [0.57, 0.78, 1.17], "at": [0.835, 0.39, -0.685]},
+    {"name": "Stool", "box": [0.32, 0.46, 0.32], "at": [0.40, 0.23, -0.95]},
+    {"name": "Rubble", "box": [0.55, 0.22, 0.6], "at": [1.55, 0.11, 1.05]}
+  ]
+}

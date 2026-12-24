@@ -1,0 +1,19 @@
+{"_comment": "Written by tools/bake_plots_site.py, never by hand (#828).", "meshes": [
+  {"piece": "tripod0", "layer": "solid", "at": 0, "vertices": 103, "corners": 348},
+  {"piece": "tripod0", "layer": "cut", "at": 2834, "vertices": 12, "corners": 18},
+  {"piece": "tripod1", "layer": "solid", "at": 3074, "vertices": 88, "corners": 300},
+  {"piece": "tripod1", "layer": "cut", "at": 5506, "vertices": 8, "corners": 12},
+  {"piece": "cabbage0", "layer": "solid", "at": 5666, "vertices": 30, "corners": 90},
+  {"piece": "cabbage0", "layer": "cut", "at": 6446, "vertices": 24, "corners": 48},
+  {"piece": "cabbage1", "layer": "solid", "at": 6974, "vertices": 30, "corners": 90},
+  {"piece": "cabbage1", "layer": "cut", "at": 7754, "vertices": 18, "corners": 36},
+  {"piece": "cabbage2", "layer": "solid", "at": 8150, "vertices": 30, "corners": 90},
+  {"piece": "cabbage2", "layer": "cut", "at": 8930, "vertices": 30, "corners": 60},
+  {"piece": "cabbage3", "layer": "solid", "at": 9590, "vertices": 30, "corners": 90},
+  {"piece": "cabbage3", "layer": "cut", "at": 10370, "vertices": 12, "corners": 24},
+  {"piece": "tall0", "layer": "cut", "at": 10634, "vertices": 8, "corners": 12},
+  {"piece": "tall1", "layer": "cut", "at": 10794, "vertices": 8, "corners": 12},
+  {"piece": "tall2", "layer": "cut", "at": 10954, "vertices": 8, "corners": 12},
+  {"piece": "tall3", "layer": "cut", "at": 11114, "vertices": 8, "corners": 12},
+  {"piece": "tall4", "layer": "cut", "at": 11274, "vertices": 8, "corners": 12}
+]}

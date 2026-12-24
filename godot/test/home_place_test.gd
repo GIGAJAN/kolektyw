@@ -1,4 +1,4 @@
-# Headless test of #826: "home" is declared once (places.gd home_id). Point it at the yard and the raid's end (time, caught,
+# Headless test of #826: "home" is declared once (places.gd home_id). Point it at the cellar and the raid's end (time, caught,
 # the exit door), the knock-out wake-up, a new game, the joint raid's way back, the save's default and the police all follow.
 #   godot --headless --path godot --fixed-fps 60 -s res://test/home_place_test.gd
 # Prints "HOME PLACE OK" (exit 0) or "HOME PLACE FAIL: <reason>" (exit 1).
@@ -9,7 +9,7 @@ const PlayerScene := preload("res://scenes/player.tscn")
 const RaidRunScript := preload("res://scripts/raid_run.gd")
 const DoorScript := preload("res://scripts/place_door.gd")
 
-const OTHER := "yard"
+const OTHER := "cellar"
 
 var _gs: Node
 var _places: Node
@@ -26,8 +26,8 @@ func _run() -> void:
 	_places = root.get_node("Places")
 	_places.autostart = false
 	_was = PlacesScript.home_id
-	if _was != "cellar":
-		return _fail("home is %s, expected the cellar" % _was)
+	if _was != "plots":
+		return _fail("home is %s, expected the plots" % _was)
 	PlacesScript.home_id = OTHER
 
 	_gs.reset_state()
@@ -47,7 +47,7 @@ func _run() -> void:
 				_raid.caught()
 			"door":
 				var door: Node3D = DoorScript.new()
-				door.set("target_place", "cellar")  # as baked into depot6.tscn
+				door.set("target_place", "ps1_gallery")  # whatever a raid door was baked with
 				current_scene.add_child(door)
 				door.call("use")
 			"knocked_out":
@@ -72,7 +72,7 @@ func _run() -> void:
 	await _places.go(_was)
 	var police := current_scene.find_child("PoliceRaid", true, false)
 	if police == null:
-		return _fail("no PoliceRaid in the cellar")
+		return _fail("no PoliceRaid at home")
 	PlacesScript.home_id = OTHER
 	_gs.state["policeDue"] = true
 	await _ticks(5)

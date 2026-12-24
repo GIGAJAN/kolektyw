@@ -70,7 +70,8 @@ static func _bounds(rs: Array) -> Rect2:
 # Step 1: the zones with floors (and partitions). Nodes do not exist yet, so more can be added to the zones.
 # rects_by_id: id -> [wall rectangles]; doors: normalised door list.
 # floor_holes: pits and stairs down cut out of the hall floor; ceiling_holes: stairs up through the back rooms' ceiling.
-func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: Dictionary, floor_holes: Array = [], ceiling_holes: Array = []) -> void:
+# cellar_holes: those of floor_holes that cut only the floor they lie in, not a seam through every hall in line with them (#945).
+func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: Dictionary, floor_holes: Array = [], ceiling_holes: Array = [], cellar_holes: Array = []) -> void:
 	open_range = float(cfg["openRange"])
 	for id in cfg["cells"]:
 		var rs := []
@@ -96,11 +97,13 @@ func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: D
 		var zone := Depot6Zone.new("cell_" + String(id), cfg, 0.0)
 		for ri in rs.size():  # walls stand inside the rect; the floor covers it all
 			var r: Dictionary = rs[ri]
+			var area := Rect2(r["x0"], r["z0"], r["x1"] - r["x0"], r["z1"] - r["z0"])
+			var holes := floor_holes.filter(func(q: Rect2) -> bool: return not cellar_holes.has(q) or q.intersects(area))
 			if vary[ri] != null:
 				for pc in Depot6Floor.pieces(r, vary[ri]):
-					zone.box_cut(pc[0], pc[1], 0.0, float(cfg["floorH"]), pc[2], pc[3], pc[4], floor_holes, false)
+					zone.box_cut(pc[0], pc[1], 0.0, float(cfg["floorH"]), pc[2], pc[3], pc[4], holes, false)
 			else:
-				zone.box_cut(r["x0"], r["x1"], 0.0, float(cfg["floorH"]), r["z0"], r["z1"], floor_of[ri], floor_holes, false)
+				zone.box_cut(r["x0"], r["x1"], 0.0, float(cfg["floorH"]), r["z0"], r["z1"], floor_of[ri], holes, false)
 		if (cfg["cells"][id] as Array).has("zaplecze"):
 			_partitions(zone, back, cfg)
 			var wt := float(cfg["wallT"])  # ceiling of the rooms = floor of the antresola (top at innerH, walkable, stage 5)
@@ -129,6 +132,7 @@ func finish(parent: Node3D) -> void:
 		node.visible = false
 		c["interior"] = node
 	Depot6WarehouseWalls.dress(parent)  # photo brick on the finished goods shed (#714); here because the walls' table is complete now
+	MoonPatches.build(self, parent)  # moonlight through the skylights and windows of the wagon hall (#581)
 
 func is_on(c: Dictionary, px: float, pz: float) -> bool:
 	if (c["rect"] as Rect2).has_point(Vector2(px, pz)):

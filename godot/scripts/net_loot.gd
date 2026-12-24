@@ -23,6 +23,7 @@ var _items := {}           # "place|spot" -> the floor node (pickup_item.gd / ca
 var _levers := {}          # host only: "place|box" -> false = the main switch of that electrical box is down this raid (#847)
 var _lever_nodes := {}     # "place|box" -> the box on my floor (fuse_box.gd)
 var _taken := {}           # host only: "place|spot" -> id of the player who got it this raid
+var _holds := {}           # host only: "place|box" -> id of the player under that car (#1035, catalytic_car.gd)
 var _grants := {}          # host only: "place|spot" -> {t, item, entry}: what was handed out (to give it back if the winner loses it)
 var _pending := {}         # keys I asked for and have no answer to yet: one piece at a time keeps the bag check honest
 var _uid_n := -1           # -1 = not scanned yet (see claim_uid)
@@ -123,7 +124,7 @@ func _find_drop(gs: Node, place_id: String, uid: String) -> Dictionary:
 
 # The item lying at a spot of a building's list (pickups.json, depot 6 loot, stones and boxes); "" = no such spot.
 static func _spot_item(place_id: String, spot_id: String) -> String:
-	for file in ["pickups", "depot6/loot", "depot6/stones", "depot6/boxes"]:
+	for file in ["pickups", "depot6/loot", "depot6/stones", "depot6/boxes", "pgr/loot"]:
 		for p in GameData.load_data(file).get(place_id, []):
 			if String(p["id"]) == spot_id:
 				return String(p["item"])
@@ -211,14 +212,54 @@ func _ask_lever(place_id: String, box_id: String) -> void:
 		_lever_down.rpc_id(from, place_id, box_id, _levers[k])
 
 func _server_lever(id: int, place_id: String, box_id: String, on: bool) -> void:
-	var known := (GameData.load_data("depot6/boxes")["BOXES"] as Array).any(func(b: Dictionary) -> bool: return b["id"] == box_id)
+	var known := (GameData.load_data("depot6/boxes")["BOXES"] as Array).any(func(b: Dictionary) -> bool: return b["id"] == box_id) or box_id.begins_with("cat_")  # catalytic_car.gd's "taken" / "cut" flags (#862)
 	if not _net.players.has(id) or _net.raid == null or _net.raid.raid_place != place_id or not known:
 		return
+	# A car's two flags are claims, and the host decides them (#1035): one person under a car, one cut of it.
+	var car := box_id.begins_with("cat_")
+	var k := key_of(place_id, box_id)
+	if car and box_id.ends_with("_taken"):
+		if on:   # letting go: only the one who holds it (not one who was turned away)
+			if _holds.get(k, -1) != id:
+				return
+			_holds.erase(k)
+		elif _holds.get(k, id) != id:
+			_answer_claim(id, place_id, box_id, false)
+			return
+		else:
+			_holds[k] = id
+	var cut := car and box_id.ends_with("_cut") and not on
+	if cut and not _levers.get(k, true):
+		_answer_claim(id, place_id, box_id, false)
+		return
+	_set_for_all(place_id, box_id, on)
+	if cut:
+		_answer_claim(id, place_id, box_id, true)
+
+func _set_for_all(place_id: String, box_id: String, on: bool) -> void:
 	_levers[key_of(place_id, box_id)] = on
 	_on_lever(place_id, box_id, on)
 	for other in _net.players:
 		if other != 1:
 			_lever_down.rpc_id(other, place_id, box_id, on)
+
+# Yes or no to whoever asked (after the flags went out, on the same ordered channel).
+func _answer_claim(id: int, place_id: String, box_id: String, ok: bool) -> void:
+	if id == 1:
+		_on_claim(place_id, box_id, ok)
+	else:
+		_claim_down.rpc_id(id, place_id, box_id, ok)
+
+@rpc("authority", "call_remote", "reliable")
+func _claim_down(place_id: String, box_id: String, ok: bool) -> void:
+	_on_claim(place_id, box_id, ok)
+
+func _on_claim(place_id: String, box_id: String, ok: bool) -> void:
+	if not ok:
+		_note("lootTooSlow")
+	var box: Node = _lever_nodes.get(key_of(place_id, box_id))
+	if box != null and is_instance_valid(box) and box.has_method("answer"):
+		box.call("answer", ok)
 
 @rpc("authority", "call_remote", "reliable")
 func _lever_down(place_id: String, box_id: String, on: bool) -> void:
@@ -397,6 +438,11 @@ func _default_respawn(place_id: String, spot_id: String) -> void:
 func _on_player_left(id: int) -> void:
 	if not _net.is_host:
 		return
+	for k: String in _holds.keys():   # the car he was under is free again (the scrap cart frees itself, scrap_cart.gd)
+		if _holds[k] == id:
+			_holds.erase(k)
+			var at := k.split("|")
+			_set_for_all(at[0], at[1], true)
 	var now := Time.get_ticks_msec()
 	for k in _taken.keys():
 		if _taken[k] == id and now - int((_grants.get(k, {}) as Dictionary).get("t", 0)) < GRANT_WINDOW_MS:
@@ -407,6 +453,7 @@ func _process(_delta: float) -> void:
 	# A new raid starts with a clean list of what was taken.
 	if _net != null and _net.is_host and not (_taken.is_empty() and _levers.is_empty()) and _net.raid != null and _net.raid.raid_place == "":
 		_levers.clear()
+		_holds.clear()
 		_taken.clear()
 		_grants.clear()
 
@@ -420,6 +467,25 @@ func my_id() -> int:
 
 func has_player(id: int) -> bool:
 	return _net.players.has(id)
+
+# Is a friend still on the raid I am leaving?
+func others_inside() -> bool:
+	var raid: Node = _net.raid
+	return raid != null and raid.raid_states.keys().any(func(id: int) -> bool:
+		return id != my_id() and _net.players.has(id) and raid.raid_states[id] == "inside")
+
+# Host: the cart's load came home; everybody who was on the raid reads what was on it.
+func cart_home(ids: Array) -> void:
+	for other in _net.players:
+		if other != 1:
+			_cart_down.rpc_id(other, "home", {"items": ids})
+	_tell_home.call_deferred(ids)   # after the host's own "what you brought" note is set
+
+# On the waiting screen or fading home the line joins the note shown on arrival, otherwise it is shown now.
+func _tell_home(ids: Array) -> void:
+	var places := get_node_or_null("/root/Places")
+	if places != null:
+		load("res://scripts/raid_run.gd").cart_note(places, ids, places.fading or _net.raid.raid_place != "")
 
 func cart_send(op: String, data: Dictionary) -> void:
 	_cart_up.rpc_id(1, op, data)
@@ -440,7 +506,9 @@ func _cart_up(op: String, data: Variant) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _cart_down(op: String, data: Variant) -> void:
-	if data is Dictionary and is_instance_valid(cart):
+	if data is Dictionary and op == "home":
+		_tell_home(data["items"])
+	elif data is Dictionary and is_instance_valid(cart):
 		cart.net_down(op, data)
 
 # ---- 5. thrown things (#759, thrown_stone.gd) ----
@@ -494,6 +562,7 @@ func _default_player(place_id: String) -> Node:
 
 func _reset() -> void:
 	_levers.clear()
+	_holds.clear()
 	_taken.clear()
 	_grants.clear()
 	_pending.clear()

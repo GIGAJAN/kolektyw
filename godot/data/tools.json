@@ -1,5 +1,25 @@
 {
   "TOOLS": {
+    "screwdriver": {
+      "name": "Śrubokręt",
+      "price": 60,
+      "desc": "Skrzynki elektryczne otwierasz i opróżniasz dwa razy szybciej."
+    },
+    "pliers": {
+      "name": "Szczypce",
+      "price": 90,
+      "desc": "Ze skrzynki elektrycznej wyciągasz o połowę więcej."
+    },
+    "hacksaw": {
+      "name": "Piłka do metalu",
+      "price": 120,
+      "desc": "Bez niej nie wytniesz katalizatora. Cicha, ale długo to trwa."
+    },
+    "jack": {
+      "name": "Lewarek",
+      "price": 350,
+      "desc": "Pod autem więcej miejsca: stróż widzi cię z dużo mniejszej odległości."
+    },
     "bolt_cutters": {
       "name": "Nożyce do prętów",
       "price": 700,
@@ -39,6 +59,30 @@
     "cutNoise": 1
   },
   "TOOL_SHOP_ROWS": [
+    {
+      "id": "screwdriver",
+      "name": "Śrubokręt",
+      "price": 60,
+      "desc": "Skrzynki elektryczne otwierasz i opróżniasz dwa razy szybciej."
+    },
+    {
+      "id": "pliers",
+      "name": "Szczypce",
+      "price": 90,
+      "desc": "Ze skrzynki elektrycznej wyciągasz o połowę więcej."
+    },
+    {
+      "id": "hacksaw",
+      "name": "Piłka do metalu",
+      "price": 120,
+      "desc": "Bez niej nie wytniesz katalizatora. Cicha, ale długo to trwa."
+    },
+    {
+      "id": "jack",
+      "name": "Lewarek",
+      "price": 350,
+      "desc": "Pod autem więcej miejsca: stróż widzi cię z dużo mniejszej odległości."
+    },
     {
       "id": "bolt_cutters",
       "name": "Nożyce do prętów",

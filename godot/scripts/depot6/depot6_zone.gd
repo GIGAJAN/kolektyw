@@ -174,9 +174,20 @@ func _wall_piece(axis: String, a: float, b: float, c0: float, c1: float, y0: flo
 	else:
 		box(a, b, y0, y1, c0, c1, colour, solid)
 
-# A piece with window holes (#579): a band under, a band over (full length), and the strips between the holes. The
-# holes of one wall share their height range. Visual only: the collider is one box for the whole piece, as without holes.
+# A piece with window holes (#579): a band under, a band over (full length), and the strips between the holes. Rows of windows
+# above each other (the three floors of the office) are cut row by row, so the wall between two floors stays. Visual only: the collider is one box for the whole piece, as without holes.
 func _wall_piece_cut(axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float, colour: String, solid: bool, holes: Array) -> void:
+	holes.sort_custom(func(p, q): return p["y0"] < q["y0"])
+	var row_top: float = holes[0]["y1"]
+	for hh in holes:
+		if hh["y0"] > row_top + 0.01:  # the next row starts here: split halfway between the rows
+			var cut := (row_top + float(hh["y0"])) * 0.5
+			_wall_piece(axis, a, b, c0, c1, y0, cut, colour, false, holes)
+			_wall_piece(axis, a, b, c0, c1, cut, y1, colour, false, holes)
+			if solid:
+				collider(c0, c1, y0, y1, a, b) if axis == "z" else collider(a, b, y0, y1, c0, c1)
+			return
+		row_top = maxf(row_top, hh["y1"])
 	holes.sort_custom(func(p, q): return p["a0"] < q["a0"])
 	var hy0 := y1
 	var hy1 := y0

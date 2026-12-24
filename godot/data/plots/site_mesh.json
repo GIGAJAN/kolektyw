@@ -1,0 +1,12 @@
+{"_comment": "Written by tools/bake_plots_site.py, never by hand (#828).", "meshes": [
+  {"piece": "span0", "layer": "solid", "at": 0, "vertices": 79, "corners": 288},
+  {"piece": "span0", "layer": "cut", "at": 2258, "vertices": 77, "corners": 360},
+  {"piece": "span1", "layer": "solid", "at": 4776, "vertices": 64, "corners": 210},
+  {"piece": "span1", "layer": "cut", "at": 6512, "vertices": 77, "corners": 360},
+  {"piece": "span2", "layer": "solid", "at": 9030, "vertices": 79, "corners": 288},
+  {"piece": "span2", "layer": "cut", "at": 11288, "vertices": 77, "corners": 360},
+  {"piece": "span3", "layer": "solid", "at": 13806, "vertices": 64, "corners": 210},
+  {"piece": "span3", "layer": "cut", "at": 15542, "vertices": 77, "corners": 360},
+  {"piece": "span4", "layer": "solid", "at": 18060, "vertices": 64, "corners": 210},
+  {"piece": "span4", "layer": "cut", "at": 19796, "vertices": 77, "corners": 360}
+]}

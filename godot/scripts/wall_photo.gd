@@ -35,7 +35,7 @@ static func reset() -> void:
 	_shown = -1
 
 # One wall for the shared material; returns its row. top = its roof edge, foot = height of the cast concrete at its foot (0 = none),
-# last = how much cleaner than the others it is (0..1, wall_photo.json "tidy"); the warehouse: height of a picture pixel step in its cut-out.
+# last = how much cleaner than the others it is (0..1, wall_photo.json "tidy"), + 2 for pale cast mouldings; the warehouse: height of a picture pixel step in its cut-out.
 static func add_row(kind: float, along_z: bool, a0: float, a1: float, from: float, top: float, turn: float, holes: Array, lintel := Vector2.ZERO, foot := 0.0, last := 0.0) -> int:
 	if holes.size() > ROW_HOLES:
 		push_warning("wall photo: %d openings in a wall, the table takes %d" % [holes.size(), ROW_HOLES])
@@ -45,6 +45,7 @@ static func add_row(kind: float, along_z: bool, a0: float, a1: float, from: floa
 	row.resize(3 + ROW_HOLES)
 	_rows.append(row)
 	return _rows.size() - 1
+
 
 # The numbers every corner of a shared wall carries (UV2), or `other` for walls with a material of their own.
 static func corner_data(key: String, other: Vector2) -> Vector2:
@@ -229,11 +230,13 @@ static func piece(mg: Depot6Merge, key: String, axis: String, a: float, b: float
 	var ia := maxf(a, float(w["a0"]) + SKIN)
 	var ib := minf(b, float(w["a1"]) - SKIN)
 	# At an inner corner the inner side runs on to the end, up to the post that fills the corner (Depot6Walls), or you see out past it.
-	var ja := a if w.get("inner0", false) else ia
-	var jb := b if w.get("inner1", false) else ib
+	# Behind a baked shape ("behind", Depot6Skins) it does so at every end: nothing else closes the 2 cm there.
+	var ja := a if w.get("inner0", false) or w.get("behind", false) else ia
+	var jb := b if w.get("inner1", false) or w.get("behind", false) else ib
 	var from: float = minf(y1, w["from"]) if w["side"] != "" else y1
 	if from > y0 + 0.005:
-		_box(mg, axis, ia, ib, c0, c1, y0, from, w["inside"])
+		var all: bool = w.get("behind", false)
+		_box(mg, axis, a if all else ia, b if all else ib, c0, c1, y0, from, w["inside"])
 		y0 = from
 	if y1 < y0 + 0.005:
 		return

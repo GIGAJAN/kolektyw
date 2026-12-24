@@ -5,6 +5,8 @@
 # Stage 2 (#847): while the main switch is up the parts marked "live" bite. A quick click on one may shock (spark, crack,
 # burnt arms, the part stays); holding it is safe and slow; the switch makes them all safe but goes off with a clunk. The
 # switch is up again each time the place is built (a new raid). Numbers, words, places: data/depot6/boxes.json.
+# Stage 3 (#848): tools of the room (state "tools"): screwdriver = half the work time, pliers = the box's "more" things too,
+# insulated gloves = no shock. A box with no live part is dead: switch down, no hum.
 # Model: fuse_box_set.gd. Test: test/fuse_box_test.gd.
 extends Node3D
 
@@ -96,11 +98,12 @@ func setup(cfg: Dictionary, spec: Dictionary, walls: Array) -> void:
 		normal = Vector3(s["nx"], 0.0, s["nz"])
 	position = at
 	basis = Basis(Vector3.UP.cross(normal), Vector3.UP, normal)
+	live = _listed(_spec["items"]).any(func(e: Dictionary) -> bool: return bool(e.get("live", false)))
 
 func _ready() -> void:
 	var size := Vector3(_cfg["size"][0], _cfg["size"][1], _cfg["size"][2])
 	var slots := []
-	for e in _entries():
+	for e in _listed(_spec["items"] + _spec.get("more", [])):   # a patch on the back board for the pliers' things too
 		slots.append([float(e["slot"][0]), float(e["slot"][1]), String(e["item"])])
 	var model := BoxSet.build_model(size, slots, float(_cfg["drawRangeM"]), position.y, float(_cfg["wallDropM"]))
 	add_child(model["node"])
@@ -114,10 +117,7 @@ func _ready() -> void:
 	_show_power()
 	_arm.rotation.x = _arm_angle()
 	rng.randomize()
-	var gs := get_node("/root/GameState")
-	for e in _entries():
-		if not gs.is_picked(place_id, String(e["id"])):
-			_add_part(e)
+	_add_missing()
 
 	var solid := StaticBody3D.new()
 	solid.name = "Solid"
@@ -130,7 +130,7 @@ func _ready() -> void:
 	add_child(solid)
 	_it = InteractableScript.new()
 	_it.prompt_text = _cfg["words"]["prompt"]
-	_it.hold_seconds = float(_cfg["openHoldSeconds"])
+	_it.hold_seconds = _work(float(_cfg["openHoldSeconds"]))
 	_it.add_box(size + Vector3(0, 0, 0.1), Vector3(0, 0, size.z * 0.5 + 0.05))  # a bit proud of the solid, so the ray meets it first
 	add_child(_it)
 	_it.used.connect(open)
@@ -145,9 +145,46 @@ func _ready() -> void:
 	if loot != null:
 		loot.register_lever(self)
 
+# What is in this box for this room: its "items", and with pliers as many of "more" as make up the bigger haul.
 func _entries() -> Array:
-	var ids: Array = _spec["items"]
+	var ids: Array = _spec["items"].duplicate()
+	if _has_tool("pliers"):
+		var extra := roundi(ids.size() * float(_cfg["tools"]["pliersYield"])) - ids.size()
+		ids.append_array((_spec.get("more", []) as Array).slice(0, extra))
+	return _listed(ids)
+
+func _listed(ids: Array) -> Array:
 	return (_cfg["depot"] as Array).filter(func(e: Dictionary) -> bool: return ids.has(e["id"]))
+
+# What has not been taken yet lies in the box (also after pliers have arrived from the room).
+func _add_missing() -> void:
+	var gs := get_node("/root/GameState")
+	for e in _entries():
+		var id := String(e["id"])
+		if not parts.has(id) and not gs.is_picked(place_id, id):
+			_add_part(e)
+
+# ---- tools (#848) ----
+
+func _has_tool(what: String) -> bool:
+	return (get_node("/root/GameState").state["tools"] as Array).has(String(_cfg["tools"][what]))
+
+# Seconds of any work on the box, halved by the screwdriver.
+func _work(seconds: float) -> float:
+	return seconds * (float(_cfg["tools"]["screwdriverTime"]) if _has_tool("screwdriver") else 1.0)
+
+# A live part that would bite bare hands.
+func bites(spot_id: String) -> bool:
+	return hot(spot_id) and not _has_tool("gloves")
+
+# The one line under the box that says what would help.
+func _hint(id: String) -> String:
+	var words: Dictionary = _cfg["words"]
+	if bites(id):
+		return words["needGloves"]
+	if not _has_tool("screwdriver"):
+		return words["needScrewdriver"]
+	return "" if _has_tool("pliers") else String(words["needPliers"])
 
 func _add_part(e: Dictionary) -> void:
 	var made := BoxSet.part(String(e["item"]))
@@ -166,14 +203,15 @@ func _add_part(e: Dictionary) -> void:
 
 # net_loot.gd: a piece given back to the room lies in the box again.
 func respawn_spot(spot_id: String) -> bool:
+	if not (_spec["items"] + _spec.get("more", [])).has(spot_id):
+		return false
 	for e in _entries():
 		if String(e["id"]) == spot_id:
 			if not parts.has(spot_id):
 				_add_part(e)
 				if _view.is_open():
 					_controls.insert(maxi(0, _controls.size() - 1), _control(parts[spot_id]))   # the switch stays last
-			return true
-	return false
+	return true
 
 func is_open() -> bool:
 	return _view.is_open()
@@ -189,6 +227,7 @@ func open() -> void:
 		return
 	_player = player
 	_health = _hp()
+	_add_missing()
 	_controls = []
 	for p: Part in parts.values():
 		_controls.append(_control(p))
@@ -291,7 +330,7 @@ func pick(id: String) -> void:
 	if not gs.bag_fits(p.item_id):
 		_refuse()
 		return
-	_holding = hot(p.spot_id)
+	_holding = bites(p.spot_id)
 	line = _cfg["words"]["holding" if _holding else "pulling"]
 	_pull = p
 	_pull_t = 0.0
@@ -314,7 +353,7 @@ func careful_seconds() -> float:
 	var power: Dictionary = _cfg["power"]
 	var h: Variant = _player.get("health") if is_instance_valid(_player) else null
 	var level: int = 0 if h == null else int(h.level("arms"))
-	return float(power["carefulSeconds"]) * float((power["armsSlow"] as Array)[level])
+	return _work(float(power["carefulSeconds"])) * float((power["armsSlow"] as Array)[level])
 
 # The hand on the switch: heard by the guards from your spot, and the same for everybody in the room.
 func throw_switch() -> void:
@@ -360,7 +399,7 @@ func _hold_live(delta: float) -> void:
 	elif not _pressing():
 		if _pull_t > float(power["tapSeconds"]):
 			_let_go()
-		elif hot(_pull.spot_id) and rng.randf() < float(power["shockChance"]):   # (a friend may just have thrown the switch)
+		elif bites(_pull.spot_id) and rng.randf() < float(power["shockChance"]):   # (a friend may just have thrown the switch)
 			_shock()
 		else:   # lucky: it comes out as any other part
 			_holding = false
@@ -458,16 +497,18 @@ func _say() -> void:
 		head = String(GameData.load_data("items")["ITEMS"][parts[id].item_id]["name"])
 		if hot(id):
 			head = String(words["liveTag"]) % head
-			foot = "footLive"
+			if bites(id):
+				foot = "footLive"
 	elif id == SWITCH:
 		head = words["switch"]
 		foot = "footSwitch"
 	var body := line
 	if body == "":
-		body = words["empty"] if parts.is_empty() else ("" if head != "" else words["look"])
+		body = words["empty"] if parts.is_empty() else (_hint(id) if head != "" else words["look"])
 	_view.caption.write(head, body, words[foot])
 
 func _process(delta: float) -> void:
+	_it.hold_seconds = _work(float(_cfg["openHoldSeconds"]))   # a room's tools may arrive after the floor is built
 	var open_now := _view.screen != null and _view.screen.is_open()
 	_door_k = move_toward(_door_k, 1.0 if open_now else 0.0, delta / float(_cfg["doorSeconds"]))
 	_door.rotation.y = deg_to_rad(float(_cfg["doorAngle"])) * smoothstep(0.0, 1.0, _door_k)
@@ -492,7 +533,7 @@ func _process(delta: float) -> void:
 			_hold_live(delta)
 			return
 		_pull_t += delta
-		var k := minf(1.0, _pull_t / float(_cfg["pullSeconds"]))
+		var k := minf(1.0, _pull_t / _work(float(_cfg["pullSeconds"])))
 		if not _sent:   # once sent it is all the way out, however it got there
 			_pull.position.z = 0.01 + float(_cfg["pullOutM"]) * smoothstep(0.0, 1.0, k)
 		if k >= 1.0 and not _sent:
@@ -501,7 +542,7 @@ func _process(delta: float) -> void:
 # The part is out: heard, and it is mine unless the host of the room says otherwise.
 func _hand_over() -> void:
 	_sent = true
-	_pull_t = maxf(_pull_t, float(_cfg["pullSeconds"]))
+	_pull_t = maxf(_pull_t, _work(float(_cfg["pullSeconds"])))
 	var p := _pull
 	part_pulled(p.spot_id, p.item_id)
 	var loot := NetLoot.shared(p)

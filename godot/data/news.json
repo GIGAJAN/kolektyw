@@ -199,7 +199,7 @@
         "platinum": 15
       },
       "headline": "Fabryka katalizatorów kupuje pallad.",
-      "detail": "Każdy samochód w kraju ma w rurze kilka gramów bogactwa. Twoja piwnica też coś ma."
+      "detail": "Każdy samochód w kraju ma w rurze kilka gramów bogactwa. Twoja działka też coś ma."
     },
     {
       "id": "jewellers_stock",
@@ -248,7 +248,7 @@
         0,
         0
       ],
-      "headline": "Na podwórku ktoś mierzy sznurkiem coś bardzo dużego.",
+      "headline": "Na działkach ktoś mierzy sznurkiem coś bardzo dużego.",
       "detail": "Dozorca kiwa głową z niedowierzaniem. Podobno fundament, ale pod co, nie mówi."
     },
     {
@@ -302,14 +302,14 @@
         6,
         6
       ],
-      "headline": "Komunikat: winda na podwórku rusza w górę.",
-      "detail": "Prosimy zapiąć pasy i wyłączyć żelazko. Piwnica pozdrawia gwiazdy."
+      "headline": "Komunikat: winda na działkach rusza w górę.",
+      "detail": "Prosimy zapiąć pasy i wyłączyć żelazko. Działka pozdrawia gwiazdy."
     },
     {
       "id": "order_kind",
       "orders": 1,
       "headline": "W skupie chwalą jednego złomiarza za terminową dostawę.",
-      "detail": "Nazwiska nie podają, ale kierownik patrzy w stronę twojej piwnicy."
+      "detail": "Nazwiska nie podają, ale kierownik patrzy w stronę twojej działki."
     },
     {
       "id": "order_regular",
@@ -322,6 +322,28 @@
       "missed": 1,
       "headline": "Plotka: w skupie ktoś nie dowiózł towaru na czas.",
       "detail": "Kierownik zrobił się cichy i spokojny, a to najgorszy znak."
+    }
+  ],
+  "AFTERMATH": [
+    {
+      "after": 0,
+      "headline": "Działkowcy z ogrodu „Świt” mówią o huku i łunie nad lasem.",
+      "detail": "Jedni widzieli błysk, inni beczkę na sznurku. Zarząd prosi, żeby ustalić jedną wersję."
+    },
+    {
+      "after": 1,
+      "headline": "Milicja sprawdziła działki i niczego nie stwierdziła.",
+      "detail": "W protokole: maszt, lina, brak cysterny. Braku cysterny nikt nie zgłaszał."
+    },
+    {
+      "after": 4,
+      "headline": "W skupie pytają, czy ktoś nie widział jednej cysterny.",
+      "detail": "Kierownik mówi, że tyle blachy nie znika. Chyba że w górę, a za to skup nie płaci."
+    },
+    {
+      "after": 21,
+      "headline": "Podobno na działkach coś kiedyś poleciało w niebo.",
+      "detail": "Dozorca opowiada to za setkę. Za dwie dodaje, że ktoś stamtąd machał."
     }
   ],
   "NEWS": {

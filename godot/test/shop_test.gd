@@ -35,7 +35,7 @@ func _initialize() -> void:
 	current_scene = _cellar
 	await process_frame
 	await process_frame
-	for part: Callable in [_rules_part, _save_part, _all_part, _room_part, _screen_part, _baked_part]:
+	for part: Callable in [_rules_part, _save_part, _tool_part, _all_part, _room_part, _screen_part, _baked_part]:
 		part.call()
 		if _bad:
 			break
@@ -82,14 +82,32 @@ func _all_part() -> void:
 	_gs.state["money"] = 1000
 	var stash: Node = _cellar.get_node("Stash")
 	var spent := 0
-	for id: String in Shop.ids():
+	var goods := Shop.ids().filter(func(g: String) -> bool: return not Shop.sells_tool(g))
+	for id: String in goods:
 		var had: int = _gs.count_item(id)
 		_check(Shop.buy(_gs, id) == "" and _gs.count_item(id) == had + 1, "could not buy %s" % id)
 		spent += Shop.price(id)
 		_check(stash.stored().any(func(e: Dictionary) -> bool: return e["id"] == id), "%s has no place in the wardrobe" % id)
 		var bag: int = _gs.state["bag"].size()
 		_check(_gs.stash_to_bag(id) and _gs.state["bag"].size() == bag + 1 and _gs.state["bag"].back() == id, "%s cannot be taken into the bag" % id)
-	_check(Shop.ids().size() == 6 and int(_gs.state["money"]) == 1000 - spent, "%d goods, money %s after spending %d" % [Shop.ids().size(), _gs.state["money"], spent])
+	_check(goods.size() == 6 and Shop.ids().size() == 12 and int(_gs.state["money"]) == 1000 - spent, "%d goods, money %s after spending %d" % [goods.size(), _gs.state["money"], spent])
+
+# The tools (#864): money once, into state["tools"] (not the stash), kept by save and load; kiosk prices as agreed.
+func _tool_part() -> void:
+	for q: Array in [["bandage", 15, 3], ["dressing", 40, 2], ["splint", 25, 1], ["sausage", 30, 3], ["bottle", 10, 4], ["vodka", 35, 2]]:
+		_check(Shop.price(q[0]) == q[1] and int(Shop.good(q[0])["perDay"]) == q[2], "%s: price or pieces changed" % q[0])
+	for q: Array in [["hacksaw", 120], ["jack", 350], ["angle_grinder", 1500], ["screwdriver", 60], ["pliers", 90], ["insulated_gloves", 500]]:
+		_gs.reset_state()
+		var id: String = q[0]
+		_check(Shop.price(id) == q[1], "%s costs %d" % [id, Shop.price(id)])
+		_gs.state["money"] = int(q[1]) - 1
+		_check(Shop.buy(_gs, id) == "money" and _gs.state["tools"].is_empty(), "%s sold for too little" % id)
+		_gs.state["money"] = 2000
+		_check(Shop.buy(_gs, id) == "" and Shop.buy(_gs, id) == "owned", "%s: buy, then buy again" % id)
+		_check(int(_gs.state["money"]) == 2000 - int(q[1]) and _gs.state["tools"] == [id] and _gs.count_item(id) == 0, "%s: money %s, tools %s" % [id, _gs.state["money"], _gs.state["tools"]])
+		_check(_gs.save_game(), "could not save")
+		_gs.reset_state()
+		_check(_gs.load_game() and _gs.state["tools"] == [id] and Shop.stock(_gs, id) == 0, "%s lost by save and load" % id)
 
 # Two copies of the save kept alike by net_state.gd's own ops, without a network.
 func _room_part() -> void:
@@ -133,7 +151,7 @@ func _screen_part() -> void:
 	_panel = phone.call("call_number", "shop")
 	_check(_panel != null and _panel.is_open and paused, "the phone's Kiosk call did not open the kiosk")
 	var v = _panel.view
-	_check(v.ids().size() == 12, "%d things to point at, expected 12" % v.ids().size())
+	_check(v.ids().size() == 24, "%d things to point at, expected 24" % v.ids().size())
 	for id: String in v.ids():
 		var p: Vector2 = v.on_picture(id)
 		_check(v.pick_at(p) == id and Rect2(Vector2.ZERO, v.vp.size).has_point(p), "pointing at %s (%s) picks '%s'" % [id, p, v.pick_at(p)])

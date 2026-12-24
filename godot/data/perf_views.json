@@ -1,9 +1,9 @@
 {
-  "_comment": "Viewpoints of tools/perf_places.gd (#843). A new place = a new entry here. name: short Polish label; x, y, z: the eye; yaw in degrees (0 looks -z, 90 -x, -90/270 +x, 180 +z).",
+  "_comment": "Viewpoints of tools/perf_places.gd (#843). limits: ONE budget for every place, the same as depot 6 (docs/DEPOT6_BUILD.md section 2): 2000 draw calls and 1 M triangles a frame; there are no smaller per-place limits (decided 2026-12-23). Provisional until the weakest laptop is measured (#844). A new place = a new entry here. name: short Polish label; x, y, z: the eye; yaw in degrees (0 looks -z, 90 -x, -90/270 +x, 180 +z).",
   "warmup_frames": 30,
   "frames": 120,
   "seed": 843,
-  "limits": { "draw_calls": 1000, "triangles": 1000000, "load_ms": 3000, "frame_ms": 16.7 },
+  "limits": { "draw_calls": 2000, "triangles": 1000000, "load_ms": 3000, "frame_ms": 16.7 },
   "places": [
     {
       "name": "piwnica",
@@ -19,16 +19,6 @@
       ]
     },
     {
-      "name": "podwórko",
-      "scene": "res://scenes/places/courtyard.tscn",
-      "views": [
-        { "name": "start, na północ", "x": -4, "y": 1.6, "z": 8, "yaw": 0 },
-        { "name": "start, na zachód", "x": -4, "y": 1.6, "z": 8, "yaw": 90 },
-        { "name": "start, na południe", "x": -4, "y": 1.6, "z": 8, "yaw": 180 },
-        { "name": "start, na wschód", "x": -4, "y": 1.6, "z": 8, "yaw": 270 }
-      ]
-    },
-    {
       "name": "zajezdnia",
       "scene": "res://scenes/places/depot6.tscn",
       "views": [
@@ -40,6 +30,62 @@
         { "name": "złomowisko ku zbiornikom", "x": 2, "y": 1.6, "z": 128, "yaw": 180 },
         { "name": "peron stacji", "x": -30, "y": 1.6, "z": -3.3, "yaw": -90 },
         { "name": "cmentarzysko wagonów", "x": 34, "y": 1.6, "z": 112, "yaw": -90 }
+      ]
+    },
+    {
+      "name": "działki",
+      "scene": "res://scenes/places/plots.tscn",
+      "views": [
+        { "name": "brama, w głąb", "x": 2, "y": 1.6, "z": 21, "yaw": 4 },
+        { "name": "próbka przy bramie", "x": -6.2, "y": 1.6, "z": 20.5, "yaw": 13 },
+        { "name": "koniec ścieżki, ku bramie", "x": 1.5, "y": 1.6, "z": -19.6, "yaw": 176 }
+      ]
+    },
+    {
+      "name": "pgr",
+      "scene": "res://scenes/places/pgr.tscn",
+      "views": [
+        { "name": "z północy na podwórze", "x": 33, "y": 1.6, "z": -75, "yaw": 180 },
+        { "name": "droga przy oborze, na zachód", "x": 48, "y": 1.6, "z": -40, "yaw": 90 },
+        { "name": "droga przy oborze, na południe", "x": 48, "y": 1.6, "z": -40, "yaw": 180 },
+        { "name": "obora A, korytarz paszowy", "x": 36.6, "y": 1.75, "z": -52, "yaw": 270 },
+        { "name": "obora A, ku zawalonemu dachowi", "x": 55, "y": 1.75, "z": -52.3, "yaw": 280 },
+        { "name": "obora B, od otwartego końca", "x": 76.5, "y": 1.75, "z": -72, "yaw": 90 },
+        { "name": "warsztat, od bramy", "x": 12, "y": 1.75, "z": -47, "yaw": 352 },
+        { "name": "warsztat, z tyłu ku podwórzu", "x": 11.6, "y": 1.75, "z": -61, "yaw": 215 }
+      ]
+    },
+    {
+      "name": "parking",
+      "scene": "res://scenes/places/carpark.tscn",
+      "views": [
+        { "name": "od roweru ku bramie", "x": 7.6, "y": 1.6, "z": 14.2, "yaw": 12 },
+        { "name": "rząd pierwszy, na zachód", "x": 35.4, "y": 1.6, "z": -1.9, "yaw": 74 },
+        { "name": "rząd trzeci, ku bramie", "x": -8, "y": 1.6, "z": -32, "yaw": 210 }
+      ]
+    },
+    {
+      "name": "działki, noc",
+      "scene": "res://scenes/places/plots.tscn",
+      "elevator": 6, "minutes": 1380, "redraw_shadows": true,
+      "views": [
+        { "name": "od wschodu przy wiacie ze stołem", "x": 25.0, "y": 1.7, "z": 5.4, "yaw": 72 },
+        { "name": "wiata, przy łóżku", "x": 10.05, "y": 1.7, "z": 15.53, "yaw": 2.7 },
+        { "name": "brama, w głąb", "x": 2.0, "y": 1.7, "z": 21.0, "yaw": 4 },
+        { "name": "przez ogród, obie wiaty", "x": 20.2, "y": 1.8, "z": 20.4, "yaw": 40 },
+        { "name": "łuna pieca przy bramie", "x": -3.0, "y": 1.7, "z": 21.0, "yaw": -30 }
+      ]
+    },
+    {
+      "name": "działki, dzień",
+      "scene": "res://scenes/places/plots.tscn",
+      "elevator": 6, "minutes": 780, "redraw_shadows": true,
+      "views": [
+        { "name": "od wschodu przy wiacie ze stołem", "x": 25.0, "y": 1.7, "z": 5.4, "yaw": 72 },
+        { "name": "wiata, przy łóżku", "x": 10.05, "y": 1.7, "z": 15.53, "yaw": 2.7 },
+        { "name": "brama, w głąb", "x": 2.0, "y": 1.7, "z": 21.0, "yaw": 4 },
+        { "name": "przez ogród, obie wiaty", "x": 20.2, "y": 1.8, "z": 20.4, "yaw": 40 },
+        { "name": "łuna pieca przy bramie", "x": -3.0, "y": 1.7, "z": 21.0, "yaw": -30 }
       ]
     }
   ]

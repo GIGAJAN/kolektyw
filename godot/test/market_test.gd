@@ -1,7 +1,7 @@
 # Headless test of the scrapyard and the elevator panel (market_logic.gd, scrapyard_panel.gd, elevator_logic.gd, elevator_panel.gd):
 # prices start at the base price, selling burnt copper pays money and removes the metal, silver sells below the board price and
 # pushes its price down, the wall map's "Skup złomu" pin opens the screen (pausing the game), donating fills the elevator stage
-# and completes it (stage + 1, Heat, the site grows), the saved stage is shown when the courtyard loads, save+load keeps it all.
+# and completes it (stage + 1, Heat, the site grows), the saved stage is shown when the plots load, save+load keeps it all.
 #   godot --headless --path godot -s res://test/market_test.gd
 # Prints "MARKET OK" (exit 0) or "MARKET FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -32,7 +32,7 @@ func _initialize() -> void:
 		return
 	cellar.queue_free()
 	await process_frame
-	var yard := (load("res://scenes/places/courtyard.tscn") as PackedScene).instantiate()
+	var yard := (load("res://scenes/places/plots.tscn") as PackedScene).instantiate()
 	root.add_child(yard)
 	current_scene = yard
 	await process_frame
@@ -237,7 +237,7 @@ func _elevator_part(yard: Node) -> bool:
 	var site := yard.get_node_or_null("ElevatorSite")
 	var panel := site.get_node_or_null("ElevatorPanel") if site != null else null
 	if panel == null:
-		_fail("no ElevatorPanel under the courtyard's ElevatorSite")
+		_fail("no ElevatorPanel under the ElevatorSite")
 		return false
 	var has_use := false
 	for c in site.get_children():
@@ -300,7 +300,7 @@ func _elevator_part(yard: Node) -> bool:
 	_gs.save_game()
 	_gs.reset_state()
 	_gs.load_game()
-	var yard2 := (load("res://scenes/places/courtyard.tscn") as PackedScene).instantiate()
+	var yard2 := (load("res://scenes/places/plots.tscn") as PackedScene).instantiate()
 	root.add_child(yard2)
 	await process_frame
 	if int(yard2.get_node("ElevatorSite").get("stage")) != 3:

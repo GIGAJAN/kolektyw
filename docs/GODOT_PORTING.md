@@ -40,6 +40,11 @@ Ma wypisać `SMOKE OK`. Przy błędzie: `SMOKE FAIL: <powód>`.
 
 Wszystkie testy naraz, tak jak na GitHubie (#737): `python godot/test/run_tests.py` (po 4 naraz, każdy z własnym pustym folderem zapisu; bez okien, z niskim priorytetem). Jeden test: `python godot/test/run_tests.py stove`. Lista testów i warunek zaliczenia każdego: `godot/test/ci_tests.txt`; nowy test to nowa linijka w tej liście, nie nowy krok w `.github/workflows/godot.yml`.
 
+## Nagranie testowe mechanik (#1074)
+`python godot/tools/mechanics_reel.py <folder na filmy>` nagrywa `ruch_przed_po.mp4` (ten sam tor: ruch classic i thief) i `mechaniki.mp4` (przegląd gry). Gra idzie przez `quiet.py` (żadnych okien), z pustym folderem zapisu na każde ujęcie (twój zapis jest bezpieczny), potrzebny `ffmpeg`. Tylko jedno ujęcie: `python godot/tools/mechanics_reel.py <folder> mechaniki --only stove,phone`. Ujęcia: `godot/tools/mechanics_reel.json`, ich scenariusze: `reel_course.gd` i `reel_shots.gd`. Na Linuksie bez ekranu uruchom pod `xvfb-run` z programowym Vulkanem.
+
+Profil ruchu do porównania w grze: `moveProfile` w `godot/data/player.json` (domyślnie `thief`, stary ruch to `classic`) albo start `zlomiarz.exe -- move=classic`.
+
 ## Jak przetestować PR
 1. GitHub → PR → zakładka **Checks** → workflow **godot** (zielony).
 2. Na dole strony przebiegu: **Artifacts → zlomiarz-windows** (ZIP).
@@ -52,6 +57,15 @@ Liczby z `data/player.json` i `data/flashlight.json` przez `scripts/game_data.gd
 WASD chodzenie, Shift bieg (stamina), Ctrl trzymany lub C przełącznik: kucanie, Spacja skok, mysz rozgląda się, **F latarka**, Esc puszcza myszkę, klik łapie ją z powrotem. **Ruch (#446)**: stopnie i krawężniki do 0,4 m (`player_stairs.gd`, kamera łagodnie podjeżdża), **Spacja przy krawędzi** 0,4 do 1,8 m wciąga na górę (`player_ledge.gd`; ciało z metadanymi `no_climb` nigdy nie jest chwytane), **Alt + A/D/W** pochylanie głowy (`player_lean.gd`, głowa nie wchodzi w ścianę; `head_world_position()` dla strażników), **C lub Ctrl podczas biegu** ślizg (`player_slide.gd`), czas kojota i bufor skoku (0,12 s). Liczby w `data/player.json`; kod zaadaptowany z dwóch paczek MIT: `godot/THIRD_PARTY.md`. Test: `test/movement_test.gd` (`MOVEMENT OK`). Jeszcze nie ma: leżenie, drabiny, okna (przeskok), waga plecaka.
 **Czucie sterowania (#824)**: chód 4,0, bieg 6,5, kucanie 2,9, ślizg od 8,0 m/s (`data/player.json`); mysz `mouseRadPerCount` 0,0011 rad na punkt razy „Czułość myszy” (100 punktów = 6,3°); skok w sprincie trzyma prędkość; pole widzenia 59° w pionie = 90° w poziomie na 16:9 (kamera i `settings.json` trzymają pion, szafka pokazuje poziom); `version` w `settings.json` zeruje raz stare `mouse` i `fov`. Test: `test/controls_feel_test.gd` (`CONTROLS FEEL OK`).
 Ręce: darmowy (CC0) model "PSX First Person Arms" (Drillimpact, `props/fp_arms/`, kredyty w CREDITS.txt) z NASZĄ teksturą (`tools/make_arms_texture.gd`), kod w `scripts/fp_arms.gd`: prawa pięść trzyma latarkę, lewa dłoń pcha drzwi (E, animacja z paczki). F wsuwa/wysuwa latarkę. Latarka to osobny obiekt fizyczny (`scenes/torch.tscn`, `scripts/torch.gd`): jest zawsze w dłoni (BoneAttachment3D na kości dłoni + znacznik Grip), nie da się jej odłożyć (#838). Nasze ręce zbudowane w kodzie (`scripts/fp_hand.gd`) zostają jako zapas (flaga `USE_PACK_ARMS` w `player.gd`). Rekwizyty PSX Post-Soviet są **licencjonowane, bez redystrybucji**: leżą w `godot/licensed/` (poza gitem, patrz `.git/info/exclude`), a `scripts/local_props.gd` po cichu je pomija, gdy folderu nie ma (CI).
+
+**Wygoda sterowania (#1084)**, liczby w `data/player.json`, test `test/controls_comfort_test.gd`:
+- Drabina: obraz dojeżdża na miejsce (bez obracania widoku), najwyżej 5,5 cm na klatkę.
+- E wciśnięte do 0,15 s przed pojawieniem się podpowiedzi działa raz; trzymane E się nie powtarza.
+- Napis [E] jest o jeden rozmiar większy (`promptScale`). Wychylenie rusza łagodnie (`leanEaseIn`).
+- W kucki nie schodzisz z progu wyższego niż 0,6 m (`player_edge.gd`): skok, wstanie, sprint albo 0,6 s pchania w krawędź puszcza.
+- Pełny plecak (20 kg): chód i bieg 15% wolniej (`loadSlow`); kucanie, wózek i hałas bez zmian.
+- Mapa w stróżówce działa też z progu; ściany nadal ją zasłaniają.
+- Kiosk mówi, gdzie trafiła kupiona rzecz (`data/shop.json` `BOUGHT`).
 
 ## Jak przenieść kolejne miejsce (skrypt, nie ręcznie)
 Miejsce przenosi **skrypt**: gra JS zapisuje wygląd miejsca do `.glb`, a Godot układa z tego scenę. Jedno miejsce = jeden PR. Gotowe: piwnica (`cellar`), podwórko (`courtyard`) z placem budowy windy (wygląd każdego etapu), kotłownia (`testBuilding`, niżej), zajezdnia (`depot`, noc); w kolejce: garaż, komisariat, targ.
@@ -85,3 +99,16 @@ Kolory: płaski kolor z `godot/materials/` podmienia się sam (skrypt `godot/too
 
 ## Menu (`scripts/menu.gd`, autoload `Menu`, liczby i teksty w `data/menu.json`)
 Tytuł na starcie (nie w `--headless`), Esc w grze = pauza (Wznów / Ustawienia / Menu główne), Ustawienia: głośność, czułość myszy, styl retro; zapis w `user://settings.json`. Gra jest wstrzymana (`get_tree().paused`) pod menu. Zrzuty: `-s res://tools/menu_shot.gd -- title|pause|settings|credits out.png`.
+
+## Torch and anvil (#1033, ported)
+`scrap_station.gd` (E at the anvil) + `scrap_minigame.gd` + `scrap_view.gd` / `scrap_model.gd` (the picture) + `scrap_sounds.gd`
+(sounds made in code). The old game has no minigame here (`src/cellar/scrapStation.js`): hold 0.6 s, then `seconds + secondsPerKg x kg`.
+Result: `cellar_processing.gd` `process_scrap()`: steel scrap = weight x yield; cans and battery plates = their metal x yield;
+Heat = kg x heatPerKg x smokeFactor. Another place hosts it with `with_model = true` (brings the anvil; front faces -x).
+Not ported: generator fuel, the level-2 hood, buying the level. Test: `test/scrap_station_test.gd`.
+
+## Electronics bench (#1032, ported)
+`electronics_station.gd` (E at the bench) + `dismantle_minigame.gd` (rules, 1:1 from `src/minigames/dismantling.js`) +
+`dismantle_view.gd` / `dismantle_model.gd` (the picture) + `electronics_sounds.gd` (sounds made in code). Result:
+`cellar_processing.gd` `dismantle()`. Another place hosts it with `with_model = true` (brings the table; front faces -x).
+Not ported: generator fuel for level 3, buying the levels, the level 2/3 parts on the furniture. Test: `test/dismantle_test.gd`.

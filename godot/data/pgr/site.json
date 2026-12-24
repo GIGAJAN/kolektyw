@@ -1,0 +1,54 @@
+{
+  "_comment": "The collective farm (#855, scripts/pgr/pgr_site.gd). Plan metres: x = east, n = north from the south-west corner of the 110 x 80 m site (world z = -n), heights up. buildings: foot = [x0, x1, n0, n1], h = top; parts are what is drawn AND what stops you: box [x0, x1, n0, n1, y0, y1], cyl [x, n, diameter, y0, y1]; look = wall / roof / dark. Dark block-outs for now; real = true: built from data/pgr/buildings.json (#856), foot and h are only checked.",
+  "size": [110, 80],
+  "floor": 0.05,
+  "looks": { "wall": "ASPHALT", "roof": "TAR", "dark": "STEEL_DARK" },
+  "fence": { "_comment": "south = n of the fence with the gate; the other three sides are the site's edges", "south": 10.0, "gate": [17.5, 22.5], "h": 2.0, "post": 3.0, "wallH": 8.0 },
+  "forecourt": { "_comment": "the bit outside the gate where the vehicle stands", "x": [8.0, 32.0], "south": 0.0 },
+  "vehicle": { "kind": "bike", "at": [17.2, 4.5], "yaw": 90, "text": "Wsiądź na rower i wracaj do domu" },
+  "cowshed": { "_comment": "the finished sample (data/pgr/sample.json): the middle of cowshed A's south wall", "at": [57.5, 46.0] },
+  "road": { "_comment": "old slabs (depot6/yard_slabs.json recipe), [x0, x1, n0, n1]; the sample brings its own stretch at x 49.9..65.4", "slab": 1.72, "pieces": [[18.55, 21.45, -22.0, 39.55], [18.55, 49.9, 39.55, 42.45], [65.45, 100.0, 39.55, 42.45]] },
+  "paths": { "_comment": "trodden mud [width, [x, n], ...]", "list": [
+    { "w": 3.0, "pts": [[33, 42], [33, 62], [33, 79]] },
+    { "w": 5.0, "pts": [[33, 62], [57, 62], [82, 62]] },
+    { "w": 4.0, "pts": [[20, 46], [18, 55]] },
+    { "w": 3.0, "pts": [[21, 22], [28, 22]] },
+    { "w": 4.0, "pts": [[21, 32], [46, 32], [63, 27]] },
+    { "w": 3.5, "pts": [[82, 41], [93, 46], [93, 62]] },
+    { "w": 3.5, "pts": [[84, 41], [86, 30], [94, 22]] },
+    { "w": 2.0, "pts": [[82, 62], [100, 68]] }
+  ] },
+  "lamps": { "_comment": "as data/pgr/sample.json lamp (that one, at the cowshed gate, comes with the sample); these three use its numbers with the places below; the last one shines into the workshop's east window", "list": [
+    { "at": [23.6, 9.0], "arm": 180, "ry": -4, "lean": 1.2 },
+    { "at": [35.0, 29.2], "arm": -90, "ry": 3, "lean": -1.0 },
+    { "at": [22.4, 56.0], "arm": 180, "ry": 8, "lean": 1.8, "light": { "energy": 12.0, "range": 17.0, "angle": 62.0, "attenuation": 1.0, "angleAttenuation": 0.5, "tilt": 16.0, "shadow": true, "fadeBegin": 45.0, "fadeLength": 10.0, "fadeShadow": 40.0 } }
+  ] },
+  "edge": { "_comment": "scripts/outdoor/dark_edge.gd; line and gaps in plan metres (turned into world x, z by pgr_site.gd); the gap lets the road into the wood", "line": [[-7, -4], [-7, 87], [117, 87], [117, -4], [-7, -4]], "gaps": [[11, 29, -30, 0]], "end": [[30, -24], [10, -24]] },
+  "night": { "_comment": "#856: the depot's moon (data/depot6/lamps.json: disc, colour, shadows, strength), standing here in the south so it falls in through the broken south windows, the workshop's door gap and the open side of cowshed B. yaw as the player's (180 = south), height in degrees, moon = times the depot's moonlight, ambient = the faint light from everywhere (depot 6: 0.15); shadowSplits 1 and a shorter shadowDistance keep the draw calls down", "yaw": 158, "height": 30, "moon": 1.0, "shadowSplits": 1, "shadowDistance": 40.0, "ambient": 0.45 },
+  "buildings": [
+    { "id": "cowshed_a", "name": "Obora A", "foot": [35, 80, 46, 58], "h": 4.4, "real": true },
+    { "id": "cowshed_b", "name": "Obora B (wschód zawalony)", "foot": [35, 80, 66, 78], "h": 4.4, "real": true },
+    { "id": "workshop", "name": "Warsztat z kanałem", "foot": [8, 18, 46, 64], "h": 5.5, "real": true },
+    { "id": "wreck_shed", "name": "Wiata z wrakami", "foot": [3, 12, 17, 35], "h": 4.5, "parts": [
+      { "box": [3, 3.3, 17, 35, 0, 4.3], "look": "wall" },
+      { "box": [11.7, 12, 17, 17.3, 0, 4.3], "look": "dark" }, { "box": [11.7, 12, 26, 26.3, 0, 4.3], "look": "dark" }, { "box": [11.7, 12, 34.7, 35, 0, 4.3], "look": "dark" },
+      { "box": [3, 12, 17, 35, 4.3, 4.5], "look": "roof" },
+      { "box": [4.5, 9.0, 19.5, 21.7, 0, 1.6], "look": "dark" }, { "box": [5.0, 10.5, 28.5, 31.0, 0, 2.3], "look": "dark" } ] },
+    { "id": "office", "name": "Biuro", "foot": [28, 42, 18, 27], "h": 6.0, "parts": [
+      { "box": [28, 42, 18, 27, 0, 5.7], "look": "wall" }, { "box": [28, 42, 18, 27, 5.7, 6.0], "look": "roof" } ] },
+    { "id": "barn", "name": "Stodoła", "foot": [48, 78, 14, 26], "h": 7.0, "parts": [
+      { "box": [48, 78, 14, 26, 0, 5.4], "look": "wall" }, { "box": [48, 78, 15.5, 24.5, 5.4, 6.3], "look": "roof" }, { "box": [48, 78, 18, 22, 6.3, 7.0], "look": "roof" } ] },
+    { "id": "silo_w", "name": "Silos zachodni", "foot": [88, 92, 50, 54], "h": 9.0, "parts": [ { "cyl": [90, 52, 4, 0, 8.6], "look": "wall" }, { "cyl": [90, 52, 3, 8.6, 9.0], "look": "roof" } ] },
+    { "id": "silo_e", "name": "Silos wschodni", "foot": [94, 98, 50, 54], "h": 9.0, "parts": [ { "cyl": [96, 52, 4, 0, 8.6], "look": "wall" }, { "cyl": [96, 52, 3, 8.6, 9.0], "look": "roof" } ] },
+    { "id": "dryer", "name": "Suszarnia", "foot": [86, 92, 58, 63], "h": 11.0, "parts": [
+      { "box": [86, 92, 58, 63, 0, 4.0], "look": "wall" }, { "box": [87.5, 90.5, 59, 62, 4.0, 11.0], "look": "dark" } ] },
+    { "id": "trench", "name": "Silos przejazdowy (kiszonka)", "foot": [84, 104, 14, 30], "h": 1.6, "parts": [
+      { "box": [84, 104, 14, 14.6, 0, 1.6], "look": "wall" }, { "box": [84, 104, 29.4, 30, 0, 1.6], "look": "wall" }, { "box": [103.4, 104, 14.6, 29.4, 0, 1.6], "look": "wall" } ] },
+    { "id": "transformer", "name": "Trafo", "foot": [100.5, 103.5, 68.5, 71.5], "h": 3.0, "parts": [
+      { "box": [100.5, 103.5, 68.5, 71.5, 0, 2.8], "look": "wall" }, { "box": [100.5, 103.5, 68.5, 71.5, 2.8, 3.0], "look": "roof" } ] },
+    { "id": "boiler", "name": "Kotłownia z kominem", "foot": [6, 16, 68, 76], "h": 14.0, "parts": [
+      { "box": [6, 16, 68, 76, 0, 4.8], "look": "wall" }, { "box": [6, 16, 68, 76, 4.8, 5.0], "look": "roof" }, { "cyl": [14.5, 74.5, 1.2, 5.0, 14.0], "look": "dark" } ] },
+    { "id": "water_tower", "name": "Wieża ciśnień", "foot": [24.5, 27.5, 70.5, 73.5], "h": 16.0, "parts": [
+      { "cyl": [26, 72, 1.2, 0, 12.5], "look": "dark" }, { "cyl": [26, 72, 3, 12.5, 16.0], "look": "wall" } ] }
+  ]
+}

@@ -5,6 +5,7 @@ extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
+const MoveProfile := preload("res://scripts/move_profile.gd")
 
 const RAY_LENGTH := 5.0
 const WORLD_LAYER := 1
@@ -16,6 +17,10 @@ var progress := 0.0  # 0..1 of the hold in progress (0 when idle)
 var _camera: Camera3D
 var _body: CollisionObject3D
 var _reach := 2.2
+var _buffer_s := 0.0
+var _buffer := -1.0       # seconds an E press with nothing to use is still waiting
+var _cool := 0.0          # just used something: a second tap must not grab whatever comes up next
+var _was_climbing := false
 var _was_pressed := false
 var _holding: InteractableScript = null
 var _hold_time := 0.0
@@ -26,6 +31,8 @@ func setup(camera: Camera3D, body: CollisionObject3D) -> void:
 	_camera = camera
 	_body = body
 	_reach = float(((GameData.load_data("godot_tuning")).get("interact", {}) as Dictionary).get("reachM", 2.2))
+	var cfg := MoveProfile.numbers()
+	_buffer_s = float(cfg["eBuffer"])
 	_query.collide_with_areas = true
 	_query.collide_with_bodies = true
 	_query.collision_mask = WORLD_LAYER | InteractableScript.INTERACT_LAYER
@@ -39,6 +46,25 @@ func _physics_process(delta: float) -> void:
 	var pressed := Input.is_action_pressed("interact")
 	var just := pressed and not _was_pressed
 	_was_pressed = pressed
+	# E a moment before the prompt shows still counts, once, for the first thing that comes up (#1084).
+	_buffer -= delta
+	_cool -= delta
+	var climbing: bool = _body.get("ladder_active") == true
+	if climbing or _was_climbing:
+		_buffer = -1.0  # that press was for the ladder (let go: it must not grab it again)
+	elif just:
+		_buffer = _buffer_s if aimed == null and _cool <= 0.0 else -1.0
+		if aimed != null:
+			_cool = _buffer_s * 2.0
+	elif aimed != null and _buffer > -0.001:
+		_buffer = -1.0
+		just = true
+		_cool = _buffer_s * 2.0
+		if aimed.hold_seconds <= 0.0:
+			aimed.used.emit()
+			_was_climbing = climbing
+			return
+	_was_climbing = climbing
 	if aimed == null or not pressed:
 		_holding = null
 		_hold_time = 0.0
@@ -67,11 +93,21 @@ func _physics_process(delta: float) -> void:
 func _set_aimed(target: InteractableScript) -> void:
 	if target == aimed:
 		return
-	if aimed != null and is_instance_valid(aimed):
+	if aimed != null:
 		aimed.is_aimed = false
+		aimed.tree_exiting.disconnect(_drop_aimed)
 	aimed = target
 	if aimed != null:
 		aimed.is_aimed = true
+		aimed.tree_exiting.connect(_drop_aimed)
+
+# The aimed thing is leaving the tree (picked up, taken by a friend, gone with its place): let go now, while it
+# still exists. A freed one compares equal to null, so the next ray would never clear it (#1029).
+func _drop_aimed() -> void:
+	_set_aimed(null)
+	_holding = null
+	_hold_time = 0.0
+	progress = 0.0
 
 # One ray straight ahead; non-interactable areas (trigger zones) are skipped, walls stop it.
 func _find_target() -> InteractableScript:

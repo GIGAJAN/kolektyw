@@ -210,22 +210,18 @@ static func _sleepers(zone: Depot6Zone, pts: PackedVector2Array, tc: Dictionary)
 			next_s += step
 		run += l
 
-# Buffer stop at track end E, d = unit vector pointing AWAY from the track. Two posts on the rail lines, a beam across,
-# two buffers sticking towards the track; one collider 0.6 deep behind E.
+# Buffer stop at track end E, d = unit vector pointing AWAY from the track. What you see is a baked shape of rolled steel
+# (#899, set "stops", tools/depot_stops_shapes.py) in one of three states of wear, picked by where it stands so
+# that neighbours differ; one collider 0.6 deep behind E.
+const STOPS := ["stop_a", "stop_b", "stop_c"]
+
+static func stop_piece(e: Vector2) -> String:
+	return STOPS[posmod(floori((3.0 * e.x + e.y) / 8.0), STOPS.size())]
+
 static func buffer_stop(zone: Depot6Zone, e: Vector2, d: Vector2, tc: Dictionary) -> void:
 	var st: Dictionary = tc["stop"]
 	var rt := float(tc["railTop"])
-	var half_g := float(tc["gauge"]) / 2.0
-	var post := float(st["post"])
-	var deep := float(st["beamDeep"])
-	for sg in [1.0, -1.0]:
-		zone.obox(e, d, 0.0, post, sg * half_g - post / 2.0, sg * half_g + post / 2.0, rt, rt + float(st["postH"]), "steel")
-		var ba: float = float(st["bufAcross"]) * sg
-		var by := rt + float(st["bufY"])
-		var bh := float(st["bufHalf"])
-		zone.obox(e, d, -float(st["bufOut"]), 0.0, ba - float(st["buf"]) / 2.0, ba + float(st["buf"]) / 2.0, by - bh, by + bh, "steel")
-	var blen := float(st["beamLen"])
-	zone.obox(e, d, 0.0, deep, -blen / 2.0, blen / 2.0, rt + float(st["beamY0"]), rt + float(st["postH"]), "rust")
+	Depot6Shapes.place(zone, "stops", stop_piece(e), {"o": e, "uv": Vector2(d.y, -d.x), "vv": -d, "fy": 0.0})
 	var cd := float(st["colDeep"])
 	var cw := float(st["colAcross"])
 	var mid := e + d * (cd / 2.0)

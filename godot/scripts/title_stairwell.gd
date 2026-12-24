@@ -110,11 +110,17 @@ func _ready() -> void:
 	_show_caption()
 
 func _build_set() -> void:
-	_set = StairwellSet.new()
+	_set = (load(_cfg["set"]) as GDScript).new() if _cfg.has("set") else StairwellSet.new()  # "set": another view with the same things in it (title_gate.gd, #1049)
 	vp.add_child(_set)
 	_set.build(_cfg, not _off.has("continue"))
 	_set.board.write(_credits)
 	_set.key.unlocked.connect(func() -> void: picked.emit("confirmYes"))
+	if camera != null:
+		_dress()
+
+func _dress() -> void:  # a view under the open sky brings its own air
+	if _set.has_method("dress"):
+		_set.dress(camera, _torch)
 
 static func _v(a: Array) -> Vector3:
 	return Vector3(a[0], a[1], a[2])
@@ -149,6 +155,7 @@ func _add_camera() -> void:
 	_torch.shadow_blur = 0.4
 	_torch.position = camera.position + _v(t["offset"])
 	vp.add_child(_torch)
+	_dress()
 
 func _caption_label(f: FontFile) -> Label:
 	var l := Label.new()

@@ -63,7 +63,7 @@ func _make(keep_saved := false) -> void:
 	_player = PlayerScene.instantiate() as CharacterBody3D
 	_player.position = Vector3(0, 0.02, 2.0)
 	_world.add_child(_player)
-	_cart = Cart.placed("yard")
+	_cart = Cart.placed("plots")
 	_world.add_child(_cart)
 	await _ticks(20)
 
@@ -185,7 +185,7 @@ func _run() -> void:
 	var piece := PickupItem.new()
 	piece.item_id = heavy
 	piece.spot_id = "x1"
-	piece.place_id = "yard"
+	piece.place_id = "plots"
 	_world.add_child(piece)
 	if not piece.net_take() or _cart.load_ids != [heavy]:
 		return _fail("overflow did not go on the cart: %s" % [_cart.load_ids])
@@ -217,7 +217,7 @@ func _run() -> void:
 		_gs.reset_state()
 		await _make()
 		var run := RaidRun.new()
-		run.place_id = "yard"
+		run.place_id = "plots"
 		run.vehicle_position = Vector3(float(case[1]), 0, 0)
 		_world.add_child(run)
 		_gs.bag_add("medal")
@@ -229,6 +229,7 @@ func _run() -> void:
 			"caught":
 				run.caught()
 			"cuffed":
+				_cart.grab(_player)
 				run.cuffed(_player)
 			_:
 				run.leave_clean()
@@ -236,11 +237,11 @@ func _run() -> void:
 		var want_home: float = bag_kg + cart_kg if case[0] == "near" else (bag_kg if case[0] == "far" else -1.0)
 		if (want_home >= 0.0 and absf(home - want_home) > 0.01) or _cart.load_kg() > 0.0 or (case[0] == "caught" and home > bag_kg + 0.01):
 			return _fail("%s: bag %.1f, cart %.1f, home %.1f" % [case[0], bag_kg, cart_kg, home])
-		if case[0] != "cuffed" and (_gs.state["cart"] as Dictionary).has("yard"):
+		if case[0] != "cuffed" and (_gs.state["cart"] as Dictionary).has("plots"):
 			return _fail("%s: the cart stays saved after the raid" % case[0])
 		print("OK: %s: bag %.1f kg, cart %.1f kg, home %.1f kg" % [case[0], bag_kg, cart_kg, home])
 
-	# caught() takes me to the cellar: wait for that and clear it away.
+	# caught() takes me home: wait for that and clear it away.
 	await _ticks(180)
 	if current_scene != null and current_scene != _world:
 		current_scene.free()
@@ -263,8 +264,37 @@ func _run() -> void:
 		return _fail("host rules: holder %d at %s, given %s" % [_cart.holder, _cart.global_position, link.given])
 	print("OK: host: first grab wins, only the holder moves it, one of two takes gets the piece")
 
+	# 7b. Cuffed (#965): the host's side of a guest's catch, and his own catch far from a cart the guest pushes.
+	var limit := float(data["caughtAfterPushS"])
+	for case: Array in [["guest pushing", true], ["guest let go just now", true], ["guest let go long ago", false], ["host, guest pushing", false]]:
+		_cart.holder = 0
+		_cart.load_ids = ["medal"]
+		_cart.net_op(2, "grab", {})
+		if String(case[0]) in ["guest let go just now", "guest let go long ago"]:
+			_cart.net_op(2, "release", {})
+		if case[0] == "guest let go long ago":
+			_cart.last_ago = limit + 1.0
+		if case[0] == "host, guest pushing":
+			await _ticks(5)
+			_cart.cuffed_player()
+		else:
+			_cart.net_op(2, "caught", {})
+		if _cart.load_ids.is_empty() != bool(case[1]) or (case[0] == "host, guest pushing" and _cart.holder != 2):
+			return _fail("cuffed, %s: load %s, holder %d" % [case[0], _cart.load_ids, _cart.holder])
+		print("OK: cuffed, %s: cart load %s" % [case[0], _cart.load_ids])
+	# The guest's own machine asks the host and leaves its copy alone.
+	link.guest = true
+	_cart.holder = 0
+	_cart.load_ids = ["medal"]
+	_cart.cuffed_player()
+	if link.sent != ["caught"]:
+		return _fail("guest cuffed sends %s" % [link.sent])
+	link.guest = false
+	print("OK: a cuffed guest asks the host (%s)" % [link.sent])
+
 	# 8. The real depot 6: the cart stands free by the bike and can be pushed along.
 	_gs.reset_state()
+	_gs.state["cart_repaired"] = true  # the wreck at home is paid for (#852)
 	if is_instance_valid(_world):
 		root.remove_child(_world)
 		_world.free()
@@ -312,13 +342,18 @@ func _run() -> void:
 class FakeLink extends Node:
 	var cart: Node
 	var given: Array = []
+	var guest := false
+	var sent: Array = []
 	func is_host() -> bool:
-		return true
+		return not guest
 	func my_id() -> int:
-		return 1
+		return 2 if guest else 1
+	func cart_send(op: String, _data: Dictionary) -> void:
+		sent.append(op)
 	func has_player(_id: int) -> bool:
 		return true
 	func cart_broadcast(_entry: Dictionary) -> void:
 		pass
-	func cart_to(id: int, _op: String, _data: Dictionary) -> void:
-		given.append(id)
+	func cart_to(id: int, op: String, _data: Dictionary) -> void:
+		if op == "give":  # "busy" to a late grabber (#852) is not a piece
+			given.append(id)

@@ -20,26 +20,35 @@
 #               Numbers: data/guard_brain.json "stagger".
 #   caught      cuffing you (CuffScene). Then your bag is taken (RaidRun.cuffed()), you stay cuffed and the raid goes on, he
 #               says "Spadaj." and goes back to his beat (return). Signal `caught`.
+# CUFFED (#957): a player in cuffs is left alone until he frees himself, and `freeGrace` seconds more. He fills neither `spot`
+# nor `hear`, so he is never chased or cuffed again; a guard who sees or hears him only turns and looks (suspicious), says his
+# line and goes back to the beat, at most once per `cuffedLookEvery` seconds. A noise made where he stands (the edge he rubs
+# the cuffs on, a door) counts as his. Kept per player, so a free friend beside him is chased as usual.
 # PEACE (#241): after a catch no guard and no dog pays THAT player any attention for CUFFED.peaceSeconds (cuffing.json): he is
 # not seen, not heard, not smelled. Kept per player (instance id) in each brain and dog; grant_peace() sets them all.
 # HOW HE NOTICES YOU: only numbers from the player's side (StealthSense, fed as player.stealth_visibility / stealth_noise /
 # stealth_light) against his side (GuardSense: distance, angle off his gaze, walls, torch beam). Rays: one eye -> chest line of
-# sight per player per look (+ the head when the chest is hidden, + up to 2 wall counts when it is blocked and he may hear you).
+# sight per player per look (+ the head when the chest is hidden, + up to 2 wall counts when it is blocked and he may hear you,
+# + the corner test, 3 rays per doorway tried, so a sound through an open doorway round a corner is only a little dulled, #1024).
 # MULTIPLAYER: only the host thinks. is_authority() = single-player or multiplayer.is_server(); on a client the brain does nothing
 # and the GuardPatrol is not driven either (Depot6Guards sets that). No networking code here.
 # A guest is sensed through a stand-in (#911, group STAND_IN_GROUP, kept by net_guards.gd): the same numbers and maths as the
-# local player. He stays with the one he started on. No dog is let go at it, no eye tick (yet). Caught (#912): the host plays
-# the same scene's clock against it (guard walks up, cuff pose, "Spadaj.", peace for that guest only) and the guest's own
+# local player. He stays with the one he started on. His dog is let go at it as at the local player (#913). The eye tick is
+# worked out for it too (#914), written on the stand-in and sent to his HUD; what is said or barked is told to HEARERS_GROUP.
+# Caught (#912): the host plays the same scene's clock against it (guard walks up, cuff pose, "Spadaj.", peace for that guest only) and the guest's own
 # machine does the real thing (net_guards.gd): scene, bag, cuffs. Nothing of the host's is touched.
 # Test: test/guard_brain_test.gd drives tick(dt, players) by hand. Numbers: data/guard_brain.json (BRAIN), data/stealth.json.
 class_name GuardBrain
 extends Node
 
+const WallCount := preload("res://scripts/wall_count.gd")
 const GameData := preload("res://scripts/game_data.gd")
 const Sense := preload("res://scripts/npc/guard_sense.gd")
 const PlayerSense := preload("res://scripts/stealth_sense.gd")
-const HudTape := preload("res://scripts/hud_tape.gd")
+const PixelFont := preload("res://scripts/pixel_font.gd")
 const STAND_IN_GROUP := "guard_stand_in"   # a friend in a joint raid, as the host's guards sense him
+const HEARERS_GROUP := "guard_hearers"     # told of a line or a bark, to pass it on to the friends (net_guards.gd)
+const TICK_CLAIM := &"tick_claim"          # on a player's eye: [brain id, his distance, his age (s of game time)] of who set the tick
 
 signal state_changed(old_state: String, new_state: String)
 signal caught(player: Node)
@@ -55,13 +64,13 @@ var alert_left := 0.0          # seconds of being jumpy left
 var best: Dictionary = {}      # the most-noticed player at the last look: see _perceive_player
 var caught_count := 0
 var peace: Dictionary = {}     # player instance id -> seconds left in which he does not exist for this guard
+var bound: Dictionary = {}     # player instance id -> [seconds of grace left, where he stands]: cuffed or just freed (#957)
+var _looked: Dictionary = {}   # player instance id -> seconds before this guard turns to that cuffed man again
+var _cuffed_look := false      # the current suspicion is about a cuffed man: he says his line when he gives it up
 var tick_usec := 0             # total microseconds spent in tick() (the test measures the average)
 var tick_count := 0
 
 static var debug_labels := false   # F11 in debug builds
-static var _eye_owner := 0         # which brain last set the little tick on the eye (the nearest guard wins)
-static var _eye_dist := INF
-static var _eye_stamp := 0
 static var _key_frame := -1        # so that one F11 press toggles once, not once per guard
 
 var _players: Array = []
@@ -127,17 +136,17 @@ func _ready() -> void:
 		_beam = beams[0] as SpotLight3D
 	set_process_unhandled_input(OS.is_debug_build())
 
-func _exit_tree() -> void:
-	if _eye_owner == get_instance_id():
-		_eye_owner = 0
-		_eye_dist = INF
-
 func _physics_process(dt: float) -> void:
 	_players_t -= dt
 	if _players_t <= 0.0:
 		_players_t = 0.5
 		_players = senseable(get_tree())
 	tick(dt, _players)
+
+## In handcuffs right now (the player's Cuffs, or a friend's stand-in; a fake player in a test has none).
+static func is_cuffed(p: Object) -> bool:
+	var c: Variant = p.get("cuffs")
+	return c != null and bool(c.cuffed)
 
 ## Everything he can see or hear: the local player and the friends' stand-ins.
 static func senseable(tree: SceneTree) -> Array:
@@ -163,6 +172,7 @@ func tick(dt: float, players: Array) -> void:
 	alert_left = maxf(0.0, alert_left - dt)
 	_stagger_wait = maxf(0.0, _stagger_wait - dt)
 	_tick_peace(dt)
+	_tick_bound(dt, players)
 	_sense_acc += dt
 	if _sense_acc >= float(cfg["senseEvery"]):
 		_sense(_sense_acc, players)
@@ -217,11 +227,14 @@ func _sense(sdt: float, players: Array) -> void:
 		if p.has_method("is_sensed") and not p.call("is_sensed"):
 			continue   # a friend gone silent: not there
 		_results.append(_perceive_player(p as Node3D))
-	best = _choose()
+	# Only the free ones can be hunted; a cuffed man is at most looked at (below).
+	best = _choose(_results.filter(func(r: Dictionary) -> bool: return not bound.has((r["player"] as Object).get_instance_id())))
 	if best.is_empty():
 		_chase_seen = false
 		spot = maxf(0.0, spot - float(GameData.load_data("stealth")["SPOT"]["forget"]) * sdt)
 		hear = maxf(0.0, hear - float(GameData.load_data("stealth")["SPOT"]["forget"]) * sdt)
+		_notice_cuffed()
+		_feed_eye()
 		return
 	var rd := float(cfg["reactionDelay"])
 	var forget := float(GameData.load_data("stealth")["SPOT"]["forget"])
@@ -245,15 +258,16 @@ func _sense(sdt: float, players: Array) -> void:
 				_chase_seen = bool(r["los"]) and (float(r["dist"]) <= float(cfg["chaseKeepDistance"]) or float(r["sight"]) >= 1.0)
 				if _chase_seen:
 					_last_seen_pos = r["pos"]
+	_notice_cuffed()
 	_feed_eye()
 
 # Which of them he attends to. In a chase only the one he chases; while he is looking into something, the one it is about,
 # unless somebody else is plainly noticed and that one is not; otherwise whoever he notices most.
-func _choose() -> Dictionary:
+func _choose(results: Array) -> Dictionary:
 	var held: Variant = _target if state == "chase" else (_about if state in ["suspicious", "check", "search"] else null)
 	var top: Dictionary = {}
 	var mine: Dictionary = {}
-	for r in _results:
+	for r in results:
 		if top.is_empty() or _score(r) > _score(top):
 			top = r
 		if held != null and is_instance_valid(held) and r["player"] == held:
@@ -323,7 +337,7 @@ func _perceive_player(p: Node3D) -> Dictionary:
 		inputs["cover"] = Sense.cover_of(head_clear, chest_clear)
 		if not chest_clear:
 			walls = _walls(ears, chest, p)
-			inputs["muffle"] = Sense.wall_muffle(walls)
+			inputs["muffle"] = _muffle(walls, ears, chest, p)
 			if not los:
 				inputs["beam"] = 0.0   # a wall between: his torch does not light you
 		res = Sense.perceive(inputs)
@@ -344,21 +358,18 @@ func _blocked(from: Vector3, to: Vector3, p: Node3D) -> bool:
 	q.exclude = _excluded(p)
 	return not guard.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
-# How many walls (2 at most count) are between his ears and you.
+# How many walls (2 at most count) are between his ears and you (the rule is shared with the player's ears, #980).
 func _walls(from: Vector3, to: Vector3, p: Node3D) -> int:
-	var space := guard.get_world_3d().direct_space_state
-	var origin := from
-	var dir := (to - from).normalized()
-	var n := 0
-	for i in 2:
-		var q := PhysicsRayQueryParameters3D.create(origin, to, 1)
-		q.exclude = _excluded(p)
-		var hit := space.intersect_ray(q)
-		if hit.is_empty():
-			break
-		n += 1
-		origin = (hit["position"] as Vector3) + dir * 0.2
-	return n
+	return WallCount.count(guard.get_world_3d().direct_space_state, from, to, _excluded(p))
+
+# How much of a sound at `to` gets to his ears: round a corner through an open doorway or gate (the player's own test,
+# wall_count.gd) it is cornerHearing, whatever stands on the straight line; else each wall dulls it.
+func _muffle(walls: int, ears: Vector3, to: Vector3, p: Node3D) -> float:
+	if walls > 0 and WallCount.round_corner(guard.get_world_3d().direct_space_state, ears, to, _excluded(p),
+			WallCount.openings_here(get_tree())):
+		return float(cfg["cornerHearing"])
+	return Sense.wall_muffle(walls)
+
 
 func _excluded(p: Node3D) -> Array[RID]:
 	var ex: Array[RID] = [guard.get_rid()]
@@ -381,29 +392,86 @@ static func _num_of(o: Variant, name_: String, default: Variant) -> Variant:
 	var v: Variant = (o as Object).get(name_)
 	return default if v == null else v
 
-# The little tick on the player's eye HUD: the nearest guard that matters tells it where his threshold is.
+# ---- cuffed (#957) -------------------------------------------------------------------------------------------
+
+# Who is in cuffs, or got out of them less than `freeGrace` seconds ago.
+func _tick_bound(dt: float, players: Array) -> void:
+	for id in _looked.keys():
+		_looked[id] = float(_looked[id]) - dt
+		if float(_looked[id]) <= 0.0:
+			_looked.erase(id)
+	for id in bound.keys():
+		if not is_instance_id_valid(id):   # a friend who left the room
+			bound.erase(id)
+	for p in players:
+		if not is_instance_valid(p) or not (p is Node3D):
+			continue
+		var id := (p as Object).get_instance_id()
+		if is_cuffed(p):
+			bound[id] = [float(cfg["freeGrace"]), (p as Node3D).global_position]
+		elif bound.has(id):
+			bound[id] = [float(bound[id][0]) - dt, (p as Node3D).global_position]
+			if float(bound[id][0]) <= 0.0:
+				bound.erase(id)
+				_looked.erase(id)
+
+# A cuffed man in his eye or ear and nothing else going on: he turns to him.
+func _notice_cuffed() -> void:
+	if _stimulated():
+		return
+	for r in _results:
+		var id := (r["player"] as Object).get_instance_id()
+		if not bound.has(id):
+			continue
+		if state == "suspicious" and _cuffed_look and _about == r["player"]:
+			_stim_pos = r["pos"]   # he follows him with his eyes while the look lasts
+		elif float(r["sight"]) >= float(cfg["suspectMargin"]) or float(r["hear"]) >= float(cfg["suspectHear"]):
+			_look_at_cuffed(id, r["player"], r["pos"], float(r["sight"]) >= float(cfg["suspectMargin"]))
+
+# Turns him to a cuffed man: only from the beat, and not again for `cuffedLookEvery` seconds.
+func _look_at_cuffed(id: int, who: Object, pos: Vector3, sight: bool) -> bool:
+	if not (state in ["patrol", "return"]) or _looked.has(id):
+		return false
+	_looked[id] = float(cfg["cuffedLookEvery"])
+	_stim_pos = pos
+	_about = who
+	_stim_sight = sight
+	_enter_suspicious()
+	_cuffed_look = true
+	return true
+
+# Whose cuffed spot a noise at `pos` comes from (0: nobody's).
+func _cuffed_near(pos: Vector3) -> int:
+	for id in bound:
+		if _flat_dist(pos, bound[id][1]) <= float(cfg["cuffedNoiseNear"]) and absf(pos.y - (bound[id][1] as Vector3).y) < 3.0:
+			return id
+	return 0
+
+# The little tick on a player's eye HUD: the nearest guard that matters tells it where his threshold is. Each eye keeps its own
+# claim, so the local player and every friend's stand-in have their own "nearest guard" (#914).
 func _feed_eye() -> void:
 	for r in _results:
-		if _is_stand_in(r["player"]):
-			continue   # the tick belongs to the player at this screen
 		var eye := (r["player"] as Node).get_node_or_null("StealthEye")
 		if eye == null or not eye.has_method("set_tick"):
 			continue
 		var me := get_instance_id()
-		var now := Time.get_ticks_msec()
+		var claim: Array = eye.get_meta(TICK_CLAIM, [0, INF, 0.0])
 		if float(r["dist"]) <= float(cfg["eyeFeedRange"]):
 			var th := Sense.thresholds_for(r["inputs"])
 			if th["noise"] != null or th["vis"] != null:
-				if _eye_owner == me or now - _eye_stamp > 400 or float(r["dist"]) <= _eye_dist:
+				if claim[0] == me or not is_instance_id_valid(claim[0]) or _claim_stale(claim) or float(r["dist"]) <= float(claim[1]):
 					eye.call("set_tick", {"vis": 101.0 if th["vis"] == null else float(th["vis"]), "noise": 101.0 if th["noise"] == null else float(th["noise"])})
-					_eye_owner = me
-					_eye_dist = float(r["dist"])
-					_eye_stamp = now
+					eye.set_meta(TICK_CLAIM, [me, float(r["dist"]), age])
 				continue
-		if _eye_owner == me:
+		if claim[0] == me:
 			eye.call("set_tick", {})
-			_eye_owner = 0
-			_eye_dist = INF
+			eye.remove_meta(TICK_CLAIM)
+
+# Whether the guard holding the tick has let it lie too long. Counted in HIS game time (#994): by the computer's clock a
+# stalled frame or a pause let a farther guard take it over.
+func _claim_stale(claim: Array) -> bool:
+	var holder := instance_from_id(claim[0]) as GuardBrain
+	return holder.age - float(claim[2]) > float(cfg["eyeClaimSeconds"]) + 0.0001   # the margin: 24 frames of 1/60 s are not quite 0.4
 
 # ---- the states ----------------------------------------------------------------------------------------------
 
@@ -448,6 +516,7 @@ func _notice_cart() -> void:
 	_enter_check()
 
 func _enter_suspicious() -> void:
+	_cuffed_look = false
 	set_state("suspicious")
 	guard.stop()
 	_quiet_t = 0.0
@@ -467,6 +536,8 @@ func _act_suspicious(dt: float) -> void:
 		_enter_check()
 	elif _quiet_t >= float(cfg["suspiciousFor"]) and spot <= 0.0 and hear <= 0.0:
 		_end_look()
+		if _cuffed_look and _about != null and is_instance_valid(_about) and is_cuffed(_about):
+			_say_line()   # seen him, still in his cuffs
 		_go_back(false)
 
 func _enter_check() -> void:
@@ -502,7 +573,7 @@ func _act_check(dt: float) -> void:
 
 # A noise that is not the player's footsteps: a thrown stone landing (#323, Throwing.make_noise). `loudness` is 0..1 like the
 # player's noise (1 = a sprint, heard `hearRunning` metres away in the open). Same ear as for the player: loudness over distance,
-# cut by up to two walls, against his threshold (and jumpier while alert). Heard: he goes to look at that spot (check), then back
+# cut by up to two walls (less round a corner, _muffle), against his threshold (and jumpier while alert). Heard: he goes to look at that spot (check), then back
 # to his beat (the usual check -> return flow). A man who is chasing, cuffing, staggering, or just arrived pays no attention.
 # `source` (optional): where the sound really came from, if that is not where he should go to look (the dog barks at his heel
 # at something far away: he hears the bark at the dog, but walks to what it barks at, #542). Default: `pos` itself.
@@ -517,12 +588,18 @@ func hear_point(pos: Vector3, loudness: float, source := Vector3.INF) -> bool:
 	var ears := guard.eye_position()
 	var from := source if source.is_finite() else pos
 	var aim := from + Vector3(0.0, 0.1, 0.0)   # a hair above the floor, so the ray does not end inside it
+	var run := float(cfg["hearRunning"]) * (float(cfg["alertHear"]) if alert_left > 0.0 else 1.0)
 	var muffle := 1.0
 	if _blocked(ears, aim, null):
-		muffle = Sense.wall_muffle(_walls(ears, aim, null))
-	var run := float(cfg["hearRunning"]) * (float(cfg["alertHear"]) if alert_left > 0.0 else 1.0)
+		var walls := _walls(ears, aim, null)
+		# too faint even round a corner: no rays spent looking for one
+		var near := Sense.hearing_margin(loudness * 100.0, ears.distance_to(from), Sense.hear_threshold(run), float(cfg["cornerHearing"])) >= 1.0
+		muffle = _muffle(walls, ears, aim, null) if near else Sense.wall_muffle(walls)
 	if Sense.hearing_margin(loudness * 100.0, ears.distance_to(from), Sense.hear_threshold(run), muffle) < 1.0:
 		return false
+	var cuffed_id := _cuffed_near(pos)
+	if cuffed_id != 0:   # his own noise: a turn of the head, never a walk over to him
+		return _look_at_cuffed(cuffed_id, instance_from_id(cuffed_id), bound[cuffed_id][1], false)
 	_stim_pos = pos
 	_about = null
 	_stim_sight = false
@@ -558,6 +635,9 @@ func _act_chase(dt: float) -> void:
 	if _target == null or not is_instance_valid(_target):
 		_enter_search()
 		return
+	if bound.has(_target.get_instance_id()):
+		_go_back(false)   # he is in cuffs already: nothing to run after
+		return
 	_chase_t += dt
 	_lost_t = 0.0 if _chase_seen else _lost_t + dt
 	if _chase_seen:
@@ -568,7 +648,7 @@ func _act_chase(dt: float) -> void:
 	if _chase_seen and Vector2(d.x, d.z).length() <= float(cfg["catchDistance"]) and absf(d.y) < 1.5:
 		_catch(_target)
 		return
-	_seen_run = _seen_run + dt if _chase_seen and not _is_stand_in(_target) else 0.0
+	_seen_run = _seen_run + dt if _chase_seen else 0.0
 	if _seen_run >= float(cfg["releaseDogAfter"]):
 		_let_dog_go()
 	_repath_t -= dt
@@ -641,7 +721,7 @@ func _act_stagger() -> void:
 	if _state_t < float(stagger_cfg["seconds"]):
 		return
 	# Somebody else has cuffed the thrower meanwhile: the peace holds for this one too.
-	if _about != null and is_instance_valid(_about) and peace.has(_about.get_instance_id()):
+	if _about != null and is_instance_valid(_about) and (peace.has(_about.get_instance_id()) or bound.has(_about.get_instance_id())):
 		_go_back(true)
 		return
 	_last_seen_pos = _thrown_from
@@ -741,13 +821,12 @@ func leave_alone(p: Node, seconds: float) -> void:
 
 # Takes this guard's tick off `p`'s eye HUD, if it is his.
 func _drop_eye_tick(p: Node) -> void:
-	if p == null or not is_instance_valid(p) or _eye_owner != get_instance_id():
+	if p == null or not is_instance_valid(p):
 		return
 	var eye := p.get_node_or_null("StealthEye")
-	if eye != null and eye.has_method("set_tick"):
+	if eye != null and eye.has_method("set_tick") and eye.get_meta(TICK_CLAIM, [0])[0] == get_instance_id():
 		eye.call("set_tick", {})
-		_eye_owner = 0
-		_eye_dist = INF
+		eye.remove_meta(TICK_CLAIM)
 
 func _tick_peace(dt: float) -> void:
 	for id in peace.keys():
@@ -758,6 +837,7 @@ func _tick_peace(dt: float) -> void:
 func _say_line() -> void:
 	_say = speech_bubble(guard)
 	_say_left = float((GameData.load_data("cuffing")["CUFFED"] as Dictionary)["speech"]["seconds"])
+	get_tree().call_group(HEARERS_GROUP, "guard_said", guard)
 
 ## A short bubble over his head, heard only close up, hidden by walls (moodboard, Raid HUD). Shown; the caller hides it.
 ## Static: a guest's copy of a guard has no brain and says it too (net_guards.gd).
@@ -768,7 +848,7 @@ static func speech_bubble(g: GuardPatrol) -> Label3D:
 		say = Label3D.new()
 		say.name = "Says"
 		say.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		say.font = HudTape.marker_font()
+		say.font = PixelFont.body()   # the HUD's pixel letters (#951)
 		say.font_size = 40
 		say.outline_size = 14
 		say.pixel_size = 0.0045

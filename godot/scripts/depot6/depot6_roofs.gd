@@ -1,5 +1,5 @@
 # Depot 6 roofs: flat slab, gable (ridge along the longer side) and sawtooth (one extruded mesh per hall).
-# Roofs have no collider, except the flat ones listed in shells.json roofWalk (#607). Port of the JS roofs6.js (PR #377).
+# Roofs have no collider, except the flat ones listed in shells.json roofWalk (#607) and the groups with "walk" (depot6_roof_walk.gd). Port of the JS roofs6.js (PR #377).
 class_name Depot6Roofs
 extends RefCounted
 
@@ -132,8 +132,10 @@ static func group_roofs(items: Array, zone_of: Callable, cfg: Dictionary) -> Arr
 			match String(g["kind"]):
 				"saw":
 					var pw := float(g.get("pitch", cfg["saw"]["pitch"]))
-					_saw(zone, r, color, cfg, pw)
+					_saw(zone, r, color, cfg, pw, Depot6RoofWalk.hatches(g))
 					var tt := teeth(r["z1"] - r["z0"], cfg, pw)
+					if g.has("walk"):
+						Depot6RoofWalk.colliders(zone, r, tt, cfg, Depot6RoofWalk.hatches(g))
 					for zw in m["cuts"]:
 						partition_fill(zone, r, float(zw), tt, cfg)
 					Depot6HallSkin.shell(zone, r, float(tt["pitch"]))  # photo surfaces on the inside of the halls (#698, #648)
@@ -149,13 +151,23 @@ static func teeth(length: float, cfg: Dictionary, pitch_wanted := -1.0) -> Dicti
 	var n := maxi(1, roundi(length / (pitch_wanted if pitch_wanted > 0.0 else float(cfg["saw"]["pitch"]))))
 	return {"n": n, "pitch": length / n}
 
+# Middle lines of the glazing bars of a saw roof from x0 to x1.
+static func mullions(x0: float, x1: float, T: float, cfg: Dictionary) -> Array[float]:
+	var xs: Array[float] = []
+	var xm := x0 + T
+	while xm < x1 - T - 0.3:
+		xs.append(xm)
+		xm += float(cfg["saw"]["mullionEvery"])
+	xs.append(x1 - T)
+	return xs
+
 static func _hash01(a: int, b: int, c: int, seed: int) -> float:
 	return float(absi(((a * 73856093) ^ (b * 19349663) ^ (c * 83492791) ^ (seed * 2654435)) * 1274126177 >> 7) % 1000) / 1000.0
 
 # Teeth ridges run along x, the glazed vertical face looks to +z (north). The roof is a thin shell (#578): a sloped
 # tar-paper skin, a steel-framed glazing on every north face (see-through, own mesh without shadows so the moon
 # shines in), open to the sky from inside. Pane hash: some panes broken (hole), some patched with rusty sheet.
-static func _saw(zone: Depot6Zone, r: Dictionary, color: String, cfg: Dictionary, pitch_wanted := -1.0) -> void:
+static func _saw(zone: Depot6Zone, r: Dictionary, color: String, cfg: Dictionary, pitch_wanted := -1.0, hatches := []) -> void:
 	var sw: Dictionary = cfg["saw"]
 	var tt := teeth(r["z1"] - r["z0"], cfg, pitch_wanted)
 	var n: int = tt["n"]
@@ -193,13 +205,13 @@ static func _saw(zone: Depot6Zone, r: Dictionary, color: String, cfg: Dictionary
 		# steel (photo look, #648): head beam, valley beam under the kerb, transom, mullions
 		zone.box(x0, x1, gy1 - bh, gy1, zb - 0.05, zb + 0.10, "prop:beam", false)
 		zone.box(x0 + T, x1 - T, h - float(sw["valleyBeamH"]), h, zb - 0.15, zb + 0.15, "prop:beam", false)
-		zone.box(x0 + T, x1 - T, gmid - tr_h * 0.5, gmid + tr_h * 0.5, zb - 0.03, zb + 0.07, "prop:beam", false)
-		var xs: Array[float] = []
-		var xm := x0 + T
-		while xm < x1 - T - 0.3:
-			xs.append(xm)
-			xm += float(sw["mullionEvery"])
-		xs.append(x1 - T)
+		var xs := mullions(x0, x1, T, cfg)
+		var open := Depot6RoofWalk.open_spans(hatches, zb, xs)  # skylights that stand open: no pane and no transom there (#612)
+		var bar := x0 + T
+		for o: Vector2 in open:
+			zone.box(bar, o.x, gmid - tr_h * 0.5, gmid + tr_h * 0.5, zb - 0.03, zb + 0.07, "prop:beam", false)
+			bar = o.y
+		zone.box(bar, x1 - T, gmid - tr_h * 0.5, gmid + tr_h * 0.5, zb - 0.03, zb + 0.07, "prop:beam", false)
 		for m in xs:
 			zone.box(m - mw * 0.5, m + mw * 0.5, gy0, gy1, zb - 0.03, zb - 0.03 + md, "prop:beam", false)
 		# panes between the mullions, a lower and an upper row
@@ -207,6 +219,9 @@ static func _saw(zone: Depot6Zone, r: Dictionary, color: String, cfg: Dictionary
 			var pa: float = xs[k] + mw * 0.5
 			var pb: float = xs[k + 1] - mw * 0.5
 			if pb - pa < 0.05:
+				continue
+			if open.has(Vector2(xs[k], xs[k + 1])):
+				_open_sash(zone, gv, gc, Vector2(pb + mw, pb + mw + pb - pa), Vector2(gy0, gy1 - bh), zb + md + 0.02, gcol, galpha)
 				continue
 			for row in 2:
 				var ya := (gy0 if row == 0 else gmid + tr_h * 0.5)
@@ -249,6 +264,19 @@ static func _saw(zone: Depot6Zone, r: Dictionary, color: String, cfg: Dictionary
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		mesh.surface_set_material(0, glass_material())
 		zone.custom_meshes.append({"mesh": mesh, "pos": centre, "radius": (hi - lo).length() * 0.5, "tris": gv.size() / 3, "shadow": false, "name": "SawGlass_%d_%d" % [roundi(centre.x), roundi(centre.z)]})  # no shadow: the moon shines through
+
+# The sash of an open skylight (#612), swung right round on its hinges: it lies flat on the outside of the next pane.
+# xr, yr = its span along x and y, z = its inner face.
+static func _open_sash(zone: Depot6Zone, gv: PackedVector3Array, gc: PackedColorArray, xr: Vector2, yr: Vector2, z: float, glass: Color, alpha: float) -> void:
+	var w := 0.05
+	var z1 := z + 0.04
+	for y: float in [yr.x, (yr.x + yr.y - w) * 0.5, yr.y - w]:
+		zone.box(xr.x, xr.y, y, y + w, z, z1, "prop:beam", false)
+	for x: float in [xr.x, xr.y - w]:
+		zone.box(x, x + w, yr.x, yr.y, z - 0.002, z1 + 0.002, "prop:beam", false)
+	var c := glass * 0.85
+	c.a = alpha
+	_quad(gv, gc, xr.x + w, xr.y - w, yr.x + w, yr.y - w, z + 0.02, c)
 
 static func _quad(v: PackedVector3Array, c: PackedColorArray, xa: float, xb: float, ya: float, yb: float, z: float, col: Color) -> void:
 	v.append_array([Vector3(xa, ya, z), Vector3(xb, ya, z), Vector3(xb, yb, z), Vector3(xa, ya, z), Vector3(xb, yb, z), Vector3(xa, yb, z)])

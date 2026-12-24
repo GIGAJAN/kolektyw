@@ -6,7 +6,7 @@ config_version=5
 [application]
 
 config/name="Złomiarz"
-run/main_scene="res://scenes/places/cellar.tscn"
+run/main_scene="res://scenes/places/plots.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [autoload]
@@ -56,6 +56,13 @@ place_char_map={
 "type": "sampler2D",
 "value": ""
 }
+
+[navigation]
+
+; The navigation maps update on the main thread (#1060). Switching a map from threaded to not while a build is in flight
+; (depot 6, car park, PGR do) strands that build: the map never changes again and the guards have no routes.
+world/map_use_async_iterations=false
+world/region_use_async_iterations=false
 
 [physics]
 
