@@ -63,6 +63,16 @@ OIL["press_big"] = [(0.70, 2.10, 3.42, 0.105, 2.55), (0.42, 2.10, 2.92, 0.045, 1
                     (0.24, 1.86, 3.42, 0.090, 1.70), (0.24, 0.62, 3.42, 0.080, 2.20), (0.60, 0.38, 3.42, 0.120, 2.00), (3.00, 0.38, 3.30, 0.130, 2.60), (1.35, 2.06, 0.90, 0.090, 0.66),
                     (2.42, 2.06, 0.92, 0.060, 0.48), (1.90, 0.30, 4.20, 0.100, 0.70), (0.95, 0.30, 4.20, 0.060, 0.55)]
 
+# the bench drill: small castings, so finer blotches; it stands on a bench, so the floor's damp has not reached it
+SCALE["drill_bench"] = 0.8
+SHIFT["drill_bench"], RUSTED["drill_bench"], NUMBER["drill_bench"] = (171.3, 5.6, 33.9), 0.012, "23"
+TOP["drill_bench"] = ["GUARD_GREEN_DARK", "GAS_BOTTLE_GREEN", "GAS_BOTTLE_GREEN", "PAINT_GREEN_FADED", "PAINT_GREEN_FADED"]
+UNDER["drill_bench"] = UNDER["lathe"]
+HANDS["drill_bench"] = [(0.87, 1.52, 0.40, 0.10), (0.68, 1.55, 0.345, 0.07), (0.90, 1.76, 0.45, 0.10), (0.78, 1.45, 0.53, 0.07), (0.78, 1.07, 0.58, 0.09), (1.78, 0.75, 0.66, 0.12),
+                        (1.78, 0.35, 0.66, 0.11), (1.70, 0.55, 0.76, 0.13), (0.08, 0.60, 0.74, 0.12), (1.52, 1.00, 0.36, 0.05)]
+OIL["drill_bench"] = [(0.80, 0.545, 1.475, 0.020, 0.10), (0.87, 0.36, 1.50, 0.026, 0.12), (0.69, 0.25, 1.62, 0.016, 0.20), (0.80, 0.66, 0.945, 0.050, 0.06), (0.88, 0.655, 0.945, 0.020, 0.06),
+                      (0.70, 0.75, 0.83, 0.060, 0.10), (1.95, 0.65, 0.84, 0.022, 0.45), (1.56, 0.65, 0.84, 0.014, 0.30), (0.08, 0.72, 0.84, 0.030, 0.40)]
+
 
 def machine(c, tag, name, outline=None, off=0.0, **_):
     if off:
@@ -166,7 +176,7 @@ def oil(c, rgb):
 def settle(c, rgb):
     """What came down on it since: dust on everything that looks up, damp and mud from the floor, sides a touch darker below."""
     up, y = c.N[..., 1], c.P[..., 1]
-    if c.tag not in ("tray", "swarf", "curl"):
+    if c.tag not in ("tray", "swarf", "curl", "benchtop", "dr_table", "dr_foot", "dr_plate"):
         lie = ss(0.45, 0.9, up) * (0.30 + 0.70 * (c.fine < 0.10 + 0.85 * c.nn(0.13, 31, 3)))
         rgb = mix(rgb, ramp(0.5 + 0.8 * (c.mid - 0.5) + 0.3 * (c.fine - 0.5), ["CINDER", "DIRT", "MORTAR_GREY"]), lie * 0.62)
     if c.tag in ("curl", "swarf"):
@@ -1056,8 +1066,255 @@ def s_bearer(c):
     return mix(rgb, "RUST", ss(0.45, 0.62, c.nn((0.05, 0.4, 0.05), 93)) * (c.P[..., 1] > 0.045) * 0.40)
 
 
+# ---------------------------------------------------------------- the bench drill (drill_bench in depot_machines_shapes.py: DX 0.78, spindle z 0.445, cabinet x 1.42..2.13)
+
+DRAWERS = ((0.665, 0.825), (0.460, 0.635), (0.275, 0.430), (0.095, 0.245))       # bottom and top of each, the second one is pulled out
+
+
+def ring(rgb, c, a, b, r, w, col, k=0.8):
+    return mix(rgb, col, (np.abs(np.hypot(a, b) - r) < w) * k)
+
+
+def d_drawers(c, rgb):
+    """Four drawer fronts on the cabinet; the second is out, so its place is a black hole."""
+    if c.N[..., 2].mean() < 0.5:
+        return rgb
+    x, y = xy(c)
+    for i, (lo, hi) in enumerate(DRAWERS):
+        r = (1.455, lo, 2.095, hi)
+        if i == 1:
+            on = ((x > r[0]) & (x < r[2]) & (y > lo) & (y < hi)).astype(float)
+            rgb = rgb * (1 - on[..., None]) + ramp(0.2 + 0.5 * (c.mid - 0.5), ["NEAR_BLACK", "NEAR_BLACK", "COAL"]) * on[..., None]
+        rgb = line_box(rgb, c, x, y, r, 0.005)
+        if i != 1:                                                  # grease of forty years round the handle
+            rgb = mix(rgb, "COAL", ss(0.15, 0.04, np.hypot((x - 1.775) * 0.8, y - (lo + hi) / 2 + 0.01) + 0.05 * (c.mid - 0.5)) * 0.62)
+    rgb = stencil(rgb, c, x, y, NUMBER[c.name], (1.50, 0.395), 0.045, 0.012, 9, 0.56)
+    return bolts(rgb, c, x, y, [(1.438, 0.80), (1.438, 0.14), (2.113, 0.80), (2.113, 0.45), (2.113, 0.14)], 0.008, 0.6)
+
+
+def d_drawer(c, rgb):
+    if min(c.w, c.h) < 0.05 or c.N[..., 2].mean() < 0:
+        return rgb
+    rgb = mix(rgb, "COAL", ss(0.13, 0.03, np.hypot((c.u - c.w * 0.45) * 0.8, c.v - c.h * 0.5)) * 0.6)
+    return bolts(rgb, c, c.u, c.h - c.v, [(c.w * 0.45 + 0.065, c.h * 0.56), (0.02, 0.02), (c.w - 0.02, 0.02)], 0.007, 0.9)
+
+
+def d_base(c, rgb):
+    """The drill's foot: four big nuts, a slot along each side, oil round the column."""
+    if c.N[..., 1].mean() < 0.5:
+        return rgb
+    x, z = c.P[..., 0] - 0.78, c.P[..., 2]
+    rgb = mix(rgb, "NEAR_BLACK", (np.abs(np.abs(x) - 0.075) < 0.008) * (np.abs(z - 0.47) < 0.12) * 0.9)
+    rgb = mix(rgb, "COAL", ss(0.17, 0.10, np.hypot(x, z - 0.215) + 0.06 * (c.mid - 0.5)) * 0.8)
+    return bolts(rgb, c, x, z, [(-0.135, 0.14), (0.135, 0.14), (-0.135, 0.57), (0.135, 0.57)], 0.016, 0.0)
+
+
+def d_head(c, rgb):
+    """Front of the head: the speed plate, a screw at each corner."""
+    x, y = xy(c)
+    if c.N[..., 2].mean() < 0.9:
+        return rgb
+    rgb = plate(rgb, c, x, y, (0.735, 1.520, 0.838, 1.610), 6, 71)
+    return bolts(rgb, c, x, y, [(0.704, 1.632), (0.856, 1.632), (0.704, 1.495), (0.856, 1.495)], 0.007, 0.7)
+
+
+def d_cheek(c, rgb):
+    """Its sides: a sunk panel with a casting seam, the depth scale round the feed hub."""
+    z, y = zy(c)
+    rgb = mix(rgb, "COAL", (np.abs(c.e - 0.022) < 0.0035) * 0.7)
+    rgb = mix(rgb, "TILE_GREEN_GREY", (np.abs(c.e - 0.028) < 0.0025) * (c.fine > 0.45) * 0.5)
+    if c.N[..., 0].mean() > 0:
+        d, a = np.hypot(z - 0.395, y - 1.520), np.degrees(np.arctan2(y - 1.520, z - 0.395)) % 360
+        rgb = mix(rgb, "COAL", ss(0.085, 0.045, d + 0.02 * (c.mid - 0.5)) * 0.7)
+        rgb = mix(rgb, "SILICATE", (np.abs(d - 0.060) < 0.0055) * (a % 24 < 7) * (c.nn(0.03, 26) < 0.62) * 0.75)
+        rgb = plate(rgb, c, z, y, (0.195, 1.545, 0.290, 1.605), 3, 73, True)
+    return bolts(rgb, c, z, y, [(0.160, 1.440), (0.160, 1.625), (0.500, 1.625), (0.310, 1.425)], 0.008, 0.7)
+
+
+def d_lid(c, rgb):
+    """The belt cover: spot welds and a seam; its top scraped where things were put on it."""
+    rgb = mix(rgb, "LEAD_GREY", ss(0.007, 0.001, c.e) * (c.spot > 0.38) * 0.7)
+    if np.abs(c.N[..., 1]).mean() < 0.5:
+        return rgb
+    if c.N[..., 1].mean() < 0:
+        return mix(rgb, "COAL", 0.55 + 0.3 * (c.mid > 0.5))
+    a, b = c.u - c.w * 0.5, c.v - c.h * 0.5
+    rgb = mix(rgb, "COAL", (np.abs(c.e - 0.020) < 0.003) * 0.65)
+    rgb = mix(rgb, "COAL", ss(0.075, 0.045, np.hypot(a + 0.03, (b - 0.10) * 0.7) + 0.03 * (c.mid - 0.5)) * 0.45)      # a dent, dirt lying in it
+    return mix(rgb, "GUARD_ZIP", (c.nn((0.006, 0.2, 0.10), 121) > 0.80) * (c.fine > 0.3) * 0.6)
+
+
+def d_well(c, rgb):
+    """Under the cover: black fluff and grease, the belt between its two pulleys."""
+    if c.N[..., 1].mean() < 0:
+        return mix(rgb, "COAL", np.full(c.u.shape, 0.45))
+    x, z = c.P[..., 0] - 0.78, c.P[..., 2]
+    rgb = ramp(0.35 + 0.7 * (c.mid - 0.5) + 0.3 * (c.fine - 0.5), ["NEAR_BLACK", "COAL", "MUD", "SOOT"])
+    half = 0.050 + (0.072 - 0.050) * np.clip((z - 0.150) / 0.295, 0, 1)
+    rgb = mix(rgb, "GUARD_BATON_GRIP", (np.abs(np.abs(x) - half - 0.004) < 0.007) * (z > 0.15) * (z < 0.445) * 0.95)
+    return mix(rgb, "GUARD_ZIP", ss(0.008, 0.002, c.e) * (c.spot > 0.4) * 0.7)
+
+
+def d_dswitch(c, rgb):
+    if c.N[..., 0].mean() > -0.5:
+        return rgb
+    z, y = zy(c)
+    for by, on in ((1.585, "COAL"), (1.535, "OXIDE_RED")):
+        d = np.hypot(z - 0.345, y - by)
+        rgb = mix(rgb, "GUARD_ZIP", (d < 0.018) * 0.8)
+        rgb = mix(rgb, on, (d < 0.013) * 0.95)
+    return mix(rgb, "COAL", (np.abs(c.e - 0.006) < 0.002) * 0.7)
+
+
+DETAIL.update(drawers=d_drawers, drawer=d_drawer, dr_foot=d_base, dr_head=d_head, dr_cheek=d_cheek, dr_lid=d_lid, dr_lidtop=d_lid, dr_well=d_well, dr_switch=d_dswitch)
+
+
+def s_benchtop(c):
+    """Steel plate on a bench: hammer pits, saw cuts at the edge, rings left by tins, black oil soaked out from under the drill, chips trodden in."""
+    rgb = ground(c, -0.08, 0.46)
+    if c.N[..., 1].mean() < 0.5:
+        return rgb
+    x, z = c.P[..., 0], c.P[..., 2]
+    lie = ss(0.42, 0.62, c.nn(0.17, 139, 3) + 0.30 * ss(0.45, 1.05, np.abs(x - 0.95)) + 0.12 * ss(0.30, 0.05, z)) * (c.fine < 0.75)       # dust only where nothing was moved about
+    rgb = mix(rgb, ramp(c.mid, ["CINDER", "DIRT"]), lie * 0.55)
+    rgb = mix(rgb, "GUARD_BOOTS", ss(0.45, 0.62, c.nn(0.21, 122, 3)) * 0.55)
+    rgb = mix(rgb, "GUARD_TORCH", (c.nn((0.16, 0.2, 0.006), 123) > 0.82) * (c.fine > 0.3) * ss(0.40, 0.60, c.nn(0.3, 124)) * 0.6)      # dragged over
+    rgb = mix(rgb, "COAL", (c.nn(0.013, 125, 1) > 0.84) * 0.7)                                                                          # punch and hammer pits
+    for q, ln in ((0.41, 0.05), (0.455, 0.03), (1.33, 0.06), (1.40, 0.035), (2.02, 0.045)):
+        rgb = mix(rgb, "NEAR_BLACK", (np.abs(x - q - 0.1 * (z - 0.79)) < 0.003) * (z > 0.79 - ln) * 0.9)
+    for cx, cz, r in ((1.40, 0.52, 0.062), (1.47, 0.47, 0.062), (0.24, 0.42, 0.048), (2.03, 0.17, 0.085)):
+        rgb = mix(rgb, "NEAR_BLACK", (np.abs(np.hypot(x - cx, z - cz) - r) < 0.004) * (c.nn(0.05, 126) > 0.42) * 0.75)
+    pool = np.minimum(np.hypot((x - 0.80) * 0.62, z - 0.45), np.hypot(x - 1.52, z - 0.36) + 0.10) + 0.16 * (c.nn(0.13, 127, 3) - 0.5)
+    rgb = mix(rgb, "MUD", ss(0.31, 0.26, pool) * 0.55)
+    rgb = mix(rgb, ramp(c.fine, ["NEAR_BLACK", "COAL"]), ss(0.250, 0.232, pool) * 0.84)
+    glint = (c.nn(0.009, 128, 1) > 0.80) * ss(0.42, 0.16, np.hypot((x - 0.80) * 0.7, z - 0.52))
+    return mix(rgb, ramp(c.fine, ["LEAD_GREY", "RUST", "GUARD_CUFF_STEEL"]), glint * 0.85)
+
+
+def s_benchedge(c):
+    """The front of the plate: rounded over and rubbed bright by sleeves, a rusted angle iron under it."""
+    x, y = xy(c)
+    rgb = ground(c, 0.10, 0.44)
+    rgb = mix(rgb, "GUARD_CUFF_STEEL", (y > 0.880) * (c.nn((0.16, 0.02, 0.02), 129) > 0.52) * (c.fine > 0.35) * 0.40)
+    rgb = mix(rgb, "NEAR_BLACK", (np.abs(y - 0.872) < 0.003) * 0.85)
+    rgb = mix(rgb, "COAL", (y < 0.872) * ss(0.48, 0.70, c.nn((0.17, 0.3, 0.05), 130, 3)) * 0.65)
+    return bolts(rgb, c, x, y, [(q, 0.853) for q in (0.12, 0.55, 0.98, 1.41, 1.84, 2.12)], 0.008, 0.6)
+
+
+def s_shelf(c):
+    rgb = s_bearer(c)
+    a = c.P[..., 2] if np.abs(c.N[..., 1]).mean() > 0.5 else c.P[..., 0] * 0 + 9
+    return mix(rgb, "NEAR_BLACK", (np.abs(a - 0.29) < 0.005) * 0.9 + (np.abs(a - 0.48) < 0.004) * 0.9)
+
+
+def s_column(c):
+    """The ground column: bright where the head and the table slid, brown between, a rack down its back."""
+    y = c.P[..., 1]
+    rgb = ground(c, 0.14, 0.44)
+    slid = ss(0.10, 0.03, np.abs(y - 1.20)) + ss(0.05, 0.01, np.abs(y - 1.36))
+    rgb = mix(rgb, "GUARD_CUFF_STEEL", np.clip(slid, 0, 1) * (c.nn((0.012, 0.35, 0.012), 131) > 0.48) * 0.6)
+    rgb = mix(rgb, "COAL", ss(0.50, 0.66, c.nn((0.03, 0.12, 0.03), 132, 3)) * 0.65)
+    rack = c.P[..., 2] < 0.182
+    return mix(rgb, "NEAR_BLACK", rack * ((y / 0.0125) % 1.0 < 0.45) * 0.85)
+
+
+def s_dtable(c):
+    """The little table: slots, scars where the bit went through the work, grey dust in the oil."""
+    rgb = ground(c, -0.04, 0.40)
+    if c.N[..., 1].mean() < 0.5:
+        return hands(c, rgb)
+    a, b = c.u - c.w / 2, c.v - c.h / 2
+    rgb = mix(rgb, "NEAR_BLACK", ((np.abs(np.abs(a) - np.abs(b)) < 0.009) & (np.hypot(a, b) > 0.055) & (np.hypot(a, b) < 0.150)) * 0.9)
+    for q, w in ((0.0, 0.010), (0.035, 0.006), (-0.05, 0.005)):
+        rgb = mix(rgb, "NEAR_BLACK", (np.hypot(a - q, b - q * 0.6) < w) * 0.95)
+    return mix(rgb, "COAL", ss(0.42, 0.60, c.nn(0.06, 133, 3)) * 0.7)
+
+
+def s_dplate(c):
+    """Flat bar marked out and drilled: finished holes with a bright burr, one only begun, a scribed line through them."""
+    rgb = ground(c, 0.16, 0.42)
+    if c.N[..., 1].mean() < 0.5:
+        return rgb
+    a, b = (c.u - c.w / 2, c.v - c.h / 2) if c.w < c.h else (c.v - c.h / 2, c.u - c.w / 2)
+    ln, r = max(c.w, c.h), min(c.w, c.h) * 0.13
+    rgb = mix(rgb, "GUARD_CUFF_STEEL", (np.abs(a) < 0.0016) * (c.fine > 0.2) * 0.8)
+    for i, q in enumerate((-0.36, -0.19, 0.17, 0.36)):
+        rgb = mix(rgb, "GUARD_CUFF_STEEL", (np.abs(np.hypot(a, b - q * ln) - r * 1.12) < r * 0.24) * 0.85)
+        rgb = mix(rgb, "NEAR_BLACK", (np.hypot(a, b - q * ln) < r) * 0.97)
+    return mix(rgb, "COAL", ss(0.055, 0.02, np.hypot(a, b) + 0.03 * (c.mid - 0.5)) * 0.6)
+
+
+def s_vice(c):
+    rgb = ground(c, 0.0, 0.42)
+    left = (0.6 * c.mid + 0.4 * c.spot > 0.47).astype(float)
+    rgb = lay(rgb, ramp(0.5 + 0.7 * (c.mid - 0.5) + 0.3 * (c.fine - 0.5), ["GRASS_DARK", "GUARD_GREEN_DARK", "GAS_BOTTLE_GREEN"]), left * (c.e > 0.005))
+    if c.N[..., 1].mean() > 0.5:
+        rgb = mix(rgb, "GUARD_CUFF_STEEL", ss(0.010, 0.003, c.e) * (c.fine > 0.25) * 0.55)
+    return mix(rgb, "COAL", ss(0.45, 0.62, c.nn(0.05, 134, 3)) * 0.6)
+
+
+def s_dquill(c):
+    return mix(ground(c, 0.20, 0.36), "COAL", ((c.P[..., 1] / 0.010) % 1.0 < 0.30) * 0.6)
+
+
+def s_dchuck(c):
+    """The three-jaw chuck: a knurled sleeve, a toothed ring for the key, rubbed bright by hands."""
+    rgb = ground(c, 0.20, 0.34)
+    y = c.P[..., 1]
+    if c.ch.disc:
+        return mix(rgb, "NEAR_BLACK", np.full(c.u.shape, 0.7))
+    rgb = mix(rgb, "COAL", ((c.u / 0.0085) % 1.0 < 0.42) * (y > 1.268) * (y < 1.300) * 0.7)
+    rgb = mix(rgb, "NEAR_BLACK", ((c.u / 0.0150) % 1.0 < 0.40) * (y > 1.232) * (y < 1.250) * 0.8)
+    rgb = mix(rgb, "NEAR_BLACK", (np.abs(y - 1.259) < 0.003) * 0.9)
+    return mix(rgb, "GUARD_CUFF_STEEL", (np.abs(y - 1.263) < 0.002) * (c.fine > 0.3) * 0.7)
+
+
+def s_dpulley(c):
+    rgb = ground(c, 0.04, 0.42)
+    if c.ch.disc:
+        r = np.hypot(c.u - c.w / 2, c.v - c.h / 2)
+        rgb = mix(rgb, "NEAR_BLACK", (r < 0.014) * 0.9)
+    return mix(rgb, "COAL", ss(0.40, 0.62, c.nn(0.04, 135, 2)) * 0.7)
+
+
+def s_twist(c):
+    """A twist drill: a plain shank, then two flutes winding round it."""
+    rgb = ground(c, 0.16, 0.40)
+    if c.ch.disc:
+        return rgb
+    turnn = (c.v / 0.030 + 2.0 * c.u / max(c.w, 1e-6)) % 1.0
+    fluted = c.v > c.h * (0.38 if c.h > 0.10 else 0.0)
+    rgb = mix(rgb, "NEAR_BLACK", fluted * (turnn < 0.48) * 0.85)
+    return mix(rgb, "GUARD_CUFF_STEEL", fluted * (turnn > 0.60) * (turnn < 0.85) * (c.fine > 0.2) * 0.6)
+
+
+def s_tin(c):
+    """An old food tin: rusted from its seams, a little dull metal left, oil down one side."""
+    rgb = ground(c, 0.06, 0.30)
+    m = (0.6 * c.nn(0.07, 136, 3) + 0.25 * c.spot + 0.15 * c.fine + 0.25 * ss(0.022, 0.0, np.minimum(c.v, c.h - c.v)) > 0.50).astype(float)
+    rgb = rgb * (1 - 0.85 * m[..., None]) + brown(c, 0.12) * 0.85 * m[..., None]
+    rgb = mix(rgb, "COAL", (np.abs((c.v / c.h * 5.0) % 1.0 - 0.5) < 0.10) * 0.45)
+    return mix(rgb, "NEAR_BLACK", ss(0.55, 0.68, c.nn((0.03, 0.4, 0.03), 137, 2)) * 0.75)
+
+
+def s_tin_top(c):
+    r = np.hypot(c.u - c.w / 2, c.v - c.h / 2)
+    rgb = ramp(0.3 + 0.6 * (c.mid - 0.5), ["NEAR_BLACK", "COAL", "MUD"])
+    return mix(rgb, "LEAD_GREY", (r > c.w * 0.44) * (c.spot > 0.35) * 0.7)
+
+
+def s_oilcan(c):
+    rgb = painted(c, -0.02)
+    y = c.P[..., 1]
+    rgb = mix(rgb, "COAL", (np.abs(y - 0.993) < 0.003) * 0.8)
+    m = (c.nn((0.025, 0.35, 0.025), 138, 2) > 0.52) * ss(0.90, 0.98, y)
+    return mix(rgb, "NEAR_BLACK", m * 0.85)
+
+
 SPECIAL = dict(gear_big=s_gear_big, cap_big=s_cap_big, rim_big=s_rim_big, gib_big=s_gib_big, bolster=s_bolster, die_big=s_die_big, panel=s_panel, button=s_button, back_big=s_inside, gear=s_gear, gear_face=s_gear_face, sheets=s_sheets, oxide=s_oxide, sheettop=s_sheettop, bearer=s_bearer, way=s_way, slide=s_slide, oily=s_oily, chuck=s_chuck, chuck_face=s_chuck_face, jaw=s_bit, raw=s_raw, turned=s_turned, screw=s_screw, thread=s_thread, rod=s_rubbed,
                rubbed=s_rubbed, wheel=s_wheel, knob=s_knob, boss=s_boss, dial=s_dial, tray=s_tray, swarf=s_swarf, curl=s_curl, hose=s_hose, motor=s_motor, motor_end=s_motor_end,
                bearing=s_bearing, hub=s_hub, brake=s_brake, brake_face=s_brake_face, rim=s_rim, rim_top=s_rim_top, spoke=s_rim, ram=s_ram, gib=s_gib, strap=s_strap, table=s_table,
                die=s_die, pillar=s_pillar, bit=s_bit, belt=s_belt, blank=s_blank, blankbed=s_blankbed, strip=s_strip, crate=s_crate, pedal=s_pedal, side_in=s_inside, spine=s_inside,
                under=s_inside, hood_in=s_inside, guard_back=s_inside, tray_side=s_tray_side, quill=s_pillar, post=s_post)
+SPECIAL.update(benchtop=s_benchtop, benchedge=s_benchedge, shelf=s_shelf, drawer_in=s_inside, column=s_column, dr_table=s_dtable, dr_plate=s_dplate, vice=s_vice, dr_quill=s_dquill, dr_chuck=s_dchuck,
+               dr_pulley=s_dpulley, twist=s_twist, tin=s_tin, tin_top=s_tin_top, oilcan=s_oilcan)

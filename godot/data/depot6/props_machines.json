@@ -7,5 +7,6 @@
   {"piece": "press_c", "layer": "solid", "at": 232168, "vertices": 1476, "corners": 3312},
   {"piece": "sheetstack", "layer": "solid", "at": 266080, "vertices": 236, "corners": 522},
   {"piece": "sheetstack_b", "layer": "solid", "at": 271472, "vertices": 236, "corners": 522},
-  {"piece": "press_big", "layer": "solid", "at": 276864, "vertices": 2273, "corners": 5796}
+  {"piece": "press_big", "layer": "solid", "at": 276864, "vertices": 2273, "corners": 5796},
+  {"piece": "drill_bench", "layer": "solid", "at": 331870, "vertices": 1901, "corners": 4911}
 ]}

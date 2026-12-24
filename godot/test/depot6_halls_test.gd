@@ -10,7 +10,8 @@ const GameData := preload("res://scripts/game_data.gd")
 const MIN_PROPS := {"halaWag": 40, "halaLok": 35, "lakiernia": 30}
 const HALL_RECT := {"halaWag": Rect2(-88, 31.5, 54, 20.8), "halaLok": Rect2(-88, 57.2, 54, 16), "lakiernia": Rect2(-88, 23, 54, 8.5)}
 
-# The workshops hall (#609), in the order of its data: centre x, centre z, size of the box.
+# The workshops hall (#609), in the order of its data: centre x, centre z, size of the box. ON_BENCH = boxes standing on a bench of the list, after it:
+# centre x, centre z, size, height of their foot over the floor.
 const LATHE := Vector3(3.0, 1.25, 1.2)
 const PRESS := Vector3(1.6, 2.9, 1.8)
 const WORKSHOP := [
@@ -18,7 +19,9 @@ const WORKSHOP := [
 	[-57.6, 77.2, PRESS], [-53.2, 77.2, PRESS], [-61.6, 77.2, PRESS], [-52.4, 83.5, PRESS],
 	[-57.1, 83.85, Vector3(3.6, 4.8, 2.5)],
 	[-55.4, 76.9, Vector3(1.0, 0.6, 2.0)], [-61.2, 83.5, Vector3(1.0, 0.6, 2.0)], [-48.6, 82.9, Vector3(2.0, 0.6, 1.0)],
+	[-77.5, 83.5, Vector3(2.2, 0.9, 0.8)],
 ]
+const ON_BENCH := [[-77.18, 83.5, Vector3(0.4, 1.0, 0.6), 0.9]]  # the bench drill
 
 var _fails: Array[String] = []
 
@@ -62,10 +65,11 @@ func _run() -> void:
 	var wr2 := Rect2(-88, 73.2, 46, 15)
 	var bxs: Array = b.halls["boxes"].get("warsztaty", [])
 	var want: Array[AABB] = []
-	for m: Array in WORKSHOP:
+	for m: Array in WORKSHOP + ON_BENCH:
 		var ms: Vector3 = m[2]
-		want.append(AABB(Vector3(float(m[0]) - ms.x / 2.0, 0.1, float(m[1]) - ms.z / 2.0), ms))
-	_check(int(b.halls["props"].get("warsztaty", 0)) == want.size() and bxs.size() == want.size(), "warsztaty: expected %d machines and stacks with a box each, got %d boxes" % [want.size(), bxs.size()])
+		want.append(AABB(Vector3(float(m[0]) - ms.x / 2.0, 0.1 + (float(m[3]) if m.size() > 3 else 0.0), float(m[1]) - ms.z / 2.0), ms))
+	_check(int(b.halls["props"].get("warsztaty", 0)) == WORKSHOP.size(), "warsztaty: expected %d machines and stacks, got %s" % [WORKSHOP.size(), str(b.halls["props"].get("warsztaty", 0))])
+	_check(bxs.size() == WORKSHOP.size() + ON_BENCH.size(), "warsztaty: expected %d boxes, got %d" % [WORKSHOP.size() + ON_BENCH.size(), bxs.size()])
 	_check((b.halls["skipped"].get("warsztaty", ["hall missing"]) as Array).is_empty(), "warsztaty: data drops props: %s" % str(b.halls["skipped"].get("warsztaty")))
 	for i in mini(bxs.size(), want.size()):
 		var bb := AABB((bxs[i][0] as Vector3) - (bxs[i][1] as Vector3) / 2.0, bxs[i][1])

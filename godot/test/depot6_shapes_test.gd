@@ -34,6 +34,7 @@ const WORKSHOP := [
 	["sheetstack", -55.4, 76.9, STACK, Vector3.RIGHT, 300],
 	["sheetstack_b", -61.2, 83.5, STACK, Vector3.RIGHT, 300],
 	["sheetstack", -48.6, 82.9, STACK, Vector3.BACK, 300],
+	["drill_bench", -77.5, 83.5, Vector3(2.2, 1.9, 0.8), Vector3.FORWARD, MAX_TRIS],
 ]
 
 var _fails: Array[String] = []
@@ -132,7 +133,7 @@ func _machines(builder: Node3D) -> void:
 		var out := 0
 		for v in m["pos"] as PackedVector3Array:
 			var at := place * v
-			var flat := v.y < 0.05 and box.grow(0.5 if piece == "press_big" else 0.7).has_point(v) and (at.z < 79.6 or at.z > 81.6)
+			var flat := v.y < 0.05 and box.grow(0.5 if piece in ["press_big", "drill_bench"] else 0.7).has_point(v) and (at.z < 79.6 or at.z > 81.6)
 			out += 0 if box.has_point(v) or flat else 1
 		_check(out == 0, "%s at %.1f: %d corners stick out of its floor box" % [piece, spot[1], out])
 	_check(left.is_empty(), "missing in the workshops hall: %s" % str(left))

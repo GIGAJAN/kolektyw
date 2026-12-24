@@ -76,7 +76,7 @@ class Machine:
     def prism(self, pts, axis, lo, hi, tag, cap=None, caps="+-", skip=(), tags=None, rot=None, pivot=(0, 0, 0), **o):
         """An outline pushed along an axis: "x" takes (z, y), "z" takes (x, y). skip = sides nobody sees, tags = {side: tag}."""
         to = (lambda p, h: A(h, p[1], p[0])) if axis == "x" else (lambda p, h: A(p[0], p[1], h))
-        B, c0 = np.eye(3) if rot is None else turn(*rot), A(*pivot)
+        B, c0 = np.eye(3) if rot is None else rot if isinstance(rot, np.ndarray) else turn(*rot), A(*pivot)
         mv = lambda p: c0 + B @ (p - c0)
         k = len(pts)
         turnway = np.sign(sum(pts[i - 1][0] * pts[i][1] - pts[i][0] * pts[i - 1][1] for i in range(k)))
@@ -774,6 +774,201 @@ def sheetstack(S, name="sheetstack", seed=41, high=0.530, black=True):
     loose(1.05, 0.49, 1.55, 0.72, -3.4, b + 0.010, [(-0.5, 0.5, 0.115, 0.50), (0.5, 0.5, -0.050, 0.40), (0.5, -0.5, 0.060, 0.45)])
 
 
+# ---------------------------------------------------------------- the bench drill
+
+DRILL_BOX = (2.2, 1.9, 0.8)
+TOP_Y = 0.900                                                      # the bench top
+DX, COL_Z, SP_Z = 0.78, 0.215, 0.445                               # the drill stands left of the middle: its column and its spindle
+CAB = (1.42, 2.13, 0.06, 0.650)                                    # drawer cabinet: x0, x1, z0, z1
+LAY = turn(rx=-90)                                                 # lays an outline (x, -z) down, to be pushed up along y
+
+
+def drill_bench(S):
+    """A bench drill bolted to a steel-topped bench: belt cover sprung open, the bit still over a half-drilled plate, one drawer hanging out."""
+    m = Machine(S, "drill_bench", 1.75, 307)
+    m.fine = 0.92
+    bench(m)
+    drawers(m)
+    under_bench(m)
+    drill_stand(m)
+    drill_head(m)
+    drill_work(m)
+    bench_litter(m)
+
+
+def slab(m, outline, y0, y1, tag, tilt=np.eye(3), pivot=(0, 0, 0), **o):
+    """An outline seen from above, (x, z), as a slab lying between y0 and y1, tilted round `pivot`."""
+    px, py, pz = pivot
+    m.prism([(x, py - (z - pz)) for x, z in outline], "z", pz + y0 - py, pz + y1 - py, tag, rot=tilt @ LAY, pivot=pivot, **o)
+
+
+def bench(m):
+    x0, x1, z0, z1 = 0.0, 2.2, 0.0, 0.790
+    m.box((1.1, 0.871, z1 / 2), (2.2, 0.058, z1), "benchtop", skip="-y+z", dens=1.75)
+    # its front edge is beaten down in two places, so it is a strip and not a straight side
+    xs, low = (x0, 0.34, 0.62, 1.02, 1.36, 1.70, x1), (0.0, 0.0, 0.010, 0.003, 0.014, 0.0, 0.004)
+    m.S.grid([[A(x, TOP_Y, z1) for x in xs], [A(x, TOP_Y - 0.012 - d, z1 + 0.008) for x, d in zip(xs, low)], [A(x, 0.836 + 0.5 * d, z1 + 0.005) for x, d in zip(xs, low)]],
+             "machine", **m.opts("benchedge", dict(dens=1.9)))
+    m.face([[(x0, 0.842, z0), (x1, 0.842, z0), (x1, 0.842, z1), (x0, 0.842, z1)]], -Y, "under", dens=0.6)
+    for z, lean in ((0.70, 0.5), (0.08, -0.4)):                             # two legs on the left, the drawers carry the right
+        m.box((0.075, 0.42, z), (0.085, 0.845, 0.085), "legs", rot=(0, 0, lean), skip="+y-y", dens=1.35)
+        m.box((0.085, 0.012, z), (0.15, 0.024, 0.13), "legs", skip="-y", dens=1.35)
+    m.box((0.075, 0.30, 0.39), (0.05, 0.06, 0.54), "legs", skip="+z-z", dens=1.35)
+    m.box((0.76, 0.795, 0.745), (1.32, 0.080, 0.045), "legs", skip="+y+x-x", dens=1.35)
+    m.box((0.76, 0.60, 0.05), (1.32, 0.075, 0.035), "legs", rot=(0, 0, 0.8), skip="+x-x", dens=1.35)
+
+
+def drawers(m):
+    x0, x1, z0, z1 = CAB
+    mid = (x0 + x1) / 2
+    m.box((mid, 0.455, (z0 + z1) / 2), (x1 - x0, 0.770, z1 - z0), "drawers", skip="+y-y", dens=1.9, backs="-z", back=0.5)
+    m.box((mid, 0.035, (z0 + z1) / 2 - 0.01), (x1 - x0 - 0.05, 0.07, z1 - z0 - 0.05), "legs", skip="+y-y", dens=1.35)
+    B = turn(rx=5.0, ry=-5.5)                                               # off its runner: nose down and askew
+    c = A(mid + 0.004, 0.545, 0.750)
+    at = lambda *v: c + B @ A(*v)
+    w, h, d = 0.600, 0.150, 0.150
+    m.box(at(0, 0, 0), (w, h + 0.012, 0.018), "drawer", rot=B, dens=2.0)
+    for s in (-1, 1):
+        m.box(at(s * (w / 2 - 0.02), -0.012, -d / 2 - 0.01), (0.014, h - 0.03, d), "drawer_in", rot=B, skip="+z-z-y")
+    m.box(at(0, -0.055, -d / 2 - 0.01), (w - 0.05, 0.012, d), "drawer_in", rot=B, skip="+z-z+x-x")
+    bar = lambda pts: m.S.tube(pts, 0.0075, 3, "machine", caps=False, **m.opts("rubbed", {}))
+    for y, dx, bent in ((0.755, 0.0, 0.0), (0.352, 0.0, 0.004), (0.180, 0.02, 0.009)):   # bent-rod handles; the open drawer's own hangs by one end
+        q = A(mid + dx, y, z1)
+        bar([q + A(-0.065, 0, 0), q + A(-0.055, -0.004, 0.032), q + A(0.055, -0.004 - 0.5 * bent, 0.032), q + A(0.065, -bent, 0)])
+    bar([at(-0.065, 0.01, 0.008), at(-0.058, -0.015, 0.024), at(-0.030, -0.060, 0.020)])
+
+
+def under_bench(m):
+    m.box((0.735, 0.232, 0.385), (1.35, 0.026, 0.60), "shelf", rot=(0, 0, -0.6), dens=1.15)
+    # a crate of rusted castings, a flat tin, plates: only shapes in the dark
+    B = turn(ry=7)
+    m.box((0.40, 0.335, 0.40), (0.42, 0.185, 0.30), "crate", rot=B, skip="-y+y", dens=1.4)
+    m.face([[A(0.40, 0.385, 0.40) + B @ A(x, 0, z) for x, z in ((-0.2, -0.14), (0.2, -0.14), (0.2, 0.14), (-0.2, 0.14))]], Y, "blankbed", dens=1.5)
+    m.tube([(0.36, 0.38, 0.42), (0.53, 0.47, 0.37)], 0.055, 7, "raw", cap="blank", front=True, dens=1.6)
+    m.tube([(0.95, 0.238, 0.44), (0.95, 0.405, 0.445)], 0.082, 8, "tin", cap="tin_top", front=True, dens=1.9)
+    m.box((1.20, 0.285, 0.41), (0.24, 0.085, 0.36), "sheets", rot=(0, -9, 0), skip="-y", dens=1.5)
+
+
+def drill_stand(m):
+    y = TOP_Y
+    foot = [(DX - 0.165, 0.10), (DX + 0.165, 0.10), (DX + 0.165, 0.60), (DX + 0.115, 0.655), (DX - 0.115, 0.655), (DX - 0.165, 0.60)]
+    slab(m, foot, y, y + 0.050, "dr_base", caps="+", cap="dr_foot", dens=2.3)
+    m.tube([(DX, y + 0.045, COL_Z), (DX, y + 0.075, COL_Z), (DX, y + 0.150, COL_Z)], [0.092, 0.080, 0.062], 9, "cast", caps=False, dens=2.1)
+    m.tube([(DX, y + 0.14, COL_Z), (DX, 1.42, COL_Z)], 0.048, 9, "column", caps=False, dens=2.4)
+    # the table on its arm, swung a little off the spindle and sagging
+    B = turn(ry=5, rz=-0.8)
+    p = lambda *v: A(DX, 1.075, COL_Z) + B @ A(*v)
+    m.tube([p(0, -0.055, 0), p(0, 0.050, 0)], 0.072, 9, "cast", dens=2.1)
+    m.box(p(0, -0.020, 0.115), (0.075, 0.050, 0.15), "cast", rot=B, skip="+z-z", dens=2.1)
+    m.box(p(0, 0.012, 0.232), (0.320, 0.034, 0.270), "dr_table", rot=B, dens=2.5)
+    m.tube([p(-0.055, 0.0, 0.03), p(-0.090, 0.0, 0.045)], 0.013, 5, "boss", front=True)              # its clamp
+    m.tube([p(-0.082, -0.055, 0.045), p(-0.086, 0.065, 0.040)], 0.0075, 4, "rubbed")
+
+
+def drill_head(m):
+    # the casting from the side (z, y): its chin slants up to the front
+    side = [(0.125, 1.400), (0.350, 1.385), (0.520, 1.430), (0.545, 1.480), (0.545, 1.640), (0.520, 1.660), (0.125, 1.660)]
+    m.prism(side, "x", DX - 0.088, DX + 0.088, "dr_head", cap="dr_cheek", skip=(5,), dens=2.5)
+    m.tube([(DX, 1.408, COL_Z), (DX, 1.350, COL_Z)], [0.066, 0.060], 9, "cast", front=True, dens=2.1)
+    # belt case: a tray, two stepped pulleys, and a lid somebody forced and never shut again
+    case = [(DX - 0.125, 0.12), (DX - 0.085, 0.045), (DX + 0.085, 0.045), (DX + 0.125, 0.12), (DX + 0.125, 0.47), (DX + 0.085, 0.555), (DX - 0.085, 0.555), (DX - 0.125, 0.47)]
+    slab(m, case, 1.655, 1.718, "dr_case", cap="dr_well", dens=2.4)
+    for z, r in ((SP_Z, 0.072), (0.150, 0.050)):
+        m.tube([(DX, 1.712, z), (DX, 1.734, z), (DX, 1.735, z), (DX, 1.752, z)], [r, r, r * 0.66, r * 0.66], 8, "dr_pulley", front=True, dens=2.2)
+    grown = [(DX + (x - DX) * 1.03, 0.30 + (z - 0.30) * 1.02) for x, z in case]
+    slab(m, grown, 1.722, 1.782, "dr_lid", tilt=turn(rx=-2.5, rz=14.5), pivot=(DX - 0.125, 1.722, 0.30), cap="dr_lidtop", dens=2.4)
+    # the motor hangs upright behind, with its box and cable
+    mx, mz = DX - 0.028, 0.100                                             # a little to the left: seen past the head from the front
+    m.tube([(mx, 1.365, mz), (mx, 1.385, mz), (mx, 1.625, mz), (mx, 1.654, mz)], [0.062, 0.091, 0.091, 0.068], 10, "motor", cap="motor_end", dens=1.9)
+    m.box((DX - 0.126, 1.53, 0.105), (0.060, 0.095, 0.080), "cast", skip="+x")
+    m.tube([(DX - 0.132, 1.485, 0.105), (DX - 0.165, 1.30, 0.095), (DX - 0.135, 1.05, 0.120), (DX - 0.20, 0.915, 0.080), (DX - 0.42, 0.910, 0.030)], 0.0095, 4, "hose", caps=False)
+    m.box((DX - 0.104, 1.555, 0.345), (0.034, 0.125, 0.080), "dr_switch", skip="+x", dens=2.5)
+    # quill, chuck, and the bit that stayed in
+    ax = lambda y: A(DX, y, SP_Z)
+    m.tube([ax(1.425), ax(1.372)], 0.040, 9, "cast", caps=False, dens=2.2)
+    m.tube([ax(1.375), ax(1.325), ax(1.322), ax(1.302)], [0.028, 0.028, 0.017, 0.017], 8, "dr_quill", caps=False, dens=2.6)
+    m.tube([ax(1.312), ax(1.304), ax(1.262), ax(1.258), ax(1.226), ax(1.206)], [0.024, 0.040, 0.040, 0.036, 0.036, 0.018], 9, "dr_chuck", front=True, dens=2.9)
+    m.tube([ax(1.215), ax(1.150), ax(1.143)], [0.0085, 0.0085, 0.002], 5, "twist", caps=False, dens=3.2)
+    # depth rod with its nut
+    rx, rz = DX - 0.058, SP_Z + 0.075
+    m.tube([(rx, 1.455, rz), (rx, 1.310, rz)], 0.0065, 4, "thread", dens=2.6)
+    m.tube([(rx, 1.350, rz), (rx, 1.336, rz)], 0.014, 6, "boss")
+    m.box((DX - 0.034, 1.335, SP_Z + 0.045), (0.070, 0.016, 0.030), "rubbed", rot=(0, 38, 0), dens=2.4)
+    # feed: a hub on the right cheek, three spokes standing off it like an umbrella
+    hub = A(DX + 0.088, 1.520, 0.395)
+    m.tube([hub, hub + X * 0.026, hub + X * 0.060], [0.046, 0.042, 0.026], 9, "dial", cap="boss", front=True, dens=2.4)
+    for k, deg in enumerate((68, 188, 308)):
+        d = unit(A(0.30, np.sin(np.radians(deg)), -np.cos(np.radians(deg))))
+        a = hub + X * 0.040
+        b = a + d * 0.200
+        m.tube([a, b], 0.0105, 4, "rubbed", caps=False)
+        if k != 1:                                                          # one ball is gone, only its thread is left
+            m.tube([b - d * 0.012, b + d * 0.010, b + d * 0.030], [0.015, 0.025, 0.016], 6, "knob", front=True)
+
+
+def drill_work(m):
+    """The machine vice and the plate he was half through."""
+    B = turn(ry=9, rz=-0.8)
+    p = lambda *v: A(DX + 0.012, 1.104, SP_Z + 0.004) + B @ A(*v)
+    for at, size in (((0.010, 0.010, 0), (0.220, 0.020, 0.100)), ((-0.066, 0.042, 0), (0.044, 0.056, 0.108)), ((0.050, 0.041, 0), (0.034, 0.050, 0.104)), ((0.108, 0.033, 0), (0.022, 0.038, 0.080))):
+        m.box(p(*at), size, "vice", rot=B, skip="-y", dens=2.6)
+    m.tube([p(0.060, 0.034, 0), p(0.172, 0.034, 0)], 0.0095, 5, "rubbed", front=True, dens=2.6)
+    m.tube([p(0.163, 0.078, 0.046), p(0.166, -0.008, -0.042)], 0.0070, 4, "rubbed")
+    m.box(p(-0.006, 0.0330, 0.006), (0.078, 0.014, 0.185), "dr_plate", rot=B, skip="-y", dens=3.0)
+
+
+def bit_at(m, at, yaw, ln, r):
+    """A loose twist drill lying on something."""
+    d = turn(ry=yaw) @ X
+    a = A(*at) + Y * r
+    m.tube([a, a + d * ln * 0.93, a + d * ln], [r, r, r * 0.25], 4, "twist", dens=2.8)
+
+
+def heap_at(m, cx, cz, w, d, y, high, cols=5, rows=4):
+    """Drill swarf: a low ragged pile of short curls, its rim sunk into what it lies on."""
+    r, g = m.rng, []
+    for k in range(rows):
+        row = []
+        for i in range(cols):
+            a, b = 2 * i / (cols - 1) - 1, 2 * k / (rows - 1) - 1
+            q = 1.0 / max(1.0, np.hypot(a, b) * 0.92)
+            rim = max(abs(a), abs(b)) > 0.99
+            row.append(A(cx + a * q * w / 2 + r.normal(0, w * 0.03), y - 0.003 if rim else y + high * r.uniform(0.6, 1.0), cz + b * q * d / 2 + r.normal(0, d * 0.03)))
+        g.append(row)
+    m.S.grid(g, "machine", **m.opts("swarf", dict(dens=2.4, dirt=0.3, dust=0.0, damp=0.0)))
+
+
+def bench_litter(m):
+    y = TOP_Y
+    heap_at(m, DX + 0.27, 0.50, 0.30, 0.34, y, 0.035)
+    heap_at(m, DX - 0.245, 0.60, 0.20, 0.22, y, 0.022, 4, 4)
+    heap_at(m, DX + 0.02, 0.60, 0.20, 0.09, y + 0.050, 0.016, 4, 3)
+    # oil can: a squat tin with a long bent spout
+    c = A(1.52, y, 0.33)
+    m.tube([c, c + Y * 0.095, c + Y * 0.150, c + Y * 0.165], [0.062, 0.062, 0.022, 0.017], 9, "oilcan", caps=False, dens=2.3)
+    m.tube([c + Y * 0.160, c + A(0.040, 0.225, 0.045), c + A(0.095, 0.300, 0.105)], [0.010, 0.007, 0.004], 5, "rubbed", caps=False, dens=2.3)
+    # a tin of bits, some standing in it, and those he had tried lying about
+    t = A(0.315, y, 0.24)
+    m.tube([t, t + Y * 0.120], 0.048, 9, "tin", cap="tin_top", front=True, dens=2.2)
+    for dx, dz, lx, lz, ln, r in ((0.014, 0.010, 0.05, 0.03, 0.215, 0.009), (-0.020, 0.006, -0.07, 0.02, 0.190, 0.007), (0.002, -0.022, 0.02, -0.06, 0.235, 0.0075), (0.024, -0.014, 0.09, -0.02, 0.170, 0.006)):
+        m.tube([t + A(dx, 0.085, dz), t + A(dx + lx, ln, dz + lz)], [r, r * 0.9], 4, "twist", front=True, dens=2.8)
+    for x, z, yaw, ln, r in ((1.17, 0.33, -24, 0.185, 0.0095), (1.21, 0.42, 11, 0.150, 0.0075), (0.13, 0.56, 33, 0.20, 0.0105), (1.27, 0.23, 62, 0.120, 0.006)):
+        bit_at(m, (x, y, z), yaw, ln, r)
+    # plates waiting their turn
+    for i, (x, z, yaw) in enumerate(((1.86, 0.40, 4), (1.865, 0.405, -7), (1.85, 0.395, 11))):
+        m.box((x, y + 0.007 + 0.0142 * i, z), (0.24, 0.014, 0.17), "dr_plate", rot=(0, yaw, 0), skip="-y", dens=2.1)
+    # on the floor before it: swept swarf, a bit that rolled off, two long curls
+    r = m.rng
+    ang = np.arange(10) * np.pi / 4.5
+    rim = [r.uniform(0.75, 1.25) for _ in range(9)]
+    rim.append(rim[0])
+    nest = [[A(0.98 + 0.27 * k * q * np.cos(a), h, 0.99 + 0.13 * k * q * np.sin(a)) for a, q in zip(ang, rim)] for k, h in ((0.02, 0.040), (0.6, 0.030), (1.0, 0.001))]
+    m.S.grid([row[::-1] for row in nest], "machine", **m.opts("swarf", dict(dens=2.0, dirt=0.3, dust=0.0, damp=0.0)))
+    bit_at(m, (0.50, 0.002, 1.02), -35, 0.20, 0.0105)
+    m.curl((1.32, 0.014, 0.93), 0.20, 0.013, 20)
+    m.curl((0.60, 0.014, 0.90), 0.15, 0.011, 160)
+
+
 # ---------------------------------------------------------------- the set
 
 def machines(S):
@@ -782,11 +977,16 @@ def machines(S):
     lathe(S)
     press(S)
     S.remesh = lambda meshes: remesh(S, meshes)
-    S.later = [more, big]
+    S.later = [more, big, bench_drill]                                  # append only: each keeps its corner of the picture
 
 
 def big(S):
     press_big(S)
+    S.remesh = lambda meshes: remesh(S, meshes)
+
+
+def bench_drill(S):
+    drill_bench(S)
     S.remesh = lambda meshes: remesh(S, meshes)
 
 

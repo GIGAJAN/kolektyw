@@ -92,6 +92,12 @@
           "k": "sheetstack",
           "x": -48.6,
           "z": 82.9
+        },
+        {
+          "k": "drill_bench",
+          "x": -77.5,
+          "z": 83.5,
+          "flip": true
         }
       ]
     }
