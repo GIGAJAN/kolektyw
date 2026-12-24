@@ -1,11 +1,10 @@
 # Signal box, huts, platform furniture, wagon graveyard and trees of depot 6 (#713): pictures and frame cost (needs a real window, NOT --headless):
 #   godot --path godot --resolution 1920x1080 -s res://tools/depot6_old_shots.gd -- shots=<folder>/<prefix> [only=<view,view>] [light=X] [ghost]
-#   godot --path godot --resolution 1920x1080 -s res://tools/depot6_old_shots.gd          (cost and sparkle, two rounds per view)
+#   godot --path godot --resolution 1920x1080 -s res://tools/depot6_old_shots.gd          (cost and sparkle, two rounds per view; also with only=)
 # Pictures: <prefix>_<view>.png as the game shows it, <prefix>_<view>_torch.png with the hand torch on.
 # Sparkle: how much (0-255) the lower half of the picture changes when the eye moves 1 cm sideways: lower = calmer while walking.
 extends SceneTree
 
-# name -> [eye position, yaw, pitch]
 # name -> [eye position, yaw, pitch]
 const VIEWS := {
 	"box_out": [Vector3(-77.0, 1.7, -2.0), 45.0, 10.0],
@@ -72,7 +71,7 @@ func _run() -> void:
 		elif a.begins_with("only="):
 			only = a.substr(5).split(",")
 	if out == "":
-		await _perf()
+		await _perf(only)
 	else:
 		for id: String in VIEWS:
 			for torch: bool in [false, true]:
@@ -106,23 +105,26 @@ func _change(a: Image, b: Image) -> float:
 			n += 1
 	return sum / n
 
-func _perf() -> void:
+func _perf(only: PackedStringArray) -> void:
+	var frames := FRAMES if only.is_empty() else 30
 	print("%-9s | %5s | %8s | %8s | %6s | %7s" % ["view", "draws", "tris", "frame ms", "gpu ms", "sparkle"])
 	for turn in 2:
 		for id: String in VIEWS:
+			if not only.is_empty() and id not in only:
+				continue
 			_aim(VIEWS[id], false)
 			for i in 40:
 				await process_frame
 			var gpu := 0.0
 			var t0 := Time.get_ticks_usec()
-			for i in FRAMES:
+			for i in frames:
 				await process_frame
 				gpu += RenderingServer.viewport_get_measured_render_time_gpu(root.get_viewport_rid())
-			var ms := (Time.get_ticks_usec() - t0) / 1000.0 / FRAMES
+			var ms := (Time.get_ticks_usec() - t0) / 1000.0 / frames
 			var draws := Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 			var tris := Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 			var one := root.get_texture().get_image()
 			_aim(VIEWS[id], false, 0.01)
 			for i in 5:
 				await process_frame
-			print("%-9s | %5d | %8d | %8.2f | %6.2f | %7.2f" % [id, draws, tris, ms, gpu / FRAMES, _change(one, root.get_texture().get_image())])
+			print("%-9s | %5d | %8d | %8.2f | %6.2f | %7.2f" % [id, draws, tris, ms, gpu / frames, _change(one, root.get_texture().get_image())])
