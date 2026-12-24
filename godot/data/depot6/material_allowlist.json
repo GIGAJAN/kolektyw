@@ -1,11 +1,12 @@
 {
   "_comment": "Justified exceptions for test/test_depot6_materials.gd (#599). nodePrefixes: nodes (path from the place root) that are not map surfaces. texturePrefixes: albedo textures that are drawn for one object (UV-mapped), not tiles. materials: resource paths allowed as they are. Every entry needs a reason in 'why'.",
-  "nodePrefixes": ["Player", "cell_hale/MoonPatches", "cell_lakiernia/MoonPatches"],
+  "nodePrefixes": ["Player", "cell_hale/MoonPatches", "cell_lakiernia/MoonPatches", "cell_odlewnia/MoonPatches"],
   "texturePrefixes": ["res://materials/foliage/", "res://places/depot6_old/", "res://textures/photo/station_window.png", "res://materials/doors/", "res://materials/depot6_props/"],
   "materials": [],
   "why": {
     "Player": "first-person arms model (skinned glb), not a map surface",
     "cell_lakiernia/MoonPatches": "the same in the paint shop",
+    "cell_odlewnia/MoonPatches": "the same in the foundry",
     "cell_hale/MoonPatches": "moonlight added on top of the hall's surfaces (#581): copies of their own approved shaders that only add light",
     "res://textures/photo/station_window.png": "the lit station window (#648): one picture on one pane, nothing tiles",
     "res://materials/doors/": "door leaves: one picture per whole leaf, UV-mapped because the leaf swings (a world-position wear would slide over it)",
