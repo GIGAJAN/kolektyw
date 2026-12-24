@@ -30,8 +30,15 @@ res://test/depot6_garages_test.gd --fixed-fps 60 | DEPOT6 GARAGES OK | all
 res://test/depot6_shapes_test.gd | DEPOT6SHAPES OK | all
 res://test/depot6_old_concrete_test.gd | DEPOT6 OLD CONCRETE OK | all
 res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
+res://test/depot6_annex_test.gd --fixed-fps 60 | DEPOT6 ANNEX OK | all
 res://test/depot6_roof_walk_test.gd --fixed-fps 60 | DEPOT6 ROOF WALK OK | all
 res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
+res://test/move_profile_test.gd --fixed-fps 60 | MOVE PROFILE OK | all+exit
+res://test/move_smooth_test.gd --fixed-fps 30 | MOVE SMOOTH OK | all+exit
+res://test/move_smooth_test.gd --fixed-fps 60 | MOVE SMOOTH OK | all+exit
+res://test/move_smooth_test.gd --fixed-fps 75 | MOVE SMOOTH OK | all+exit
+res://test/move_smooth_test.gd --fixed-fps 144 | MOVE SMOOTH OK | all+exit
+res://test/move_smooth_test.gd --fixed-fps 60 -- move=classic | MOVE SMOOTH OK | all+exit
 res://test/stairs_test.gd --fixed-fps 60 -- synthetic | STAIRS OK | all
 res://test/stairs_test.gd --fixed-fps 60 -- real | STAIRS OK | all
 res://test/controls_feel_test.gd --fixed-fps 60 | CONTROLS FEEL OK | all
@@ -46,6 +53,8 @@ res://test/hurt_arms_test.gd --fixed-fps 60 | HURT ARMS OK | all
 res://test/live_wire_test.gd --fixed-fps 60 | LIVE WIRE OK | all
 res://test/rag_test.gd --fixed-fps 60 | RAG OK | all
 res://test/torch_hand_test.gd --fixed-fps 60 | TORCH HAND OK | all
+res://test/fp_second_hand_test.gd --fixed-fps 60 | FP SECOND HAND OK | all
+res://test/fp_sway_test.gd --fixed-fps 60 | FP SWAY OK | all
 res://test/depot6_strip_test.gd --fixed-fps 60 | DEPOT6 STRIP OK | all
 res://test/wear_layers_test.gd | WEAR_LAYERS OK | all
 res://test/smoke.gd | SMOKE OK | all+exit
@@ -83,6 +92,7 @@ res://test/bed_test.gd | BED OK | all
 res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
 res://test/cellar_sounds_test.gd | CELLAR_SOUNDS OK | all
 res://test/acoustics_test.gd | ACOUSTICS OK | all
+res://test/annex_sounds_test.gd | ANNEX_SOUNDS OK | all
 res://test/muffle_test.gd | MUFFLE OK | all
 res://test/phone_test.gd | PHONE OK | all
 res://test/upgrade_shop_test.gd | UPGRADE SHOP OK | all
@@ -129,6 +139,7 @@ res://test/depot6_yard_test.gd | DEPOT6 YARD OK | all
 res://test/depot6_yard_slabs_test.gd | DEPOT6_YARD_SLABS OK | all
 res://test/depot6_vl10_test.gd | VL10 OK | all
 res://test/depot6_nav_test.gd | DEPOT6 NAV OK | all
+res://test/depot6_nav_ready_test.gd | DEPOT6 NAV READY OK | all
 res://test/depot6_gallery_test.gd | DEPOT6 GALLERY OK | all
 res://test/guard_patrol_test.gd --fixed-fps 60 | GUARD PATROL OK | all
 res://test/guard_brain_test.gd | GUARD BRAIN OK | all
@@ -158,7 +169,10 @@ res://test/net_car_test.gd | NET CAR OK | script | lock=net
 res://test/net_cart_test.gd | NET CART OK | script | lock=net
 res://test/net_sleep_vote_test.gd | NET SLEEP VOTE OK | script | lock=net
 res://test/net_guest_bag_test.gd | NET GUEST BAG OK | script | lock=net
+res://test/net_host_drop_test.gd --fixed-fps 60 | NET HOST DROP OK | all | lock=net
 res://test/net_version_test.gd | NET VERSION OK | script | lock=net
+res://test/net_scrap_test.gd | NET SCRAP OK | all | lock=net
+res://test/net_drop_test.gd | NET DROP OK | all | lock=net
 res://test/net_launch_test.gd --fixed-fps 60 | NET LAUNCH OK | all | lock=net
 res://test/net_launch_raid_test.gd --fixed-fps 60 | NET LAUNCH RAID OK | all | lock=net
 res://test/net_throw_test.gd --fixed-fps 60 | NET THROW OK | script | lock=net
@@ -211,7 +225,8 @@ res://test/pgr_sample_test.gd | PGR SAMPLE OK | all
 res://test/carpark_sample_test.gd | CARPARK SAMPLE OK | all
 res://test/carpark_site_test.gd --fixed-fps 60 | CARPARK SITE OK | all
 res://test/catalytic_test.gd --fixed-fps 60 | CATALYTIC OK | all
-res://test/carpark_watch_test.gd --fixed-fps 60 | CARPARK WATCH OK | all
+res://test/carpark_watch_test.gd --fixed-fps 60 -- night | CARPARK WATCH OK | all
+res://test/carpark_watch_test.gd --fixed-fps 60 -- late | CARPARK WATCH OK | all
 res://test/carpark_caught_test.gd --fixed-fps 60 | CARPARK CAUGHT OK | all
 res://test/pgr_site_test.gd --fixed-fps 60 | PGR SITE OK | all
 res://test/pgr_buildings_test.gd --fixed-fps 60 | PGR BUILDINGS OK | all

@@ -4,6 +4,7 @@
 # the chain's own ground wakes the dog and him; every workable car's free side can be walked to. Also a friend's saw in a
 # joint raid, being grabbed under a car, and how far a passing man sees you under one (printed).
 #   godot --headless --path godot --fixed-fps 60 -s res://test/carpark_watch_test.gd        prints "CARPARK WATCH OK"
+# CI runs it as two halves side by side (-- night, -- late: the grinder and how far he sees under a car); no word = both.
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -161,6 +162,16 @@ func _run() -> void:
 	_check(_watch.next_round >= 140.0 and _watch.next_round <= 240.0, "first round in %.0f s" % _watch.next_round)
 	print("  nav: %d polygons, baked in %.0f ms" % [_watch.region.navigation_mesh.get_polygon_count(), _watch.bake_ms])
 	await _wait(9.0)   # past his arrivalGrace and the dog's
+	var part := OS.get_cmdline_user_args()
+	if not "late" in part:
+		await _night()
+	if not "night" in part:
+		tool_now = "angle_grinder"
+		await _times()
+	print("CARPARK WATCH OK" if _bad == 0 else "CARPARK WATCH FAILED: %d" % _bad)
+	quit(0 if _bad == 0 else 1)
+
+func _night() -> void:
 	_check(_flat(_dog.global_position, _dog.post) < 0.2 and _dog.model.mode == "lie", "the dog does not lie at its peg: %s %s" % [_dog.global_position, _dog.model.mode])
 	await _paths()
 	await _silence()
@@ -171,10 +182,6 @@ func _run() -> void:
 	await _round()
 	await _friend()
 	await _under_car_sight()
-	tool_now = "angle_grinder"   # last, so the night above plays out as it did
-	await _times()
-	print("CARPARK WATCH OK" if _bad == 0 else "CARPARK WATCH FAILED: %d" % _bad)
-	quit(0 if _bad == 0 else 1)
 
 # (6) the booth door reaches the free side of all six, and the round's points.
 func _paths() -> void:
@@ -415,8 +422,8 @@ func _under_car_sight() -> void:
 			var along: Vector3 = (_cars[id] as Node3D).global_basis.z
 			var far := [0.0, 0.0]   # sure, half sure
 			for way: float in [1.0, -1.0]:
-				var d := 0.5
-				while d <= 24.0:
+				var d := 24.0
+				while d > far[0]:   # from far in: nothing nearer than the sure sight found can change the two maxima
 					var at := _player.global_position + along * way * d
 					_guard.global_position = at
 					var to := _player.global_position - at
@@ -430,7 +437,7 @@ func _under_car_sight() -> void:
 						far[0] = maxf(far[0], d)
 					if float(r["sight"]) >= float(_brain.cfg["suspectMargin"]) and bool(r["los"]):
 						far[1] = maxf(far[1], d)
-					d += 0.5
+					d -= 0.5
 			line += "\n    %s, %s: sure to %.1f m, suspicious to %.1f m (cover %.2f, visibility %.0f)" % ["torch on you" if torch else "torch off", "jack" if jack else "no jack", far[0], far[1], _player.stealth.cover, _player.stealth.visibility * 100.0]
 			sure["%s%s" % [torch, jack]] = [far[0], far[1]]
 			_check(is_equal_approx(_player.stealth.cover, 0.25 if jack else 0.5), "%s: cover %.2f" % [id, _player.stealth.cover])

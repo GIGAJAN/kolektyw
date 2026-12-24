@@ -141,8 +141,8 @@ static func bench_top(parent: Node3D) -> void:
 static func better_tools(parent: Node3D) -> Dictionary:
 	var n := node(parent)
 	loupe(n, Transform3D(Basis(Vector3.UP, 0.0), Vector3(-0.372, 0, -0.10)))
-	var stand := node(n, Vector3(0.285, 0, -0.17))
-	stand.rotation.y = 0.35
+	var stand := node(n, Vector3(0.165, 0, -0.205))
+	stand.rotation.y = 0.25
 	iron_stand(stand)
 	var iron := tool_of(stand, "iron2")
 	iron.transform = _in_stand()
@@ -170,7 +170,8 @@ static func iron_stand(parent: Node3D) -> void:
 	w.put(parent, _skin("things"))
 
 # The loupe: a clamp, a jointed arm of flat steel, a real lens in a black ring over the far left of the work.
-static func loupe(parent: Node3D, at: Transform3D) -> void:
+# `wide`: the ring that much bigger than its arm (in the room it is seen from the door).
+static func loupe(parent: Node3D, at: Transform3D, wide := 1.0) -> void:
 	var w := _worn(1053, 0.0006)
 	w.at = at
 	w.box(Vector3(0.046, 0.034, 0.03), Vector3(0, 0.017, 0), Art.TIN)
@@ -182,19 +183,27 @@ static func loupe(parent: Node3D, at: Transform3D) -> void:
 		w.tube([joint + Vector3(0, s, 0), hold + Vector3(0, s, 0)], 0.0028, Art.STEEL, 4)
 	for q: Vector3 in [Vector3(0, 0.08, 0), joint, hold]:
 		w.rod(q - Vector3(0, 0, 0.011), q + Vector3(0, 0, 0.011), 0.008, Art.BAKELITE, 8, Art.LID)
-	var mid := Vector3(0.112, 0.18, 0.03)
+	var mid := hold + Vector3(0.057, -0.010, 0.025) * wide
 	var ring := []
 	for i in 19:
 		var a := TAU * i / 18.0
-		ring.append(mid + Vector3(cos(a) * 0.046, sin(a) * 0.004, sin(a) * 0.046))
-	w.tube(ring, 0.006, Art.BAKELITE, 6)
+		ring.append(mid + Vector3(cos(a) * 0.046, sin(a) * 0.004, sin(a) * 0.046) * wide)
+	w.tube(ring, 0.006 * lerpf(1.0, wide, 0.25), Art.BAKELITE, 6)
 	w.put(parent, _skin("things"))
-	_card(parent, "things", Art.LENS, Vector2(0.088, 0.088), at * Transform3D(Basis.IDENTITY, mid), Vector2(512, 512))
+	_card(parent, "things", Art.LENS, Vector2(0.088, 0.088) * wide, at * Transform3D(Basis.IDENTITY, mid), Vector2(512, 512))
 
 # The soldering station with its needle dial: {node, needle}. A panel meter off some works, let into a biscuit tin. The dial is the
-# heat bar: hatched = cold, green = good, red = burnt; the green stretch is painted exactly on `zone`.
-static func station(parent: Node3D, zone: Array) -> Dictionary:
+# heat bar: hatched = cold, green = good, red = burnt; the green stretch is painted exactly on `zone`. `tilt`: its back is propped
+# up on a block by so much, to be read from above; the tin's front edge stays at z = 0.06.
+static func station(parent: Node3D, zone: Array, tilt := 0.0) -> Dictionary:
 	var n := node(parent)
+	if tilt > 0.0:
+		var prop := _worn(1056, 0.001)
+		var lift := 0.09 * sin(tilt)
+		prop.box(Vector3(0.105, lift, 0.032), Vector3(0.012, lift * 0.5, -0.031), Art.WOODEN, Vector3(0, 0.09, 0))
+		prop.put(n, _skin("things"))
+		n = node(n)
+		n.transform = Transform3D(Basis.IDENTITY, Vector3(0, 0, 0.06)) * Transform3D(Basis(Vector3.RIGHT, tilt), Vector3.ZERO) * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.06))
 	var w := _worn(1054, 0.0022)
 	w.box(Vector3(0.14, 0.048, 0.12), Vector3(0, 0.024, 0), {"top": Art.TIN, "side": Rect2(0, 40, 128, 52)}, Vector3(0, 0.012, 0), 900.0, 0.985)
 	w.wob = 0.0006
@@ -229,10 +238,12 @@ static func station(parent: Node3D, zone: Array) -> Dictionary:
 	n.add_child(paper)
 	var needle := node(n, hub + Vector3(0, 0.002, 0))
 	var q := _worn(1055)
-	q.box(Vector3(0.0034, 0.0016, 0.052), Vector3(0, 0, -0.022), {"all": Rect2(150, 10, 30, 30)})
+	q.box(Vector3(0.0046, 0.0014, 0.050), Vector3(0, 0, -0.021), {"all": Rect2(150, 10, 30, 30)})
+	q.box(Vector3(0.0072, 0.0014, 0.017), Vector3(0, 0, -0.0505), {"all": Rect2(150, 10, 30, 30)})  # its end dipped in white, black round it
+	q.box(Vector3(0.0042, 0.0010, 0.0142), Vector3(0, 0.0010, -0.0508), {"all": Art.ENAMEL})
 	q.put(needle, _skin("things"))
 	_card(n, "dial", Art.GLASS, face, Transform3D(Basis.IDENTITY, Vector3(0, 0.0605, -0.012)), Vector2(Art.SIZE["dial"]))
-	return {"node": n, "needle": needle}
+	return {"node": n if tilt <= 0.0 else n.get_parent(), "needle": needle}
 
 static func screw(parent: Node3D) -> Node3D:
 	var n := node(parent)

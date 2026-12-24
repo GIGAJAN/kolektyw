@@ -29,6 +29,11 @@
     "hudPerSecond": 10,
     "_hudPerSecond": "times a second the host sends each guest the ticks for his eye and noise bar (#914): the guards look 10 times a second"
   },
+  "GUEST_KEEP": {
+    "_comment": "The host vanishes mid-raid: a guest keeps his bag unless a guard had him (#1070). seenMemoryS: game seconds after being seen in which the haul is still lost (counted only while the host is talking). chaseNearM: metres within which a chasing guard or a loose dog counts as after him.",
+    "seenMemoryS": 20,
+    "chaseNearM": 25
+  },
   "GUEST_SENSE": {
     "_comment": "A guest in a joint raid tells the host how visible, loud and lit he is (#911), so the host's guards can see and hear him. sendPerSecond: messages a second (10 = no step or clank is missed by more than a tenth of a second). staleSeconds: silent this long = unseen and unheard (a lost connection, or he has left the raid).",
     "sendPerSecond": 10,
@@ -90,7 +95,10 @@
     "wrongVersion": "Inna wersja gry: ty %s, gospodarz %s. Pobierzcie tę samą paczkę.",
     "wrongVersionHost": "Inna wersja gry: ty %s, kolega %s. Pobierzcie tę samą paczkę.",
     "oldVersion": "starsza",
-    "raidLineLost": "Połączenie zerwane w trakcie wypadu: łup z tej wyprawy przepadł."
+    "oldGuest": "Inna wersja gry: pobierzcie tę samą paczkę.",
+    "raidLineLost": "Połączenie zerwane w trakcie wypadu: łup z tej wyprawy przepadł.",
+    "raidHostGone": "Gospodarz zniknął w trakcie wypadu: zabierasz to, co masz w plecaku.",
+    "raidHostGoneSeen": "Gospodarz zniknął, a strażnik miał cię na oku: łup z tej wyprawy przepadł."
   },
   "METAL_OF": {"steel": "stali", "aluminium": "aluminium", "lead": "ołowiu", "brass": "mosiądzu", "copper_burnt": "miedzi opalonej", "copper_bright": "miedzi błyszczącej", "silver": "srebra", "gold": "złota", "palladium": "palladu", "platinum": "platyny", "copper_ingot": "sztab miedzi"},
   "VOTE": {

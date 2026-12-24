@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://materials/depot6_props/foundry_east.png" id="1_t"]
+
+; Depot 6 props, set 'foundry_east', layer 'solid' (#801). Written by tools/bake_depot_props.py, never by hand.
+[resource]
+albedo_texture = ExtResource("1_t")
+roughness = 0.9
+metallic_specular = 0.2
+texture_filter = 2
+texture_repeat = false

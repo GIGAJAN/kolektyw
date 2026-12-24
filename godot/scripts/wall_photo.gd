@@ -105,6 +105,14 @@ static func _turn(w: Dictionary, segs: Array) -> float:
 					moved = true
 	return e + float(w["c"])
 
+# Does an outer wall end (a0 or a1) in an inner corner of its house, where the next wall starts there and runs on outwards?
+static func _inner_corner(w: Dictionary, end: String, segs: Array) -> bool:
+	var next: String = "a0" if w["side"] in ["E", "N"] else "a1"
+	var across := ["S", "N"] if w["side"] in ["W", "E"] else ["W", "E"]
+	return segs.any(func(s: Dictionary) -> bool:
+		return (s["kind"] == "outer" and across.has(s["side"]) and s["r"]["id"] == w["id"]
+			and absf(float(s["c"]) - float(w[end])) < 0.01 and absf(float(s[next]) - float(w["c"])) < 0.01))
+
 # Colour key of a brick wall segment for Depot6Zone.wall(), or "" when it keeps the old brick. The wall gets photo bricks where it
 # looks outside: all of an outer wall, and of a wall between two houses the part over the lower roof.
 # ops = its doors and see-through windows, wins = its other windows (Depot6Walls.emit_walls).
@@ -132,6 +140,9 @@ static func key_for(s: Dictionary, ops: Array, wins: Array, cfg: Dictionary, seg
 			w["gaps"].append(Vector4(v["a0"], v["a1"], v["y0"], v["y1"]))
 	if (data["skip"] as Array).has([w["id"], w["side"]]) or (is_shared and w["side"] == ""):
 		return ""
+	if s["kind"] == "outer":
+		w["inner0"] = _inner_corner(w, "a0", segs)
+		w["inner1"] = _inner_corner(w, "a1", segs)
 	if w["side"] != "":
 		var holes: Array[Vector4] = []
 		for o in ops:
@@ -218,25 +229,11 @@ static func material(key: String) -> ShaderMaterial:
 			(_materials[key] as ShaderMaterial).set_shader_parameter("sheet", sheet())
 	return _materials[key]
 
-# The visual boxes of one wall piece: photo brick outside and on the edges of openings, the old brick on the hall side.
-# Where the wall simply runs on as another wall in the same line: {a0, a1: Array of [y0, y1] that the next wall covers}, and a0_corner, a1_corner: the same for a corner turning outwards. The inner sides of
+# Where the wall simply runs on as another wall in the same line: {a0, a1: Array of [y0, y1] that the next wall covers}. The inner sides of
 # both stop SKIN short of their ends, which left a 4 cm slit to look out through.
 static func joins_of(s: Dictionary, segs: Array, cfg: Dictionary) -> Dictionary:
-	var out := {"a0": [], "a1": [], "a0_corner": [], "a1_corner": []}
+	var out := {"a0": [], "a1": []}
 	var mine := _depth(s)
-	for q: Dictionary in segs:  # corners turning outwards: the two walls touch in one point and neither covers the other's end
-		if s["kind"] != "outer" or q["kind"] != "outer" or q["axis"] == s["axis"]:
-			continue
-		var top := minf(s["h"], q["h"])
-		var foot := maxf(s["base"], q["base"])
-		var its := _depth(q)
-		if top - foot < 0.01 or minf(mine.y, q["a1"]) - maxf(mine.x, q["a0"]) > 0.01 or minf(its.y, s["a1"]) - maxf(its.x, s["a0"]) > 0.01:
-			continue
-		if minf(absf(float(q["a0"]) - float(s["c"])), absf(float(q["a1"]) - float(s["c"]))) > 0.01:
-			continue
-		for e: String in ["a0", "a1"]:
-			if absf(float(q["c"]) - float(s[e])) < 0.01:
-				out[e + "_corner"].append([foot, top])
 	for q: Dictionary in segs:
 		if is_same(q, s) or q["axis"] != s["axis"] or not Depot6Walls.open_wall(q, cfg).is_empty() or float(q["h"]) <= float(q["base"]):
 			continue
@@ -271,21 +268,6 @@ static func _close(mg: Depot6Merge, w: Dictionary, axis: String, a: float, b: fl
 			if hi - lo > 0.005:
 				_strip(mg, axis, from, from + SKIN, c0, c1, lo, hi, w["inside"], hidden)
 
-# At a corner turning outwards the wall's end is seen from inside: a post fills it through the whole wall (`photo` = the outer face, drawn already).
-static func _close_corner(mg: Depot6Merge, w: Dictionary, axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float, photo: float) -> void:
-	var at := func(u: float, c: float, y: float) -> Vector3: return Vector3(c, y, u) if axis == "z" else Vector3(u, y, c)
-	for e: String in ["a0", "a1"]:
-		var from := _end(w, e, a, b)
-		if is_nan(from):
-			continue
-		var end := float(w[e])
-		for j: Array in w["joins"][e + "_corner"]:
-			var lo := maxf(y0, j[0])
-			var hi := minf(y1, j[1])
-			if hi - lo > 0.005:
-				_strip(mg, axis, from, from + SKIN, c0, c1, lo, hi, w["inside"], photo)
-				mg.quad(at.call(end, c0, lo), at.call(end, c1, lo), at.call(end, c1, hi), at.call(end, c0, hi), at.call(-1.0 if e == "a0" else 1.0, 0.0, 0.0), w["inside"])
-
 # Where the last SKIN of the wall begins at its end `e`; NAN when the piece a..b does not reach that end.
 static func _end(w: Dictionary, e: String, a: float, b: float) -> float:
 	var from := float(w[e]) if e == "a0" else float(w[e]) - SKIN
@@ -300,17 +282,21 @@ static func _strip(mg: Depot6Merge, axis: String, a: float, b: float, c0: float,
 		mg.quad(at.call(a, c, y0), at.call(b, c, y0), at.call(b, c, y1), at.call(a, c, y1), at.call(0.0, -1.0 if c == c0 else 1.0, 0.0), col)
 	mg.quad(at.call(a, c0, y1), at.call(b, c0, y1), at.call(b, c1, y1), at.call(a, c1, y1), Vector3.UP, col)
 
+# The visual boxes of one wall piece: photo brick outside and on the edges of openings, the old brick on the hall side.
 static func piece(mg: Depot6Merge, key: String, axis: String, a: float, b: float, c0: float, c1: float, y0: float, y1: float) -> void:
 	var w: Dictionary = walls[int(key.trim_prefix(PREFIX))]
-	if a > float(w["a1"]) - 0.001 or b < float(w["a0"]) + 0.001:  # a post past the wall's end, in a corner turning outwards (Depot6Skins.plugs): seen only from inside
-		_box(mg, axis, a, b, c0, c1, y0, y1, w["inside"])
-		return
 	var ia := maxf(a, float(w["a0"]) + SKIN)
 	var ib := minf(b, float(w["a1"]) - SKIN)
+	# At an inner corner the inner side runs on to the end, up to the post that fills the corner (Depot6Walls), or you see out past it.
+	# Behind a baked shape ("behind", Depot6Skins) it does so at every end: nothing else closes the 2 cm there.
+	var ja := a if w.get("inner0", false) or w.get("behind", false) else ia
+	var jb := b if w.get("inner1", false) or w.get("behind", false) else ib
 	var from: float = minf(y1, w["from"]) if w["side"] != "" else y1
 	if from > y0 + 0.005:
-		_box(mg, axis, ia, ib, c0, c1, y0, from, w["inside"])
-		_close(mg, w, axis, a, b, c0, c1, y0, from)
+		var all: bool = w.get("behind", false)
+		_box(mg, axis, a if all else ia, b if all else ib, c0, c1, y0, from, w["inside"])
+		if not all:
+			_close(mg, w, axis, a, b, c0, c1, y0, from)
 		y0 = from
 	if y1 < y0 + 0.005:
 		return
@@ -320,10 +306,9 @@ static func piece(mg: Depot6Merge, key: String, axis: String, a: float, b: float
 	mg.wall_data = corner_data(key, was)
 	_photo(mg, axis, a, b, ia, ib, c0 if low else c1, cut, y0, y1, w["mat"])
 	mg.wall_data = was
-	_box(mg, axis, ia, ib, cut if low else c0, c1 if low else cut, y0, y1, w["inside"])
-	_close(mg, w, axis, a, b, cut if low else c0, c1 if low else cut, y0, y1, cut)
-	if w["side"] != "":
-		_close_corner(mg, w, axis, a, b, c0, c1, y0, y1, c0 if low else c1)
+	_box(mg, axis, ja, jb, cut if low else c0, c1 if low else cut, y0, y1, w["inside"])
+	if not w.get("behind", false):
+		_close(mg, w, axis, a, b, cut if low else c0, c1 if low else cut, y0, y1, cut)
 
 # Outer face, top, bottom and the two ends. At the ends of the wall the end faces stand back (ia, ib): in the plane of the next wall's
 # face they would flicker through it.

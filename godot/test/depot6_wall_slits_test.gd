@@ -26,8 +26,12 @@ func _run() -> void:
 	var corners := {}  # corner turning outwards -> [Vector3, both ways into the house]
 	for w: Dictionary in WallPhoto.walls:
 		for e: String in ["a0", "a1"]:
-			for j: Array in w["joins"][e + "_corner"]:
-				var y := float(j[0]) + 0.37 * (float(j[1]) - float(j[0]))
+			if w.get("inner" + e[1], false):  # WallPhoto._inner_corner
+				var top := float(w["top"])  # as high as the lower of the two walls: over the porch's roof there is no corner
+				for q: Dictionary in WallPhoto.walls:
+					if q["id"] == w["id"] and q["along_z"] != w["along_z"] and absf(float(q["c"]) - float(w[e])) < 0.01 and minf(absf(float(q["a0"]) - float(w["c"])), absf(float(q["a1"]) - float(w["c"]))) < 0.01:
+						top = minf(top, q["top"])
+				var y := 0.37 * top
 				var at := Vector3(w["c"], y, w[e]) if w["along_z"] else Vector3(w[e], y, w["c"])
 				var on := 1.0 if e == "a1" else -1.0  # past the wall's end lies the part of the house that sticks out
 				var into := 1.0 if w["side"] in ["W", "S"] else -1.0

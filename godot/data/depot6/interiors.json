@@ -151,7 +151,7 @@
     },
     "light": {
       "common": {"attenuation": 1.0, "angleAttenuation": 0.4, "fadeBegin": 50.0, "fadeLength": 8.0, "fadeShadow": 50.0},
-      "pendant": {"energy": 8.0, "range": 13.0, "angle": 75.0, "shadow": true},
+      "pendant": {"energy": 10.5, "range": 13.0, "angle": 75.0, "shadow": true},
       "bulkhead": {"energy": 6.0, "range": 4.8, "angle": 45.0, "tilt": 35.0, "shadow": false},
       "bulkheadBig": {"energy": 7.0, "range": 9.0, "angle": 65.0, "tilt": 35.0, "shadow": true}
     },

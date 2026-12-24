@@ -13,7 +13,7 @@ Numbers live in `src/data/`; this file explains why they are what they are, so t
 | UAZ | 25-35 |
 | Elevator finished | 40-60 |
 | Each tier pays clearly more than the one before | see "value of one raid" |
-| Gold and palladium for stage 5 | mostly from the radar base |
+| Gold and palladium for stage 5 | depot boards on the electronics bench on the allotments; palladium also from converters (the radar base is postponed) |
 | No money loops | nothing to buy low and sell high |
 
 **Buying upgrades (Godot, #1036).** By phone from the cellar: Kuźmicz, 6-14 (`scripts/upgrade_shop.gd`).
@@ -136,7 +136,7 @@ Days are the simulation's median (500 runs), see "Balance pass".
 | 5 | Sterowanie | 400 g silver, 15 g gold, 10 g palladium | 50 |
 | 6 | Start | 25 000 rub. | 53 |
 
-Stage 5 comes mostly from the radar base's military boards (about 5 g gold, 3 g palladium and 100 g silver per raid there, so 3-4 raids); no other place gives gold in worthwhile amounts. The launch money comes on top of upgrades (about 14 000) and the UAZ (8 000).
+Stage 5 (`godot/data/elevator.json`: 0.4 kg silver, 0.015 kg gold, 0.01 kg palladium) comes from the boards picked up in the depot (`godot/data/depot6/loot.json`), taken apart on the electronics bench on the allotments. Per board (`godot/data/items.json`): circuit board 0.3 g gold, 0.2 g palladium, 6 g silver; military board 1.5 g, 1 g, 20 g. Converters broken open on the anvil add 0.2 g palladium each (`items.json`). The radar base is postponed (no scene in `godot/data/travel_places.json`), so the radar figures in this document are for later. The launch money comes on top of upgrades (about 14 000) and the UAZ (8 000).
 
 If the finished game turns out faster or slower than 40-60 days, scale the needs of stages 1-4 first (steel decides the pace).
 
@@ -172,7 +172,7 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 
 | Thing | Number |
 |---|---|
-| Converter, sold whole at the pawnshop | 160 rub, Heat +8 per sale |
+| Converter, sold whole at the pawnshop | 220 rub, Heat +8 per sale |
 | Hacksaw (kiosk; needed to cut, 22 s) | 120 rub |
 | Jack (kiosk; seen under a car from about half the distance) | 350 rub |
 | Angle grinder (kiosk; 8 s, much louder) | 1500 rub, unchanged |
@@ -181,11 +181,18 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 | Insulated gloves (kiosk; no shock from a live fuse box) | 500 rub, unchanged |
 
 **The choice for each converter (#865, breaking it open decided by Maciej 23.12):**
-- Sell it whole: 160 rub now, Heat +8 at the pawnshop.
-- Break it open on the torch and anvil on the allotments (8.3 s, level 2: 6.3 s; Heat +1.8, level 2: +0.9): 0.8 g platinum + 0.2 g palladium (about 260 rub, the same at any level) + 2.9 kg steel (level 2: 3.1 kg). Two broken open sell for 531 rub at base prices, two sold whole for 320.
+- Sell it whole: 220 rub now, Heat +8 at the pawnshop (decided by Maciej 23.12, #1070; was 160).
+- Break it open on the torch and anvil on the allotments (8.3 s, level 2: 6.3 s; Heat +6, level 2: +3; `scrap_station.json` `converter.heat`, was +1.8 / +0.9): 0.8 g platinum + 0.2 g palladium (about 260 rub, the same at any level) + 2.9 kg steel (level 2: 3.1 kg). 
+- Two converters:
+
+| | Money (base prices) | Heat | Torch work |
+|---|---|---|---|
+| Sold whole at the pawnshop | 440 rub at once | +16 | none |
+| Broken open, level 1 | about 531 rub of metal | +12 | about 17 s |
+| Broken open, level 2 | about 532 rub of metal (more steel) | +6 | about 13 s |
 - Elevator stage 5 needs 10 g of palladium = 50 converters, so the car park helps but the depot's boards stay the main source.
 
-A night on the car park carries 4 converters by bicycle = 640 rub, about a Lada depot raid, but with a 66-minute ride, a watchman and a dog.
+A night on the car park carries 4 converters by bicycle = 880 rub, about a Lada depot raid, but with a 66-minute ride, a watchman and a dog.
 
 ## PGR: which buildings (#858, measured by `pgr_watch_test`; provisional until played)
 

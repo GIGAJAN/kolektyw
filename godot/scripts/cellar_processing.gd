@@ -300,7 +300,7 @@ static func scrap_options(gs: Node) -> Array:
 	for e in gs.state["inventory"]:
 		if on_anvil(String(e["item"])):
 			count[String(e["item"])] = int(count.get(String(e["item"]), 0)) + int(e["count"])
-	for id in gs.state["bag"]:
+	for id in free_bag(gs):
 		if on_anvil(String(id)):
 			count[String(id)] = int(count.get(String(id), 0)) + 1
 	var out: Array = []
@@ -344,11 +344,48 @@ static func scrap_yields(item_id: String, count: int, share: float) -> Dictionar
 			out["copper_burnt" if m == "copper" else m] = float(contains[m]) * count * share
 	return out
 
-# Uses up the batch (wardrobe first, then the bag), adds the metals and the Heat. Returns {kg, metals, heat}, {} if all gone.
-static func process_scrap(gs: Node, batch: Array) -> Dictionary:
+# The bag without the pieces already on their way to the anvil, waiting for the host's answer (#1061).
+static func free_bag(gs: Node) -> Array:
+	var bag: Array = (gs.state["bag"] as Array).duplicate()
+	for id in gs.get_meta("bag_held", []):
+		bag.erase(id)
+	return bag
+
+# One batch at the anvil. The wardrobe and metals change at once (the host can put those back), but the bag is mine alone,
+# so its pieces stay in it until the host says yes (as the vehicle purchase, #1038). `done(got, ok)` tells the station.
+static func scrap_batch(gs: Node, batch: Array, done: Callable) -> Dictionary:
+	var got := process_scrap(gs, batch, true)
+	if got.is_empty():
+		return got
+	var taken: Array = got["bag"]
+	gs.set_meta("bag_held", gs.get_meta("bag_held", []) + taken)
+	gs.save_game()
+	gs.after_agreed(func(ok: bool, _why: String) -> void:
+		var held: Array = gs.get_meta("bag_held", [])
+		for id in taken:
+			held.erase(id)
+		gs.set_meta("bag_held", held)
+		if ok and not taken.is_empty():
+			for id in taken:
+				var at: int = (gs.state["bag"] as Array).find(id)
+				if at >= 0:
+					gs.bag_remove_at(at)
+				else:
+					gs.remove_item(String(id), 1)  # unpacked into the wardrobe while we waited
+			gs.save_game()
+		if done.is_valid():
+			done.call(got, ok))
+	return got
+
+# Uses up the batch (wardrobe first, then the bag), adds the metals and the Heat. Returns {kg, metals, heat, bag}, {} if all
+# gone. `hold_bag`: leave the bag pieces where they are and only list them in "bag" (scrap_batch takes them later).
+static func process_scrap(gs: Node, batch: Array, hold_bag := false) -> Dictionary:
 	var fx := scrap_tool(gs)
 	var kg := 0.0
+	var smoke := 0.0   # Heat before the level's smoke factor
 	var metals := {}
+	var bag := free_bag(gs)
+	var from_bag: Array = []
 	for e: Dictionary in batch:
 		var id := String(e["item"])
 		if not on_anvil(id):
@@ -356,22 +393,27 @@ static func process_scrap(gs: Node, batch: Array) -> Dictionary:
 		var n := 0
 		for i in int(e["count"]):
 			if not gs.remove_item(id, 1):
-				var at: int = (gs.state["bag"] as Array).find(id)
-				if at < 0:
+				if not bag.has(id):
 					break
-				gs.bag_remove_at(at)
+				bag.erase(id)
+				from_bag.append(id)
+				if not hold_bag:
+					gs.bag_remove_at((gs.state["bag"] as Array).find(id))
 			n += 1
 		if n == 0:
 			continue
-		kg += float(_items()[id]["weightKg"]) * n
+		var piece_kg := float(_items()[id]["weightKg"]) * n
+		kg += piece_kg
+		# A converter's Heat is its own number (#1070), everything else goes by weight.
+		smoke += float(converter_cfg()["heat"]) * n if is_converter(id) else piece_kg * float(fx["heatPerKg"])
 		add_up(metals, scrap_yields(id, n, float(fx["yield"])))
 	if kg <= 0.0:
 		return {}
 	for m: String in metals.keys():
 		gs.add_metal(m, float(metals[m]))
 	var before := float(gs.state["heat"])
-	gs.state["heat"] = clampf(before + kg * float(fx["heatPerKg"]) * float(fx["smokeFactor"]), 0.0, 100.0)
-	return {"kg": kg, "metals": metals, "heat": float(gs.state["heat"]) - before}
+	gs.state["heat"] = clampf(before + smoke * float(fx["smokeFactor"]), 0.0, 100.0)
+	return {"kg": kg, "metals": metals, "heat": float(gs.state["heat"]) - before, "bag": from_bag}
 
 static func scrap_text(done: Dictionary) -> String:
 	return "Przerobiono %s kg złomu → %s · +%d Heat" % [kg_text(float(done["kg"]), 0.1), metals_text(done["metals"]), int(roundf(float(done["heat"])))]

@@ -201,7 +201,7 @@ func _converter(station: Node) -> String:
 		var got := Proc.process_scrap(_gs, [{"item": CAT, "count": 1}])
 		var m: Dictionary = _gs.state["metals"]
 		var steel: float = [2890.0, 3128.0][level - 1]
-		var heat: float = [1.8, 0.9][level - 1]
+		var heat: float = [6.0, 3.0][level - 1]
 		var secs: float = [8.32, 6.336][level - 1]
 		if got.is_empty() or _gs.count_item(CAT) != 0 or m.size() != 3 or absf(_grams(m, "platinum") - 0.8) > 1e-9 or absf(_grams(m, "palladium") - 0.2) > 1e-9 or absf(_grams(m, "steel") - steel) > 0.001:
 			return "converter at level %d gave %s" % [level, m]
@@ -251,11 +251,11 @@ func _converter(station: Node) -> String:
 	_empty()
 	_gs.add_item(CAT, 2)
 	var money := int(_gs.state["money"])
-	if Lombard.offer_for(_gs, CAT) != 160:
+	if Lombard.offer_for(_gs, CAT) != 220:
 		return "the pawnshop's price changed: %d" % Lombard.offer_for(_gs, CAT)
 	var whole := Lombard.sell(_gs, CAT) + Lombard.sell(_gs, CAT)
 	print("  two converters: broken open %d rub (Heat %.1f), sold whole %d rub (Heat %.0f)" % [broken, broken_heat, int(_gs.state["money"]) - money, _gs.state["heat"]])
-	if whole != 320 or broken <= whole:
+	if whole != 440 or broken <= whole or absf(broken_heat - 12.0) > 1e-6 or absf(float(_gs.state["heat"]) - 16.0) > 1e-6:
 		return "two converters: broken %d, whole %d" % [broken, whole]
 	return ""
 

@@ -59,13 +59,20 @@ func _on_used() -> void:
 
 # One run of the torch is over: the scrap is used up now, not before (Esc earlier takes nothing).
 func _on_worked(batch: Array) -> void:
-	var got := Proc.process_scrap(_gs, batch)
-	if not got.is_empty():
+	var got := Proc.scrap_batch(_gs, batch, _on_agreed)
+	_game.show_result(got, Proc.scrap_options(_gs))
+
+# Alone or hosting this comes at once; a guest hears it when the host has answered. "No" = nothing was used up.
+func _on_agreed(got: Dictionary, ok: bool) -> void:
+	if _game == null:  # he has already stepped away from the anvil
+		if ok:
+			_hud.message(Proc.scrap_text(got), Palette.TEXT_PAPER)
+	elif ok:
 		done["kg"] = float(done["kg"]) + float(got["kg"])
 		done["heat"] = float(done["heat"]) + float(got["heat"])
 		Proc.add_up(done["metals"], got["metals"])
-		_gs.save_game()
-	_game.show_result(got, Proc.scrap_options(_gs))
+	else:
+		_game.show_result({}, Proc.scrap_options(_gs))
 
 func _on_closed() -> void:
 	if _game != null:

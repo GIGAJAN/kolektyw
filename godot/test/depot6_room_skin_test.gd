@@ -73,12 +73,20 @@ func _building(map: Node, id: String) -> void:
 		var at := Vector3(float(d["c"]), 1.0, (float(d["a"]) + float(d["b"])) * 0.5) if d["axis"] == "z" else Vector3((float(d["a"]) + float(d["b"])) * 0.5, 1.0, float(d["c"]))
 		if rooms.any(func(r: AABB) -> bool: return r.grow(t + 0.05).has_point(at)):
 			want_wall -= (float(d["b"]) - float(d["a"])) * float(d["top"])
+	var spare := want_wall * 0.05  # what may be too much, in m2: the hidden back faces of the gable over the partition (some 10 m2 in magMat) stay the same however big the windows are
+	for r: Dictionary in Depot6Facade.records:  # real windows are holes in the wall (the big glass-block ones of magMat are over a third of it)
+		if r["id"] == id:
+			for w: Dictionary in Depot6Facade.holes_of(r["windows"]):
+				want_wall -= (float(w["a1"]) - float(w["a0"])) * (float(w["y1"]) - float(w["y0"]))
 	for w: Dictionary in strip["walls"]:
 		if w["place"] == id:
 			for g: Array in w.get("doors", []):  # seen from both rooms
 				want_wall -= 2.0 * (float(g[1]) - float(g[0])) * float(strip["doorTop"])
 			for g: Array in w.get("windows", []):
 				want_wall -= 2.0 * (float(g[1]) - float(g[0])) * (float(g[2]) - float(g[3]))
+	for w: Dictionary in WallPhoto.walls:  # the post in an inner corner (#938): its two back sides lie against the walls, but count here
+		if w["id"] == id and (w.get("inner0", false) or w.get("inner1", false)):
+			want_wall += t * float(w["h"])
 	var got := {"wall": 0.0, "floor": 0.0, "steel": 0.0, "old": 0.0}
 	var olds := {}
 	for m: MeshInstance3D in map.find_children("*", "MeshInstance3D", true, false):
@@ -117,7 +125,7 @@ func _building(map: Node, id: String) -> void:
 						got[kind] += m2
 	print("%s: walls %.1f of %.1f m2, floor %.1f of %.1f m2, steel %.1f m2, old %.2f m2 %s" % [id, got["wall"], want_wall, got["floor"], want_floor, got["steel"], got["old"], olds])
 	_check(got["old"] < 0.01, "%s: %.1f m2 of old surfaces look into its rooms" % [id, got["old"]])
-	_check(got["wall"] > want_wall * SHARE and got["wall"] < want_wall * 1.05, "%s: %.1f m2 of photo walls, want %.1f" % [id, got["wall"], want_wall])
+	_check(got["wall"] > want_wall * SHARE and got["wall"] < want_wall + spare, "%s: %.1f m2 of photo walls, want %.1f" % [id, got["wall"], want_wall])
 	_check(got["floor"] > want_floor * SHARE, "%s: %.1f m2 of photo floor, want %.1f" % [id, got["floor"], want_floor])
 	var lv := GameData.load_data("depot6/levels")
 	for e: Dictionary in lv.values().filter(func(l: Variant) -> bool: return l is Array).reduce(func(all: Array, l: Array) -> Array: return all + l, []).filter(func(e: Variant) -> bool: return e is Dictionary and e.has("rect")):
@@ -166,6 +174,21 @@ func _brick_room(map: Node, id: String) -> void:
 				if span.y - span.x > 0.2:
 					cut.append(AABB(Vector3(r.position.x, 0.0, span.x), Vector3(r.size.x, r.size.y, span.y - span.x)))
 		rooms = cut
+	if id == "przybudowka":
+		for p: Dictionary in map.get("annex")["partitions"]:
+			var gap: Rect2 = p["doors"][0]
+			want += 2.0 * (p["aabb"].size.z * p["aabb"].size.y - gap.size.y * float(p["doorTop"]))
+			var cut: Array[AABB] = []
+			for r in rooms:  # it makes two rooms of one
+				for span: Vector2 in [Vector2(r.position.x, minf(r.end.x, gap.position.x)), Vector2(maxf(r.position.x, gap.end.x), r.end.x)]:
+					if span.y - span.x > 0.2:
+						cut.append(AABB(Vector3(span.x, 0.0, r.position.z), Vector3(span.y - span.x, r.size.y, r.size.z)))
+			rooms = cut
+	var posts := 0.0  # a post in an inner corner has four sides, two of them buried in the walls (Depot6Skins.plugs)
+	for w: Dictionary in WallPhoto.walls:
+		for e: String in ["inner0", "inner1"]:
+			if w["id"] == id and w.get(e, false):
+				posts += 4.0 * 0.4 * float(w["top"]) * 0.5  # both walls of the corner know it
 	var inner: Dictionary = GameData.load_data("depot6/garages")["brick"]
 	if inner["id"] == id:  # thin plastered walls make three garages of it, each with its own walls
 		var half := float(inner["innerWallT"]) * 0.5
@@ -206,7 +229,7 @@ func _brick_room(map: Node, id: String) -> void:
 						got += _seen(p, n[i], r)
 	print("%s: brick %.1f of %.1f m2, old %.2f m2" % [id, got, want, old])
 	_check(old < 0.1, "%s: %.1f m2 of old brick look into it" % [id, old])
-	_check(got > want * SHARE and got < want * 1.05, "%s: %.1f m2 of photo brick, want %.1f" % [id, got, want])
+	_check(got > want * SHARE and got < want * 1.05 + posts, "%s: %.1f m2 of photo brick, want %.1f" % [id, got, want])
 
 # The extra soot is off in the shader itself and on every wall in the depot whose room does not name it.
 func _smoke(map: Node) -> void:

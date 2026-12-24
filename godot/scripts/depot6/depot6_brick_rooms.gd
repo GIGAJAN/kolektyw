@@ -17,7 +17,11 @@ static func dress(zone_of: Callable, partitions: Array) -> void:
 	var rooms: Dictionary = GameData.load_data("wall_photo").get("brickRooms", {})
 	var cfg := GameData.load_data("depot6/shells")
 	for id: String in rooms:
-		_room(zone_of.call(id), id, rooms[id], walls_of(id, cfg) + _partitions(id, cfg, partitions))
+		var zones: Array[Depot6Zone] = [zone_of.call(id)]
+		for p: Dictionary in partitions:  # the annex's partitions are drawn with the hall's inside, not with its walls
+			if p.get("host", "") == id and not zones.has(p["zone"]):
+				zones.append(p["zone"])
+		_room(zones, id, rooms[id], walls_of(id, cfg) + _partitions(id, cfg, partitions))
 	var sheet := WallPhoto.sheet()  # one table for all of them, now that every wall has its row
 	for id: String in rooms:
 		if WallPhoto._materials.has(Depot6RoomSkin.BRICK + id):
@@ -67,7 +71,7 @@ static func _garage_walls(id: String) -> Array:
 				"lo": z - half, "hi": z + half, "a0": float(b["innerWallX"][0]), "a1": float(b["innerWallX"][1]), "top": float(b["height"]), "part": 0})
 	return out
 
-# Partitions inside the building (canteen): seen from both sides, so one entry takes both faces and the edges of its door and hatch.
+# Partitions inside the building (canteen, annex): seen from both sides, so one entry takes both faces and the edges of its door and hatch.
 static func _partitions(id: String, cfg: Dictionary, partitions: Array) -> Array:
 	var item: Dictionary = GameData.load_data("depot6/buildings")["ITEMS"].filter(func(b: Dictionary) -> bool: return b["id"] == id)[0]
 	var rects := Depot6Walls.rects_of(item, cfg)
@@ -81,11 +85,11 @@ static func _partitions(id: String, cfg: Dictionary, partitions: Array) -> Array
 		var gaps := (p["doors"] as Array).map(func(r: Rect2) -> Vector4:
 			return Vector4(r.position.y if along_z else r.position.x, r.end.y if along_z else r.end.x, 0.0, float(p["doorTop"])))
 		gaps.append_array((p["windows"] as Array).map(func(g: Array) -> Vector4: return Vector4(float(g[0]), float(g[1]), float(g[3]), float(g[2]))))
-		out.append({"wall": {"id": id, "between": false, "color": rects[0]["color"], "gaps": gaps}, "along_z": along_z, "face": bb.end.x if along_z else bb.end.z, "way": -1.0,
+		out.append({"wall": {"id": id, "between": false, "color": p.get("color", rects[0]["color"]), "gaps": gaps}, "along_z": along_z, "face": bb.end.x if along_z else bb.end.z, "way": -1.0,
 			"lo": bb.position.x if along_z else bb.position.z, "hi": bb.end.x if along_z else bb.end.z, "a0": bb.position.z if along_z else bb.position.x, "a1": bb.end.z if along_z else bb.end.x, "top": bb.end.y, "part": 0})
 	return out
 
-static func _room(zone: Depot6Zone, id: String, wear: Dictionary, walls: Array) -> void:
+static func _room(zones: Array[Depot6Zone], id: String, wear: Dictionary, walls: Array) -> void:
 	var f: Dictionary = GameData.load_data("depot6/shells")["facade"]
 	var lintel := Vector2(float(f["lintelH"]), float(f["lintelExtra"]))
 	var tidy := float((GameData.load_data("wall_photo")["tidy"] as Dictionary).get(id, 0.0))  # as clean as its outside
@@ -113,22 +117,25 @@ static func _room(zone: Depot6Zone, id: String, wear: Dictionary, walls: Array) 
 			corner.x + corner.y if counts_back else -1000.0, w["wall"]["gaps"],
 			Vector2.ZERO if colour == "plaster" else lintel, 0.0, tidy if colour == "plaster" else 0.0)
 	var plaster: bool = walls[0]["wall"]["color"] == "plaster"
-	var v := PackedVector3Array()
-	var n := PackedVector3Array()
-	var uv2 := PackedVector2Array()
-	for colour in OLD_PLASTER if plaster else OLD:
-		var got := Depot6OldSkin._pull(zone, colour, func(c: Vector3, nn: Vector3) -> bool: return _row(walls, c, nn) >= 0)
-		var gv: PackedVector3Array = got[0]
-		for i in range(0, gv.size(), 3):
-			var row := float(_row(walls, (gv[i] + gv[i + 1] + gv[i + 2]) / 3.0, got[1][i]))
-			for k in 3:
-				v.append(gv[i + k])
-				n.append(got[1][i + k])
-				uv2.append(Vector2(row, 0.0))
-	if v.is_empty():
+	var found := false
+	for zone in zones:
+		var v := PackedVector3Array()
+		var n := PackedVector3Array()
+		var uv2 := PackedVector2Array()
+		for colour in OLD_PLASTER if plaster else OLD:
+			var got := Depot6OldSkin._pull(zone, colour, func(c: Vector3, nn: Vector3) -> bool: return _row(walls, c, nn) >= 0)
+			var gv: PackedVector3Array = got[0]
+			for i in range(0, gv.size(), 3):
+				var row := float(_row(walls, (gv[i] + gv[i + 1] + gv[i + 2]) / 3.0, got[1][i]))
+				for k in 3:
+					v.append(gv[i + k])
+					n.append(got[1][i + k])
+					uv2.append(Vector2(row, 0.0))
+		if not v.is_empty():
+			found = true
+			Depot6RoomSkin.put(zone, id, wear, v, n, uv2)
+	if not found:
 		push_warning("depot6 brick rooms: no old wall found in %s" % id)
-		return
-	Depot6RoomSkin.put(zone, id, wear, v, n, uv2)
 
 # Which wall of this room a face belongs to, -1 = none. The far side of a shared wall belongs to the neighbour; edges of openings and
 # ends of wall pieces are taken with the wall. Where two walls meet, the one that runs along the face wins.

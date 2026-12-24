@@ -78,7 +78,10 @@ static func _walls(id: String, d: Dictionary, partitions: Array) -> Array:
 		var face := float(w["face"])
 		var back := face + (0.42 if w["side"] in ["W", "S"] else -0.42)
 		var box := Rect2(minf(face, back), a0, 0.42, a1 - a0) if along_z else Rect2(a0, minf(face, back), a1 - a0, 0.42)
-		# only real openings: the outer windows are stickers, there is plain wall behind them. S and E walls count backwards, so the bond runs round the corners
+		var before := 0.42 if w.get("inner0", false) else 0.0  # the post in an inner corner carries on both its walls
+		var after := 0.42 if w.get("inner1", false) else 0.0
+		box = box.grow_individual(0.0, before, 0.0, after) if along_z else box.grow_individual(before, 0.0, after, 0.0)
+		# only real openings (doors and windows cut through the wall), not what is only stuck on outside. S and E walls count backwards, so the bond runs round the corners
 		out.append({"box": box.grow(0.01), "y0": w["from"], "y1": w["h"], "along_z": along_z,
 			"row": WallPhoto.add_row(WallPhoto.GREY, along_z, a0, a1, 0.0, w["h"], turn if w["side"] in ["S", "E"] else -1000.0, (w["holes"] as Array).slice(0, w["cut"]), lintel)})
 	for p: Dictionary in partitions:

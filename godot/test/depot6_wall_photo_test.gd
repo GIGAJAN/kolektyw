@@ -74,7 +74,7 @@ func _run() -> void:
 			holes += (h.y - h.x) * (minf(h.w, w["h"]) - h.z)
 		var want: float = (float(w["a1"]) - float(w["a0"])) * (float(w["h"]) - float(w["from"])) - holes
 		total += m2["photo"]
-		if Depot6Skins.drawn(String(w["id"]), map.cfg):  # its outside is a baked shape (#804): a box left in the same plane would flicker through it
+		if Depot6Skins.drawn(String(w["id"]), map.cfg, w["side"], w["c"]):  # its outside is a baked shape (#804): a box left in the same plane would flicker through it
 			_check(m2["photo"] + m2["old"] < 0.01, "%s %s %.0f..%.0f: %.1f m2 of the old wall in the plane of the baked shape" % [w["id"], w["side"], w["a0"], w["a1"], m2["photo"] + m2["old"]])
 			continue
 		_check(m2["photo"] > want * 0.95, "%s %s %.0f..%.0f: %.0f m2 of photo brick, want %.0f" % [w["id"], w["side"], w["a0"], w["a1"], m2["photo"], want])
@@ -114,6 +114,7 @@ func _run() -> void:
 					met += 1
 					_check(absf(_count(w, p) - _count(q, p)) < 0.01, "%s: bricks break at the corner %s" % [w["id"], p])
 	_check(met >= 12, "only %d corners checked" % met)
+	_inner_corners(map)
 	var first: ShaderMaterial = null
 	for mat: ShaderMaterial in mats:
 		_check(not (mat.get_shader_parameter("bricks") as Array).has(null) and mat.get_shader_parameter("masks") != null, "a photo wall lacks a picture")
@@ -133,6 +134,44 @@ func _run() -> void:
 	await process_frame
 	print("DEPOT6_WALL_PHOTO OK" if _fails == 0 else "DEPOT6_WALL_PHOTO FAIL: %d" % _fails)
 	quit(0 if _fails == 0 else 1)
+
+# Where a house has an inner corner you must not see out between the two walls (material store, #811): a line from the room through the
+# corner has to meet a face that looks into the room, and before the corner: a post as thick as the walls fills it, solid too (#938).
+func _inner_corners(map: Node) -> void:
+	var lines := {}  # corner -> [start, direction, house, closed]
+	for w: Dictionary in WallPhoto.walls:
+		for end: String in ["a0", "a1"]:
+			if not w.get("inner" + end[1], false) or w["from"] > 0.0:
+				continue
+			var along_z: bool = w["side"] in ["W", "E"]
+			var out := 1.0 if w["side"] in ["E", "N"] else -1.0
+			var on := 1.0 if end == "a1" else -1.0  # past the end of this wall is the room
+			var corner := Vector3(w["c"], 1.5, w[end]) if along_z else Vector3(w[end], 1.5, w["c"])
+			var dir := (Vector3(out, 0.0, -on) if along_z else Vector3(-on, 0.0, out)).normalized()
+			lines["%s %s" % [w["id"], corner.snappedf(0.01)]] = [corner - dir, dir * 0.8, false]
+	for n in map.find_children("*", "MeshInstance3D", true, false):
+		var m := n as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var box := (m.global_transform * m.get_aabb()).grow(0.01)
+		var near := lines.values().filter(func(l: Array) -> bool: return not l[2] and box.intersects_segment(l[0], l[0] + l[1]))
+		if near.is_empty():
+			continue
+		var f := m.mesh.get_faces()
+		for i in range(0, f.size(), 3):
+			var a := m.global_transform * f[i]
+			var b := m.global_transform * f[i + 1]
+			var c := m.global_transform * f[i + 2]
+			for l: Array in near:
+				if (c - a).cross(b - a).dot(l[1]) < 0.0 and Geometry3D.segment_intersects_triangle(l[0], l[0] + l[1], a, b, c) != null:
+					l[2] = true
+	var space := (map as Node3D).get_world_3d().direct_space_state
+	for k: String in lines:
+		var q := PhysicsRayQueryParameters3D.create(lines[k][0], lines[k][0] + lines[k][1])
+		_check(not space.intersect_ray(q).is_empty(), "%s: you can walk into the wall at the inner corner" % k)
+		_check(lines[k][2], "%s: the inner corner is not filled" % k)
+	print("%d inner corners closed" % lines.values().filter(func(l: Array) -> bool: return l[2]).size())
+	_check(lines.size() >= 12, "only %d inner corners found" % lines.size())
 
 # Metres counted by the shader at a corner (x, z), see turn_m in shaders/wall_photo.gdshader.
 func _count(w: Dictionary, p: Vector2) -> float:
