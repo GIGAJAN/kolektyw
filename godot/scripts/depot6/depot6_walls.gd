@@ -283,8 +283,14 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			for q: Array in Depot6Skins.laps(s, k, segs, cfg):
 				zone.wall(s["axis"], q[0], q[1], q[2], q[3], s["h"] - s["base"], WallPhoto.walls[int(wall_key.trim_prefix(WallPhoto.PREFIX))]["inside"] if wall_key != "" else wcol, [], false, s["base"])
 			zone.wall_collider(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], ops, s["base"])
+		elif s["color"] == "rust" and s["axis"] == "z":
+			# Side wall of a sheet garage: drawn only between the front and back walls, which run the full width. Its ends used to lie in the
+			# plane of the facade, painted for another garage, and flickered through it at every joint. The collider stays whole.
+			zone.wall(s["axis"], s["a0"] + s["T"], s["a1"] - s["T"], c0, c1, s["h"] - s["base"], wcol, ops, false, s["base"])
+			zone.wall_collider(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], ops, s["base"])
 		else:
-			zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], wcol, ops, true, s["base"], Depot6Facade.holes_of(wins))
+			var foot := float(s["base"]) - (0.02 if s["kind"] == "step" else 0.0)  # its underside level with the lower roof's would flicker in the ceiling
+			zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - foot, wcol, ops, true, foot, Depot6Facade.holes_of(wins))
 		if s["kind"] == "outer":
 			var post: String = WallPhoto.walls[int(wall_key.trim_prefix(WallPhoto.PREFIX))]["inside"] if wall_key != "" else wcol  # it is only seen from the room
 			for q: Array in Depot6Skins.plugs(s, segs.map(func(g): return g["r"])):

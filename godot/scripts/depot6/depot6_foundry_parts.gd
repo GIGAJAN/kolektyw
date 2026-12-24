@@ -27,7 +27,7 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 			Depot6HallParts.cyl(zone, x, z, fl + 0.9, fl + 1.1, r - 0.1, "RUST", 12)
 			Depot6HallParts.cyl(zone, x, z, fl + 1.1, fl + 3.2, r - 0.2, STEEL, 12)  # well
 			Depot6HallParts.cyl(zone, x, z, fl + 3.2, fl + h, r, STEEL, 12)  # shaft
-			for by in [3.2, 5.6, 7.6]:  # rusty bands and soot streaks
+			for by in [3.17, 5.6, 7.6]:  # rusty bands and soot streaks; the lowest hangs under the shaft: level with its end they flicker
 				Depot6HallParts.cyl(zone, x, z, fl + by, fl + by + 0.14, r + 0.04, "RUST", 12)
 			Depot6HallParts.cyl(zone, x, z, fl + 4.2, fl + 5.2, r + 0.02, "SOOT", 12)
 			ab(zone, p, -0.7, 0.7, r - 0.1, r + 0.12, 6.1, 7.6, "RUST")  # charging door frame, dark opening, chute towards the platform
@@ -46,7 +46,7 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 				ab(zone, p, -hl + sh, hl + sh, -hd, hd, y0, y0 + 0.36, "WOOD_DARK")
 				ab(zone, p, -hl + 0.06 + sh, hl - 0.06 + sh, -hd + 0.06, hd - 0.06, y0 + 0.36, y0 + 0.4, "MUD")
 			for s in [-0.6, 0.6]:
-				ab(zone, p, s * hl - 0.03, s * hl + 0.03, -hd - 0.02, hd + 0.02, fl, fl + 0.4 * float(n), "RUST")
+				ab(zone, p, s * hl - 0.03, s * hl + 0.03, -hd - 0.02, hd + 0.02, fl, fl + 0.4 * float(n) + 0.02, "RUST")  # over the sand, not level with it
 			Depot6HallParts.solid(zone, p, -hl, hl, -hd, hd, fl, fl + 0.4 * float(n))
 		"mound":  # heap of moulding sand (MUD) or coke (COAL): three tapering tiers
 			var r := float(q["r"])
@@ -95,8 +95,8 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 				var cz := z + rng.randf_range(-r, r)
 				if i % 2 == 0:
 					var layers := rng.randi_range(1, 3)
-					Depot6HallParts.cyl(zone, cx, cz, fl, fl + 0.1 * float(layers), 0.3, "BALLAST" if i % 4 == 0 else STEEL, 8)
-					Depot6HallParts.cyl(zone, cx, cz, fl, fl + 0.1 * float(layers) + 0.01, 0.07, "COAL", 6)
+					Depot6HallParts.cyl(zone, cx, cz, fl, fl + 0.1 * float(layers) + 0.006 * float(i), 0.3, "BALLAST" if i % 4 == 0 else STEEL, 8)
+					Depot6HallParts.cyl(zone, cx, cz, fl, fl + 0.1 * float(layers) + 0.006 * float(i) + 0.01, 0.07, "COAL", 6)
 				else:
 					zone.merge.box(cx - 0.17, cx + 0.17, fl, fl + 0.12, cz - 0.07, cz + 0.07, "RUST")
 		"railcart":  # a few metres of narrow rails with a low cart loaded with castings (visual: rails are 6 cm)
@@ -132,7 +132,7 @@ static func make(zone: Depot6Zone, p: Dictionary, defs: Dictionary, fl: float) -
 			for i in 9:
 				var c := Depot6HallParts.at(p, rng.randf_range(-hl + 0.3, hl - 0.3), rng.randf_range(-hd + 0.3, hd - 0.3))
 				var lay := 1 + floori(float(i) / 3.0)
-				Depot6HallParts.cyl(zone, c.x, c.y, fl + 0.12 + 0.12 * float(lay - 1), fl + 0.12 + 0.12 * float(lay) + 0.08, 0.3, "BALLAST" if i % 3 == 0 else STEEL, 8)
+				Depot6HallParts.cyl(zone, c.x, c.y, fl + 0.12 + 0.12 * float(lay - 1), fl + 0.12 + 0.12 * float(lay) + 0.08 + 0.006 * float(i % 3), 0.3, "BALLAST" if i % 3 == 0 else STEEL, 8)
 			ab(zone, p, -0.3, 0.3, -0.2, 0.2, fl + 0.12, fl + h - 0.1, "RUST")
 			Depot6HallParts.solid(zone, p, -hl, hl, -hd, hd, fl, fl + h)
 		"aircomp":  # old piston air compressor: plinth, two side plates with a big spoked flywheel between them, cylinder block

@@ -4,6 +4,7 @@
 # road, into the company garage through its vehicle gate and into its office through the person door; a closed garage of
 # each row (and a closed brick garage) stops him; no prop collider stands in the door gap or 1 m inside it; about 40 % of
 # the row garages are ajar; the garaz keep-outs (gate, person door) hold no prop.
+# Also: no two faces of the garage sheets lie in one plane, and no hall floor ends level with an outer wall (both flickered).
 # Prints "DEPOT6 GARAGES OK" (exit 0) or "DEPOT6 GARAGES FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -67,6 +68,7 @@ func _run() -> void:
 	var list: Array = g["garages"]
 	_check(list.size() == 22, "expected 22 garages (19 row + 3 brick), got %d" % list.size())
 	_test_keepouts(g)
+	_test_flicker()
 	var ajar_rows := 0
 	var rows := 0
 	for gr in list:
@@ -105,6 +107,55 @@ func _run() -> void:
 
 func _v3(v: Vector2) -> Vector3:
 	return Vector3(v.x, 0.1, v.y)
+
+# Upright faces of a mesh with this shader, as [facing key, Rect2 on the wall (along, height)].
+func _faces(shader: String, under: Node) -> Array:
+	var out := []
+	for m: MeshInstance3D in under.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null or String(m.name).begins_with("Moonlit"):
+			continue
+		for s in m.mesh.get_surface_count():
+			var mat := m.get_active_material(s) as ShaderMaterial
+			if mat == null or mat.shader == null or not mat.shader.resource_path.ends_with(shader):
+				continue
+			var arr := m.mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var ix := PackedInt32Array(arr[Mesh.ARRAY_INDEX]) if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			for i in range(0, ix.size(), 3):
+				var a := m.global_transform * v[ix[i]]
+				var b := m.global_transform * v[ix[i + 1]]
+				var c := m.global_transform * v[ix[i + 2]]
+				var n := (c - a).cross(b - a)
+				if n.length() < 1e-4:
+					continue
+				n = n.normalized()
+				for ax in [0, 2]:
+					if absf(n[ax]) > 0.999:
+						var box := AABB(a, Vector3.ZERO).expand(b).expand(c)
+						var al: int = 2 - ax
+						out.append(["%d|%d|%d" % [ax, signf(n[ax]), roundi(a[ax] * 500.0)], Rect2(box.position[al], box.position.y, box.size[al], box.size.y)])
+	return out
+
+func _test_flicker() -> void:
+	var by := {}
+	var sheets := _faces("shed_photo.gdshader", _builder)
+	_check(sheets.size() > 500, "found only %d faces of garage sheet" % sheets.size())
+	var bad := 0
+	for f in sheets:
+		for o: Rect2 in by.get(f[0], []):
+			var q := o.intersection(f[1])
+			# the two triangles of one quad share their box; anything else that overlaps is a second face in the plane
+			if q.get_area() > 0.002 and not o.is_equal_approx(f[1]):
+				bad += 1
+		by.get_or_add(f[0], []).append(f[1])
+	_check(bad == 0, "%d pairs of garage sheets lie in one plane and flicker" % bad)
+	# the foot of the foundry: the plane of each outer wall, below the top of the floor
+	var level := 0
+	for f in _faces("hall_floor_photo.gdshader", _builder):
+		var at: float = f[1].get_center().x
+		if (f[0] in ["0|-1|-23000", "0|1|-11000"] and at > 109.0 and at < 140.0) or (f[0] in ["2|1|70000", "2|-1|54500"] and at > -46.0 and at < -22.0):
+			level += 1
+	_check(level == 0, "%d faces of the hall floors end in the outer face of the foundry" % level)
 
 # No prop collider in a door gap or the 1 m inside it (and none in the garaz gate and person door keep-outs).
 func _test_keepouts(g: Dictionary) -> void:
