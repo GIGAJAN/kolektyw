@@ -36,7 +36,7 @@
   </tr>
 </table>
 
-**To play:** [download the zip](https://github.com/GIGAJAN/kolektyw/releases/download/latest-build/zlomiarz-windows.zip), unzip it, run `zlomiarz.exe`. The link always gives the newest version. The words in the game are in Polish.
+**To play:** [download the zip](https://github.com/GIGAJAN/kolektyw/releases/download/latest-build/zlomiarz-windows.zip), unzip it, run `zlomiarz.exe`. The link always gives the newest version. For one that does not change, take [release 0.1.0](https://github.com/GIGAJAN/kolektyw/releases/tag/v0.1.0). The words in the game are in Polish.
 
 ## 📸 In the game
 
