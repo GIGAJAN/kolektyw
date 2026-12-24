@@ -58,6 +58,7 @@ uniform vec4 deep_soot : source_color = vec4(0.0);  // rooms full of smoke: soot
 uniform float coal_m = 0.0;          // coal dust on the foot of the wall, about this high (m, 0 = off); counts as the darkest soot
 uniform float washed = 0.8;          // big pale areas anywhere, and the lime line above the damp
 uniform float ragged = 0.5;          // how much the grain breaks up the edges
+uniform float tone = 1.0;            // how light the whole wall is (1 = as photographed)
 uniform float far_calm = 0.0;         // how much coarser the bricks are read far away (0 = off)
 uniform float far_from = 2.5;         // "far" starts at this many texels per screen pixel (2.5 = about 9 m at 320 lines)
 uniform float stain_m = 11.0;        // size of the stain picture (m), twice
@@ -292,6 +293,7 @@ void fragment() {
 #else
 	ALBEDO = state(i, uv, gx, gy);
 #endif
+	ALBEDO *= tone;
 	if (deep_soot.a > 0.0) {
 		ALBEDO = mix(ALBEDO, deep_soot.rgb, min(deep_soot.a * deep, 0.9));
 	}

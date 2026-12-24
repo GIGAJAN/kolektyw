@@ -9,7 +9,7 @@
     "magMat": {
       "parts": [[18, 25, 79, 94.2], [19.5, 25, 94, 98]], "turn": 97.8, "partitionTop": 5.5,
       "brickFrom": ["js:js_silicate"],
-      "brick": { "soot_share": 0.27, "soot_max": 1.5, "soot_strength": 1.0, "damp_share": 0.12, "damp_max": 0.65, "damp_strength": 0.9, "streak_amount": 0.75, "old_soot": 0.25, "washed": 0.4, "far_calm": 1.25 },
+      "brick": { "soot_share": 0.27, "soot_max": 1.5, "soot_strength": 1.0, "damp_share": 0.12, "damp_max": 0.65, "damp_strength": 0.9, "streak_amount": 0.75, "old_soot": 0.25, "washed": 0.4, "far_calm": 1.25, "tone": 0.75 },
       "plasterRoom": [19.5, 25, 94, 98],
       "plasterFrom": ["js:js_plaster", "LAMPERIA_GREEN", "LAMPERIA_LINE"],
       "wall": { "foot": 0.0, "top": 4.5, "edge_h": 1.4, "damp_h": 0.35, "peel": 0.18, "fallen": 0.04, "soot_from": 0.68, "streaks": 0.35, "aside": 612.3 },
