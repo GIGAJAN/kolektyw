@@ -250,6 +250,8 @@ static func _moonlit(src: ShaderMaterial, strength: float, h: Dictionary, tex: T
 	m.set_shader_parameter("moon_strength", strength)
 	m.set_shader_parameter("moon_pale", float(look()["pale"]))
 	m.set_shader_parameter("moon_steps", float(look()["steps"]))
+	if Night.on():
+		m.set_shader_parameter("moon_cold", float(Night.part("moon")["cold"]))
 	return m
 
 static func _numbers(m: ShaderMaterial, h: Dictionary, tex: Texture2D) -> void:

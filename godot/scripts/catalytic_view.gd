@@ -41,7 +41,8 @@ func setup(cfg: Dictionary, eyes: Camera3D, mid: Transform3D, under: Transform3D
 	var t: Dictionary = cfg["torch"]
 	_torch = SpotLight3D.new()
 	_torch.light_color = Palette.TORCH_BULB
-	_torch.light_projector = BEAM
+	if not Night.on() or bool(Night.part("underCar")["beamPicture"]):   # see data/night.json (#1083)
+		_torch.light_projector = BEAM
 	_torch.spot_angle = float(t["angle"])
 	_torch.spot_range = float(t["range"])
 	_torch.spot_attenuation = float(t["attenuation"])
