@@ -9,7 +9,7 @@ extends SceneTree
 const GameData := preload("res://scripts/game_data.gd")
 const OLD := ["js_silicate", "js_brick_red", "js_brick_dark", "js_plaster", "js_plaster_wall", "js_concrete_wall", "grating_deck", "grating_deck_light", "grating_deck_heavy"]
 const OLD_COLOURS := ["LAMPERIA_GREEN", "LAMPERIA_LINE"]  # flat palette colours of the old paint
-const BRICK_ROOMS := ["lakiernia", "kuznia", "socjal", "przybudowka", "odlewnia", "lokomotywownia", "kotlownia", "stolowka", "garaz", "garMur", "kantor", "pompownia", "sprez", "piaskownica"]
+const BRICK_ROOMS := ["lakiernia", "kuznia", "socjal", "przybudowka", "odlewnia", "lokomotywownia", "kotlownia", "stolowka", "garaz", "garMur", "kantor", "pompownia", "sprez", "piaskownica", "wezel"]
 const SMOKY := {"deep_soot": ["odlewnia", "kotlownia"], "coal_m": ["kotlownia", "garaz", "sprez", "piaskownica"]}  # uniform -> the only rooms that name it
 const SHARE := 0.95  # of the wall and floor area the plan promises
 

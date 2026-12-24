@@ -90,6 +90,8 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 		_b(zone, s, a0, a1, h - float(F["corniceH"]), h, 0.0, float(F["corniceOut"]), dark)
 	# lintels over every door / gate
 	for o in ops:
+		if o.get("broken", false):  # a hole knocked through (#1103): nobody laid a lintel over it
+			continue
 		var ext := float(F["lintelExtra"])
 		_b(zone, s, maxf(a0, o["a"] - ext), minf(a1, o["b"] + ext), o["top"], o["top"] + float(F["lintelH"]), 0.0, float(F["lintelOut"]), dark)
 		if col == "brick" and not s.has("photo") and float(F["gateSootH"]) > float(F["lintelH"]):  # soot above the gate (off at 0: no flat box on the brick, #501)

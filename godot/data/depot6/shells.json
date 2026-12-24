@@ -18,7 +18,7 @@
   "height": {
     "halaWag": 10, "halaLok": 10, "lakiernia": 10, "warsztaty": 10, "przybudowka": 6, "kuznia": 7, "socjal": 4, "zaplecze": 10,
     "odlewnia": 14, "biuro": 10, "lokomotywownia": 8, "magazyn": 7, "kotlownia": 6, "kantor": 7, "garaz": 5.5,
-    "stolowka": 4.5, "magMat": 5.5, "g1_*": 2.6, "g2_*": 2.6, "g2b_*": 2.6, "garMur": 3
+    "stolowka": 4.5, "magMat": 5.5, "g1_*": 2.6, "g2_*": 2.6, "g2b_*": 2.6, "garMur": 3, "wezel": 2.8
   },
   "heightDefault": 3.2,
   "_flushStepsComment": "The wall of the tall part above a lower annex (office: lobby and gatehouse) stands in line with the facade, starts at this height and gets the same facade (depot6_walls.gd _flush_step).",
@@ -157,7 +157,7 @@
 
   "wallDetails": {
     "_comment": "Stage B of #477 (depot6_wall_details.gd): gutters + downpipes, sliding gate leaves, signs (Label3D), cables and junk at the wall feet. Heights in m, 'out' = distance off the wall face. Foundry draws its own.",
-    "skipIds": ["odlewnia"],
+    "skipIds": ["odlewnia", "wezel"],
     "gutter": { "skipIds": ["biuro"], "minH": 3.5, "minLen": 8, "y0": 0.58, "y1": 0.32, "out": 0.3, "pipeEvery": 13, "pipeW": 0.14, "pipeOut": 0.24, "footOut": 0.5, "rustShare": 0.3 },
     "gate": { "minTop": 4, "needH": 1.0, "share": 0.55, "maxW": 3.2, "twoMinW": 4.5, "twoShare": 0.5, "rustShare": 0.5, "color": {}, "out0": 0.14, "out1": 0.26 },
     "sign": { "skipIds": ["biuro"], "max": 12, "perId": 2, "w": 1.0, "h": 0.5, "doorY": 1.5, "gateY": 2.3, "fontSize": 40, "pixel": 0.0028,
@@ -175,14 +175,18 @@
     "lokomotywownia": [[56, -15.5, 56, -10.5, 5], [96, -15.5, 96, -10.5, 5], [56, -21.5, 56, -16.5, 5], [96, -21.5, 96, -16.5, 5]],
     "garMur": [[86, 60.9, 86, 63.5, 2.4], [86, 65.9, 86, 68.5, 2.4], [86, 70.9, 86, 73.5, 2.4]],
     "garaz": [[-13, 122, -9, 122, 4.0], [-18.6, 125.5, -17.4, 125.5]],
-    "budkaWag": [[61.5, 30.5, 61.5, 31.7]]
+    "budkaWag": [[61.5, 30.5, 61.5, 31.7]],
+    "wezel": [[90.5, 82, 90.5, 83, 2.1]]
   },
+  "_noLeafComment": "Buildings whose person-sized doorways get no swinging leaf (depot6_doors.gd). wezel (#1103): its steel door is torn off and leans outside.",
+  "noLeaf": ["wezel"],
   "doorOverride": {},
-  "_windowsComment": "Real see-through window openings (#507): [x0, z0, x1, z1, top, sill] on an outer wall, wall below the sill and above the top. Gatehouses look onto their gates (guards of stage 7). warsztaty (#607): the door from the +7 strip out onto the annex roof, sill 7.0 = the strip floor, top 9.2.",
+  "_windowsComment": "Real see-through window openings (#507): [x0, z0, x1, z1, top, sill] on an outer wall, wall below the sill and above the top. A 7th value 1 = a hole broken through the wall: no upright bricks over it (wezel, #1103, the way out on the east side). Gatehouses look onto their gates (guards of stage 7). warsztaty (#607): the door from the +7 strip out onto the annex roof, sill 7.0 = the strip floor, top 9.2.",
   "windows": {
     "biuro": [[-66.4, 152, -64.6, 152, 2.1, 1.0], [-63.5, 145.2, -63.5, 146.8, 2.1, 1.0]],
     "portiernia": [[23, 38.6, 23, 40.4, 2.1, 1.0], [21.9, 38, 22.7, 38, 2.1, 1.0]],
-    "warsztaty": [[-45.1, 95.2, -43.9, 95.2, 9.2, 7.0]]
+    "warsztaty": [[-45.1, 95.2, -43.9, 95.2, 9.2, 7.0]],
+    "wezel": [[93.2, 80, 94.4, 80, 2.0, 1.2], [97.5, 83.9, 97.5, 84.9, 1.35, 0, 1]]
   },
   "_windowRowsComment": "Hand-placed window rows (#618, depot6_facade.gd _row_windows) instead of the automatic row of a building: one steel window w wide for every x centre of a side (S/N/W/E) and every band [sill, top] (metres above the ground = one per floor; floor 0 / 1 / 2). {x, floors} puts a window on some floors only. A window never crosses a floor slab. The office (biuro) lists the same centres in the lamperia cut-outs of depot6_office.gd (it reads this list), so paint and windows agree. style = steelWindow numbers replaced for this building (office: cream frames with 3 x 2 panes, dense glass, few broken).",
   "windowRows": {
@@ -230,12 +234,13 @@
     "strip": ["portiernia", "parkUAZ", "stolowka", "magMat", "kantor", "kotlownia", "chimney:boiler", "wegiel", "sklSzyn", "placWoz"],
     "garages": ["g1_*", "g2_*", "g2b_*", "garMur"],
     "yard": ["magazyn", "rampa", "budkaWag", "waga"],
-    "shed": ["lokomotywownia", "piaskownica"]
+    "shed": ["lokomotywownia", "piaskownica"],
+    "heatNode": ["wezel"]
   },
 
   "cells": {
     "lakiernia": ["lakiernia"], "hale": ["halaWag", "zaplecze", "halaLok", "warsztaty", "przybudowka"], "kuznia": ["kuznia", "socjal"],
-    "odlewnia": ["odlewnia"], "sprez": ["sprez"]
+    "odlewnia": ["odlewnia"], "sprez": ["sprez"], "wezel": ["wezel"]
   },
   "cellFloor": { "lakiernia": "js:js_floor_light", "halaWag": "js:js_floor", "halaLok": "js:js_floor_heavy", "odlewnia": "js:js_floor_heavy", "sprez": "js:js_floor" },
   "_hallFloorComment": "Hall floors by bay (Depot6Floor): steps = wear light/base/heavy of one texture; base/track/wall = step index per strip; jitter = chance a piece moves one step; gateMat on track strips within gateReach of gateX; patchMat on a patchChance share of between-track pieces; patches = fixed rects.",

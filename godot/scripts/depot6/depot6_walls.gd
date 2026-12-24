@@ -243,7 +243,7 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			for w in (cfg.get("windows", {}) as Dictionary).get(s["owner"]["id"], []):  # real see-through windows (#507)
 				var wd := norm_door(w, s["h"], cfg)
 				if wd["axis"] == s["axis"] and absf(wd["c"] - s["c"]) < 0.05 and minf(wd["b"], s["a1"]) - maxf(wd["a"], s["a0"]) > 0.05:
-					ops.append({"a": maxf(wd["a"], s["a0"]), "b": minf(wd["b"], s["a1"]), "top": minf(wd["top"], s["h"] - 0.3), "bottom": float(w[5])})
+					ops.append({"a": maxf(wd["a"], s["a0"]), "b": minf(wd["b"], s["a1"]), "top": minf(wd["top"], s["h"] - 0.3), "bottom": float(w[5]), "broken": w.size() > 6})
 			ops.sort_custom(func(p, q): return p["a"] < q["a"])
 		var c0: float
 		var c1: float

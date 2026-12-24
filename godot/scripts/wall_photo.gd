@@ -22,7 +22,7 @@ const PLASTERS := ["hall_plaster_pale", "hall_plaster_base", "hall_plaster_grime
 	"hall_cast_pale", "hall_cast_base", "hall_cast_grime", "hall_cast_soot", "hall_cast_wet"]
 const ROW_HOLES := 40
 const SKIN := 0.02  # thickness of that inner side; its ends stay this far from the wall's ends, or they would show in the outer face of the next wall
-const NO_LINTEL := 1000.0  # top of an arched window: no upright bricks over it, the arch has its own band
+const NO_LINTEL := 1000.0  # top of an arched window or a broken hole: no upright bricks over it, the arch has its own band
 
 static var walls: Array = []  # the built brick walls: {id, side ("" = no outside), c, face (c of its outer face), a0, a1, from, h, mat, along_z, between (it stands between two houses, on the line c), top, gaps (its real openings, seen from either side), joins (see joins_of)}; rebuilt with the map (reset())
 static var _materials := {}
@@ -134,7 +134,7 @@ static func key_for(s: Dictionary, ops: Array, wins: Array, cfg: Dictionary, seg
 			w["side"] = ("E" if up else "W") if s["axis"] == "z" else ("N" if up else "S")
 			w["face"] = float(s["c"]) + float(s["T"]) * (0.5 if up else -0.5)
 	w["joins"] = joins_of(s, segs, cfg)
-	w["gaps"] = ops.map(func(o: Dictionary) -> Vector4: return Vector4(o["a"], o["b"], s["base"] + float(o.get("bottom", 0.0)), s["base"] + float(o["top"])))
+	w["gaps"] = ops.map(func(o: Dictionary) -> Vector4: return Vector4(o["a"], o["b"], s["base"] + float(o.get("bottom", 0.0)), NO_LINTEL if o.get("broken", false) else s["base"] + float(o["top"])))
 	for v: Dictionary in wins:
 		if v.get("kind", "flat") != "flat":
 			w["gaps"].append(Vector4(v["a0"], v["a1"], v["y0"], v["y1"]))
@@ -146,7 +146,7 @@ static func key_for(s: Dictionary, ops: Array, wins: Array, cfg: Dictionary, seg
 	if w["side"] != "":
 		var holes: Array[Vector4] = []
 		for o in ops:
-			holes.append(Vector4(o["a"], o["b"], s["base"] + float(o.get("bottom", 0.0)), s["base"] + float(o["top"])))
+			holes.append(Vector4(o["a"], o["b"], s["base"] + float(o.get("bottom", 0.0)), NO_LINTEL if o.get("broken", false) else s["base"] + float(o["top"])))
 		for v in wins:
 			if v.has("foundry"):
 				continue  # listed below with all the foundry's windows
