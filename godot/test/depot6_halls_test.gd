@@ -95,8 +95,8 @@ func _run() -> void:
 				pend += 1
 				_check(float(rec["bottom"]) >= 3.1, "%s: lamp at (%.1f, %.1f) only %.1f m above the floor" % [id, rec["x"], rec["z"], rec["bottom"]])
 				for w in _walkways(id, lv):
-					if (w[0] as Rect2).intersects(lr):
-						_check(float(rec["bottom"]) >= float(w[1]) + 1.0, "%s: lamp at (%.1f, %.1f) hangs %.1f m over a walkway" % [id, rec["x"], rec["z"], float(rec["bottom"]) - float(w[1])])
+					if (w[0] as Rect2).intersects(lr):  # well over the head of a person standing up there
+						_check(float(rec["bottom"]) >= float(w[1]) + 2.5, "%s: lamp at (%.1f, %.1f) hangs %.1f m over a walkway" % [id, rec["x"], rec["z"], float(rec["bottom"]) - float(w[1])])
 				for c in inter["halls"][id].get("cranes", []):  # the bridge girder, its carriages and trolley
 					var cb := Rect2(float(c["x"]) - 1.2, float(c["z0"]), 2.4, float(c["z1"]) - float(c["z0"]))
 					if cb.intersects(lr):
