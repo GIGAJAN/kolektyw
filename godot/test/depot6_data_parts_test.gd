@@ -7,7 +7,7 @@ extends SceneTree
 const GameData := preload("res://scripts/game_data.gd")
 
 # file.list -> entries before the split. Raise it when a task adds an entry.
-const COUNTS := {"levels.ELEVATED": 27, "levels.LADDERS": 12, "levels.STAIRS_UP": 16, "loot.depot": 68, "buildings.ITEMS": 68, "interiors.halls": 5}
+const COUNTS := {"levels.ELEVATED": 29, "levels.LADDERS": 14, "levels.STAIRS_UP": 16, "loot.depot": 68, "buildings.ITEMS": 68, "interiors.halls": 5}
 
 func _initialize() -> void:
 	var fails: Array[String] = []

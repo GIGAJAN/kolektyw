@@ -111,7 +111,7 @@ func _paths(stage: int) -> void:
 # With the whole of it standing the mast, the pole, the posts and the bench stop the player.
 func _solid() -> void:
 	var p := _place.get_node("Player") as CharacterBody3D
-	for t: Array in [["Mast", Vector3(0.4, 0.45, -1.9)], ["PostSE", Vector3(2.82, 0.05, 4.4)], ["PostNW", Vector3(-2.93, 0.05, -4.4)], ["Pole", Vector3(3.38, 0.05, -2.4)], ["Bench", Vector3(-4.5, 0.05, 0.4)], ["Winch", Vector3(1.45, 0.05, 4.0)]]:
+	for t: Array in [["Mast", Vector3(0.4, 0.45, -1.9)], ["PostSE", Vector3(2.82, 0.05, 4.4)], ["PostNW", Vector3(-2.93, 0.05, -4.4)], ["Pole", Vector3(3.38, 0.05, -2.4)], ["Bench", Vector3(-4.5, 0.05, 0.4)], ["Winch", Vector3(3.8, 0.05, 2.35)]]:
 		var to: Vector3 = _site.get_node("Colliders/" + String(t[0])).position - t[1]
 		var hit := KinematicCollision3D.new()
 		var got := p.test_move(Transform3D(Basis.IDENTITY, _site.position + t[1]), Vector3(to.x, 0, to.z), hit)
