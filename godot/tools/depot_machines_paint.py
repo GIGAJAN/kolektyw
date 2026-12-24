@@ -65,12 +65,13 @@ OIL["press_big"] = [(0.70, 2.10, 3.42, 0.105, 2.55), (0.42, 2.10, 2.92, 0.045, 1
 
 # the bench drill: small castings, so finer blotches; it stands on a bench, so the floor's damp has not reached it
 SCALE["drill_bench"] = 0.8
-SHIFT["drill_bench"], RUSTED["drill_bench"], NUMBER["drill_bench"] = (171.3, 5.6, 33.9), 0.012, "23"
-TOP["drill_bench"] = ["GUARD_GREEN_DARK", "GAS_BOTTLE_GREEN", "GAS_BOTTLE_GREEN", "PAINT_GREEN_FADED", "PAINT_GREEN_FADED"]
+SHIFT["drill_bench"], RUSTED["drill_bench"], NUMBER["drill_bench"] = (171.3, 5.6, 33.9), -0.045, "23"
+FOOT["drill_bench"] = (0.20, 0.75)
+TOP["drill_bench"] = ["GUARD_GREEN_DARK", "GAS_BOTTLE_GREEN", "PAINT_GREEN_FADED", "PAINT_GREEN_FADED"]
 UNDER["drill_bench"] = UNDER["lathe"]
-HANDS["drill_bench"] = [(0.87, 1.52, 0.40, 0.10), (0.68, 1.55, 0.345, 0.07), (0.90, 1.76, 0.45, 0.10), (0.78, 1.45, 0.53, 0.07), (0.78, 1.07, 0.58, 0.09), (1.78, 0.75, 0.66, 0.12),
+HANDS["drill_bench"] = [(0.87, 1.52, 0.40, 0.07), (0.68, 1.55, 0.345, 0.06), (0.90, 1.76, 0.45, 0.06), (0.78, 1.44, 0.53, 0.04), (0.78, 1.07, 0.58, 0.09), (1.78, 0.75, 0.66, 0.12),
                         (1.78, 0.35, 0.66, 0.11), (1.70, 0.55, 0.76, 0.13), (0.08, 0.60, 0.74, 0.12), (1.52, 1.00, 0.36, 0.05)]
-OIL["drill_bench"] = [(0.80, 0.545, 1.475, 0.020, 0.10), (0.87, 0.36, 1.50, 0.026, 0.12), (0.69, 0.25, 1.62, 0.016, 0.20), (0.80, 0.66, 0.945, 0.050, 0.06), (0.88, 0.655, 0.945, 0.020, 0.06),
+OIL["drill_bench"] = [(0.80, 0.545, 1.468, 0.011, 0.07), (0.87, 0.375, 1.50, 0.016, 0.11), (0.69, 0.25, 1.62, 0.016, 0.20), (0.80, 0.66, 0.945, 0.050, 0.06), (0.88, 0.655, 0.945, 0.020, 0.06),
                       (0.70, 0.75, 0.83, 0.060, 0.10), (1.95, 0.65, 0.84, 0.022, 0.45), (1.56, 0.65, 0.84, 0.014, 0.30), (0.08, 0.72, 0.84, 0.030, 0.40)]
 
 
@@ -1106,6 +1107,8 @@ def d_base(c, rgb):
     x, z = c.P[..., 0] - 0.78, c.P[..., 2]
     rgb = mix(rgb, "NEAR_BLACK", (np.abs(np.abs(x) - 0.075) < 0.008) * (np.abs(z - 0.47) < 0.12) * 0.9)
     rgb = mix(rgb, "COAL", ss(0.17, 0.10, np.hypot(x, z - 0.215) + 0.06 * (c.mid - 0.5)) * 0.8)
+    rgb = mix(rgb, ramp(c.fine, ["GUARD_BOOTS", "MUD"]), ss(0.44, 0.58, c.nn(0.085, 140, 3)) * 0.72)                       # cutting oil and dust gone to a crust
+    rgb = mix(rgb, "NEAR_BLACK", (np.abs(c.nn(0.085, 140, 3) - 0.50) < 0.012) * 0.45)
     return bolts(rgb, c, x, z, [(-0.135, 0.14), (0.135, 0.14), (-0.135, 0.57), (0.135, 0.57)], 0.016, 0.0)
 
 
@@ -1125,7 +1128,7 @@ def d_cheek(c, rgb):
     rgb = mix(rgb, "TILE_GREEN_GREY", (np.abs(c.e - 0.028) < 0.0025) * (c.fine > 0.45) * 0.5)
     if c.N[..., 0].mean() > 0:
         d, a = np.hypot(z - 0.395, y - 1.520), np.degrees(np.arctan2(y - 1.520, z - 0.395)) % 360
-        rgb = mix(rgb, "COAL", ss(0.085, 0.045, d + 0.02 * (c.mid - 0.5)) * 0.7)
+        rgb = mix(rgb, "COAL", ss(0.062, 0.045, d + 0.02 * (c.mid - 0.5)) * 0.6)
         rgb = mix(rgb, "SILICATE", (np.abs(d - 0.060) < 0.0055) * (a % 24 < 7) * (c.nn(0.03, 26) < 0.62) * 0.75)
         rgb = plate(rgb, c, z, y, (0.195, 1.545, 0.290, 1.605), 3, 73, True)
     return bolts(rgb, c, z, y, [(0.160, 1.440), (0.160, 1.625), (0.500, 1.625), (0.310, 1.425)], 0.008, 0.7)
@@ -1210,10 +1213,10 @@ def s_shelf(c):
 def s_column(c):
     """The ground column: bright where the head and the table slid, brown between, a rack down its back."""
     y = c.P[..., 1]
-    rgb = ground(c, 0.14, 0.44)
+    rgb = ground(c, 0.26, 0.34)
     slid = ss(0.10, 0.03, np.abs(y - 1.20)) + ss(0.05, 0.01, np.abs(y - 1.36))
     rgb = mix(rgb, "GUARD_CUFF_STEEL", np.clip(slid, 0, 1) * (c.nn((0.012, 0.35, 0.012), 131) > 0.48) * 0.6)
-    rgb = mix(rgb, "COAL", ss(0.50, 0.66, c.nn((0.03, 0.12, 0.03), 132, 3)) * 0.65)
+    rgb = mix(rgb, "COAL", ss(0.50, 0.66, c.nn((0.03, 0.12, 0.03), 132, 3)) * 0.40)
     rack = c.P[..., 2] < 0.182
     return mix(rgb, "NEAR_BLACK", rack * ((y / 0.0125) % 1.0 < 0.45) * 0.85)
 
@@ -1222,7 +1225,7 @@ def s_dtable(c):
     """The little table: slots, scars where the bit went through the work, grey dust in the oil."""
     rgb = ground(c, -0.04, 0.40)
     if c.N[..., 1].mean() < 0.5:
-        return hands(c, rgb)
+        return ground(c, 0.24, 0.34)                                  # its rim is what the torch catches first
     a, b = c.u - c.w / 2, c.v - c.h / 2
     rgb = mix(rgb, "NEAR_BLACK", ((np.abs(np.abs(a) - np.abs(b)) < 0.009) & (np.hypot(a, b) > 0.055) & (np.hypot(a, b) < 0.150)) * 0.9)
     for q, w in ((0.0, 0.010), (0.035, 0.006), (-0.05, 0.005)):
@@ -1259,11 +1262,11 @@ def s_dquill(c):
 
 def s_dchuck(c):
     """The three-jaw chuck: a knurled sleeve, a toothed ring for the key, rubbed bright by hands."""
-    rgb = ground(c, 0.20, 0.34)
+    rgb = ground(c, 0.32, 0.26)
     y = c.P[..., 1]
     if c.ch.disc:
         return mix(rgb, "NEAR_BLACK", np.full(c.u.shape, 0.7))
-    rgb = mix(rgb, "COAL", ((c.u / 0.0085) % 1.0 < 0.42) * (y > 1.268) * (y < 1.300) * 0.7)
+    rgb = mix(rgb, "STEEL_DARK", ((c.u / 0.0085) % 1.0 < 0.42) * (y > 1.268) * (y < 1.300) * 0.7)
     rgb = mix(rgb, "NEAR_BLACK", ((c.u / 0.0150) % 1.0 < 0.40) * (y > 1.232) * (y < 1.250) * 0.8)
     rgb = mix(rgb, "NEAR_BLACK", (np.abs(y - 1.259) < 0.003) * 0.9)
     return mix(rgb, "GUARD_CUFF_STEEL", (np.abs(y - 1.263) < 0.002) * (c.fine > 0.3) * 0.7)

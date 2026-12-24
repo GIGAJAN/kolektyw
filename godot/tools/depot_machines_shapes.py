@@ -908,13 +908,13 @@ def drill_head(m):
 
 def drill_work(m):
     """The machine vice and the plate he was half through."""
-    B = turn(ry=9, rz=-0.8)
+    B = turn(ry=-81, rz=-0.8)                                               # its screw to the front, the plate lying across
     p = lambda *v: A(DX + 0.012, 1.104, SP_Z + 0.004) + B @ A(*v)
     for at, size in (((0.010, 0.010, 0), (0.220, 0.020, 0.100)), ((-0.066, 0.042, 0), (0.044, 0.056, 0.108)), ((0.050, 0.041, 0), (0.034, 0.050, 0.104)), ((0.108, 0.033, 0), (0.022, 0.038, 0.080))):
         m.box(p(*at), size, "vice", rot=B, skip="-y", dens=2.6)
     m.tube([p(0.060, 0.034, 0), p(0.172, 0.034, 0)], 0.0095, 5, "rubbed", front=True, dens=2.6)
     m.tube([p(0.163, 0.078, 0.046), p(0.166, -0.008, -0.042)], 0.0070, 4, "rubbed")
-    m.box(p(-0.006, 0.0330, 0.006), (0.078, 0.014, 0.185), "dr_plate", rot=B, skip="-y", dens=3.0)
+    m.box(p(-0.006, 0.0330, 0.006), (0.080, 0.014, 0.250), "dr_plate", rot=B, skip="-y", dens=3.0)
 
 
 def bit_at(m, at, yaw, ln, r):
