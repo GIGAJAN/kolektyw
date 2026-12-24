@@ -37,7 +37,7 @@ static func model(d: Dictionary, opened: bool, steps: bool) -> Dictionary:
 	_sill(p, d)
 	_sides(p, a, d, opened, steps)
 	_front(p, a, d, opened)
-	_back(p, d)
+	_back(p, d, opened)
 	Depot6VL10Roof.add(p, a, d, opened)
 	return Kit.mesh([[p, Kit.paint_material("vl10", d["look"])], [a, Atlas.material()]])
 
@@ -429,8 +429,9 @@ static func _front(p: Pen, a: Pen, d: Dictionary, opened: bool) -> void:
 			var q := p0 + way * w - face * 0.03
 			p.tube([q + Vector3(0, 0.30, 0), q + Vector3(0, 0.66, 0), Vector3(q.x, 1.06, zf - 0.20 if w < 0.5 else q.z - 0.06)], 0.03, 4)
 
-# ---- the inner end: the wall, the door frame and the folds of the bellows
-static func _back(p: Pen, d: Dictionary) -> void:
+# ---- the inner end. The sections are uncoupled, as they must be before one is lifted: A kept its bellows, B's were taken off and show the
+# bare gangway door in its steel frame. Between them only air: loose cables and brake hoses hang from both walls.
+static func _back(p: Pen, d: Dictionary, bellows: bool) -> void:
 	var c: Dictionary = d["sec"]
 	var z := float(c["bodyBack"])
 	var wall := PackedVector2Array([Vector2(-X, 1.05), Vector2(X, 1.05)])
@@ -438,26 +439,57 @@ static func _back(p: Pen, d: Dictionary) -> void:
 		wall.append(q)
 	for i in range(Depot6VL10Roof.ARC.size() - 2, -1, -1):
 		wall.append(Vector2(-Depot6VL10Roof.ARC[i].x, Depot6VL10Roof.ARC[i].y))
+	var door := Kit.rect(-0.45, 1.55, 0.45, 3.55)
 	p.paint("green", Pen.BODY, 0.1)
-	p.plate(Vector3(0, 0, z), Vector3.RIGHT, Vector3.UP, Vector3.FORWARD, wall, [], 0.0, 0.0, "f")
+	p.plate(Vector3(0, 0, z), Vector3.RIGHT, Vector3.UP, Vector3.FORWARD, wall, [door], 0.0, 0.0, "f")
+	p.paint("black", Pen.HOLE)  # the dark way through, 40 cm deep
+	p.plate(Vector3(0, 0, z), Vector3.RIGHT, Vector3.UP, Vector3.FORWARD, wall, [door], -0.4, 0.0, "h")
+	p.quad(Vector3(-0.45, 1.55, z + 0.4), Vector3(0.45, 1.55, z + 0.4), Vector3(0.45, 3.55, z + 0.4), Vector3(-0.45, 3.55, z + 0.4), Vector3.FORWARD)
 	var w := float(c["bellowsHalf"])
 	var y0 := float(c["bellowsH"][0])
 	var y1 := float(c["bellowsH"][1])
-	var deep := float(c["bellowsBack"]) + z
+	if bellows:
+		_bellows(p, z, w, y0, y1, float(c["bellowsBack"]) + z)
+	else:
+		p.paint("steel", Pen.FRAME, 0.3)  # the flange the bellows were bolted to, and the door's own frame
+		p.plate(Vector3(0, 0, z), Vector3.RIGHT, Vector3.UP, Vector3.FORWARD, Kit.round_rect(-w, y0, w, y1, 0.24, 2), [Kit.round_rect(-w + 0.09, y0 + 0.09, w - 0.09, y1 - 0.09, 0.18, 2)], 0.0, 0.05)
+		p.plate(Vector3(0, 0, z), Vector3.RIGHT, Vector3.UP, Vector3.FORWARD, Kit.rect(-0.54, 1.46, 0.54, 3.64), [door], 0.0, 0.035)
+		p.box(Vector3(-0.42, 1.47, z - 0.26), Vector3(0.42, 1.51, z))  # the footplate, folded out
+		p.paint("black", Pen.FRAME, 0.2)  # a torn strip of rubber left on two bolts
+		var top := y1 - 0.05
+		for k in 3:
+			var x := -w + 0.10 + 0.13 * k
+			var foot := top - 1.25 + 0.42 * k
+			p.quad(Vector3(x, top, z - 0.06), Vector3(x + 0.13, top, z - 0.06), Vector3(x + 0.15, foot + 0.34, z - 0.13), Vector3(x + 0.02, foot, z - 0.11), Vector3.FORWARD)
+	# what hung between the sections: plugged off and left. [x, y it comes out at, how low it hangs, m it is pulled aside]
+	p.paint("black", Pen.FRAME, 0.25)
+	var ends: Array = [[-1.12, 1.16, 0.62, 0.10], [-0.80, 1.16, 0.80, -0.06], [0.84, 1.16, 0.56, 0.05]] if bellows else [[-1.05, 1.18, 0.40, -0.08], [-0.76, 1.18, 0.66, 0.09], [0.72, 1.18, 0.34, 0.04], [1.02, 1.18, 0.58, -0.10]]
+	for e: Array in ends:
+		var x := float(e[0])
+		var low := float(e[2])
+		p.tube([Vector3(x, e[1], z + 0.02), Vector3(x, float(e[1]) - 0.03, z - 0.11), Vector3(x + float(e[3]) * 0.6, (float(e[1]) + low) * 0.5, z - 0.17), Vector3(x + float(e[3]), low, z - 0.13)], 0.028, 5, true)
+		p.box(Vector3(x + float(e[3]) - 0.045, low - 0.10, z - 0.175), Vector3(x + float(e[3]) + 0.045, low + 0.01, z - 0.085))  # its plug
+	p.paint("steel", Pen.FRAME, 0.35)  # the eye of the drawbar, its pin pulled out
+	p.box(Vector3(-0.15, 0.97, z - 0.16), Vector3(0.15, 1.13, z + 0.1))
+	p.lathe(Vector3(0, 0.98, z - 0.17), Vector3.UP, Vector3.FORWARD, [Vector2(0.06, 0.0), Vector2(0.115, 0.0), Vector2(0.115, 0.14), Vector2(0.06, 0.14), Vector2(0.06, 0.0)], 8)
+
+# Rubber folds with a steel end frame; the free end hangs a little, nothing holds it any more.
+static func _bellows(p: Pen, z: float, w: float, y0: float, y1: float, deep: float) -> void:
 	var folds := 4
 	var last: Array = []
 	for i in folds * 2 + 1:
 		var in_by := 0.09 if i % 2 == 0 else 0.0
+		var sag := 0.07 * pow(float(i) / (folds * 2.0), 2.0)
 		var ring: Array = []
 		for q: Vector2 in Kit.round_rect(-w + in_by, y0 + in_by, w - in_by, y1 - in_by, 0.24, 2):
-			ring.append(Vector3(q.x, q.y - (0.02 if i in [3, 4, 5] else 0.0), z - deep * i / (folds * 2.0)))   # the middle folds sag
+			ring.append(Vector3(q.x, q.y - sag, z - deep * i / (folds * 2.0)))
 		if not last.is_empty():
 			p.paint("black", Pen.FRAME, 0.0 if i % 2 == 0 else 0.3)
 			Kit.skin(p, last, ring, Vector3(0, (y0 + y1) * 0.5, z - deep * 0.5), true)
 		last = ring
-	# its steel end frame and the dark way through
 	var rim := Kit.round_rect(-w + 0.06, y0 + 0.06, w - 0.06, y1 - 0.06, 0.24, 2)
+	var hole := Kit.rect(-0.45, 1.62, 0.45, 3.55)
 	p.paint("steel", Pen.FRAME, 0.25)
-	p.plate(Vector3(0, 0, z - deep), Vector3.RIGHT, Vector3.UP, Vector3.FORWARD, rim, [Kit.rect(-0.45, 1.55, 0.45, 3.55)], 0.0, 0.0, "f")
+	p.plate(Vector3(0, -0.07, z - deep), Vector3.RIGHT, Vector3.UP, Vector3.FORWARD, rim, [hole], 0.0, 0.0, "f")
 	p.paint("black", Pen.HOLE)
-	p.quad(Vector3(-0.45, 1.55, z - deep + 0.01), Vector3(0.45, 1.55, z - deep + 0.01), Vector3(0.45, 3.55, z - deep + 0.01), Vector3(-0.45, 3.55, z - deep + 0.01), Vector3.FORWARD)
+	p.plate(Vector3(0, -0.07, z - deep), Vector3.RIGHT, Vector3.UP, Vector3.FORWARD, rim, [hole], -deep, 0.0, "h")
