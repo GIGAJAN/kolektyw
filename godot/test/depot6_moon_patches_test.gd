@@ -166,4 +166,5 @@ func _dark_places() -> void:
 		for j in 40:
 			for i in 100:
 				lit += 1 if MoonPatches.at(Vector3(lerpf(r[0], r[2], (i + 0.5) / 100.0), 0.1, lerpf(r[1], r[3], (j + 0.5) / 40.0))) > 0.0 else 0
-		_check(lit < 400, "%s: %d %% of its floor is moonlit" % [id, lit / 40])
+		var most := 16 if id == "odlewnia" else 10  # %; the foundry's tall west windows let more in, agreed in PR #1089
+		_check(lit < most * 40, "%s: %d %% of its floor is moonlit" % [id, lit / 40])
