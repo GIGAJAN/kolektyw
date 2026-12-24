@@ -73,6 +73,7 @@ func _run() -> void:
 	_check((st.get("doors", []) as Array).size() >= 2, "the two outer doors were not found: %s" % (st.get("doors", []) as Array).size())
 	_test_props(st)
 	_test_gaps()
+	_test_photo_wall()
 	_test_canteen_shape()
 	# canteen: in from the west door, to the hatch, into the kitchen, into the bath
 	await _reach("canteen door to hatch", Vector3(16.5, 0.0, 68.5), Vector3(20.8, 0.0, 68.6))
@@ -135,6 +136,24 @@ func _test_porch() -> void:
 			var hit: Variant = Geometry2D.segment_intersects_segment(Vector2(path[i - 1].x, path[i - 1].z), Vector2(path[i].x, path[i].z), Vector2(16.5, 67.9), Vector2(16.5, 69.1))
 			through = through or hit != null
 		_check(path.size() > 1 and path[-1].distance_to(goal) < 0.6 and through, "a guard's path into the canteen does not use the porch: %s" % [path])
+
+# The dining room's east wall is drawn with the photo paint of its own (strip.json "skin"), inside the canteen and nowhere else.
+func _test_photo_wall() -> void:
+	var mat: Material = Depot6Merge._materials.get("layer:canteen_wall")
+	_check(mat is ShaderMaterial, "no photo material for the canteen walls")
+	var room := AABB(Vector3(18.0, -0.1, 58.0), Vector3(7.0, 4.8, 15.0))
+	var verts := 0
+	for m: MeshInstance3D in _builder.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null:
+			continue
+		for s in m.mesh.get_surface_count():
+			if mat == null or m.get_active_material(s) != mat:
+				continue
+			for v: Vector3 in m.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+				_check(room.has_point(m.global_transform * v), "canteen photo paint outside the canteen: %s" % [m.global_transform * v])
+				verts += 1
+	print("canteen photo paint: %d vertices" % verts)
+	_check(verts >= 18, "the canteen's photo paint is not drawn: %d vertices" % verts)
 
 # The canteen's outside is the baked shape (#804): it stands in the map, and nothing of it hangs in the doorway or the porch's
 # way in, where only the colliders would tell a player that it is not there.

@@ -26,6 +26,12 @@ static func setup(d: Dictionary) -> void:
 	for f: String in FLOORS:
 		_material("office_" + f, FLOOR, {"states": FLOORS[f]}, k["floor"])
 
+# Walls of another building with the same pictures: skin.walls {name: {paint: "oil" / "tiles", numbers}} -> materials "layer:<name>".
+static func walls(d: Dictionary) -> void:
+	var list: Dictionary = (d.get("skin", {}) as Dictionary).get("walls", {})
+	for name: String in list:
+		_wall(name, TILES if list[name]["paint"] == "tiles" else PAINT, list[name]["numbers"])
+
 # The key a colour of office.json is drawn with. Other buildings lay their floors with Depot6Office too and have no "skin".
 static func key(d: Dictionary, colour: String) -> String:
 	return String(((d.get("skin", {}) as Dictionary).get("keys", {}) as Dictionary).get(colour, colour))

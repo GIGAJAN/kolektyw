@@ -15,6 +15,7 @@ static func build(zone_of: Callable, doors: Array, partitions := []) -> Dictiona
 	var d: Dictionary = GameData.load_data("depot6/strip")
 	var info := {"partitions": [], "colliders": [], "counters": [], "keep_hard": [], "keep_soft": [], "props_placed": 0, "props_dropped": [],
 		"lamperia_quads": 0, "floor_quads": 0, "doors": []}
+	Depot6OfficeSkin.walls(d)  # photo paint for the styles whose bands have a "look"
 	var wseed := float(hash(String(d["seed"])) % 1000) / 1000.0
 	for w in d["walls"]:
 		_wall(zone_of, d, w, wseed, info)

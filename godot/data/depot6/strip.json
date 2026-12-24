@@ -20,6 +20,26 @@
    98
   ]
  },
+ "_skinComment": "Photo surfaces (Depot6OfficeSkin.walls): each entry becomes the material layer:<name>, which a style's band draws with as its \"look\". paint = oil or tiles; numbers = uniforms of shaders/hall_wall_photo.gdshader. One tall room, so no \"storey\". top = where the soot would be thickest, just above the 4.5 m ceiling. aside = metres along the wear map: 52 gives the dining room a stretch with few chips (2 % of the paint, was 6 %).",
+ "skin": {
+  "walls": {
+   "canteen_wall": {
+    "paint": "oil",
+    "numbers": {
+     "foot": 0.0,
+     "top": 4.8,
+     "edge_h": 1.45,
+     "upkeep": 0.92,
+     "peel": -0.08,
+     "fallen": -0.4,
+     "soot_from": 0.75,
+     "damp_h": 0.4,
+     "streaks": 0.6,
+     "aside": 52.0
+    }
+   }
+  }
+ },
  "styles": {
   "lam": {
    "off": 0.01,
@@ -34,6 +54,25 @@
     },
     {
      "colour": "plaster"
+    }
+   ]
+  },
+  "lamPhoto": {
+   "off": 0.01,
+   "bands": [
+    {
+     "h": 1.4,
+     "colour": "lamperia",
+     "look": "layer:canteen_wall"
+    },
+    {
+     "h": 0.06,
+     "colour": "lamperiaLine",
+     "look": "layer:canteen_wall"
+    },
+    {
+     "colour": "plaster",
+     "look": "layer:canteen_wall"
     }
    ]
   },
@@ -157,7 +196,7 @@
     64.1,
     69.4
    ],
-   "style": "lam"
+   "style": "lamPhoto"
   },
   {
    "id": "dS",
