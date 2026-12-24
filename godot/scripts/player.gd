@@ -19,6 +19,7 @@ const SlideScript := preload("res://scripts/player_slide.gd")
 const LadderScript := preload("res://scripts/player_ladder.gd")
 const MoveProfile := preload("res://scripts/move_profile.gd")
 const FeelScript := preload("res://scripts/player_feel.gd")
+const EdgeScript := preload("res://scripts/player_edge.gd")
 const PlayerStealthScript := preload("res://scripts/player_stealth.gd")
 const StealthEyeScript := preload("res://scripts/stealth_eye.gd")
 const NoiseBarScript := preload("res://scripts/noise_bar.gd")
@@ -78,7 +79,12 @@ var _ledge: LedgeScript
 var _lean: LeanScript
 var _slide: SlideScript
 var _ladder: LadderScript
+var _blend_from := Vector3.ZERO  # world: where the view was minus where the ladder put it
+var _blend_t := 0.0
+var _blend_len := 0.0
 var _feel: FeelScript
+var _edge: EdgeScript
+var _load_factor := 1.0   # what a heavy bag leaves of walk and run speed (#1084)
 var _fall_speed := 0.0   # m/s downwards in the last tick of a fall
 var ladder_active: bool:  # read by Ladder to hide its prompt while climbing
 	get: return _ladder != null and _ladder.active
@@ -150,6 +156,7 @@ func _ready() -> void:
 	_slide = SlideScript.new(_cfg)
 	_ladder = LadderScript.new(_cfg)
 	_feel = FeelScript.new(_cfg)
+	_edge = EdgeScript.new(_cfg)
 	_eye = _eye_stand
 	_base_fov = _camera.fov
 	_apply_capsule(false)
@@ -578,6 +585,8 @@ func _physics_process(delta: float) -> void:
 
 	var speed := _crouch_speed if _crouched else (_run_speed if _running or carried else _walk_speed)  # out of breath mid-air still lands at speed
 	speed *= health.speed_factor()
+	_load_factor = 1.0 if _crouched else _bag_factor()
+	speed *= _load_factor
 	var wish := Vector3(input.x, 0.0, input.y)
 	wish = (global_transform.basis * wish) * speed
 	var target := Vector2(wish.x, wish.z)
@@ -594,6 +603,9 @@ func _physics_process(delta: float) -> void:
 		horizontal = horizontal.move_toward(target, accel * _air_control * delta)  # little steering in the air
 	velocity.x = horizontal.x
 	velocity.z = horizontal.y
+	# Crouched at a drop: stop or slide along it, unless you mean to go down (player_edge.gd).
+	var careful: bool = _crouched and on_floor and not _slide.active and not Input.is_action_pressed("sprint") and (cuffs == null or not cuffs.cuffed)
+	_edge.hold_back(self, delta, wish, careful)
 
 	if hovering and not is_on_floor():
 		velocity.y = -HOVER_PRESS  # just above the tread: a gentle press, so the body settles onto it as it walks over the edge
@@ -646,6 +658,13 @@ func _physics_process(delta: float) -> void:
 	if _hands != null:
 		_hands.call("set_walk", _bob_amt * _bob_scale(), _bob_phase)
 
+# 1 with an empty bag, 1 - loadSlow with bagCapacityKg (or more) in it; linear between (as the browser game).
+func _bag_factor() -> float:
+	var gs := get_node_or_null("/root/GameState")
+	if gs == null:
+		return 1.0
+	return 1.0 - float(_cfg["loadSlow"]) * clampf(gs.bag_weight() / float(_cfg["bagCapacityKg"]), 0.0, 1.0)
+
 # Pushing the cart: no running, jumping, crouching or leaning; the cart moves me (scrap_cart.gd push_tick).
 func _cart_tick(delta: float) -> void:
 	_stairs.stop()
@@ -654,6 +673,7 @@ func _cart_tick(delta: float) -> void:
 	_crouch_toggle = false
 	_running = false
 	_air_run = false
+	_load_factor = 1.0   # the cart has its own rules
 	_lean_want = Vector2.ZERO
 	if _crouched and _room_to_stand():
 		_apply_capsule(false)
@@ -713,14 +733,16 @@ func start_climb(ladder: Node3D) -> void:
 	if _crouched:
 		_apply_capsule(false)
 	_lean_want = Vector2.ZERO
+	var seen := head_world_position()
 	_ladder.start(self, ladder)
 	_ladder_tick(0.0)
-	_snap_view()   # onto the ladder is a jump, not a glide
+	_blend_view_from(seen)
 
 # On a ladder: W up, S down, E lets go; nothing else moves you (the mouse still looks).
 func _ladder_tick(delta: float) -> void:
 	_stairs.stop()
 	var dir := _axis("move_back", "move_forward")
+	var seen := head_world_position()
 	var res: int = _ladder.tick(self, delta, dir, Input.is_action_pressed("interact"), 0.0, health.climb_time_factor())
 	_lean_want = Vector2.ZERO
 	_hover = 0.0
@@ -734,11 +756,28 @@ func _ladder_tick(delta: float) -> void:
 		_ladder.stepped = 0.0
 		_step_sound(float(_raid_sounds("player")["walkVolume"]) * 0.6)
 	_update_camera(delta, false)
-	if not _ladder.active:
-		_snap_view()   # off the ladder: top / bottom are jumps too
+	if res == LadderScript.Result.TOP or res == LadderScript.Result.BOTTOM:
+		_blend_view_from(seen)
 	_update_arm_pullback(delta)
 	if _hands != null:
 		_hands.call("set_walk", 0.0, _bob_phase)
+
+# The ladder puts the body somewhere else at once; the view glides there instead (#1084). Position only: the mouse keeps
+# the view. Longer for a longer way, so that no tick moves it more than ladderBlendStep (smoothstep peaks at 1.5 x the mean).
+func _blend_view_from(seen: Vector3) -> void:
+	var off := seen - head_world_position()
+	_blend_len = clampf(1.5 * off.length() / (float(_cfg["ladderBlendStep"]) * 60.0), float(_cfg["ladderBlendMin"]), float(_cfg["ladderBlendMax"]))
+	_blend_from = off
+	_blend_t = 0.0
+	_head.position += global_basis.inverse() * off
+	_store_view()
+	_snap_view()
+
+func _view_offset(delta: float) -> Vector3:
+	if _blend_t >= _blend_len:
+		return Vector3.ZERO
+	_blend_t += delta
+	return global_basis.inverse() * _blend_from * (1.0 - smoothstep(0.0, _blend_len, _blend_t))
 
 # Slide: C or Ctrl while sprinting (see player_slide.gd). Returns true if a slide started.
 func _try_slide(by_ctrl: bool) -> bool:
@@ -766,7 +805,7 @@ func stealth_state() -> Dictionary:
 		"slide": _slide.active,
 		"limp": health.noise_factor(),
 		"torch": _flashlight.visible,
-		"speed": Vector2(velocity.x, velocity.z).length(),
+		"speed": Vector2(velocity.x, velocity.z).length() / _load_factor,  # noise follows what you do, not the bag's slowing
 		"run_speed": _run_speed,
 		"on_floor": is_grounded(),
 		"ledge": _ledge.active,
@@ -844,7 +883,7 @@ func _update_camera(delta: float, on_floor: bool) -> void:
 	var legs: int = health.level("legs")
 	var step_len: float = _limp.stride(float(ps["runStride"] if _running else ps["walkStride"]), legs)
 	_limp.update(delta, legs, on_floor and hspeed > 0.3 and not _slide.active, _walked / step_len, _bob_scale(), bool(Engine.get_meta("tilt_on", true)), health.sway_deg(), health.sway_dip_m())
-	_head.position = Vector3(_lean.offset.x, _eye + _limp.cam_y + bob - (_dip + _feel.nod if bool(Engine.get_meta("dip_on", true)) else 0.0) + _stairs.cam_offset + _lean.offset.y, _lean.offset.z - (_feel.nod if bool(Engine.get_meta("dip_on", true)) else 0.0))
+	_head.position = Vector3(_lean.offset.x, _eye + _limp.cam_y + bob - (_dip + _feel.nod if bool(Engine.get_meta("dip_on", true)) else 0.0) + _stairs.cam_offset + _lean.offset.y, _lean.offset.z - (_feel.nod if bool(Engine.get_meta("dip_on", true)) else 0.0)) + _view_offset(delta)
 	# Camera roll: the lean tilts it, a slide tilts it a little the other way round.
 	_slide_roll = lerpf(_slide_roll, _slide.tilt() if _slide.active else 0.0, 1.0 - exp(-10.0 * delta))
 	_head.rotation.z = (_lean.roll + _slide_roll + _limp.cam_roll + _feel.roll) if bool(Engine.get_meta("tilt_on", true)) else 0.0  # comfort: no roll

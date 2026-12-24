@@ -162,7 +162,7 @@ func _blockers(id: String, tracks: Array, lv: Dictionary, lh: Dictionary, doors:
 		if s.get("host", "") == id:
 			out.append([Depot6Levels.rect(s["rect"]).grow(1.5), "stairs " + str(s["id"])])
 	for l in lv["LADDERS"]:
-		if l.get("host", "") == id:
+		if l.get("host", "") == id and float(l.get("from", 0.0)) < 2.5:  # not the ones that start up on a walkway
 			out.append([Depot6Levels.rect(l["rect"]).grow(1.2), "ladder " + str(l["id"])])
 	for d in doors:
 		var r := Rect2(float(d["c"]) - 2.5, float(d["a"]), 5.0, float(d["b"]) - float(d["a"])) if d["axis"] == "z" else Rect2(float(d["a"]), float(d["c"]) - 2.5, float(d["b"]) - float(d["a"]), 5.0)
