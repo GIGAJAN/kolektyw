@@ -470,8 +470,8 @@ _comment@1 "Written by tool…" · meshes@1 L1
 ## props_heat.json (11 lines)
 _comment@1 "Written by tool…" · meshes@1 L9
 
-## props_machines.json (12 lines)
-_comment@1 "Written by tool…" · meshes@1 L10
+## props_machines.json (16 lines)
+_comment@1 "Written by tool…" · meshes@1 L14
 
 ## props_stops.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3

@@ -279,15 +279,15 @@ def lathe_swarf(m):
     mound(m, 1.14, 3.44, 0.32, 1.04, 0.42, 0.13, 9, 4, ((1.52, 0.34, 0.30), (2.9, 0.16, 0.35)))
     # it has spilled over the front wall under the first tool, down to the floor
     r = m.rng
-    fall = ((0.605, 1.035, 1.22, 2.16), (0.620, 1.170, 1.18, 2.22), (0.40, 1.235, 1.30, 1.98), (0.17, 1.250, 1.38, 1.86), (0.0, 1.290, 1.22, 2.02))     # y, z, from x, to x
+    fall = ((0.605, 1.035, 1.22, 2.16), (0.620, 1.170, 1.18, 2.22), (0.40, 1.235, 1.27, 2.02), (0.17, 1.250, 1.33, 1.88), (0.0, 1.285, 1.34, 1.95))     # y, z, from x, to x
     rows = []
     for j, (y, z, x0, x1) in enumerate(fall):
         ragged = j in (2, 3)
-        rows.append([A(x + r.normal(0, 0.03), max(0.0, y + (r.normal(0, 0.05) if ragged else 0.0)), 1.166 if ragged and i in (0, 5) else min(z + r.uniform(-0.03, 0.02), 1.29))
+        rows.append([A(x + r.normal(0, 0.018), max(0.0, y + (r.normal(0, 0.035) if ragged else 0.0)), 1.215 + 0.03 * (j == 4) if j > 1 and i in (0, 5) else min(z + r.uniform(-0.03, 0.02), 1.29))
                      for i, x in enumerate(np.linspace(x0, x1, 6))])
     m.S.grid(rows, "machine", **m.opts("swarf", dict(gain=0.80, dens=1.7, dirt=0.3, dust=0.0, damp=0.0)))
     m.curl((1.500, 1.345, 1.045), 0.42, 0.017, 100, drop=True)
-    m.curl((1.60, 0.62, 1.225), 0.46, 0.020, 60, drop=True)
+    m.curl((1.72, 0.62, 1.225), 0.42, 0.020, 150, drop=True)
     m.curl((2.02, 0.60, 1.225), 0.36, 0.017, 100, drop=True)
     oval(m, 1.75, 1.58, 1.75, 0.62, "wl_oil", n=12)
     oval(m, 3.95, 1.43, 0.80, 0.34, "wl_oil", y=0.003, n=9)
@@ -388,7 +388,7 @@ def press_pump(m):
     m.tube([(0.46, 0.685, 1.02), (0.55, 0.685, 1.02)], 0.055, 6, "oily", caps=False)
     m.box((0.655, 0.670, 1.02), (0.21, 0.24, 0.20), "wp_pump", rot=(0, 0, 0), skip="-y", dens=1.8)
     pipe = lambda pts, r, n=6: m.tube(pts, r, n, "wp_pipe", caps=False, dens=1.6)
-    pipe([(0.655, 0.78, 1.02), (0.655, 0.93, 1.115), (0.60, 1.22, 1.13), (0.42, 1.42, 1.06), (0.26, 1.46, 0.92)], 0.026)
+    pipe([(0.655, 0.78, 1.02), (0.655, 0.93, 1.115), (0.60, 1.22, 1.13), (0.42, 1.40, 1.02), (0.26, 1.39, 0.86)], 0.026)
     pipe([(0.72, 0.68, 1.12), (0.90, 0.68, 1.235), (1.55, 0.66, 1.235), (1.76, 0.74, 1.18)], 0.021)
     pipe([(0.10, 0.50, 0.30), (0.055, 0.80, 0.32), (0.10, 1.04, 0.42)], 0.030)
     m.tube([(0.78, 0.545, 0.90), (0.78, 0.60, 0.90)], 0.055, 7, "boss", front=True, dens=1.8)
@@ -396,7 +396,7 @@ def press_pump(m):
 
 def press_fittings(m):
     # the gauge on a bent pipe: glass gone, its needle hanging
-    m.tube([(0.60, 1.40, 0.86), (0.60, 1.58, 0.93), (0.61, 1.64, 1.00)], 0.014, 5, "wp_pipe", caps=False)
+    m.tube([(0.60, 1.38, 0.84), (0.60, 1.58, 0.93), (0.61, 1.64, 1.00)], 0.014, 5, "wp_pipe", caps=False)
     m.tube([(0.612, 1.735, 0.965), (0.605, 1.725, 1.050), (0.605, 1.725, 1.065)], [0.125, 0.128, 0.118], 14, "boss", cap="wp_gauge", dens=2.2)
     # lever stand on the floor before it
     m.box((1.76, 0.030, 1.17), (0.32, 0.06, 0.24), "cast", skip="-y")
