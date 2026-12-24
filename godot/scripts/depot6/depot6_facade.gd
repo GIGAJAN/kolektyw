@@ -62,7 +62,7 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 	var seed_v := int(absf(s["c"]) * 5.0 + a0 * 7.0 + h * 13.0)
 	var rec := {"id": id, "side": s["side"], "axis": s["axis"], "c": s["c"], "out": (-1.0 if (s["side"] == "W" or s["side"] == "S") else 1.0),
 		"a0": a0, "a1": a1, "h": h, "color": col, "base": float(s.get("base", 0.0)), "openings": ops.filter(func(o): return not o.has("bottom")), "windows": [], "pilasters": []}  # real windows (#507) get no signs or gate leaves
-	if Depot6Skins.drawn(id, cfg):  # the baked shape has all of this (#804); the record still places junk and tells the tests where the windows are
+	if Depot6Skins.drawn(id, cfg, s["side"], s["c"]):  # the baked shape has all of this (#804); the record still places junk and tells the tests where the windows are
 		rec["windows"] = s["wins"] if s.has("wins") else _windows(s, ops, F, cfg, rec)
 		rec["skin"] = true
 		records.append(rec)
@@ -208,7 +208,7 @@ static func _windows(s: Dictionary, ops: Array, F: Dictionary, cfg: Dictionary, 
 		if np < int(SW["minPanes"]):
 			return res
 		y0 = y1 - np * ph
-	elif not tall and not Depot6Skins.drawn(String(s["r"]["id"]), cfg):
+	elif not tall and not Depot6Skins.drawn(String(s["r"]["id"]), cfg, s["side"], s["c"]):
 		kind = "steel"
 	var wide := kind == "steel" and tall
 	if not tall and ops.any(func(o): return o["b"] - o["a"] > float(F["gateWidth"])):
