@@ -79,6 +79,9 @@ var _lean: LeanScript
 var _slide: SlideScript
 var _ladder: LadderScript
 var _feel: FeelScript
+var _blend_from := Vector3.ZERO  # world: where the view was minus where the ladder put it
+var _blend_t := 0.0
+var _blend_len := 0.0
 var _fall_speed := 0.0   # m/s downwards in the last tick of a fall
 var ladder_active: bool:  # read by Ladder to hide its prompt while climbing
 	get: return _ladder != null and _ladder.active
@@ -715,7 +718,7 @@ func start_climb(ladder: Node3D) -> void:
 	_lean_want = Vector2.ZERO
 	_ladder.start(self, ladder)
 	_ladder_tick(0.0)
-	_snap_view()   # onto the ladder is a jump, not a glide
+	_blend_view_from(seen)
 
 # On a ladder: W up, S down, E lets go; nothing else moves you (the mouse still looks).
 func _ladder_tick(delta: float) -> void:
@@ -730,14 +733,18 @@ func _ladder_tick(delta: float) -> void:
 	_coyote = 0.0
 	if res == LadderScript.Result.TOP or res == LadderScript.Result.BOTTOM:
 		_coyote = _coyote_time
+	var seen := head_world_position()
 	if _ladder.active and _ladder.stepped >= 0.5:  # a rung sound every ~0.5 m, quieter than walking
 		_ladder.stepped = 0.0
 		_step_sound(float(_raid_sounds("player")["walkVolume"]) * 0.6)
 	_update_camera(delta, false)
-	if not _ladder.active:
-		_snap_view()   # off the ladder: top / bottom are jumps too
+	if res == LadderScript.Result.TOP or res == LadderScript.Result.BOTTOM:
+		_blend_view_from(seen)
 	_update_arm_pullback(delta)
 	if _hands != null:
+	if _blend_t < _blend_len:
+		dir = 0.0  # still getting on: climbing on top of the glide would make the view jump again
+	var seen := head_world_position()
 		_hands.call("set_walk", 0.0, _bob_phase)
 
 # Slide: C or Ctrl while sprinting (see player_slide.gd). Returns true if a slide started.
@@ -757,6 +764,23 @@ func _try_slide(by_ctrl: bool) -> bool:
 	if not by_ctrl:
 		_crouch_toggle = true  # afterwards you stay crouched (C is a toggle)
 	return true
+# The ladder puts the body somewhere else at once; the view glides there instead (#1084). Position only: the mouse keeps
+# the view. Longer for a longer way, so that no tick moves it more than ladderBlendStep (smoothstep peaks at 1.5 x the mean).
+func _blend_view_from(seen: Vector3) -> void:
+	var off := seen - head_world_position()
+	_blend_len = clampf(1.5 * off.length() / (float(_cfg["ladderBlendStep"]) * 60.0), float(_cfg["ladderBlendMin"]), float(_cfg["ladderBlendMax"]))
+	_blend_from = off
+	_blend_t = 0.0
+	_head.position += global_basis.inverse() * off
+	_store_view()
+	_snap_view()
+
+func _view_offset(delta: float) -> Vector3:
+	if _blend_t >= _blend_len:
+		return Vector3.ZERO
+	_blend_t += delta
+	return global_basis.inverse() * _blend_from * (1.0 - smoothstep(0.0, _blend_len, _blend_t))
+
 
 # What the stealth numbers need to know about you right now (read by player_stealth.gd every frame).
 func stealth_state() -> Dictionary:
@@ -844,7 +868,7 @@ func _update_camera(delta: float, on_floor: bool) -> void:
 	var legs: int = health.level("legs")
 	var step_len: float = _limp.stride(float(ps["runStride"] if _running else ps["walkStride"]), legs)
 	_limp.update(delta, legs, on_floor and hspeed > 0.3 and not _slide.active, _walked / step_len, _bob_scale(), bool(Engine.get_meta("tilt_on", true)), health.sway_deg(), health.sway_dip_m())
-	_head.position = Vector3(_lean.offset.x, _eye + _limp.cam_y + bob - (_dip + _feel.nod if bool(Engine.get_meta("dip_on", true)) else 0.0) + _stairs.cam_offset + _lean.offset.y, _lean.offset.z - (_feel.nod if bool(Engine.get_meta("dip_on", true)) else 0.0))
+	_head.position = Vector3(_lean.offset.x, _eye + _limp.cam_y + bob - (_dip + _feel.nod if bool(Engine.get_meta("dip_on", true)) else 0.0) + _stairs.cam_offset + _lean.offset.y, _lean.offset.z - (_feel.nod if bool(Engine.get_meta("dip_on", true)) else 0.0)) + _view_offset(delta)
 	# Camera roll: the lean tilts it, a slide tilts it a little the other way round.
 	_slide_roll = lerpf(_slide_roll, _slide.tilt() if _slide.active else 0.0, 1.0 - exp(-10.0 * delta))
 	_head.rotation.z = (_lean.roll + _slide_roll + _limp.cam_roll + _feel.roll) if bool(Engine.get_meta("tilt_on", true)) else 0.0  # comfort: no roll
