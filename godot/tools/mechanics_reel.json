@@ -22,7 +22,6 @@
       { "id": "caught", "profile": "thief" },
       { "id": "rub", "profile": "thief" },
       { "id": "car", "profile": "thief" },
-      { "id": "dog", "profile": "thief" },
       { "id": "throw", "profile": "thief" },
       { "id": "bandage", "profile": "thief" },
       { "id": "elevator", "profile": "thief" }

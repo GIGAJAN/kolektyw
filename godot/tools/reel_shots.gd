@@ -3,7 +3,6 @@
 extends "res://tools/reel_kit.gd"
 
 const StoveStation := preload("res://scripts/stove_station.gd")
-const MoonPatches := preload("res://scripts/depot6/depot6_moon_patches.gd")
 
 var gs: Node
 
@@ -121,16 +120,12 @@ func _shot_loot() -> bool:
 		return false
 	var spawn := player.global_position
 	things.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(spawn) < b.global_position.distance_to(spawn))
-	caption("Zbieranie złomu i plecak (Tab)")
-	var started := false
+	caption("Plecak z zebranym złomem (Tab)")
 	for it: Interactable in things.slice(0, 3):
 		if not is_instance_valid(it):
 			continue
 		_face(it.global_position, 2.1)
 		await wait(0.3)
-		if not started:
-			cut_start()
-			started = true
 		await wait(1.6)
 		if is_instance_valid(it):
 			it.used.emit()
@@ -138,6 +133,7 @@ func _shot_loot() -> bool:
 	var bag := player.get_node_or_null("BagWindow")
 	if bag == null:
 		return false
+	cut_start()
 	bag.call("open")
 	await wait(4.0)
 	return true
@@ -434,40 +430,6 @@ func _shot_sneak() -> bool:
 		key(KEY_W, g.global_position.distance_to(player.global_position) > 7.0)
 		await tree.physics_frame
 	key(KEY_W, false)
-	cut_end()
-	# The patch of moonlight under the hall's roof windows: the most lit spot of the wagon repair hall (found with MoonPatches.at).
-	g.process_mode = Node.PROCESS_MODE_DISABLED
-	var best := Vector3.ZERO
-	var lit := 0
-	for hall: String in ["halaLok", "warsztaty"]:
-		var h: Dictionary = MoonPatches.halls()[hall]
-		var r: Array = h["rect"]
-		for ix in int((float(r[2]) - float(r[0])) * 2.0):
-			for iz in int((float(r[3]) - float(r[1])) * 2.0):
-				var p := Vector3(float(r[0]) + ix * 0.5, float(h["floor"]), float(r[1]) + iz * 0.5)
-				if player.test_move(Transform3D(Basis.IDENTITY, p + Vector3.UP * 0.1), Vector3(0, 0.02, 0)):
-					continue
-				var n := 0
-				for dx: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
-					for dz: float in [-1.0, -0.5, 0.0, 0.5, 1.0]:
-						n += 1 if MoonPatches.at(p + Vector3(dx, 0.1, dz)) > 0.55 else 0
-				if n > lit:
-					lit = n
-					best = p
-		if lit > 8:
-			break
-	if lit == 0:
-		return false
-	_face(best + Vector3.UP * 0.1, 3.0)
-	if player.stealth_state()["crouched"]:
-		await press(KEY_C)
-	caption("Hala: wchodzisz w plamę księżyca, pasek widoczności rośnie")
-	await wait(0.7)
-	cut_start()
-	await wait(1.5)
-	await walk_to(best, 0.2, 5.0)
-	await turn(player.rotation_degrees.y, -40, 0.6)
-	await wait(2.5)
 	return true
 
 func _shot_caught() -> bool:
