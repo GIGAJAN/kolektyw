@@ -145,6 +145,7 @@ res://test/depot6_gallery_test.gd | DEPOT6 GALLERY OK | all
 res://test/guard_patrol_test.gd --fixed-fps 60 | GUARD PATROL OK | all
 res://test/guard_brain_test.gd | GUARD BRAIN OK | all
 res://test/guard_corner_hearing_test.gd | GUARD CORNER OK | all
+res://test/guard_touch_test.gd | GUARD TOUCH OK | all
 res://test/stagger_test.gd --fixed-fps 60 | STAGGER OK | all
 res://test/cuff_scene_test.gd | CUFF SCENE OK | all
 res://test/guard_model_test.gd | GUARD MODEL OK | all
