@@ -420,4 +420,4 @@ def press_block(S):
     S.remesh = lambda meshes: remesh(S, meshes)
 
 
-LATER = [wheelsets, lathe_block]                                                # append only, as in depot_machines_shapes.machines
+LATER = [wheelsets, lathe_block, press_block]                                                # append only, as in depot_machines_shapes.machines

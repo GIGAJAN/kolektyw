@@ -11,5 +11,6 @@
   {"piece": "drill_bench", "layer": "solid", "at": 331870, "vertices": 1901, "corners": 4911},
   {"piece": "wheelset_a", "layer": "solid", "at": 378128, "vertices": 718, "corners": 2094},
   {"piece": "wheelset_b", "layer": "solid", "at": 396556, "vertices": 706, "corners": 2091},
-  {"piece": "wheel_lathe", "layer": "solid", "at": 414804, "vertices": 3001, "corners": 7770}
+  {"piece": "wheel_lathe", "layer": "solid", "at": 414804, "vertices": 3001, "corners": 7770},
+  {"piece": "wheel_press", "layer": "solid", "at": 487898, "vertices": 2484, "corners": 6591}
 ]}
