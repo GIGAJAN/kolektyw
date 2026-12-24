@@ -4,6 +4,7 @@
 extends "res://scripts/hud_pixel.gd"
 
 const ControlsScript := preload("res://scripts/controls.gd")
+const MoveProfile := preload("res://scripts/move_profile.gd")
 
 const LABEL_BELOW := 28.0   # screen px below the screen centre (JS src/interact.js)
 const RING_IN := 6.5        # units (fat pixels) from the crosshair
@@ -11,6 +12,7 @@ const RING_OUT := 9.0
 
 var _interactor: Node
 var _label: Label
+var _grow := 1.5   # player.json promptScale: the prompt is one size up from the other words (#1084)
 var _ring: Control
 var _dot: Control   # optional comfort dot at the screen centre (menu setting)
 var _ring_px: Array = []   # [corner of the pixel, 0..1 where on the way round]
@@ -23,6 +25,7 @@ func _ready() -> void:
 	layer = 2
 	_label = words(Palette.TEXT_PAPER)
 	_label.visible = false
+	_grow = float(MoveProfile.numbers()["promptScale"])
 	for y in range(-11, 11):
 		for x in range(-11, 11):
 			var v := Vector2(x + 0.5, y + 0.5)
@@ -54,6 +57,10 @@ func _lay_out() -> void:
 
 func _write(text: String) -> void:
 	put(_label, text, pic.x * 0.5, floorf(pic.y * 0.5) + units(Vector2(0, LABEL_BELOW)).y)
+	# Bigger, but every dot of a letter still a whole number of screen pixels.
+	var dot := maxf(1.0, roundf(float(get_window().size.x) / pic.x))
+	_label.scale = Vector2.ONE * (maxf(dot, floorf(dot * _grow)) / dot)
+	_label.position.x = floorf((pic.x - _label.size.x * _label.scale.x) * 0.5)
 
 func refresh() -> void:
 	if _dot != null:

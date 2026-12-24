@@ -178,18 +178,20 @@ ITEMS@1 L1
 ## halls/halaLok/interiors.json (629 lines)
 halls@1 D1
 
-## halls/halaLok/levels.json (116 lines)
-ELEVATED@1 L3 · LADDERS@60 L1 · STAIRS_UP@75 L3
-### ELEVATED (3)
+## halls/halaLok/levels.json (174 lines)
+ELEVATED@1 L4 · LADDERS@97 L2 · STAIRS_UP@133 L3
+### ELEVATED (4)
 - galLok · L4 · galeria brygadzisty · x -88…-49 · z 70…75 · h 4 · in halaLok
+- podSwL · L69 · podest pod świetlikiem (#61… · x -86.4…-84.4 · z 71.6…72.4 · h 9 · in halaLok
 - pomLok · L39 · pomost dachowy · x -78…-40 · z 62.4…65.6 · h 3.2 · in halaLok
 - suwLok · L50 · chodnik suwnicy · x -88…-34 · z 72.4…73.2 · h 9 · in halaLok
-### LADDERS (1)
-- drLok · L63 · x -87.5…-86.7 · z 71.6…72.4 · to 9 · in halaLok
+### LADDERS (2)
+- drLok · L100 · x -87.5…-86.7 · z 71.6…72.4 · to 9 · in halaLok
+- drSwL · L113 · x -86.2…-85.4 · z 72.2…73 · to 10.2 · in halaLok
 ### STAIRS_UP (3)
-- stGalE · L103 · x -49…-44 · z 73.5…75 · to 4 · in warsztaty
-- stGalW · L90 · x -87.8…-86.2 · z 65…70 · to 4 · in halaLok
-- stLok · L78 · x -84…-78 · z 63.1…64.9 · to 3.2 · in halaLok
+- stGalE · L161 · x -49…-44 · z 73.5…75 · to 4 · in warsztaty
+- stGalW · L148 · x -87.8…-86.2 · z 65…70 · to 4 · in halaLok
+- stLok · L136 · x -84…-78 · z 63.1…64.9 · to 3.2 · in halaLok
 
 ## halls/halaLok/loot.json (70 lines)
 depot@1 L6
@@ -202,17 +204,19 @@ ITEMS@1 L1
 ## halls/halaWag/interiors.json (410 lines)
 halls@1 D1
 
-## halls/halaWag/levels.json (80 lines)
-ELEVATED@1 L3 · LADDERS@40 L1 · STAIRS_UP@53 L2
-### ELEVATED (3)
+## halls/halaWag/levels.json (138 lines)
+ELEVATED@1 L4 · LADDERS@77 L2 · STAIRS_UP@111 L2
+### ELEVATED (4)
+- podSwW · L49 · podest pod świetlikiem (#61… · x -86.4…-84.4 · z 49.7…51.5 · h 7.7 · in halaWag
 - pomWag1 · L4 · pomost · x -78…-40 · z 36.9…40.1 · h 3.8 · in halaWag
 - pomWag2 · L15 · pomost · x -78…-40 · z 43.9…47.1 · h 3.8 · in halaWag
 - suwWag · L26 · x -88…-34 · z 51.5…52.3 · h 8 · in halaWag
-### LADDERS (1)
-- drWag · L43 · x -87.5…-86.7 · z 50.7…51.5 · to 8 · in halaWag
+### LADDERS (2)
+- drSwW · L91 · x -86.2…-85.4 · z 49.9…50.7 · to 10.2 · in halaWag
+- drWag · L80 · x -87.5…-86.7 · z 50.7…51.5 · to 8 · in halaWag
 ### STAIRS_UP (2)
-- stWag1 · L56 · x -84…-78 · z 37.6…39.4 · to 3.8 · in halaWag
-- stWag2 · L68 · x -84…-78 · z 44.6…46.4 · to 3.8 · in halaWag
+- stWag1 · L114 · x -84…-78 · z 37.6…39.4 · to 3.8 · in halaWag
+- stWag2 · L126 · x -84…-78 · z 44.6…46.4 · to 3.8 · in halaWag
 
 ## halls/halaWag/loot.json (67 lines)
 depot@1 L6

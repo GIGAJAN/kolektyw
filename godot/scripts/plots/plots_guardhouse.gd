@@ -116,6 +116,16 @@ func inside(at: Vector3) -> bool:
 func _cfg_at(station: Node3D) -> Vector3:
 	return _v(_cfg["phone"]["at"]) if station == _phone else Vector3.ZERO
 
+# From outside: nothing solid between the eye and the board (that is: through the doorway).
+func _clear_to_map(eye: Vector3) -> bool:
+	if eye.distance_to(_map.global_position) > float(_cfg["map"]["reach"]):
+		return false
+	var q := PhysicsRayQueryParameters3D.create(eye, _map.global_position + _map.global_basis.z * 0.05, 1)
+	var p := get_parent().get_node_or_null("Player") as CollisionObject3D
+	if p != null:
+		q.exclude = [p.get_rid()]
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
 # Is there a door or a window between the eye and a thing in the hut? Behind a wall it is not worth drawing.
 func _seen(eye: Vector3, what: Vector3) -> bool:
 	if inside(eye):
@@ -132,8 +142,11 @@ func _process(delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
-	# The map asks only how far you are and where you look; in the cellar there is earth behind it, here you could read it through the wall.
-	_map.set("max_distance", float(_cfg["map"]["reach"]) if inside(cam.global_position) else 0.0)
+	# The map asks only how far you are and where you look; in the cellar there is earth behind it, here the walls have to be asked.
+	# And not while E already means something else (the telephone is near the line of sight from the doorway).
+	var p := get_parent().get_node_or_null("Player")
+	var taken: bool = p != null and p.get("aimed") != null
+	_map.set("max_distance", float(_cfg["map"]["reach"]) if not taken and (inside(cam.global_position) or _clear_to_map(cam.global_position)) else 0.0)
 	for one in [_phone, _map]:
 		one.visible = _seen(cam.global_position, one.to_global(_cfg_at(one)))
 	if not lit:

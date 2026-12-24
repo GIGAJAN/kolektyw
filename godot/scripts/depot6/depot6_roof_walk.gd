@@ -2,6 +2,8 @@
 # short steel ladder on the glazed face of every tooth, so from the top of drHal (halls/warsztaty/levels.json) you can cross all of it.
 # Only roof groups with "walk" in shells.json roofGroups: {ladderX: x of the row of ladders, foot: from the glazing line to the
 # climbing line, exit: from the glazing line back onto the slope, where you step off}. Test: test/depot6_roof_walk_test.gd.
+# "hatches" [[x, z of the glazing line], ...]: skylights that stand open, the way up from the crane walkways (#612). The ladder and
+# the landing under each are data too: drSwW / podSwW and drSwL / podSwL in halls/halaWag and halaLok levels.json.
 class_name Depot6RoofWalk
 extends RefCounted
 
@@ -10,9 +12,21 @@ static func slope_y(h: float, za: float, z: float, pitch: float, cfg: Dictionary
 	var t := float(cfg["roofFlatT"])
 	return h + t + (float(cfg["saw"]["rise"]) - t) * (z - za) / pitch
 
+static func hatches(group: Dictionary) -> Array:
+	return (group.get("walk", {}) as Dictionary).get("hatches", [])
+
+# xs = the glazing bars (mullions) of the line at zb. Returns the spans [bar, next bar] that stand open there, from west to east.
+static func open_spans(list: Array, zb: float, xs: Array[float]) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for k in range(xs.size() - 1):
+		for q in list:
+			if absf(float(q[1]) - zb) < 0.3 and float(q[0]) > xs[k] and float(q[0]) < xs[k + 1]:
+				out.append(Vector2(xs[k], xs[k + 1]))
+	return out
+
 # Colliders of one roof strip: per tooth a tilted slab, the glazed face (solid also where a pane is missing, or you would
 # drop 10 m into the hall) and the gutter kerb at its foot.
-static func colliders(zone: Depot6Zone, r: Dictionary, tt: Dictionary, cfg: Dictionary) -> void:
+static func colliders(zone: Depot6Zone, r: Dictionary, tt: Dictionary, cfg: Dictionary, open := []) -> void:
 	var t := float(cfg["roofFlatT"])
 	var h: float = r["h"]
 	var x0: float = r["x0"]
@@ -28,7 +42,12 @@ static func colliders(zone: Depot6Zone, r: Dictionary, tt: Dictionary, cfg: Dict
 		# middle of the walked surface, then half the thickness down along its normal
 		var c := Vector2(za + pitch * 0.5, h + t + up * 0.5) + Vector2(sin(a), -cos(a)) * thick * 0.5
 		zone.collider(x0, x1, c.y - thick * 0.5, c.y + thick * 0.5, c.x - length * 0.5, c.x + length * 0.5, 0.0, -a)
-		zone.collider(x0, x1, h, h + t + up, zb - 0.05, zb + 0.07)
+		var from := x0
+		for o: Vector2 in open_spans(open, zb, Depot6Roofs.mullions(x0, x1, float(r["T"]), cfg)):  # an open skylight: free above the kerb and under the head beam
+			zone.collider(from, o.x, h, h + t + up, zb - 0.05, zb + 0.07)
+			zone.collider(o.x, o.y, h + float(cfg["saw"]["rise"]) - t - float(cfg["saw"]["beamH"]), h + t + up, zb - 0.05, zb + 0.07)
+			from = o.y
+		zone.collider(from, x1, h, h + t + up, zb - 0.05, zb + 0.07)
 		zone.collider(x0, x1, h, h + t + float(cfg["saw"]["kerbH"]), zb - 0.05, zb + 0.15)
 
 # A ladder on every glazed face that has roof on both sides. `strips` = what Depot6Roofs.group_roofs returned.
