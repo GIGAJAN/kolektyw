@@ -1,6 +1,7 @@
 # The night readability sample (#1083, data/night.json): switched off nothing of it exists; switched on the torch throws a little light
-# beside its beam, the torch under a car is a plain cone, the moonlight in the halls is colder; and what gives you away is the same number
-# with it on and off, on seven spots of two places, torch on and off.
+# beside its beam and the moonlight in the halls is colder; and what gives you away is the same number
+# with it on and off, on eight spots of two places, torch on and off. The torch under each of the six cars is lit either way: a plain cone, because
+# through a beam picture it often stayed black (a bug, fixed for everyone).
 #   godot --headless --path godot --fixed-fps 60 -s res://test/night_readability_test.gd        prints "NIGHT READABILITY OK"
 # What it looks like needs a window: python godot/tools/quiet.py ... -s res://tools/night_views.gd -- out=<folder> readability=on check
 extends SceneTree
@@ -57,11 +58,11 @@ func _run() -> void:
 			if id == "depot6":
 				_moon(place, on)
 			else:
-				await _under(place, on, seen[on])
+				await _under(place, seen[on])
 			place.free()
 			await _frames(2)
 	GameData.load_data("night")["readability"] = "off"
-	_check(seen[false].size() == 14, "%d spots measured" % seen[false].size())
+	_check(seen[false].size() == 24, "%d spots measured" % seen[false].size())
 	for spot: String in seen[false]:
 		print("%-34s off %s | on %s" % [spot, seen[false][spot], seen[true][spot]])
 		_check(seen[false][spot] == seen[true][spot], "%s: stealth sees the sample" % spot)
@@ -115,21 +116,24 @@ func _moon(place: Node, on: bool) -> void:
 			n += 1
 	_check(n > 0, "no moonlit surface found")
 
-func _under(place: Node, on: bool, into: Dictionary) -> void:
-	for id: String in ["estate_3", "lot_i"]:
+func _under(place: Node, into: Dictionary) -> void:
+	for i in 12:   # every workable car, your own torch off and on as you slide in
+		var id: String = ["estate_3", "lot_f", "lot_g", "lot_i", "lot_l", "lot_n"][i % 6]
 		var car := place.get_node("Cat_" + id) as Node3D
 		_player.global_position = car.to_global(Vector3(2.0, 0.0, 0.6))
-		_switch(false)
+		_switch(i >= 6)
 		await _frames(5)
 		car.call("slide_in")
-		for i in 200:
+		for k in 200:
 			if car.get("state") != "under":
 				await process_frame
 		await _frames(60)
 		_check(car.get("state") == "under", "%s: not under it" % id)
 		var beam := (car.get("view") as Node).get("_torch") as SpotLight3D
-		_check((beam.light_projector == null) == on, "%s: beam picture %s with the sample %s" % [id, beam.light_projector, on])
-		_check(beam.light_energy > 1.0, "%s: the torch under the car is off" % id)
-		into["under " + id] = _numbers()
+		_check(beam.light_projector == null, "%s: the torch shines through a picture again: it often stays black (#1083)" % id)
+		_check(beam.is_visible_in_tree() and beam.light_energy > 1.0, "%s: the torch under the car is off" % id)
+		var to_cat: Vector3 = car.to_global(car.get("_cat")) - beam.global_position
+		_check(to_cat.length() < beam.spot_range * 0.5 and rad_to_deg(to_cat.angle_to(-beam.global_basis.z)) < beam.spot_angle * 0.5, "%s: the torch misses the converter" % id)
+		into["under %s, torch %s before" % [id, "on" if i >= 6 else "off"]] = _numbers()
 		car.call("_release")
 		await _frames(5)
