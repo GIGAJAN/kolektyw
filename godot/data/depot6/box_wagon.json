@@ -1,0 +1,11 @@
+{
+	"_comment": "The covered goods wagon of depot 6 (scripts/depot6/depot6_box_wagon.gd). Metres, in the wagon's own frame: z along it (-z = the hand brake end, +z = the ladder end), side -1 / +1 = the sides at x < 0 / x > 0, heights above the rail head. bufferFace = where the buffer plates end (half of overBuffers in rolling.json). hatch = width, height and middle height of the four loading hatches. variants (the n-th covered wagon of rolling.json gets the n-th, over and over; \"model\" of a placement picks one): sides boards / steel; marks = lettering of the -x and the +x side; open = hatches that hang open [side, end]; gaps = missing boards [side, z from, z to, height, how ragged the broken end is]; loose = boards off their bolts at one end [side, z from, z to, height, m out, m down]; buckled = roof sheets (0-7) trodden in; lostPlank = the missing plank of the roof walk (0-5); bentRung = ladder rung (0-9); brake wheel / lever; hoseLean = m the brake hoses hang aside; stepBent = m the door step is pushed along.",
+	"bogieAt": 4.3,
+	"bufferFace": 6.95,
+	"hatch": [0.70, 0.45, 3.675],
+	"variants": [
+		{ "seed": 11, "sides": "boards", "marks": ["wagon_marks_1_0", "wagon_marks_1_1"], "open": [[-1, 1]], "gaps": [[-1, 2.46, 3.35, 2.05, 0.10], [1, -4.98, -4.1, 1.6, 0.14]], "loose": [[-1, -3.76, -5.0, 2.66, 0.045, 0.05]], "buckled": [2, 5], "lostPlank": 4, "bentRung": 3, "brake": "wheel", "hoseLean": 0.05, "stepBent": 0.05 },
+		{ "seed": 23, "sides": "steel", "marks": ["wagon_marks_2_0", "wagon_marks_2_1"], "open": [[1, -1]], "gaps": [], "loose": [], "buckled": [1, 6], "lostPlank": 5, "bentRung": 6, "brake": "lever", "hoseLean": -0.06, "stepBent": 0.0 },
+		{ "seed": 37, "sides": "boards", "marks": ["wagon_marks_3_0", "wagon_marks_3_1"], "open": [[1, 1], [-1, -1]], "gaps": [[1, 3.80, 4.75, 2.35, 0.12]], "loose": [[1, 5.10, 6.3, 1.72, 0.04, 0.03], [-1, 2.46, 3.66, 3.13, 0.03, 0.05]], "buckled": [4], "lostPlank": 0, "bentRung": 1, "brake": "wheel", "hoseLean": 0.03, "stepBent": -0.06 }
+	]
+}

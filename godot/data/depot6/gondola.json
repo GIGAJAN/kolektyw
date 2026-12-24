@@ -1,0 +1,9 @@
+{
+	"_comment": "The open wagon of depot 6 (scripts/depot6/depot6_gondola.gd). Metres, in the wagon's own frame: z along it (+z = the end with the ladder), side -1 / +1 = the sides at x < 0 / x > 0, heights above the rail head. bufferFace = where the buffer plates end. variants (the n-th open wagon of rolling.json gets the n-th, over and over; \"model\" of a placement picks one): marks = numbers and chalk on both sides; bulged = sheets pushed outwards by loads [side, bay 0-7 from -z, m]; rim = places where the top rim is bent [side, z, half length, m inwards, m down]; hang = unloading flaps that hang open [side, flap -3..3, degrees]; heap = how high the scrap lies above the floor in the middle; hoseLean = m the brake hoses hang aside.",
+	"bogieAt": 4.3,
+	"bufferFace": 6.95,
+	"variants": [
+		{ "seed": 19, "marks": "open_marks_1", "bulged": [[-1, 2, 0.045], [-1, 5, 0.035], [1, 1, 0.045], [1, 6, 0.04]], "rim": [[-1, 1.1, 1.3, 0.05, 0.05], [1, -3.6, 0.9, 0.035, 0.03]], "hang": [[-1, 1, 24]], "heap": 0.95, "hoseLean": 0.05 },
+		{ "seed": 83, "marks": "open_marks_2", "bulged": [[-1, 3, 0.05], [-1, 4, 0.04], [1, 3, 0.045]], "rim": [[-1, -4.2, 1.0, 0.03, 0.045], [1, 2.3, 1.4, 0.05, 0.04]], "hang": [[1, -2, 18]], "heap": 0.70, "hoseLean": -0.06 }
+	]
+}

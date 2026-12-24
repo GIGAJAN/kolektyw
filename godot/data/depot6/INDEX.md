@@ -37,6 +37,9 @@ ROADS@594 L21 · TREES@891 L19 · VEHICLES@969 L3
 - lorryOut2 · L995 · x 34.7…37.2 · z 120.5…129
 - lorryWorks · L972 · x 20…22.5 · z 112…120.5 · in parkCiez
 
+## box_wagon.json (11 lines)
+_comment@2 "The covered goo…" · bogieAt@3 4.3 · bufferFace@4 7 · hatch@5 L3 · variants@6 L3
+
 ## boxes.json (102 lines)
 depot@1 L21 · BOXES@24 L6 · size@32 L3 · tools@33 D6 · snapRadius@41 0.8 · openHoldSeconds@42 1.2 · pullSeconds@43 1.5 · pullOutM@44 0.1
 doorSeconds@45 0.4 · doorAngle@46 -165 · drawRangeM@47 60 · openVolume@48 0.4 · openNoise@49 D2 · pullNoise@50 D2 · wallDropM@51 0.8 · power@52 D25
@@ -138,6 +141,12 @@ parts@39 D26 · look@46 D11
 _comment@1 "Depot 6 'charac…" · mapResolution@2 0.5 · margin@3 4 · profiles@4 D8 · buildings@14 D18 · indoorKinds@23 L4 · sources@24 L4
 oilAlongTracks@30 D5 · shader@31 D27
 
+## coach.json (10 lines)
+_comment@2 "The passenger c…" · bogieAt@3 8.5 · bufferFace@4 12.3 · variants@5 L3
+
+## flat_wagon.json (13 lines)
+_comment@2 "The flat wagon …" · bogieAt@3 4.3 · bufferFace@4 7 · variants@5 L3 · wrecks@10 L1
+
 ## foundry_zone.json (72 lines)
 _comment@1 "Depot 6 scrap y…" · doorFront@2 2.5 · doorSide@3 0.3 · ladderFoot@4 1.2 · gap@5 0.2 · obstacles@6 L3 · keepOut@7 L3 · yard@12 D8
 farm@29 D11 · pumpHouse@54 D4 · pipes@60 D4
@@ -150,6 +159,9 @@ farm@29 D11 · pumpHouse@54 D4 · pipes@60 D4
 _comment@1 "Depot 6 stage 6…" · seed@2 "garages-b1" · leaf@3 D3 · car@4 D5 · freeInside@5 1 · rows@6 L3 · brick@11 D12 · garaz@15 D3
 
 ## geometry.json (1 lines)
+
+## gondola.json (9 lines)
+_comment@2 "The open wagon …" · bogieAt@3 4.3 · bufferFace@4 7 · variants@5 L2
 
 ## ground.json (27 lines)
 _comment@1 "Depot 6 ground …" · pxPerM@2 4 · margin@3 16 · bands@4 6 · track@5 D3 · road@6 D6 · path@7 D3 · areaSpill@8 D4 · door@9 D6 · apron@10 D10
@@ -337,8 +349,8 @@ ELEVATED@1 L21 · FIRE_WALLS@172 L1 · LADDERS@187 L11 · STAIRS_UP@281 L10 · U
 ## loot.json (335 lines)
 depot@1 L54 · _parts@327 L5
 
-## material_allowlist.json (16 lines)
-_comment@1 "Justified excep…" · nodePrefixes@2 L3 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D8
+## material_allowlist.json (21 lines)
+_comment@1 "Justified excep…" · nodePrefixes@2 L8 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D13
 
 ## moon_patches.json (903 lines)
 _comment@2 "Moonlight in th…" · look@3 D16 · halls@66 D5
@@ -456,8 +468,8 @@ _comment@1 "Written by tool…" · meshes@1 L9
 ## props_stops.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
 
-## rolling.json (34 lines)
-_comment@1 "Wagons and the …" · common@2 D16 · kinds@6 D4 · placements@18 L13
+## rolling.json (33 lines)
+_comment@1 "Wagons and the …" · kinds@2 D8 · placements@12 L18
 
 ## roofs.json (21 lines)
 _comment@1 "Depot 6 roofs (…" · shader@2 D16
@@ -519,6 +531,13 @@ _comment@1 "What lies beyon…" · seed@2 746 · sides@3 D5 · ground@48 D3 · t
 - chimney · L67 · x 335 · z -34
 - waterTower · L68 · x -14 · z 262
 
+## tank_wagon.json (12 lines)
+_comment@2 "The tank wagon …" · bogieAt@3 3.9 · bufferFace@4 6 · variants@5 L2 · wrecks@9 L1
+
+## tgm.json (8 lines)
+_comment@1 "The small Sovie…" · beam@2 4.4 · bufferFace@3 4.9 · axles@3 L3 · jackshaft@4 -2.3 · wheelR@4 0.5 · wheelSides@4 14 · spokes@4 8 · crank@4 0.3
+phase@4 28 · hood@4 L3 · ajar@5 L3 · lost@5 4 · plate@5 L2 · hoseLean@6 0.1 · look@6 D3
+
 ## tile_allowlist.json (15 lines)
 _comment@1 "Justified excep…" · skipPrefixes@2 L1 · textures@3 D9
 
@@ -570,7 +589,10 @@ siding@13879 L181 · sidingAtFence@14967 D4
 - works · L12210 · x -87…-27 · z 9.6…69.6 · 64 pts -27,9.6→-87,69.6 · in halaWag
 
 ## vl10.json (41 lines)
-_comment@1 "The VL10 electr…" · track@2 "t6" · s@3 28 · sec@4 D32 · bogie@18 D19 · roof@24 D4 · repair@30 D18 · colour@39 D12
+_comment@1 "The VL10 electr…" · track@2 "t6" · s@3 28 · sec@4 D27 · bogie@19 D7 · roof@22 D5 · repair@29 D16 · look@37 D3 · gearLook@38 D5 · colour@39 D1
+
+## wrecks.json (32 lines)
+_comment@1 "The wrecks of d…" · wagons@2 L12 · loco@16 D12 · stacks@30 D4
 
 ## yard.json (129 lines)
 _comment@1 "Depot 6 stage 6…" · defs@2 D8 · areas@12 D5 · ramp@108 D3 · plate@113 D8 · hutFloor@117 D4 · hutWindow@121 D8 · tower@122 D9

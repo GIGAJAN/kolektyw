@@ -244,7 +244,7 @@ func _test_cells() -> void:
 	_player.global_position = Vector3(-60, 0.02, 40)
 	_builder._process(1.0)
 	_check((wag["interior"] as Node3D).visible, "update from _process did not show the wagon hall interior")
-# Rolling stock (#562): the shunter is the JS model (one per loco placement: tracks t5 and shed1), standing on the rails inside its ONE
+# Rolling stock (#562): the shunter (depot6_tgm.gd, one per loco placement: tracks t5 and shed1) stands on the rails inside its ONE
 # collider; wagons keep one collider each; rolling meshes use the rolling_wear shader and the rails do not.
 func _test_rolling_stock() -> void:
 	var rt := float(GameData.load_data("depot6/shells")["tracks"]["railTop"])
@@ -266,7 +266,7 @@ func _test_rolling_stock() -> void:
 				n += 1
 		_check(n == 1, "wagon %s on %s s %s has %d colliders (want 1)" % [pl["kind"], pl["track"], pl["s"], n])
 		found += n
-	_check(found == 13 and rolling["placements"].size() == 13, "rolling stock colliders: %d for %d placements (want 13)" % [found, rolling["placements"].size()])
+	_check(found == 18 and rolling["placements"].size() == 18, "rolling stock colliders: %d for %d placements (want 18)" % [found, rolling["placements"].size()])
 	# The shunter models: one per "loco" placement
 	var locos := 0
 	for pl in rolling["placements"]:
@@ -292,13 +292,31 @@ func _test_rolling_stock() -> void:
 			if best != null:
 				var l := best.global_transform.affine_inverse() * w
 				_check(absf(l.x) <= lwant.x * 0.5 + 0.02 and absf(l.z) <= lwant.z * 0.5 + 0.02 and absf(l.y) <= lwant.y * 0.5 + 0.02, "shunter at %s sticks out of its collider (%s)" % [mi.global_position, l])
-		_check(absf(low - rt) < 0.03, "the shunter at %s stands %.3f m off the rail top" % [mi.global_position, low - rt])
-		var uv_mats := 0
+		_check(low - rt > -0.0301 and low - rt < -0.02, "the shunter's flanges at %s reach %.3f m below the rail top (want 0.02 to 0.03)" % [mi.global_position, rt - low])
+		var tris := 0
+		var worn := 0
+		var numbers := {}  # side of the cab -> how many 0417 there
+		var tread := Vector2(9, -9)  # |x| of what touches the rail
 		for s in mi.mesh.get_surface_count():
-			if _is_rolling_wear(mi.mesh.surface_get_material(s)):
-				uv_mats += 1
-		_check(uv_mats >= 5 and uv_mats < mi.mesh.get_surface_count(), "shunter wear materials: %d of %d surfaces (glass must stay)" % [uv_mats, mi.mesh.get_surface_count()])
-		_check(mi.mesh.get_surface_count() <= 12, "the shunter has %d surfaces (draw calls)" % mi.mesh.get_surface_count())
+			var v: PackedVector3Array = mi.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			tris += v.size() / 3
+			if not _is_rolling_wear(mi.mesh.surface_get_material(s)):
+				continue
+			worn += 1
+			var sm := mi.mesh.surface_get_material(s) as ShaderMaterial
+			if sm.get_shader_parameter("marks_clean") == true:
+				var pic := sm.get_shader_parameter("marks") as Texture2D
+				_check(pic != null and pic.resource_path.ends_with("shunter_marks_2.png"), "the shunter's plate at %s does not show 0417" % mi.global_position)
+				for i in range(0, v.size(), 3):
+					numbers[signf(v[i].x)] = int(numbers.get(signf(v[i].x), 0)) + 1
+			else:
+				for q in v:
+					if absf(q.y) < 0.0095 and absf(q.x) < 1.0:
+						tread = Vector2(minf(tread.x, absf(q.x)), maxf(tread.y, absf(q.x)))
+		_check(worn == 2 and mi.mesh.get_surface_count() <= 3, "shunter: %d of %d surfaces wear the photo paint (want body and plates, 3 surfaces at most)" % [worn, mi.mesh.get_surface_count()])
+		_check(tris > 5000 and tris <= 10000, "the shunter has %d triangles (budget 10000)" % tris)
+		_check(tread.x >= 0.755 and tread.x <= 0.775 and tread.y >= 0.84 and tread.y <= 0.90, "the shunter's wheels touch the rail at |x| %s (rail head 0.76..0.84)" % tread)
+		_check(numbers == {1.0: 2, -1.0: 2}, "number plates 0417 on the cab's sides: %s (want one on each)" % numbers)
 	# Covered wagons (#565): the JS box wagon in three variants, one model per "covered" placement, standing on the rails inside the collider
 	var covered := 0
 	for pl in rolling["placements"]:
@@ -306,6 +324,8 @@ func _test_rolling_stock() -> void:
 			covered += 1
 	var wagons: Array = _builder.find_children("*BoxWagon*", "MeshInstance3D", true, false)
 	_check(wagons.size() == covered and covered == 6, "%d box wagon models for %d covered placements (want 6)" % [wagons.size(), covered])
+	# The one collider stays 13.2 m long; the buffers of the real shape reach past it, to overBuffers / 2 (depot6_box_wagon.gd).
+	var creach := float(kinds["covered"]["overBuffers"]) * 0.5
 	var cwant := Vector3(float(kinds["covered"]["len"]), rt + float(kinds["covered"]["h"]), float(kinds["covered"]["w"]))
 	for m in wagons:
 		var mi := m as MeshInstance3D
@@ -322,9 +342,9 @@ func _test_rolling_stock() -> void:
 			low = minf(low, w.y)
 			if best != null:
 				var l := best.global_transform.affine_inverse() * w
-				_check(absf(l.x) <= cwant.x * 0.5 + 0.02 and absf(l.z) <= cwant.z * 0.5 + 0.02 and absf(l.y) <= cwant.y * 0.5 + 0.02, "box wagon at %s sticks out of its collider (%s)" % [mi.global_position, l])
-		_check(absf(low - rt) < 0.03, "the box wagon at %s stands %.3f m off the rail top" % [mi.global_position, low - rt])
-		_check(mi.mesh.get_surface_count() <= 12, "the box wagon has %d surfaces (draw calls)" % mi.mesh.get_surface_count())
+				_check(absf(l.x) <= creach + 0.005 and absf(l.z) <= cwant.z * 0.5 + 0.02 and absf(l.y) <= cwant.y * 0.5 + 0.02, "box wagon at %s sticks out of its collider (%s)" % [mi.global_position, l])
+		_check(low - rt > -0.03 and low - rt < 0.001, "the box wagon at %s stands %.3f m off the rail top" % [mi.global_position, low - rt])
+		_check(mi.mesh.get_surface_count() <= 4, "the box wagon has %d surfaces (draw calls)" % mi.mesh.get_surface_count())
 	var distinct := {}
 	for m in wagons:
 		distinct[(m as MeshInstance3D).mesh] = true

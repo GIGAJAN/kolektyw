@@ -1,0 +1,12 @@
+{
+	"_comment": "The tank wagon of depot 6 (scripts/depot6/depot6_tank_wagon.gd). Metres, in the wagon's own frame: z along it (-z = the hand brake end), side -1 / +1 = the sides at x < 0 / x > 0, heights above the rail head. bufferFace = where the buffer plates end. variants (the n-th tank wagon of rolling.json gets the n-th, over and over; \"model\" of a placement picks one): paint = black / white (white = the faded grey-white paint rolling_white.png); marks = words, numbers, oil and rust runs of both sides (tools/bake_tank_marks.py); lid = closed / open / off; dent = [side, z, height, radius, m deep]; platform = lost planks round the dome (0-7); bentRung = the ladder rung that is bent [side, rung]; hoseLean = m the brake hoses hang aside; look = numbers of shaders/rolling_wear.gdshader that differ from kind \"tank\" of rolling_photo.json. wrecks = the same wagon for the graveyard, model(i, true): bogies false = it lies on its frame; holes = rusted through [side, facet 0 (under the belly) - 8 (crown), z, m wide, m high]; straps = lost ones (0-3 from -z); ladders = lost ones (side); end = the end beam that has lost its buffers and coupling (-1 / +1).",
+	"bogieAt": 3.9,
+	"bufferFace": 6.0,
+	"variants": [
+		{ "seed": 61, "paint": "black", "marks": "tank_marks_1", "lid": "closed", "platform": [5], "bentRung": [1, 3], "hoseLean": 0.05, "look": { "pale_share": 0.55, "dirt_share": 0.16, "age": 0.92 } },
+		{ "seed": 74, "paint": "white", "marks": "tank_marks_2", "lid": "open", "dent": [-1, 3.45, 2.05, 1.05, 0.20], "platform": [1, 6], "bentRung": [-1, 6], "hoseLean": -0.06, "look": { "pale_share": 0.30, "dirt_share": 0.20, "age": 0.78, "peel_share": 0.10 } }
+	],
+	"wrecks": [
+		{ "seed": 88, "paint": "black", "marks": "tank_marks_3", "lid": "off", "bogies": false, "holes": [[-1, 3, -3.6, 0.8, 0.4], [-1, 2, 0.45, 0.9, 0.42], [1, 4, 3.3, 0.9, 0.45], [1, 2, -2.2, 0.7, 0.4]], "straps": [2], "ladders": [1], "end": 1, "dent": [1, -0.9, 2.9, 1.2, 0.26], "platform": [0, 2, 3, 6], "bentRung": [-1, 4], "hoseLean": 0.05, "look": { "age": 1.2, "sill_m": 1.0, "peel_share": 0.45 } }
+	]
+}
