@@ -81,10 +81,15 @@ func _run() -> void:
 	await _test_tunnel_walk(lv)
 	_finish()
 
-func _has_stairs(lv: Dictionary, slab: Dictionary) -> bool:
+# Stairs or a ladder arrive on this walkway.
+func _has_way_up(lv: Dictionary, slab: Dictionary) -> bool:
 	for st in lv["stairs"]:
 		var hi: Vector3 = st["hi"]
 		if absf(hi.y - float(slab["h"])) < 0.01 and (slab["rect"] as Rect2).grow(0.05).has_point(Vector2(hi.x, hi.z)):
+			return true
+	for l in lv["ladders"]:
+		var ex: Vector3 = l["exit"]
+		if absf(ex.y - float(slab["h"])) < 0.01 and (slab["rect"] as Rect2).has_point(Vector2(ex.x, ex.z)):
 			return true
 	return false
 
@@ -104,9 +109,12 @@ func _test_arrivals(lv: Dictionary) -> void:
 			var ex: Vector3 = l["exit"]
 			if absf(ex.y - h) < 0.01 and r.has_point(Vector2(ex.x, ex.z)):
 				spots.append(Vector2(ex.x, ex.z))
-		if spots.is_empty():  # a walkway that joins one with stairs (the workshop balcony and its landing, #606)
+			var foot: Vector3 = l["base"]
+			if absf(foot.y - h) < 0.01 and r.has_point(Vector2(foot.x, foot.z)):  # a ladder that starts here (the landings under the open skylights, #612)
+				spots.append(Vector2(foot.x, foot.z))
+		if spots.is_empty():  # a walkway that joins one with a way up (the workshop balcony and its landing, #606)
 			for o in lv["slabs"]:
-				if o != s and absf(float(o["h"]) - h) < 0.01 and (o["rect"] as Rect2).grow(0.05).intersects(r) and _has_stairs(lv, o):
+				if o != s and absf(float(o["h"]) - h) < 0.01 and (o["rect"] as Rect2).grow(0.05).intersects(r) and _has_way_up(lv, o):
 					spots.append(r.get_center())
 		_check(not spots.is_empty(), "walkway %s (%.1f m) has no stairs and no ladder" % [s["id"], h])
 		for p in spots:
