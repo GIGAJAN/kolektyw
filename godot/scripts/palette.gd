@@ -187,6 +187,25 @@ const BUM_BEANIE_B := Color("#3f4a52")  # Kloszard figure: Knit beanie, faded bl
 const BUM_CAP := Color("#3a342c")  # Kloszard figure: Worn flat cap
 const BUM_SCARF := Color("#6d3a30")  # Kloszard figure: Faded brick-red knitted scarf
 
+# Railway worker (#1102): the colours of WORKER_COLORS in data/railWorker.json that no guard has; also in MOODBOARD section 2.
+# His pen, eyes, mouth, stubble, grey and dark hair are the guards' GUARD_ARMBAND, _EYE_WHITE, _EYE, _MOUTH, _STUBBLE, _HAIR.
+const WORKER_COAT := Color("#222b3d")  # Railway worker: navy quilted jacket (kufajka), sleeves, collar
+const WORKER_QUILT := Color("#171e2d")  # Railway worker: quilting lines and knitted cuffs
+const WORKER_TROUSERS := Color("#1f2636")  # Railway worker: baggy navy trousers
+const WORKER_BOOTS := Color("#171514")  # Railway worker: chunky boots
+const WORKER_BOOT_SOLE := Color("#0e0d0c")  # Railway worker: boot soles
+const WORKER_VEST := Color("#a8623a")  # Railway worker: hi-vis vest, washed out and dirty, never neon
+const WORKER_VEST_DARK := Color("#8a4e2f")  # Railway worker: vest seams, zip and chest pocket
+const WORKER_REFLECT := Color("#9a9890")  # Railway worker: dull reflective stripes
+const WORKER_HAT_WHITE := Color("#c9c6b8")  # Railway worker: hard hat, faded white
+const WORKER_HAT_ORANGE := Color("#b0703f")  # Railway worker: hard hat, faded orange
+const WORKER_HAT_BAND := Color("#5a5850")  # Railway worker: sweatband under the hat's rim
+const WORKER_GLOVE := Color("#7a7260")  # Railway worker: canvas work gloves
+const WORKER_NOTEBOOK := Color("#8f8a78")  # Railway worker: notebook in the vest pocket
+const WORKER_NOSTRIL := Color("#2a1c16")  # Railway worker: nostrils
+const WORKER_GLASSES := Color("#1c1a18")  # Railway worker: thin glasses frames
+const WORKER_RUDDY := Color("#a4503e")  # Railway worker: mixed into the skin: red cheeks and the drinker's nose
+
 # The drunk's eye HUD (#322 / #526), hand-added from MOODBOARD section 2 (rows marked #322); all hexes are already in the table.
 const EYE_SCLERA := Color("#dcc6b4")  # Dirty pinkish white of the eye
 const EYE_SCLERA_RED := Color("#b8786c")  # Reddened white at the corners and when you are seen
