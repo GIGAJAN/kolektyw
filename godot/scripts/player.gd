@@ -36,6 +36,7 @@ const STRIDE_LENGTH := 1.6
 const LIGHT_ENERGY_SCALE := 2.5
 const BOB_FOLLOW := 30.0   # per second: hides the jump of the step length when you start or stop running
 const HOVER_PRESS := 0.4  # m/s downwards while hovering over a step edge (see _hover)
+const LADDER_LAG := 0.25  # m: climbing waits while the view is still further behind than this (see _ladder_tick)
 
 var _cfg: Dictionary
 var _walk_speed: float
@@ -742,6 +743,8 @@ func start_climb(ladder: Node3D) -> void:
 func _ladder_tick(delta: float) -> void:
 	_stairs.stop()
 	var dir := _axis("move_back", "move_forward")
+	if _view_lag().y * dir < -LADDER_LAG:  # grabbed from well below (or above): the view catches up first, or both moves add up to a jump
+		dir = 0.0
 	var seen := head_world_position()
 	var res: int = _ladder.tick(self, delta, dir, Input.is_action_pressed("interact"), 0.0, health.climb_time_factor())
 	_lean_want = Vector2.ZERO
@@ -774,10 +777,14 @@ func _blend_view_from(seen: Vector3) -> void:
 	_snap_view()
 
 func _view_offset(delta: float) -> Vector3:
+	_blend_t = minf(_blend_t + delta, _blend_len)
+	return global_basis.inverse() * _view_lag()
+
+# World: how far the view still is from where the ladder put it.
+func _view_lag() -> Vector3:
 	if _blend_t >= _blend_len:
 		return Vector3.ZERO
-	_blend_t += delta
-	return global_basis.inverse() * _blend_from * (1.0 - smoothstep(0.0, _blend_len, _blend_t))
+	return _blend_from * (1.0 - smoothstep(0.0, _blend_len, _blend_t))
 
 # Slide: C or Ctrl while sprinting (see player_slide.gd). Returns true if a slide started.
 func _try_slide(by_ctrl: bool) -> bool:
