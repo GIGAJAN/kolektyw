@@ -15,6 +15,7 @@
 class_name Depot6Skins
 extends RefCounted
 
+const LAP := 0.2  # m, see laps(); half of it deep, less than the shapes' missing bricks leave free
 const OUT := {"N": Vector2(0, 1), "S": Vector2(0, -1), "W": Vector2(-1, 0), "E": Vector2(1, 0)}  # which way a shape's own +z looks on the map (x, z)
 
 static func of(id: String, cfg: Dictionary) -> Dictionary:
@@ -64,6 +65,32 @@ static func inner(s: Dictionary, rects: Array, cfg: Dictionary) -> Dictionary:
 		out["a0"] += depth
 	if not _inside(s, float(s["a1"]) + 0.1, into, rects) and drawn(id, cfg, ends[1], s["a1"]):
 		out["a1"] -= depth
+	return out
+
+# A wall over a lower roof runs on as an outer wall on the same line (foundry, over the furnace house). With a shape on both, their inner
+# strips would touch at an edge only, a slit open to the night: the first strip laps a little behind the second one's shape, hidden
+# in the wall (photo walls stop 2 cm short of their ends, so it starts before the joint). k = its inner() strip. Returns [[a0, a1, c0, c1], ...].
+static func laps(s: Dictionary, k: Dictionary, segs: Array, cfg: Dictionary) -> Array:
+	var out := []
+	if s["kind"] != "step":
+		return out
+	var f := as_outer(s)
+	var low: bool = f["side"] == "W" or f["side"] == "S"
+	var c0: float = k["c1"] - LAP * 0.5 - 0.005 if low else k["c0"] + 0.005  # not in the plane of the strip itself
+	for q: Dictionary in segs:
+		# two walls over lower roofs meeting at a corner: the one along x reaches 10 cm behind the end of the other
+		if q["kind"] == "step" and s["axis"] == "x" and q["axis"] == "z" and as_outer(q)["r"]["id"] == f["r"]["id"] and cuts(q, cfg) and float(q["base"]) < float(s["h"]) - 0.01:
+			var meets := minf(absf(float(q["a0"]) - float(s["c"])), absf(float(q["a1"]) - float(s["c"]))) < 0.01
+			if meets and absf(float(q["c"]) - float(s["a0"])) < 0.01:
+				out.append([float(s["a0"]) - 0.1, float(s["a0"]) + 0.05, float(k["c0"]) + 0.005, float(k["c1"]) - 0.005])
+			if meets and absf(float(q["c"]) - float(s["a1"])) < 0.01:
+				out.append([float(s["a1"]) - 0.05, float(s["a1"]) + 0.1, float(k["c0"]) + 0.005, float(k["c1"]) - 0.005])
+		if q["kind"] != "outer" or q["r"]["id"] != f["r"]["id"] or q["side"] != f["side"] or absf(float(q["c"]) - float(s["c"])) > 0.05 or not cuts(q, cfg):
+			continue
+		if absf(float(q["a0"]) - float(s["a1"])) < 0.01:
+			out.append([float(s["a1"]) - 0.05, float(s["a1"]) + LAP, c0, c0 + LAP * 0.5])
+		if absf(float(q["a1"]) - float(s["a0"])) < 0.01:
+			out.append([float(s["a0"]) - LAP, float(s["a0"]) + 0.05, c0, c0 + LAP * 0.5])
 	return out
 
 # Where the building bends inwards its two walls end at the corner and leave a square gap in the brickwork, as thick as they are: a post

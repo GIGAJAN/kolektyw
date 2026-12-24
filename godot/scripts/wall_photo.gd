@@ -230,11 +230,13 @@ static func piece(mg: Depot6Merge, key: String, axis: String, a: float, b: float
 	var ia := maxf(a, float(w["a0"]) + SKIN)
 	var ib := minf(b, float(w["a1"]) - SKIN)
 	# At an inner corner the inner side runs on to the end, up to the post that fills the corner (Depot6Walls), or you see out past it.
-	var ja := a if w.get("inner0", false) else ia
-	var jb := b if w.get("inner1", false) else ib
+	# Behind a baked shape ("behind", Depot6Skins) it does so at every end: nothing else closes the 2 cm there.
+	var ja := a if w.get("inner0", false) or w.get("behind", false) else ia
+	var jb := b if w.get("inner1", false) or w.get("behind", false) else ib
 	var from: float = minf(y1, w["from"]) if w["side"] != "" else y1
 	if from > y0 + 0.005:
-		_box(mg, axis, ia, ib, c0, c1, y0, from, w["inside"])
+		var all: bool = w.get("behind", false)
+		_box(mg, axis, a if all else ia, b if all else ib, c0, c1, y0, from, w["inside"])
 		y0 = from
 	if y1 < y0 + 0.005:
 		return

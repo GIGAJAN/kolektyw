@@ -276,8 +276,12 @@ static func emit_walls(segs: Array, doors: Array, zone_of: Callable, cfg: Dictio
 			if photo != "":
 				s["photo"] = photo
 		if Depot6Skins.cuts(s, cfg):  # the outside is a baked shape (#804): same collider, only the inner strip drawn
+			if wall_key != "":
+				WallPhoto.walls[int(wall_key.trim_prefix(WallPhoto.PREFIX))]["behind"] = true
 			var k := Depot6Skins.inner(Depot6Skins.as_outer(s), segs.map(func(q): return q["r"]), cfg)
 			zone.wall(s["axis"], k["a0"], k["a1"], k["c0"], k["c1"], s["h"] - s["base"], wcol, ops, false, s["base"])
+			for q: Array in Depot6Skins.laps(s, k, segs, cfg):
+				zone.wall(s["axis"], q[0], q[1], q[2], q[3], s["h"] - s["base"], WallPhoto.walls[int(wall_key.trim_prefix(WallPhoto.PREFIX))]["inside"] if wall_key != "" else wcol, [], false, s["base"])
 			zone.wall_collider(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], ops, s["base"])
 		else:
 			zone.wall(s["axis"], s["a0"], s["a1"], c0, c1, s["h"] - s["base"], wcol, ops, true, s["base"], Depot6Facade.holes_of(wins))

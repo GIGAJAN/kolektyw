@@ -94,6 +94,7 @@ func _run() -> void:
 		_check((cell["interior"] as Node3D).visible and not (cell2["interior"] as Node3D).visible, "foundry should be drawn alone when the player is inside it")
 		b.cells.update(30.0, 30.0)
 		_check(not (cell["interior"] as Node3D).visible and not (cell2["interior"] as Node3D).visible, "foundry / compressor house are drawn from far away")
+	_slit_checks(b)
 	_front_checks(b)  # last: it builds the walls again and drops their records
 	if _fails.is_empty():
 		print("FOUNDRY6 OK")
@@ -204,6 +205,33 @@ func _front_checks(b: Node3D) -> void:
 	var with := _wall_boxes(b, cfg)
 	_check(with.size() > 5 and with == _wall_boxes(b, bare), "the foundry's wall colliders change with the shape")
 	_roof_checks(cfg)
+
+# Where strips of wall meet behind the shapes no sight line gets out (#1018): faces are one-sided, so only those turned to the eye count.
+func _slit_checks(b: Node3D) -> void:
+	var lines := []  # [eye, far end, stopped, joint]
+	for j: Array in [[Vector3(-34, 1.65, 131), Vector3(-30.2, 12.5, 138), "hall / furnace house"], [Vector3(-37, 1.65, 134), Vector3(-30.03, 10, 131), "furnace house / annex"],
+			[Vector3(-29, 1.65, 132), Vector3(-30, 5, 109.2), "south wall, hall / annex"], [Vector3(-34, 1.65, 131), Vector3(-30.1, 11.5, 131), "east wall over the roofs"]]:
+		for i in 25:
+			var p: Vector3 = j[1] + Vector3(0, 0, (i - 12) * 0.005) if j[2] == "hall / furnace house" else j[1] + Vector3((i - 12) * 0.005, 0, 0)
+			lines.append([j[0], p + (p - j[0]).normalized() * 25.0, false, j[2]])
+	for m: MeshInstance3D in b.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null:
+			continue
+		var box := (m.global_transform * m.get_aabb()).grow(0.01)
+		var near := lines.filter(func(l: Array) -> bool: return not l[2] and box.intersects_segment(l[0], l[1]))
+		if near.is_empty():
+			continue
+		var f := m.global_transform * m.mesh.get_faces()
+		for i in range(0, f.size(), 3):
+			var n := (f[i + 2] - f[i]).cross(f[i + 1] - f[i])
+			for l: Array in near:
+				if not l[2] and n.dot(l[1] - l[0]) < 0.0 and Geometry3D.segment_intersects_triangle(l[0], l[1], f[i], f[i + 1], f[i + 2]) != null:
+					l[2] = true
+	var open := {}
+	for l: Array in lines:
+		if not l[2]:
+			open[l[3]] = int(open.get(l[3], 0)) + 1
+	_check(open.is_empty(), "you can see out between two walls: %s" % open)
 
 func _roof_checks(cfg: Dictionary) -> void:
 	var f: Dictionary = cfg["foundry"]
