@@ -157,9 +157,9 @@ static func graveyard(from: Node3D, xf: Transform3D, pos: Vector3, parent: Node3
 	var cars: Array = []  # {at, along, kind, half, y}
 	for w: Dictionary in gy["wagons"]:
 		var ry := float(w.get("ry", 0.0))
-		cars.append({"at": Vector2(w["x"], w["z"]), "along": Vector2(cos(ry), -sin(ry)), "kind": c["kinds"][w["kind"]], "half": float(reach[0]), "y": float(w.get("y", 0.0))})
+		cars.append({"at": Vector2(w["x"], w["z"]), "along": Vector2(cos(ry), -sin(ry)), "kind": c["kinds"][w["kind"]], "half": float(reach[0]), "y": float(w.get("y", 0.0)), "done": (Depot6Wrecks.cfg()["wagons"][cars.size()] as Dictionary).has("shape")})
 	var lo: Dictionary = gy["loco"]
-	cars.append({"at": Vector2((float(lo["x0"]) + float(lo["x1"])) * 0.5, lo["z"]), "along": Vector2(1, 0), "kind": c["kinds"]["loco"], "half": (float(lo["x1"]) - float(lo["x0"])) * 0.5 + 1.0, "y": 0.0})
+	cars.append({"at": Vector2((float(lo["x0"]) + float(lo["x1"])) * 0.5, lo["z"]), "along": Vector2(1, 0), "kind": c["kinds"]["loco"], "half": (float(lo["x1"]) - float(lo["x0"])) * 0.5 + 1.0, "y": 0.0, "done": false})
 	for car: Dictionary in cars:
 		car["v"] = PackedVector3Array()
 		car["n"] = PackedVector3Array()
@@ -192,6 +192,8 @@ static func graveyard(from: Node3D, xf: Transform3D, pos: Vector3, parent: Node3
 						hit = car
 						break
 				var span: Vector3 = (p[0] as Vector3).max(p[1]).max(p[2]) - (p[0] as Vector3).min(p[1]).min(p[2])
+				if hit != null and hit["done"]:  # drawn by depot6_wrecks.gd
+					continue
 				var hole: bool = hex == String(c["hole"]) and span.y > 1.0 and Vector2(span.x, span.z).length() > 1.0  # wheels are smaller
 				if hit == null or hole:
 					rest.tri(p, nn, family("hole" if hole else c["paint"].get(hex, "steel")))
@@ -206,7 +208,11 @@ static func graveyard(from: Node3D, xf: Transform3D, pos: Vector3, parent: Node3
 					hn.append(Vector3(nn.x * d.y - nn.z * d.x, nn.y, nn.x * d.x + nn.z * d.y))
 					hf.append(fam)
 	var count := 0
+	Depot6Wrecks.place(parent, float(GameData.load_data("depot6/shells")["tracks"]["railTop"]), range_end, margin)
 	for car: Dictionary in cars:
+		if car["done"]:
+			count += 1
+			continue
 		if (car["v"] as PackedVector3Array).is_empty():
 			push_error("depot6 graveyard: no triangles for the %s at %s" % [car["kind"], car["at"]])
 			continue

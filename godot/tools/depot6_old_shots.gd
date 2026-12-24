@@ -20,6 +20,16 @@ const VIEWS := {
 	"bench": [Vector3(24.0, 2.3, -2.6), -30.0, -18.0],
 	"yard_15m": [Vector3(40.0, 1.7, 112.0), -90.0, -2.0],
 	"thicket_4m": [Vector3(57.5, 1.7, 127.4), 12.0, 0.0],
+	# the wagon graveyard: its wrecks (depot6_wrecks.gd)
+	"gy_over": [Vector3(38.5, 6.5, 89.5), -118.0, -14.0],
+	"gy_west": [Vector3(42.0, 1.7, 103.2), -84.0, 0.0],
+	"gy_derailed": [Vector3(65.6, 1.7, 103.2), -84.0, 3.0],
+	"gy_through": [Vector3(46.4, 1.9, 101.6), 28.0, 4.0],
+	"gy_open": [Vector3(56.5, 3.4, 102.6), 14.0, -16.0],
+	"gy_loco": [Vector3(61.0, 1.9, 115.6), -132.0, 2.0],
+	"gy_loco_back": [Vector3(83.6, 1.9, 116.4), 128.0, 2.0],
+	"gy_tank": [Vector3(83.5, 1.7, 103.0), 155.0, 4.0],
+	"gy_bare": [Vector3(88.0, 1.7, 103.2), -38.0, 2.0],
 	"tree_5m": [Vector3(36.4, 1.7, 98.4), 0.0, 12.0],
 }
 const FRAMES := 200
