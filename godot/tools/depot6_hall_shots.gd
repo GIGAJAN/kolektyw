@@ -2,7 +2,8 @@
 #   godot --path godot --resolution 1920x1080 -s res://tools/depot6_hall_shots.gd -- shots=<folder>/<prefix> [only=<view,view>]
 #   godot --path godot --resolution 1920x1080 -s res://tools/depot6_hall_shots.gd          (cost: two rounds per view, torch on)
 # Pictures: <prefix>_<view>.png with the picture settings of the game and the hand torch on; views in DARK also as <view>_dark.
-# bright=X lifts the ambient light, only for hunting repeats and seams.
+# bright=X lifts the ambient light, only for hunting repeats and seams. On a computer without a graphics card: size=960x540 frames=8 (pictures
+# smaller, fewer frames before each).
 extends SceneTree
 
 # name -> [eye position, yaw, pitch]
@@ -66,7 +67,14 @@ func _run() -> void:
 	root.get_node("Places").set("autostart", false)
 	root.get_node("Menu").queue_free()
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)  # with a title bar 1080 lines do not fit on a full HD screen
-	DisplayServer.window_set_size(Vector2i(1920, 1080))
+	var size := Vector2i(1920, 1080)
+	var settle := 60
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("size="):
+			size = Vector2i(int(a.substr(5).get_slice("x", 0)), int(a.substr(5).get_slice("x", 1)))
+		elif a.begins_with("frames="):
+			settle = int(a.substr(7))
+	DisplayServer.window_set_size(size)
 	DisplayServer.window_set_position(Vector2i.ZERO)
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	_scene = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate() as Node3D
@@ -75,7 +83,7 @@ func _run() -> void:
 	player.set_process_input(false)
 	player.set_physics_process(false)
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
-	for i in 60:
+	for i in settle:
 		await process_frame
 	# The hand moves the torch light every frame, and after a jump of the camera it can be metres off: hold it still. After _ready, which
 	# would switch the processing on again.
@@ -105,7 +113,7 @@ func _run() -> void:
 				var name := id + ("" if torch else "_dark")
 				if only.is_empty() or name in only:
 					_aim(VIEWS[id], torch)
-					for i in 60:
+					for i in settle:
 						await process_frame
 					root.get_texture().get_image().save_png("%s_%s.png" % [out, name])
 	print("DEPOT6 HALL SHOTS OK")
