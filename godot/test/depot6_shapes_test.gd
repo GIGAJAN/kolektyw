@@ -1,4 +1,5 @@
-# Headless test of depot 6's real-shaped props (#801, scripts/depot6/depot6_shapes.gd), first set: the garage cars.
+# Headless test of depot 6's real-shaped props (#801, scripts/depot6/depot6_shapes.gd), first set: the garage cars,
+# and the machines and sheet stacks of the workshops hall (#609).
 #   godot --headless --path godot -s res://test/depot6_shapes_test.gd
 # Checks: the set loads; exactly 4 cars stand, all 3 variants among them; each lies inside its collider box (grown by 6 cm);
 # at most 1700 triangles each; every surface has a picture with a nearest + mipmap filter; every triangle's winding agrees
@@ -13,6 +14,28 @@ const MAX_TRIS := 1700
 const SLACK := 0.06
 const EXACT := 0.001  # metres between the merged vertex and the placement transformed alone
 const MANY := 70
+
+# The workshops hall (#609): piece, centre x, centre z, size in its own frame (width, height, depth), where its front looks, most triangles.
+const LATHE := Vector3(3.0, 1.6, 1.2)
+const PRESS := Vector3(1.6, 3.0, 1.8)
+const STACK := Vector3(2.0, 0.6, 1.0)
+const WORKSHOP := [
+	["lathe", -66.0, 77.6, LATHE, Vector3.BACK, MAX_TRIS],
+	["lathe_b", -70.4, 77.6, LATHE, Vector3.BACK, MAX_TRIS],
+	["lathe_c", -74.8, 77.6, LATHE, Vector3.BACK, MAX_TRIS],
+	["lathe_b", -64.2, 83.5, LATHE, Vector3.FORWARD, MAX_TRIS],
+	["lathe_c", -68.6, 83.5, LATHE, Vector3.FORWARD, MAX_TRIS],
+	["lathe", -73.0, 83.5, LATHE, Vector3.FORWARD, MAX_TRIS],
+	["press", -57.6, 77.2, PRESS, Vector3.BACK, MAX_TRIS],
+	["press_b", -53.2, 77.2, PRESS, Vector3.BACK, MAX_TRIS],
+	["press_b", -61.6, 77.2, PRESS, Vector3.BACK, MAX_TRIS],
+	["press_c", -52.4, 83.5, PRESS, Vector3.FORWARD, MAX_TRIS],
+	["press_big", -57.1, 83.85, Vector3(3.6, 4.8, 2.5), Vector3.FORWARD, 2600],  # the hero piece of the hall
+	["sheetstack", -55.4, 76.9, STACK, Vector3.RIGHT, 300],
+	["sheetstack_b", -61.2, 83.5, STACK, Vector3.RIGHT, 300],
+	["sheetstack", -48.6, 82.9, STACK, Vector3.BACK, 300],
+	["drill_bench", -77.5, 83.5, Vector3(2.2, 1.9, 0.8), Vector3.FORWARD, MAX_TRIS],
+]
 
 var _fails: Array[String] = []
 
@@ -70,12 +93,50 @@ func _run() -> void:
 		taken[inside] = true
 		print("DEPOT6SHAPES %s: %d triangles" % [id, tris])
 		_check(tris > 0 and tris <= MAX_TRIS, "%s: %d triangles" % [id, tris])
+	_machines(builder)
 	if _fails.is_empty():
 		print("DEPOT6SHAPES OK")
 		quit(0)
 	else:
 		print("DEPOT6SHAPES FAIL: " + "; ".join(_fails))
 		quit(1)
+
+# The machines and sheet stacks of the workshops hall (#609): each piece on its spot, inside its floor box; only flat litter lies outside, never in the
+# aisle (z 79.6..81.6). A lathe's splash guard may stand higher than its box.
+func _machines(builder: Node3D) -> void:
+	var zone: Depot6Zone = builder.cells.zone_of("warsztaty")
+	var node: Node3D = builder.cells.get_cell("hale")["interior"]
+	var left := WORKSHOP.duplicate()
+	for p in zone.shapes:
+		if String(p["set"]) != "machines":
+			continue
+		var piece := String(p["piece"])
+		var m: Dictionary = p["layer"]
+		var place := Transform3D(Basis(Vector3.UP, p["yaw"]), p["pos"])
+		var spot: Array = []
+		for w: Array in left:
+			var size: Vector3 = w[3]
+			# The front middle of the box, and the way the operator looks away from it: a flipped piece fails here.
+			var mid := place * Vector3(size.x / 2.0, 0.0, size.z / 2.0)
+			if w[0] == piece and Vector2(mid.x - float(w[1]), mid.z - float(w[2])).length() < 0.01 and (place.basis * Vector3.BACK).dot(w[4]) > 0.999:
+				spot = w
+				break
+		_check(not spot.is_empty(), "%s at %s: not on the list" % [piece, str(p["pos"])])
+		if spot.is_empty():
+			continue
+		left.erase(spot)
+		var tris := int(_slice(node, p, piece).get("tris", 0))
+		print("DEPOT6SHAPES %s: %d triangles" % [piece, tris])
+		_check(tris > 0 and tris <= int(spot[5]), "%s: %d triangles" % [piece, tris])
+		var size: Vector3 = spot[3]
+		var box := AABB(Vector3.ZERO, size).grow(0.005)
+		var out := 0
+		for v in m["pos"] as PackedVector3Array:
+			var at := place * v
+			var flat := v.y < 0.05 and box.grow(0.5 if piece in ["press_big", "drill_bench"] else 0.7).has_point(v) and (at.z < 79.6 or at.z > 81.6)
+			out += 0 if box.has_point(v) or flat else 1
+		_check(out == 0, "%s at %.1f: %d corners stick out of its floor box" % [piece, spot[1], out])
+	_check(left.is_empty(), "missing in the workshops hall: %s" % str(left))
 
 # The placement's triangles as they are drawn: its slice of the merged mesh, checked against the piece placed alone.
 func _slice(node: Node3D, p: Dictionary, id: String) -> Dictionary:

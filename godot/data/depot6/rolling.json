@@ -1,20 +1,14 @@
 {
-  "_comment": "Wagons and the shunter on the depot 6 tracks (#456). Heights are metres ABOVE railTop (shells.json tracks.railTop); lengths are over the buffers. `s` = distance of the wagon centre from the track's FIRST point along its polyline (tracks.json); the wagon is laid on the chord between its two bogie centres, so it follows curves. Everything is visual except ONE box collider per wagon (len x w, up to railTop + h). Wagons on a hall's tracks go into that hall's interior zone, the others into zone 'rolling'.",
-  "common": {
-    "bogieW": 2.2, "bogieTop": 0.85, "bogieColor": "steel", "frameW": 2.6, "frameColor": "steel", "roofColor": "steel", "roofT": 0.25, "roofInset": 0.1,
-    "buf": 0.35, "bufOut": 0.45, "bufY": 1.06, "bufHalf": 0.17, "bufAcross": 0.875, "bufColor": "steel", "wall": 0.1, "floorT": 0.1
-  },
+  "_comment": "Wagons and the shunter on the depot 6 tracks (#456). Heights are metres ABOVE railTop (shells.json tracks.railTop); `shape` = who draws it: coach (depot6_coach.gd, coach.json), covered (depot6_box_wagon.gd, box_wagon.json), gondola (depot6_gondola.gd, gondola.json), tank (depot6_tank_wagon.gd, tank_wagon.json), flat (depot6_flat_wagon.gd, flat_wagon.json; flat_wheels and flat_rails are its loads), shunter (depot6_tgm.gd, tgm.json); lengths are over the buffers (the covered, tank and flat wagon: `len` = its collider, `overBuffers` = the real length of the mesh); bogieAt = the pivots from the middle, bogieLen = how long a bogie is. `s` = distance of the wagon centre from the track's FIRST point along its polyline (tracks.json); the wagon is laid on the chord between its two bogie centres, so it follows curves. `model` of a placement or a kind picks the variant, `flip` turns the wagon round. Everything is visual except ONE box collider per wagon (len x w, up to railTop + h). Wagons on a hall's tracks go into that hall's interior zone, the others into zone 'rolling'.",
   "kinds": {
-    "coach": { "type": "closed", "len": 24.5, "body": 24.2, "w": 2.85, "h": 4.05, "floor": 1.25, "bogieAt": 8.5, "bogieLen": 3.0, "color": "locoGreen" },
-    "covered": {
-      "type": "closed", "len": 13.2, "body": 13.0, "w": 3.16, "h": 4.5, "floor": 1.2, "bogieAt": 4.3, "bogieLen": 2.4, "color": "wagon",
-      "models": ["res://places/depot6_old/boxWagon1", "res://places/depot6_old/boxWagon2", "res://places/depot6_old/boxWagon3"]
-    },
-    "open": { "type": "open", "len": 14.0, "body": 13.0, "w": 3.0, "h": 3.0, "floor": 1.2, "bogieAt": 4.3, "bogieLen": 2.4, "color": "rust" },
-    "loco": {
-      "type": "loco", "model": "res://places/depot6_old/shunter", "len": 9.9, "w": 3.2, "h": 4.6, "bogieAt": 2.2, "bogieLen": 2.4, "color": "locoGreen",
-      "frameY0": 1.0, "frameY1": 1.3, "hoodLen": 13.0, "hoodW": 2.6, "hoodTop": 3.2, "cabLen": 3.0, "cabW": 3.1, "cabAt": 2.5
-    }
+    "coach": { "shape": "coach", "len": 24.5, "w": 2.85, "h": 4.05, "bogieAt": 8.5, "bogieLen": 3.3 },
+    "covered": { "shape": "covered", "len": 13.2, "w": 3.16, "h": 4.5, "bogieAt": 4.3, "bogieLen": 2.4, "overBuffers": 13.9 },
+    "open": { "shape": "gondola", "len": 14.0, "w": 3.0, "h": 3.0, "bogieAt": 4.3, "bogieLen": 2.4 },
+    "tank": { "shape": "tank", "len": 11.0, "w": 3.0, "h": 4.45, "bogieAt": 3.9, "bogieLen": 2.4, "overBuffers": 12.0 },
+    "flat": { "shape": "flat", "model": 0, "len": 13.0, "w": 3.0, "h": 1.80, "bogieAt": 4.3, "bogieLen": 2.4, "overBuffers": 13.9 },
+    "flat_wheels": { "shape": "flat", "model": 1, "len": 13.0, "w": 3.0, "h": 2.45, "bogieAt": 4.3, "bogieLen": 2.4, "overBuffers": 13.9 },
+    "flat_rails": { "shape": "flat", "model": 2, "len": 13.0, "w": 3.0, "h": 2.20, "bogieAt": 4.3, "bogieLen": 2.4, "overBuffers": 13.9 },
+    "loco": { "shape": "shunter", "len": 9.9, "w": 3.2, "h": 4.6, "bogieAt": 2.2, "bogieLen": 2.4 }
   },
   "placements": [
     { "track": "t1", "kind": "coach", "s": 28 },
@@ -22,13 +16,18 @@
     { "track": "t2", "kind": "open", "s": 26 },
     { "track": "t3", "kind": "coach", "s": 15.5 },
     { "track": "t3", "kind": "coach", "s": 40.5 },
+    { "track": "t4", "kind": "flat_wheels", "s": 12 },
+    { "track": "t4", "kind": "tank", "s": 36 },
     { "track": "t5", "kind": "loco", "s": 20 },
     { "track": "siding", "kind": "covered", "s": 8 },
     { "track": "siding", "kind": "covered", "s": 22.5, "flip": true },
+    { "track": "siding", "kind": "tank", "s": 39.8 },
+    { "track": "siding", "kind": "flat_rails", "s": 56.5 },
     { "track": "whSiding", "kind": "covered", "s": 15 },
     { "track": "whSiding", "kind": "covered", "s": 29, "flip": true },
     { "track": "whSiding", "kind": "open", "s": 43 },
     { "track": "shed1", "kind": "loco", "s": 36 },
-    { "track": "shed2", "kind": "covered", "s": 46 }
+    { "track": "shed2", "kind": "covered", "s": 46 },
+    { "track": "shed2", "kind": "tank", "s": 8.5 }
   ]
 }

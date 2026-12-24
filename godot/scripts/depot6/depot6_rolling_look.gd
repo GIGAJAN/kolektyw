@@ -1,5 +1,5 @@
-# The photo look of depot 6 rolling stock (#699): one material recipe for the glb models (box wagons, shunter) and for the vehicles built
-# from boxes (coaches, open wagons, the VL10). A built vehicle is first collected in its own zone, then becomes ONE mesh in its own frame
+# The photo look of depot 6 rolling stock (#699): one material recipe for the shunter (depot6_tgm.gd), for the covered wagon
+# (depot6_box_wagon.gd), the coach (depot6_coach.gd) and the open wagon (depot6_gondola.gd), meshes of their own, and for the vehicles built from boxes (the VL10, the graveyard). A built vehicle is first collected in its own zone, then becomes ONE mesh in its own frame
 # (+z along it, y from the rail head), so shaders/rolling_wear.gdshader lays the wear over the whole body and the vehicle costs one draw
 # call. Parts without a paint (glass, copper, insulators) go on to the hall's own zone unchanged; so do the colliders.
 # Pictures: tools/bake_photo_rolling.py, numbers: data/rolling_photo.json.
@@ -22,7 +22,7 @@ static func material(kind: String, family := "", marks := "") -> ShaderMaterial:
 	var c := cfg()
 	if _pics == null:
 		var stack: Array[Image] = []
-		for f: String in (c["families"] as Array) + ["rust"]:
+		for f: String in (c["families"] as Array) + ["rust", "planks", "white"]:   # the last two: only where bare_planks is set
 			var img := (load(TEX + "rolling_%s.png" % f) as Texture2D).get_image()
 			img.clear_mipmaps()
 			for i in 4:
@@ -44,36 +44,6 @@ static func material(kind: String, family := "", marks := "") -> ShaderMaterial:
 		m.set_shader_parameter("has_marks", true)
 		m.set_shader_parameter("marks", load(TEX + marks + ".png"))
 	return m
-
-# The cleaned lettering of a wagon side, by the old picture on it (null when it has none).
-static func marks_of(tex: Texture2D) -> Texture2D:
-	var c := cfg()
-	for id: String in c["marks"]:
-		if (tex.resource_path.get_file().contains(id) or tex.resource_name.contains(id)) and c["marks"][id][1] != "":
-			return load(TEX + c["marks"][id][1] + ".png")
-	return null
-
-# Boards or sheet steel: the kind of a covered wagon by its model (data "steel_sides").
-static func covered_kind(path: String) -> String:
-	return "covered_steel" if (cfg()["steel_sides"] as Array).has(path.get_file()) else "covered"
-
-# Material of one surface of a glb model, or null when it keeps its own (glass).
-static func for_model(kind: String, sm: StandardMaterial3D) -> ShaderMaterial:
-	var c := cfg()
-	if sm.albedo_texture != null:
-		for id: String in c["marks"]:
-			if sm.albedo_texture.resource_path.get_file().contains(id) or sm.albedo_texture.resource_name.contains(id):
-				var m := material(kind, _family(kind, c["marks"][id][0]), c["marks"][id][1])
-				m.set_shader_parameter("marks_clean", (c["marks"][id] as Array).has("clean"))
-				return m
-	var hex := sm.albedo_color.to_html(false)
-	if (c["models"] as Dictionary).has(hex):
-		return material(kind, _family(kind, c["models"][hex]))
-	push_error("depot6 rolling look: no paint for %s (%s)" % [sm.resource_name, hex])
-	return null
-
-static func _family(kind: String, family: String) -> String:
-	return "red" if kind == "covered_steel" and family == "boards" else family
 
 # An empty zone to build one vehicle in; hand it to finish().
 static func open(zone: Depot6Zone) -> Depot6Zone:

@@ -1,9 +1,14 @@
 {
   "_comment": "Justified exceptions for test/test_depot6_materials.gd (#599). nodePrefixes: nodes (path from the place root) that are not map surfaces. texturePrefixes: albedo textures that are drawn for one object (UV-mapped), not tiles. materials: resource paths allowed as they are. Every entry needs a reason in 'why'.",
-  "nodePrefixes": ["Player", "cell_hale/MoonPatches", "cell_lakiernia/MoonPatches", "cell_odlewnia/MoonPatches"],
+  "nodePrefixes": ["Player", "cell_hale/MoonPatches", "cell_lakiernia/MoonPatches", "cell_odlewnia/MoonPatches", "cell_hale/VL10_A", "cell_hale/VL10_B", "cell_hale/VL10_gear", "cell_hale/Shunter_", "rolling/Shunter_"],
   "texturePrefixes": ["res://materials/foliage/", "res://places/depot6_old/", "res://textures/photo/station_window.png", "res://materials/doors/", "res://materials/depot6_props/"],
   "materials": [],
   "why": {
+    "cell_hale/VL10_A": "its second surface (glass, lamp lenses, copper, insulators) is the locomotives' own small atlas, painted in code (depot6_loco_atlas.gd): UV-mapped, every pane and lens has its own place in it, nothing tiles. The picture has no path, so the node is listed; its other surface is the approved rolling_wear, checked by depot6_rolling_photo_test.gd",
+    "cell_hale/VL10_B": "the same: see cell_hale/VL10_A",
+    "cell_hale/VL10_gear": "the same: see cell_hale/VL10_A",
+    "cell_hale/Shunter_": "the same: see cell_hale/VL10_A",
+    "rolling/Shunter_": "the same: see cell_hale/VL10_A",
     "Player": "first-person arms model (skinned glb), not a map surface",
     "cell_lakiernia/MoonPatches": "the same in the paint shop",
     "cell_odlewnia/MoonPatches": "the same in the foundry",

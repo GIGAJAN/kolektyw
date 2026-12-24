@@ -1,0 +1,8 @@
+{
+  "_comment": "The small Soviet shunter of depot 6 (TGM23 type: three coupled axles, side rods, long low hood, cab at one end): scripts/depot6/depot6_tgm.gd. Metres; frame: z along (+ = the hood's nose, - = the cab), x across, y above the rail head. The collider (9.9 x 3.2 x 4.6, rolling.json) must hold all of it. look = numbers of rolling_photo.json's kind \"shunter\" that this vehicle changes. axles = z of the three axles, jackshaft = z of the shaft that drives the rods, crank = its radius, phase = degrees below the horizontal where the crank of the +x side stands; the other side stands a quarter turn on. hood = z of the cab wall, of the taper and of the nose. ajar = the hood door left open (side, bay, degrees). lost = slat missing from the nose grille.",
+  "beam": 4.42, "bufferFace": 4.94,
+  "axles": [2.2, 0.7, -0.8], "jackshaft": -2.3, "wheelR": 0.525, "wheelSides": 14, "spokes": 8, "crank": 0.25, "phase": 28.0,
+  "hood": [-1.9, 3.25, 3.86], "ajar": [1, 2, 13.0], "lost": 4,
+  "plate": [0.66, 0.165], "hoseLean": 0.05,
+  "look": { "cab_z0": -4.7, "cab_z1": -1.85, "smooth_sheets": 1.0 }
+}

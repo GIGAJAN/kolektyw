@@ -1,0 +1,12 @@
+{"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
+  {"piece": "lathe", "layer": "solid", "at": 0, "vertices": 2062, "corners": 5091},
+  {"piece": "press", "layer": "solid", "at": 49232, "vertices": 2092, "corners": 4812},
+  {"piece": "lathe_b", "layer": "solid", "at": 97768, "vertices": 2026, "corners": 4785},
+  {"piece": "lathe_c", "layer": "solid", "at": 145272, "vertices": 2070, "corners": 5091},
+  {"piece": "press_b", "layer": "solid", "at": 194616, "vertices": 1628, "corners": 3690},
+  {"piece": "press_c", "layer": "solid", "at": 232168, "vertices": 1476, "corners": 3312},
+  {"piece": "sheetstack", "layer": "solid", "at": 266080, "vertices": 236, "corners": 522},
+  {"piece": "sheetstack_b", "layer": "solid", "at": 271472, "vertices": 236, "corners": 522},
+  {"piece": "press_big", "layer": "solid", "at": 276864, "vertices": 2273, "corners": 5796},
+  {"piece": "drill_bench", "layer": "solid", "at": 331870, "vertices": 1901, "corners": 4911}
+]}

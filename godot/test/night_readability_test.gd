@@ -34,7 +34,8 @@ func _frames(n: int) -> void:
 		await process_frame
 
 func _run() -> void:
-	_check(not Night.on(), "the sample is on in data/night.json: only a person switches it on")
+	# Maciej switched it on on 2026-12-24 (with the spill at half strength): it stays on unless a person decides otherwise
+	_check(Night.on(), "the night readability is off in data/night.json: a person switched it on (2026-12-24)")
 	var seen := {}
 	for on: bool in [false, true]:
 		GameData.load_data("night")["readability"] = "on" if on else "off"

@@ -35,6 +35,7 @@ import depot_foundry_sides                                        # noqa: E402
 import depot_foundry_shapes                                       # noqa: E402
 import depot_foundry_windows                                      # noqa: E402
 import depot_stops_shapes                                         # noqa: E402
+import depot_machines_shapes                                      # noqa: E402
 import depot_heat_shapes                                          # noqa: E402
 import depot_annex_shapes                                         # noqa: E402
 
@@ -45,7 +46,8 @@ SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1), "canteen": (depot_canteen_s
         "foundry_west": (depot_foundry_sides.west, 2048, 1.0), "foundry_south": (depot_foundry_sides.south, 2048, 1.0),
         "foundry_east": (depot_foundry_sides.east, 2048, 1.0),
         "heat": (depot_heat_shapes.heat, 1024, 1.0),
-        "annex": (depot_annex_shapes.annex, 1024, 1.0)}
+        "annex": (depot_annex_shapes.annex, 1024, 1.0),
+        "machines": (depot_machines_shapes.machines, 1024, 1.0)}
 
 
 def mipmaps_on(png):
@@ -63,17 +65,37 @@ def mipmaps_on(png):
         f.write(text)
 
 
+def one(make, seed, root, width, lift):
+    s = kit.Set(seed)
+    make(s)
+    img, meshes, high = kit.bake(s, [], root if root == "-" else os.path.join(root, "cc0"), width, lift, place=False)
+    if hasattr(s, "remesh"):                                      # a set may cut its painted faces into finer shapes (#804)
+        s.remesh(meshes)
+    if hasattr(s, "later"):                                       # pieces added later: this picture stays as it is in the corner of a wider one (#609)
+        blocks, fill = [(img, meshes, 0, 0)], [img.shape[0], 0]
+        for i, extra in enumerate(s.later):
+            im2, more, _ = one(extra, seed + 100 * (i + 1), root, width, lift)
+            col = int(fill[1] < fill[0])
+            blocks.append((im2, more, col * width, fill[col]))
+            fill[col] += im2.shape[0]
+        high = max(fill)
+        big, meshes = np.zeros((high, 2 * width, 4), img.dtype), {}
+        big[:] = img[-1, -1]
+        for im, ms, x, y in blocks:
+            h = im.shape[0]
+            big[y:y + h, x:x + width] = im
+            meshes.update({key: [(p, n, ((uv[0] * width + x) / (2 * width), (uv[1] * h + y) / high)) for p, n, uv in m] for key, m in ms.items()})
+        img = big
+    return img, meshes, high
+
+
 def main():
     root = sys.argv[1]
     os.makedirs(MATS, exist_ok=True)
     for name in sys.argv[2:] or list(SETS):
         t0 = time.time()
         make, width, lift = SETS[name]
-        s = kit.Set(801 + len(name))
-        make(s)
-        img, meshes, high = kit.bake(s, [], root if root == "-" else os.path.join(root, "cc0"), width, lift, place=False)
-        if hasattr(s, "remesh"):                                  # a set may cut its painted faces into finer shapes (#804)
-            s.remesh(meshes)
+        img, meshes, high = one(make, 801 + len(name), root, width, lift)
         path = os.path.join(MATS, "%s.png" % name)
         save_png(img, path)
         mipmaps_on(path)

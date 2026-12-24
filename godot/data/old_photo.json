@@ -17,13 +17,6 @@
 			"wall": { "foot": 0.0, "top": 3.4, "edge_h": 1.35, "peel": 0.30, "fallen": 0.22, "soot_from": 0.78, "damp_h": 0.6, "streaks": 0.55 },
 			"cast": { "bottom": -0.1, "wet_h": 0.12 },
 			"wear": { "rust_share": 0.24, "dirt": 0.38, "broken_share": 0.15 }
-		},
-		"graveyard": {
-			"wagon": { "5a3a26": "red", "2b2d27": "steel", "14160f": "black", "6e3b2c": "boards", "3e3022": "black", "5a4632": "boards" },
-			"paint": { "5a3a26": "rust", "2b2d27": "steel", "14160f": "black", "6e3b2c": "red", "3e3022": "rust", "5a4632": "timber" },
-			"kinds": { "oldBox": "old_box", "oldBoxRed": "old_box", "bare": "old_box", "open": "old_open", "flat": "old_open", "tank": "old_tank", "loco": "wreck" },
-			"hole": "14160f",
-			"reach": [6.7, 1.75]
 		}
 	}
 }

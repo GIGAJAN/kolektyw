@@ -58,9 +58,9 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 		brick = StationPhoto.material(StationPhoto.BRICK, pos - Vector3(float(spec["photoBrick"][0]), 0.0, float(spec["photoBrick"][1])))
 	var skin := String(spec.get("photoLook", ""))  # everything else from photos too (#713, depot6_old_skin.gd)
 	var meshes := 0
-	if skin == "graveyard":
+	if skin == "graveyard":  # the wagons, the loco and the stacks are drawn part by part; of the old model only the colliders below are left
 		var st_cfg: Dictionary = cfg["streaming"]
-		meshes = Depot6OldSkin.graveyard(look, Transform3D(basis, Vector3.ZERO), pos, node, float((st_cfg["zoneRange"] as Dictionary).get("yard", st_cfg["range"])), float(st_cfg["margin"]))
+		meshes = Depot6Wrecks.place(node, float(cfg["tracks"]["railTop"]), float((st_cfg["zoneRange"] as Dictionary).get("yard", st_cfg["range"])), float(st_cfg["margin"]))
 	else:
 		meshes = _merge(look, Transform3D(basis, Vector3.ZERO), pos, node, cfg, brick, String(spec.get("photoWall", "")), skin, spec.get("tiles", {}))
 	look.free()

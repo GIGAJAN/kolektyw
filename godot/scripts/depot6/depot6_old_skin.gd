@@ -1,7 +1,7 @@
-# The photo look of the old small parts of depot 6 (#713): signal box, weigher's hut, platform furniture, wagon graveyard. It only gives
+# The photo look of the old small parts of depot 6 (#713): signal box, weigher's hut, platform furniture. It only gives
 # triangles another material; shapes and colliders stay as they were. Steel, wood, felt and glass of one building become ONE mesh surface
 # (shaders/old_photo.gdshader): every flat piece carries its size, so the wear follows the piece. Plastered walls and concrete borrow the
-# wagon hall's shaders (#698), silicate brick the outer walls' (#691), the dead wagons the rolling stock's (#699).
+# wagon hall's shaders (#698), silicate brick the outer walls' (#691). The wagon graveyard has shapes of its own (depot6_wrecks.gd).
 # Pictures: tools/bake_photo_old.py, numbers: data/old_photo.json.
 class_name Depot6OldSkin
 extends RefCounted
@@ -15,7 +15,6 @@ const SILICATE := ["clean", "soot1", "soot1", "soot3", "damp2", "damp2", "wash2"
 
 static var _pics: Texture2DArray
 static var _mats := {}  # building -> ShaderMaterial
-static var _wagons := {}  # kind -> ShaderMaterial
 
 static func cfg() -> Dictionary:
 	return GameData.load_data("old_photo")
@@ -148,96 +147,6 @@ static func of_model(paint: Dictionary, mat: Material, box: AABB) -> String:
 		var big := int(box.size.x > 2.0) + int(box.size.y > 2.0) + int(box.size.z > 2.0)
 		return "wall" if big > 1 else f
 	return f
-
-# The meshes of the wagon graveyard, wagon by wagon: each gets the rolling stock's look in its own frame. The rest (stacks) is one mesh.
-static func graveyard(from: Node3D, xf: Transform3D, pos: Vector3, parent: Node3D, range_end: float, margin: float) -> int:
-	var c := look("graveyard")
-	var gy: Dictionary = GameData.load_data("depot2")["GRAVEYARD"]
-	var reach: Array = c["reach"]
-	var cars: Array = []  # {at, along, kind, half, y}
-	for w: Dictionary in gy["wagons"]:
-		var ry := float(w.get("ry", 0.0))
-		cars.append({"at": Vector2(w["x"], w["z"]), "along": Vector2(cos(ry), -sin(ry)), "kind": c["kinds"][w["kind"]], "half": float(reach[0]), "y": float(w.get("y", 0.0))})
-	var lo: Dictionary = gy["loco"]
-	cars.append({"at": Vector2((float(lo["x0"]) + float(lo["x1"])) * 0.5, lo["z"]), "along": Vector2(1, 0), "kind": c["kinds"]["loco"], "half": (float(lo["x1"]) - float(lo["x0"])) * 0.5 + 1.0, "y": 0.0})
-	for car: Dictionary in cars:
-		car["v"] = PackedVector3Array()
-		car["n"] = PackedVector3Array()
-		car["uv2"] = PackedVector2Array()
-	var rolling: Array = Depot6RollingLook.cfg()["families"]
-	var rest := Pieces.new()
-	var here := Vector2(pos.x, pos.z)
-	for item: Array in meshes_of(from):
-		var mi: MeshInstance3D = item[0]
-		var at: Transform3D = xf * (item[1] as Transform3D)
-		for s in mi.mesh.get_surface_count():
-			var name := mi.get_active_material(s).resource_name
-			var hex := name.get_slice("_", 1)
-			var fam := Vector2(rolling.find(c["wagon"].get(hex, "steel")), 0.0)
-			var st := SurfaceTool.new()
-			st.create_from(mi.mesh, s)
-			st.deindex()
-			var arr := st.commit_to_arrays()
-			var sv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
-			var sn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
-			for i in range(0, sv.size(), 3):
-				var p := [at * sv[i], at * sv[i + 1], at * sv[i + 2]]
-				var nn := (at.basis * sn[i]).normalized()
-				var mid: Vector3 = (p[0] + p[1] + p[2]) / 3.0
-				var hit: Variant = null
-				for car: Dictionary in cars:
-					var r := Vector2(mid.x, mid.z) + here - (car["at"] as Vector2)
-					var d: Vector2 = car["along"]
-					if absf(r.dot(d)) < float(car["half"]) and absf(r.x * d.y - r.y * d.x) < float(reach[1]):
-						hit = car
-						break
-				var span: Vector3 = (p[0] as Vector3).max(p[1]).max(p[2]) - (p[0] as Vector3).min(p[1]).min(p[2])
-				var hole: bool = hex == String(c["hole"]) and span.y > 1.0 and Vector2(span.x, span.z).length() > 1.0  # wheels are smaller
-				if hit == null or hole:
-					rest.tri(p, nn, family("hole" if hole else c["paint"].get(hex, "steel")))
-					continue
-				var d: Vector2 = hit["along"]
-				var hv: PackedVector3Array = hit["v"]  # a cast instead of a typed variable would append to a copy
-				var hn: PackedVector3Array = hit["n"]
-				var hf: PackedVector2Array = hit["uv2"]
-				for q: Vector3 in p:
-					var r := Vector2(q.x, q.z) + here - (hit["at"] as Vector2)
-					hv.append(Vector3(r.x * d.y - r.y * d.x, q.y - float(hit["y"]), r.dot(d)))
-					hn.append(Vector3(nn.x * d.y - nn.z * d.x, nn.y, nn.x * d.x + nn.z * d.y))
-					hf.append(fam)
-	var count := 0
-	for car: Dictionary in cars:
-		if (car["v"] as PackedVector3Array).is_empty():
-			push_error("depot6 graveyard: no triangles for the %s at %s" % [car["kind"], car["at"]])
-			continue
-		var arrays := []
-		arrays.resize(Mesh.ARRAY_MAX)
-		arrays[Mesh.ARRAY_VERTEX] = car["v"]
-		arrays[Mesh.ARRAY_NORMAL] = car["n"]
-		arrays[Mesh.ARRAY_TEX_UV2] = car["uv2"]
-		var mesh := ArrayMesh.new()
-		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-		var kind: String = car["kind"]
-		if not _wagons.has(kind):
-			_wagons[kind] = Depot6RollingLook.material(kind)
-		mesh.surface_set_material(0, _wagons[kind])
-		var d: Vector2 = car["along"]
-		_show(parent, mesh, "Wagon%d" % count, Vector3((car["at"] as Vector2).x, car["y"], (car["at"] as Vector2).y), atan2(d.x, d.y), range_end, margin)
-		count += 1
-	var stacks := ArrayMesh.new()
-	rest.commit(stacks, "graveyard")
-	_show(parent, stacks, "Look", pos, 0.0, range_end, margin)
-	return count + 1
-
-static func _show(parent: Node3D, mesh: Mesh, name: String, at: Vector3, yaw: float, range_end: float, margin: float) -> void:
-	var mi := MeshInstance3D.new()
-	mi.name = name
-	mi.mesh = mesh
-	mi.position = at
-	mi.rotation.y = yaw
-	mi.visibility_range_end = range_end + mesh.get_aabb().size.length() * 0.5
-	mi.visibility_range_end_margin = margin
-	parent.add_child(mi)
 
 # Every visible mesh under a node with its place: [[MeshInstance3D, Transform3D]].
 static func meshes_of(from: Node3D) -> Array:
