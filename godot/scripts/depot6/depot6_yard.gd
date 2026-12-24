@@ -103,7 +103,7 @@ static func build(zone: Depot6Zone, items: Array, tracks: Array, lv: Dictionary,
 	res["plate"] = plate
 	res["steps"] = ramp_details(zone, ramp, yd["ramp"], cfg)
 	scale_plate(zone, plate, yd["plate"])
-	hut_window(zone, yd["hutWindow"])
+	hut_window(zone, yd["hutWindow"], cfg)
 	res["hut_floor"] = hut_floor(zone, yd["hutFloor"])
 	Depot6OldSkin.hut(zone)  # its walls, roof and furniture from photos (#713)
 	return res
@@ -175,22 +175,59 @@ static func hut_floor(zone: Depot6Zone, f: Dictionary) -> Dictionary:
 		out[k] = Rect2(float(r[0]), float(r[2]), float(r[1]) - float(r[0]), float(r[3]) - float(r[2]))
 	return out
 
-# A window on the hut's wall facing the plate: dark glass, a wooden frame and a sill outside, glass and frame inside too.
-# Visual only: the wall stays solid (a real opening would need sill support in the wall builder).
-static func hut_window(zone: Depot6Zone, w: Dictionary) -> void:
+# The hole of that window in the hut's wall mesh, for Depot6Facade.plan_windows (kind "own": the facade only cuts it, hut_window draws it).
+static func hut_hole(s: Dictionary) -> Array:
+	var w: Dictionary = GameData.load_data("depot6/yard")["hutWindow"]
+	if s["r"]["id"] != "budkaWag" or s["kind"] != "outer" or s["side"] != "S":
+		return []
+	return [{"a0": float(w["x0"]), "a1": float(w["x1"]), "y0": float(w["y0"]), "y1": float(w["y1"]), "kind": "own"}]
+
+# A window on the hut's wall facing the plate: see-through, two panes of the halls' dirty glass between a wooden frame outside and one
+# inside, boards along the sides of the hole. Visual only: the wall collider stays whole. The right pane has lost a corner.
+static func hut_window(zone: Depot6Zone, w: Dictionary, cfg: Dictionary) -> void:
 	var x0 := float(w["x0"])
 	var x1 := float(w["x1"])
 	var y0 := float(w["y0"])
 	var y1 := float(w["y1"])
 	var f := float(w["frame"])
 	var o := float(w["out"])
-	for face in [[float(w["z"]) - o, float(w["z"])], [float(w["z"]) + float(w["wall"]), float(w["z"]) + float(w["wall"]) + o]]:
+	var z0 := float(w["z"])
+	var z1 := z0 + float(w["wall"])
+	var mid := (x0 + x1) * 0.5
+	for face in [[z0 - o, z0], [z1, z1 + o]]:
 		var za: float = face[0]
 		var zb: float = face[1]
-		zone.box(x0, x1, y0, y1, za + (zb - za) * 0.4, zb - (zb - za) * 0.4, "cabGlass", false)
 		zone.box(x0 - f, x1 + f, y1, y1 + f, za, zb, "woodDark", false)
 		zone.box(x0 - f, x1 + f, y0 - f, y0, za, zb, "woodDark", false)
 		zone.box(x0 - f, x0, y0, y1, za, zb, "woodDark", false)
 		zone.box(x1, x1 + f, y0, y1, za, zb, "woodDark", false)
-		zone.box((x0 + x1) * 0.5 - 0.025, (x0 + x1) * 0.5 + 0.025, y0, y1, za, zb, "woodDark", false)  # the middle bar
+		zone.box(mid - 0.025, mid + 0.025, y0, y1, za, zb, "woodDark", false)  # the middle bar
+	var t := float(w["lining"])
+	zone.box(x0, x0 + t, y0, y1, z0, z1, "woodDark", false)
+	zone.box(x1 - t, x1, y0, y1, z0, z1, "woodDark", false)
+	zone.box(x0 + t, x1 - t, y0, y0 + t, z0, z1, "woodDark", false)
+	zone.box(x0 + t, x1 - t, y1 - t, y1, z0, z1, "woodDark", false)
+	# glass, as Depot6SteelWindows draws it: one layer just behind the outer frame
+	var s := {"side": "S", "axis": "x", "c": z0, "T": float(w["wall"])}
+	var SW: Dictionary = cfg["steelWindow"]
+	var g := Depot6SteelWindows._bucket(zone, Depot6SteelWindows.META_GLASS)
+	var out := Vector3(0, 0, -1)
+	var deep := -float(w["glassIn"])
+	var glass: Color = Palette.GLASS_DIRTY
+	Depot6SteelWindows._glass_pane(g, s, SW, glass, 29, 0, 1, 3, x0 + t, mid, y0 + t, y1 - t, deep, out, int(SW["seed"]))
+	var col := Depot6SteelWindows._pane_color(SW, glass, 29, 1, 1, 3, int(SW["seed"]))
+	var step: float = (x1 - t - mid) / (w["missing"] as Array).size()
+	for i in (w["missing"] as Array).size():  # in upright strips, each begins where the break ends: a stepped edge, hard pixels
+		var a := mid + i * step
+		var low := y0 + t + float(w["missing"][i])
+		var p := func(x: float, y: float) -> Vector3: return Depot6SteelWindows._p(s, x, deep, y)
+		Depot6SteelWindows._quad(g, p.call(a, low), p.call(a + step, low), p.call(a + step, y1 - t), p.call(a, y1 - t), out, col)
+	var crack := glass * 1.25
+	crack.a = 0.8
+	for c: Array in w["cracks"]:  # [strip, height over the foot, length up]
+		var a := mid + (float(c[0]) + 0.5) * step - 0.006
+		var q := func(x: float, y: float) -> Vector3: return Depot6SteelWindows._p(s, x, deep + 0.004, y0 + t + y)
+		Depot6SteelWindows._quad(g, q.call(a, float(c[1])), q.call(a + 0.0125, float(c[1])), q.call(a + 0.0125, float(c[1]) + float(c[2])), q.call(a, float(c[1]) + float(c[2])), out, crack)
+	Depot6FoundryGlass._face_out(g)
+	Depot6SteelWindows.flush(zone)
 	zone.box(x0 - 0.15, x1 + 0.15, y0 - f - 0.06, y0 - f, float(w["z"]) - o - 0.1, float(w["z"]), "concrete", false)

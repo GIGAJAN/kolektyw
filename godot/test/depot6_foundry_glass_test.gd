@@ -53,6 +53,32 @@ func _in_the_way(map: Node3D, interior: Node3D, box: AABB) -> String:
 				return String(m.name)
 	return ""
 
+# The weigher's hut (yard.json hutWindow): see-through in both panes, wall under and beside it, the collider shut.
+func _hut(b: Node3D, space: PhysicsDirectSpaceState3D, fails: Array[String]) -> void:
+	var w: Dictionary = preload("res://scripts/game_data.gd").load_data("depot6/yard")["hutWindow"]
+	var r := {"axis": "x", "c": float(w["z"]), "out": -1.0}
+	var x0 := float(w["x0"])
+	var x1 := float(w["x1"])
+	var y0 := float(w["y0"])
+	var y1 := float(w["y1"])
+	_collect(b, AABB(Vector3(x0 - 1.0, y0 - 1.0, r["c"] - 0.2), Vector3(x1 - x0 + 2.0, y1 - y0 + 2.0, 0.7)))
+	var open := 0
+	for j in 5:
+		for i in 10:
+			var a := lerpf(x0, x1, (i + 0.52) / 10.0)
+			var y := lerpf(y0, y1, (j + 0.53) / 5.0)
+			if _meets(_solid, r, a, y):
+				fails.append("hut: something opaque at %.2f, %.2f" % [a, y])
+			open += 0 if _meets(_glass, r, a, y) else 1
+			if space.intersect_ray(PhysicsRayQueryParameters3D.create(_face(r, a, y, 0.3), _face(r, a, y, -0.3))).is_empty():
+				fails.append("hut: the wall collider has a hole")
+	if open > 4:  # of 50: the one broken corner
+		fails.append("hut: %d of 50 points without glass" % open)
+	for q: Array in [[x0 - 0.3, y0 + 0.3], [x1 + 0.3, y0 + 0.3], [(x0 + x1) * 0.5 + 0.2, y0 - 0.2], [(x0 + x1) * 0.5 + 0.2, y1 + 0.2]]:
+		if not _meets(_solid, r, q[0], q[1]):
+			fails.append("hut: no wall at %.2f, %.2f" % q)
+	print("hut: see-through, %d of 50 points in the broken corner" % open)
+
 func _run() -> void:
 	var fails: Array[String] = []
 	var b: Node3D = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
@@ -127,6 +153,7 @@ func _run() -> void:
 		if not (cell["interior"] as Node3D).visible:
 			fails.append(name + ": the hall is not drawn for someone looking in")
 		print("%s: %d x %d panes, %d see-through, %d broken (%d quite empty), %d painted, sash %s" % [name, r["nc"], r["nr"], clear, (r["broken"] as Array).size(), empty, (r["painted"] as Array).size(), r["sash"]])
+	_hut(b, space, fails)
 	if sashes < 2:
 		fails.append("only %d windows stand ajar" % sashes)
 	if fails.is_empty():

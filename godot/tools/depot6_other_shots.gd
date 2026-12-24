@@ -1,5 +1,5 @@
 # Depot 6 garages, sheds, warehouse and office from outside (#714): pictures and a list of outer surfaces (pictures need a real window):
-#   godot --path godot --resolution 1920x1080 -s res://tools/depot6_other_shots.gd -- shots=<folder>/<prefix> [only=<view,view>] [day]
+#   godot --path godot --resolution 1920x1080 -s res://tools/depot6_other_shots.gd -- shots=<folder>/<prefix> [only=<view,view>] [day] [frames=8]
 #   godot --headless --path godot -s res://tools/depot6_other_shots.gd -- list      m2 of every material on the map, by zone
 # Pictures: <prefix>_<view>.png with the picture settings of the game and the hand torch on; views in DARK also as <view>_off.
 #   godot --path godot --resolution 1280x720 -s res://tools/depot6_other_shots.gd -- perf      draw calls at the viewpoints of test/depot6_perf.gd,
@@ -56,7 +56,7 @@ const VIEWS := {
 	"win_foundry_in": [Vector3(-38.0, 1.7, 121.0), 90.0, 28.0],
 	"win_foundry_up": [Vector3(-48.3, 1.7, 122.0), -76.0, 56.0],  # from the ground, up through the glass at the walkway
 	"win_foundry_moon": [Vector3(-37.0, 1.7, 111.5), 160.0, -4.0],  # the hall floor behind the window
-	"fdy_south": [Vector3(-36.0, 1.7, 96.8), 176.0, 34.0],  # the whole foundry: south front with the round window
+	"fdy_south": [Vector3(-33.0, 1.7, 102.5), 158.0, 50.0],  # the whole foundry: south front with the round window
 	"fdy_annex": [Vector3(-19.4, 1.7, 109.6), 160.0, 14.0],
 	"fdy_upper": [Vector3(-1.0, 1.7, 119.0), 90.0, 16.0],  # over the garage roof: the only way to see the high east windows
 	"fdy_west": [Vector3(-61.0, 1.7, 127.0), -88.0, 14.0],
@@ -66,7 +66,7 @@ const VIEWS := {
 	"fdy_in_east": [Vector3(-43.0, 1.7, 119.0), -90.0, 25.0],
 	"fdy_in_annex": [Vector3(-28.5, 1.7, 122.0), -90.0, 14.0],
 	"fdy_moon": [Vector3(-41.0, 5.0, 137.0), 0.0, -30.0],
-	"hut_out": [Vector3(65.0, 1.7, 27.0), 180.0, -2.0],
+	"hut_out": [Vector3(65.3, 1.7, 27.75), 176.0, -6.0],
 	"hut_side": [Vector3(66.6, 1.7, 27.6), 135.0, -4.0],
 	"hut_in": [Vector3(64.6, 1.7, 32.2), 0.0, -4.0],
 	"tower_door": [Vector3(-50.0, 1.7, -9.0), 0.0, 0.0],
@@ -93,7 +93,11 @@ func _run() -> void:
 	var player := _scene.get_node("Player")
 	player.set_process_input(false)
 	player.set_physics_process(false)
-	for i in 60:
+	var wait := 40  # frames per picture; fewer (frames=8) for a slow software renderer
+	for a in args:
+		if a.begins_with("frames="):
+			wait = int(a.substr(7))
+	for i in wait + 20:
 		await process_frame
 	for n in get_nodes_in_group("guard") + get_nodes_in_group("dog"):  # a patrol walked into the picture and arrested the camera
 		n.queue_free()
@@ -124,7 +128,7 @@ func _run() -> void:
 			continue
 		for torch: bool in ([true, false] if id in DARK else [true]):
 			_aim(VIEWS[id], torch)
-			for i in 40:
+			for i in wait:
 				await process_frame
 			root.get_texture().get_image().save_png("%s_%s%s.png" % [out, id, "" if torch else "_off"])
 			print("SHOT %s%s: %d draws, %d tris" % [id, "" if torch else "_off", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
