@@ -17,7 +17,7 @@
     { "track": "t3", "kind": "coach", "s": 15.5 },
     { "track": "t3", "kind": "coach", "s": 40.5 },
     { "track": "t4", "kind": "flat_wheels", "s": 12 },
-    { "track": "t4", "kind": "tank", "s": 27 },
+    { "track": "t4", "kind": "tank", "s": 36 },
     { "track": "t5", "kind": "loco", "s": 20 },
     { "track": "siding", "kind": "covered", "s": 8 },
     { "track": "siding", "kind": "covered", "s": 22.5, "flip": true },
