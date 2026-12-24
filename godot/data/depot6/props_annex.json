@@ -1,0 +1,22 @@
+{"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
+  {"piece": "bunk", "layer": "solid", "at": 0, "vertices": 396, "corners": 1290},
+  {"piece": "den_table", "layer": "solid", "at": 10704, "vertices": 667, "corners": 1848},
+  {"piece": "den_table", "layer": "cut", "at": 27434, "vertices": 4, "corners": 6},
+  {"piece": "stool", "layer": "solid", "at": 27514, "vertices": 200, "corners": 300},
+  {"piece": "locker", "layer": "solid", "at": 31514, "vertices": 230, "corners": 612},
+  {"piece": "den_wall", "layer": "solid", "at": 37182, "vertices": 322, "corners": 1056},
+  {"piece": "den_wall", "layer": "cut", "at": 45914, "vertices": 4, "corners": 6},
+  {"piece": "bench", "layer": "solid", "at": 45994, "vertices": 293, "corners": 834},
+  {"piece": "fire_board", "layer": "solid", "at": 53432, "vertices": 460, "corners": 1173},
+  {"piece": "switchboard", "layer": "solid", "at": 64564, "vertices": 897, "corners": 2124},
+  {"piece": "feed", "layer": "solid", "at": 85618, "vertices": 378, "corners": 1056},
+  {"piece": "workbench", "layer": "solid", "at": 95134, "vertices": 756, "corners": 1644},
+  {"piece": "gas_room", "layer": "solid", "at": 112294, "vertices": 1417, "corners": 3864},
+  {"piece": "gas_room", "layer": "cut", "at": 147588, "vertices": 36, "corners": 96},
+  {"piece": "cylinders", "layer": "solid", "at": 148476, "vertices": 464, "corners": 1680},
+  {"piece": "gas_store", "layer": "solid", "at": 161692, "vertices": 509, "corners": 1416},
+  {"piece": "gas_roof", "layer": "solid", "at": 174482, "vertices": 410, "corners": 1110},
+  {"piece": "gas_forge", "layer": "solid", "at": 184662, "vertices": 553, "corners": 1650},
+  {"piece": "shelf", "layer": "solid", "at": 199004, "vertices": 739, "corners": 2226},
+  {"piece": "brooms", "layer": "solid", "at": 218254, "vertices": 573, "corners": 1992}
+]}
