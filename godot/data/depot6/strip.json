@@ -20,6 +20,25 @@
    98
   ]
  },
+ "_skinComment": "Photo surfaces of the canteen with baths (Depot6OfficeSkin.walls); the material store has its own (wall_photo.json insides). Each entry becomes the material layer:<name>, which a style's band draws with as its look. walls: paint = oil or tiles; numbers = uniforms of shaders/hall_wall_photo.gdshader. One tall room, so no storey. top = where the soot would be thickest, just above the 4.5 m ceiling. edge_h = top of the paint; its dark line is the last 4.5 cm, so the tiles end at 1.8 m, 12 tiles of 0.15. aside = metres along the wear map, picked per room for few chips (up to 2.5 % of the paint) and so that the big washed-out stain, which comes back every 8 m, does not show on two walls of a room side by side: hence canteen_wall for the dining room's east wall and canteen_wall_b for its other walls. room_x = opposite walls must not show the same stains: walls looking to -x or -z read 17.9 m further on. floors: picture of Depot6OfficeSkin.FLOORS + uniforms of hall_concrete_photo.gdshader. flats = skins without colliders, rects [x0, x1, z0, z1]: floors over the yard's ground (it runs through the building at 0.05), ceilings just under the roof slab (4.50).",
+ "skin": {
+  "walls": {
+   "canteen_wall": {"paint": "oil", "room_x": [18, 25], "numbers": {"foot": 0.0, "top": 4.8, "edge_h": 1.45, "upkeep": 0.92, "peel": -0.08, "fallen": -0.4, "soot_from": 0.75, "damp_h": 0.4, "streaks": 0.6, "aside": 34.109375}},
+   "canteen_wall_b": {"paint": "oil", "room_x": [18, 25], "numbers": {"foot": 0.0, "top": 4.8, "edge_h": 1.45, "upkeep": 0.92, "peel": -0.08, "fallen": -0.4, "soot_from": 0.75, "damp_h": 0.4, "streaks": 0.6, "aside": 44.5}},
+   "canteen_tiles": {"paint": "tiles", "room_x": [18, 25], "numbers": {"foot": 0.0, "top": 4.8, "edge_h": 1.85, "upkeep": 0.92, "peel": -0.15, "fallen": -0.4, "soot_from": 0.75, "damp_h": 0.4, "streaks": 0.6, "aside": 383.34375, "tile_m": 0.15}},
+   "canteen_bath_tiles": {"paint": "tiles", "room_x": [18, 25], "numbers": {"foot": 0.0, "top": 4.8, "edge_h": 1.85, "upkeep": 0.92, "peel": -0.15, "fallen": -0.4, "soot_from": 0.75, "damp_h": 0.4, "streaks": 0.6, "aside": 112.40625, "tile_m": 0.15}},
+   "canteen_ceiling": {"paint": "oil", "numbers": {"foot": 0.0, "top": 24.0, "upkeep": 0.95, "fallen": -0.4, "soot_from": 0.45, "streaks": 0.0}}
+  },
+  "floors": {
+   "canteen_lino": {"picture": "lino", "numbers": {"far_calm": 1.0, "upkeep": 1.5}},
+   "canteen_concrete": {"picture": "concrete", "numbers": {"far_calm": 1.0, "upkeep": 1.5}}
+  },
+  "flats": [
+   {"place": "stolowka", "look": "canteen_lino", "y": 0.065, "rects": [[18.4, 24.6, 64.4, 69.4], [19.9, 24.6, 64.1, 64.4], [18.0, 18.4, 67.9, 69.1]]},
+   {"place": "stolowka", "look": "canteen_concrete", "y": 0.065, "rects": [[18.4, 24.6, 69.6, 72.6], [23.2, 24.2, 69.4, 69.6], [19.9, 24.6, 58.4, 63.9], [21.5, 22.5, 63.9, 64.1]]},
+   {"place": "stolowka", "look": "canteen_ceiling", "y": 4.49, "down": true, "rects": [[18.4, 24.6, 64.4, 69.4], [19.9, 24.6, 64.1, 64.4], [18.4, 24.6, 69.6, 72.6], [19.9, 24.6, 58.4, 63.9]]}
+  ]
+ },
  "styles": {
   "lam": {
    "off": 0.01,
@@ -37,18 +56,10 @@
     }
    ]
   },
-  "tile": {
-   "off": 0.01,
-   "bands": [
-    {
-     "h": 1.8,
-     "colour": "tile"
-    },
-    {
-     "colour": "plaster"
-    }
-   ]
-  }
+  "lamPhoto": {"off": 0.01, "bands": [{"colour": "plaster", "look": "layer:canteen_wall"}]},
+  "lamPhotoB": {"off": 0.01, "bands": [{"colour": "plaster", "look": "layer:canteen_wall_b"}]},
+  "tilePhoto": {"off": 0.01, "bands": [{"colour": "plaster", "look": "layer:canteen_tiles"}]},
+  "bathPhoto": {"off": 0.01, "bands": [{"colour": "plaster", "look": "layer:canteen_bath_tiles"}]}
  },
  "walls": [
   {
@@ -70,8 +81,8 @@
      22.5
     ]
    ],
-   "lo": "tile",
-   "hi": "lam"
+   "lo": "bathPhoto",
+   "hi": "lamPhotoB"
   },
   {
    "id": "kitchen",
@@ -100,8 +111,8 @@
      0.9
     ]
    ],
-   "lo": "lam",
-   "hi": "tile"
+   "lo": "lamPhotoB",
+   "hi": "tilePhoto"
   },
   {
    "id": "issue",
@@ -145,7 +156,7 @@
     64.4,
     69.4
    ],
-   "style": "lam"
+   "style": "lamPhotoB"
   },
   {
    "id": "dE",
@@ -157,7 +168,7 @@
     64.1,
     69.4
    ],
-   "style": "lam"
+   "style": "lamPhoto"
   },
   {
    "id": "dS",
@@ -169,16 +180,7 @@
     18.4,
     19.91
    ],
-   "style": "lam"
-  },
-  {
-   "id": "dP",
-   "place": "stolowka",
-   "axis": "z",
-   "c": 19.9,
-   "side": 1,
-   "a": [64.1, 64.41],
-   "style": "lam"
+   "style": "lamPhotoB"
   },
   {
    "id": "kW",
@@ -190,7 +192,7 @@
     69.6,
     72.6
    ],
-   "style": "tile"
+   "style": "tilePhoto"
   },
   {
    "id": "kE",
@@ -202,7 +204,7 @@
     69.6,
     72.6
    ],
-   "style": "tile"
+   "style": "tilePhoto"
   },
   {
    "id": "kN",
@@ -214,9 +216,9 @@
     18.4,
     24.6
    ],
-   "style": "tile"
+   "style": "tilePhoto"
   },
-  {"id": "dJ", "place": "stolowka", "axis": "z", "c": 19.9, "side": 1, "a": [64.1, 64.41], "style": "lam"},
+  {"id": "dJ", "place": "stolowka", "axis": "z", "c": 19.9, "side": 1, "a": [64.1, 64.41], "style": "lamPhotoB"},
   {
    "id": "bW",
    "place": "stolowka",
@@ -227,7 +229,7 @@
     58.4,
     63.9
    ],
-   "style": "tile"
+   "style": "bathPhoto"
   },
   {
    "id": "bE",
@@ -239,7 +241,7 @@
     58.4,
     63.9
    ],
-   "style": "tile"
+   "style": "bathPhoto"
   },
   {
    "id": "bS",
@@ -251,7 +253,7 @@
     19.9,
     24.6
    ],
-   "style": "tile"
+   "style": "bathPhoto"
   },
   {
    "id": "iW",
@@ -291,17 +293,6 @@
   }
  ],
  "floors": [
-  {
-   "id": "dining",
-   "place": "stolowka",
-   "rect": [
-    18.4,
-    24.6,
-    64.1,
-    69.4
-   ],
-   "floor": "lino"
-  },
   {
    "id": "issue",
    "place": "magMat",
@@ -732,6 +723,7 @@
     },
     {
      "k": "drain",
+     "lift": 0.055,
      "at": [
       23.9,
       60.8

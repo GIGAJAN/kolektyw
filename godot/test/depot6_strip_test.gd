@@ -7,6 +7,7 @@
 # Prints "DEPOT6 STRIP OK" (exit 0) or "DEPOT6 STRIP FAIL: <reason>" (exit 1).
 extends SceneTree
 
+const GameData := preload("res://scripts/game_data.gd")
 const TIMEOUT_MS := 240000
 
 var _fails: Array[String] = []
@@ -69,10 +70,11 @@ func _run() -> void:
 	var st: Dictionary = _builder.strip
 	_check(not st.is_empty(), "Depot6Strip.build gave nothing")
 	_check(int(st.get("lamperia_quads", 0)) > 30, "too few lamperia / tile quads: %s" % st.get("lamperia_quads"))
-	_check(int(st.get("floor_quads", 0)) == 2, "floor quads %s, wanted 2" % st.get("floor_quads"))
+	_check(int(st.get("floor_quads", 0)) == 8, "floor quads %s, wanted 8: the store's issue room, 3 of lino and 4 of concrete in the canteen" % st.get("floor_quads"))
 	_check((st.get("doors", []) as Array).size() >= 2, "the two outer doors were not found: %s" % (st.get("doors", []) as Array).size())
 	_test_props(st)
 	_test_gaps()
+	_test_canteen_skin()
 	_test_canteen_shape()
 	# canteen: in from the west door, to the hatch, into the kitchen, into the bath
 	await _reach("canteen door to hatch", Vector3(16.5, 0.0, 68.5), Vector3(20.8, 0.0, 68.6))
@@ -135,6 +137,59 @@ func _test_porch() -> void:
 			var hit: Variant = Geometry2D.segment_intersects_segment(Vector2(path[i - 1].x, path[i - 1].z), Vector2(path[i].x, path[i].z), Vector2(16.5, 67.9), Vector2(16.5, 69.1))
 			through = through or hit != null
 		_check(path.size() > 1 and path[-1].distance_to(goal) < 0.6 and through, "a guard's path into the canteen does not use the porch: %s" % [path])
+
+# The canteen's own photo surfaces (strip.json "skin") are drawn inside it and nowhere else (the material store keeps its own), its floors
+# and ceilings cover the rooms, and none of the old flat paint or tile colours is left on its walls.
+const CANTEEN_M2 := {"canteen_wall": 20.0, "canteen_wall_b": 50.0, "canteen_tiles": 60.0, "canteen_bath_tiles": 80.0}  # at least
+const CANTEEN_FLAT := {"canteen_lino": [32.89, 0.065, 1.0], "canteen_concrete": [44.85, 0.065, 1.0], "canteen_ceiling": [76.86, 4.49, -1.0]}  # m2, height, way it looks
+const OLD_WALL := ["LAMPERIA_GREEN", "LAMPERIA_LINE", "TILE_GREEN_GREY", "js:js_plaster"]
+
+func _test_canteen_skin() -> void:
+	var name_of := {}
+	for n: String in CANTEEN_M2.keys() + CANTEEN_FLAT.keys():
+		var mat: Material = Depot6Merge._materials.get("layer:" + n)
+		_check(mat is ShaderMaterial, "no photo material %s" % n)
+		name_of[mat] = n
+	for n: String in OLD_WALL:
+		_check(Depot6Merge._materials.has(n) or (GameData.load_data("depot6/shells")["colors"] as Dictionary).values().has(n), "the old wall colour %s has another name now: this test looks for nothing" % n)
+		name_of[Depot6Merge._materials.get(n)] = n
+	name_of.erase(null)
+	var room := AABB(Vector3(18.0, -0.1, 58.0), Vector3(7.0, 4.8, 15.0))
+	var m2 := {}
+	for m: MeshInstance3D in _builder.find_children("*", "MeshInstance3D", true, false):
+		if m.mesh == null:
+			continue
+		for s in m.mesh.get_surface_count():
+			var n: String = name_of.get(m.get_active_material(s), "")
+			if n == "":
+				continue
+			var arrays := m.mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = m.global_transform * (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+			var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+			var ix: PackedInt32Array = arrays[Mesh.ARRAY_INDEX] if arrays[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			for i in range(0, ix.size(), 3):
+				var t := [v[ix[i]], v[ix[i + 1]], v[ix[i + 2]]]
+				var inside := t.all(func(p: Vector3) -> bool: return room.has_point(p))
+				if n in OLD_WALL:
+					_check(not (inside and _on_canteen_wall(t)), "old %s left on a canteen wall at %s" % [n, t[0]])
+					continue
+				_check(inside, "%s outside the canteen: %s" % [n, t[0]])
+				m2[n] = float(m2.get(n, 0.0)) + (t[1] - t[0]).cross(t[2] - t[0]).length() * 0.5
+				if CANTEEN_FLAT.has(n):
+					var want: Array = CANTEEN_FLAT[n]
+					_check(t.all(func(p: Vector3) -> bool: return absf(p.y - want[1]) < 0.001) and normals[ix[i]].y * want[2] > 0.9, "%s lies wrong at %s" % [n, t[0]])
+	print("canteen photo surfaces, m2: %s" % m2)
+	for n: String in CANTEEN_M2:
+		_check(float(m2.get(n, 0.0)) > CANTEEN_M2[n], "too little %s: %.1f m2" % [n, m2.get(n, 0.0)])
+	for n: String in CANTEEN_FLAT:
+		_check(absf(float(m2.get(n, 0.0)) - CANTEEN_FLAT[n][0]) < 0.05, "%s covers %.2f m2, wanted %.2f" % [n, m2.get(n, 0.0), CANTEEN_FLAT[n][0]])
+
+# A triangle within 2 cm of the inner side of an outer wall or of a partition's side. [axis (0 = x, 2 = z), where]
+func _on_canteen_wall(t: Array) -> bool:
+	for w: Array in [[0, 18.4], [0, 19.9], [0, 24.6], [2, 58.4], [2, 63.9], [2, 64.1], [2, 64.4], [2, 69.4], [2, 69.6], [2, 72.6]]:
+		if t.all(func(p: Vector3) -> bool: return absf(p[w[0]] - w[1]) < 0.02):
+			return true
+	return false
 
 # The canteen's outside is the baked shape (#804): it stands in the map, and nothing of it hangs in the doorway or the porch's
 # way in, where only the colliders would tell a player that it is not there.
