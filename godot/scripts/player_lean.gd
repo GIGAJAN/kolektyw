@@ -15,6 +15,9 @@ var _distance: float
 var _roll_deg: float
 var _up: float
 var _ease: float
+var _ease_in: float
+var _since := 0.0      # seconds since the wanted lean last changed
+var _want := Vector2.ZERO
 var _eye_stand: float
 var _head_radius: float
 var _sphere := SphereShape3D.new()
@@ -24,6 +27,7 @@ func _init(cfg: Dictionary) -> void:
 	_roll_deg = float(cfg["leanRollDeg"])
 	_up = float(cfg["leanUp"])
 	_ease = float(cfg["leanEase"])
+	_ease_in = float(cfg["leanEaseIn"])
 	_eye_stand = float(cfg["eyeHeight"])
 	_head_radius = float(cfg["leanHeadRadius"])
 	_sphere.radius = _head_radius
@@ -33,7 +37,12 @@ func is_leaning() -> bool:
 
 # want_side -1..1 (A / D), want_fwd 0..1 (W), both 0 when not leaning. `eye` = current eye height above the feet.
 func update(body: CharacterBody3D, delta: float, want_side: float, want_fwd: float, eye: float, crouched: bool) -> void:
-	var k := 1.0 - exp(-_ease * delta)
+	if Vector2(want_side, want_fwd) != _want:
+		_want = Vector2(want_side, want_fwd)
+		_since = 0.0
+	_since += delta
+	# The head starts off gently: the rate grows from nothing over the first moment (#1084).
+	var k := 1.0 - exp(-_ease * delta * minf(1.0, _since / maxf(_ease_in, 0.001)))
 	_side = lerpf(_side, want_side, k)
 	_fwd = lerpf(_fwd, want_fwd, k)
 	var len := Vector2(_side, _fwd).length()

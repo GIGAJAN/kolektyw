@@ -31,6 +31,8 @@ const VIEWPOINTS := [
 	["platform at the station (#554)", 20.0, -3.3, 90.0],
 	["water tower + signal box (#554)", -70.0, -3.0, 90.0],
 	["warehouse (magazyn)", 81.0, 20.0, 180.0],
+	["hall roof, north (#612)", -85.8, 24.5, 180.0, "", 10.9],
+	["hall roof, south (#612)", -85.8, 94.0, 0.0, "", 12.1],
 	["workshops hall (#606)", -65.0, 78.0, 180.0],
 	["workshops strip in (#606)", -62.0, 91.5, 180.0],
 	["wagon graveyard (#558)", 34.0, 112.0, -90.0],
@@ -78,16 +80,16 @@ func _measure(sc: String, real: bool) -> void:
 	root.add_child(cam)
 	cam.make_current()
 	for vp in VIEWPOINTS:
-		var pos := Vector3(vp[1], 1.6, vp[2])
+		var pos := Vector3(vp[1], float(vp[5]) if vp.size() > 5 else 1.6, vp[2])  # optional 6th: eye height (on the roof)
 		cam.global_position = pos
 		cam.rotation = Vector3(0, deg_to_rad(float(vp[3])), 0)
 		if player != null:
-			player.global_position = Vector3(pos.x, 0.02, pos.z)
+			player.global_position = Vector3(pos.x, pos.y - 1.58, pos.z)
 		if scene.has_method("update_cells"):
 			scene.call("update_cells")
 		# The scene's own guards walk their routes, so the close-up places two of its own, for this viewpoint only.
 		var close: Array[Node] = []
-		if vp.size() > 4:
+		if vp.size() > 4 and vp[4] == "guards":
 			for side in [-0.8, 0.8]:
 				var g := GUARD.instantiate() as Node3D
 				g.position = Vector3(pos.x, 0.0, pos.z) + cam.global_basis * Vector3(side, 0.0, -5.0)

@@ -27,8 +27,7 @@ func start(body: CharacterBody3D, l: Node3D) -> void:
 		y = l.top_y - 0.05
 	y = clampf(y, base.y, l.top_y)
 	body.global_position = Vector3(base.x, y, base.z)
-	body.velocity = Vector3.ZERO
-	body.rotation.y = atan2(-l.face.x, -l.face.z)  # look at the rungs
+	body.velocity = Vector3.ZERO   # the view is left where you point it (#1084)
 
 func stop() -> void:
 	active = false
