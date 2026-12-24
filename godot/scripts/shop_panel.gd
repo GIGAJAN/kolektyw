@@ -27,7 +27,7 @@ func buy(id: String) -> String:
 	_said = ""
 	if why == "":
 		Sfx.play("coins", float(GameData.load_data("buyers")["BUYER_SOUNDS"]["coins"]))
-		note = ("Kupiono: %s. Masz na wyprawy." if Shop.sells_tool(id) else "Kupiono: %s. Leży w schowku.") % Shop.name_of(id)
+		note = String(Shop.cfg()["BOUGHT"]["tool" if Shop.sells_tool(id) else "item"]) % Shop.name_of(id)
 		_gs.save_game()
 		if is_open:
 			view.sale(id)

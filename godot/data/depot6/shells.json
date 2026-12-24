@@ -50,8 +50,8 @@
     {
       "_comment": "One continuous sawtooth roof over the whole repair-works hall block (the item rects are merged where they share x0/x1 and touch in z). The zaplecze stands as tall as the halls under it; its rooms get a ceiling at innerH (stage 5 makes the antresola walkable). pitch 5.6 gives teeth of 5.58 m over the 50.2 m hall row and 5.5 m over the 22 m workshops, so the two pieces read as one roof.",
       "id": "halaZespol", "ids": ["lakiernia", "halaWag", "zaplecze", "halaLok", "warsztaty"], "kind": "saw", "h": 10, "pitch": 5.6,
-      "_walk": "The whole roof is solid and walked on (depot6_roof_walk.gd): from the top of drHal a ladder on every glazed face, in one row at ladderX. foot = glazing line to the climbing line, exit = glazing line back onto the slope (m).",
-      "walk": {"ladderX": -60, "foot": 0.6, "exit": 0.6}
+      "_walk": "The whole roof is solid and walked on (depot6_roof_walk.gd): from the top of drHal a ladder on every glazed face, in one row at ladderX. foot = glazing line to the climbing line, exit = glazing line back onto the slope (m). hatches = skylights that stand open, [x, z of the glazing line]: the ways up from the crane walkways (#612), west of the first column, which narrows the walkway too much to pass.",
+      "walk": {"ladderX": -60, "foot": 0.6, "exit": 0.6, "hatches": [[-85.8, 50.9], [-85.8, 73.2]]}
     }
   ],
   "foundry": {
