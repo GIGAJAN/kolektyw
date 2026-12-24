@@ -42,6 +42,7 @@ class Place:
     shift = own noise, so that no two walls get the same stains."""
 
     def __init__(self, side, c, start, turn=None, foot=0.0, top=14.0, slope=None, smoke=(), runs=(), rust=(), hot=None, shift=0.0):
+        self.side, self.c, self.start = side, c, start
         self.k = {"N": 1, "S": 1, "W": -1, "E": -1}[side]           # one step out of the wall along its bricks
         self.base = {"N": start + c, "W": start + c}.get(side, (2 * turn if turn is not None else 0) - start - c)
         self.foot, self.top, self.slope, self.smoke, self.runs, self.rust, self.hot, self.shift = foot, top, slope, smoke, runs, rust, hot, shift

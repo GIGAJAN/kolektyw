@@ -96,6 +96,7 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 			_b(zone, s, maxf(a0, o["a"] - 0.2), minf(a1, o["b"] + 0.2), o["top"] + float(F["lintelH"]), o["top"] + float(F["gateSootH"]), 0.0, 0.02, "brickSoot")
 	# windows
 	var wins: Array = s["wins"] if s.has("wins") else _windows(s, ops, F, cfg, rec)  # emit_walls plans them first, so the wall hole matches (#579)
+	wins = wins.filter(func(w): return w["kind"] != "own")  # only the hole is cut here
 	for w in wins:
 		if w.get("kind", "flat") == "flat":
 			_window(zone, s, w, F, dark)
@@ -144,6 +145,10 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 
 # The windows of an outer segment, planned BEFORE the wall is built (#579): the steel / glass-block ones are cut out of the wall.
 static func plan_windows(s: Dictionary, ops: Array, cfg: Dictionary) -> Array:
+	var own := Depot6FoundryGlass.plan(s, cfg)  # the foundry draws its own windows; the see-through ones still need their hole
+	own.append_array(Depot6Yard.hut_hole(s))  # the weigher's hut as well
+	if not own.is_empty():
+		return own
 	if s["kind"] != "outer" or (cfg["facade"]["skipIds"] as Array).has(String(s["r"]["id"])):
 		return []
 	return _windows(s, ops, cfg["facade"], cfg, {})

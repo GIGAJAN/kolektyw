@@ -1,7 +1,7 @@
 # Depot 6 foundry (odlewnia) exterior in the style of the ZNTK Poznan brick halls: three roofs, brick gable ends with
 # round windows, steel-framed windows with segmental tops, a cornice, a gate lintel and the cupola furnace shaft.
 # All visual (no colliders); numbers are in shells.json "foundry". A wall drawn by a baked shape (shells.json "skins", #1018) gets
-# none of these pieces: the shape has its own windows, trim and gable.
+# none of these pieces: the shape has its own windows, trim and gable, with real glass in them (depot6_foundry_glass.gd).
 class_name Depot6Foundry
 extends RefCounted
 
@@ -19,6 +19,7 @@ static func build(zone: Depot6Zone, cfg: Dictionary) -> void:
 	rng.seed = int(f["brokenSeed"])
 	for w in f["windows"]:
 		_window(zone, f, w, rng, Depot6Skins.drawn("odlewnia", cfg, w[0], float(w[1])))
+	Depot6FoundryGlass.build(zone, cfg)
 	for z in f["gables"]:
 		if north if float(z[1]) > 0.0 else south:
 			continue

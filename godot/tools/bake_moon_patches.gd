@@ -1,5 +1,5 @@
 # Bakes the moonlight that falls through the openings of a depot 6 hall (#581) into data/depot6/moon_patches.json.
-#   godot --headless --path godot -s res://tools/bake_moon_patches.gd [-- picture.png]
+#   godot --headless --path godot -s res://tools/bake_moon_patches.gd [-- picture.png] [only=<hall>: the others stay as they are]
 # The map is laid out by RAYS, not by places: a texel is the spot of the floor plane a moon ray would reach if nothing stood in its way
 # (MoonPatches.landing). For every ray that passes an opening (skylight line of the saw roof, steel window) it keeps
 #   light   0..15: how much of the moon gets past the glazing bars, sheets, beams and dirty panes,
@@ -11,9 +11,9 @@ extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const FILE := "res://data/depot6/moon_patches.json"
-# Every hall the moon can get into. The forge has windows only on the east and south, the foundry's are painted panes on a whole wall, the
-# compressor house has none; the garage, the loco shed and the material store wait for PR #943 (their windows change).
-const HALLS := ["halaWag", "warsztaty", "halaLok", "zaplecze", "lakiernia"]
+# Every hall the moon can get into. The forge has windows only on the east and south, the compressor house has none; the garage, the loco
+# shed and the material store have see-through windows since PR #943, but no map yet.
+const HALLS := ["halaWag", "warsztaty", "halaLok", "zaplecze", "lakiernia", "odlewnia"]
 const TEXEL := 0.025        # as the other surfaces of the halls: 40 pixels a metre
 const BLOCK := 8
 const RAYS := 16
@@ -23,6 +23,8 @@ const GLASS := 0.72         # what the dirty glass lets through; a missing pane 
 const MOON_BLUR := 0.0022   # half the moon's width as a slope: the edge softens with the way the light has come
 const FRAME := 1.3          # this far along the ray from an opening everything is still its frame, kerb or beam (m)
 const MIN_AREA := 0.15      # smaller lit spots are not listed (m2)
+const MIN_WIDE := 0.15      # nor slivers narrower than this: light grazing the edge of a deck (m)
+const JOIN := {"odlewnia": 24}  # texels a post's shadow may cut out of one patch, across it (elsewhere 6)
 const SHAFTS := 5
 const SHAFT_GAP := 9.0      # shafts stand at least this far apart along the hall (m)
 const SHAFT_DROP := 4.0     # a shaft that ends on a beam before it has fallen this far (m) is not worth it: it has barely come in
@@ -38,8 +40,12 @@ func _initialize() -> void:
 	await process_frame
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FILE)) if FileAccess.file_exists(FILE) else {}
 	var t0 := Time.get_ticks_msec()
-	data["halls"] = {}
-	for id: String in HALLS:
+	var args := OS.get_cmdline_user_args()
+	var only := HALLS.filter(func(id: String) -> bool: return args.has("only=" + id))
+	if only.is_empty():
+		only = HALLS
+		data["halls"] = {}
+	for id: String in only:
 		data["halls"][id] = bake(map, id)
 	var f := FileAccess.open(FILE, FileAccess.WRITE)
 	f.store_string(to_text(data))
@@ -51,8 +57,7 @@ func _initialize() -> void:
 			print("  %s on %s y %s centre %s size %s lit %s m2" % [p["opening"], p["on"], p["y"], p["centre"], p["size"], p["lit"]])
 		for p: Dictionary in h["shafts"]:
 			print("  shaft ", p)
-		var args := OS.get_cmdline_user_args()
-		if not args.is_empty():
+		if not args.is_empty() and not args[0].begins_with("only="):
 			picture(h).save_png(args[0])
 	quit(0)
 
@@ -90,7 +95,17 @@ static func openings(map: Node, id: String) -> Array:
 			out.append({"id": "window%s%d" % [rec["side"], roundi((w["a0"] + w["a1"]) * 0.5)], "kind": "window",
 				"o": across * float(rec["c"]) + along * float(w["a0"]) + Vector3(0, float(w["y0"]), 0),
 				"u": along * (float(w["a1"]) - float(w["a0"])), "v": Vector3(0, float(w["y1"]) - float(w["y0"]), 0), "n": across * float(rec["out"])})
+	if id == Depot6FoundryGlass.ID:  # its windows are holes in a baked wall, the facade does not know them; the brick round an arch or a round one stops the rays
+		for r: Dictionary in Depot6FoundryGlass.records:
+			out.append(_hole(r, "window%s%d" % [r["side"], roundi(r["at"])], r["a0"], r["a1"], r["low"], float(r["yt"]) + float(r["rise"])))
+		for r: Dictionary in Depot6FoundryGlass.rounds:
+			out.append(_hole(r, "round%s" % r["side"], float(r["at"]) - float(r["r"]), float(r["at"]) + float(r["r"]), float(r["y"]) - float(r["r"]), float(r["y"]) + float(r["r"])))
 	return out.filter(func(o: Dictionary) -> bool: return (o["n"] as Vector3).dot(Depot6Moon.direction()) > 0.05)  # the moon stands on its other side
+
+static func _hole(r: Dictionary, id: String, a0: float, a1: float, y0: float, y1: float) -> Dictionary:
+	var along := Vector3(0, 0, 1) if r["axis"] == "z" else Vector3(1, 0, 0)
+	var across := Vector3(1, 0, 0) if r["axis"] == "z" else Vector3(0, 0, 1)
+	return {"id": id, "kind": "window", "o": across * float(r["c"]) + along * a0 + Vector3(0, y0, 0), "u": along * (a1 - a0), "v": Vector3(0, y1 - y0, 0), "n": across * float(r["out"])}
 
 static func hall_rect(id: String) -> Rect2:
 	for b: Dictionary in GameData.load_data("depot6/buildings")["ITEMS"]:
@@ -191,6 +206,7 @@ static func spots(o: Dictionary, lit: Dictionary, map: Node, id: String, floor_y
 	var t := Depot6Moon.travel()
 	var out := []
 	var seen := {}
+	var join: int = JOIN.get(id, 6)
 	for c0: Vector2i in lit:
 		if seen.has(c0):
 			continue
@@ -212,13 +228,13 @@ static func spots(o: Dictionary, lit: Dictionary, map: Node, id: String, floor_y
 			sum += v.x / LEVELS
 			y += v.y
 			n += 1
-			for j in range(-6, 7):
+			for j in range(-join, join + 1):
 				for i in range(-18, 19):  # over the shadow of a glazing bar
 					var e := c + Vector2i(i, j)
 					if lit.has(e) and not seen.has(e) and absf(lit[e].y - v.y) < 0.1 and _on(e, lit[e].y, map, id, floor_y) == kind:
 						seen[e] = true
 						todo.append(e)
-		if sum * TEXEL * TEXEL >= MIN_AREA:
+		if sum * TEXEL * TEXEL >= MIN_AREA and minf(box.size.x, box.size.y) >= MIN_WIDE:
 			out.append({"opening": o["id"], "on": kind, "y": snappedf(y / n, 0.01), "centre": _v2(box.get_center()), "size": _v2(box.size), "yaw": 0,
 				"stripes": true, "lit": snappedf(sum * TEXEL * TEXEL, 0.01)})
 	return out

@@ -147,6 +147,9 @@ _comment@2 "The passenger c…" · bogieAt@3 8.5 · bufferFace@4 12.3 · variant
 ## flat_wagon.json (13 lines)
 _comment@2 "The flat wagon …" · bogieAt@3 4.3 · bufferFace@4 7 · variants@5 L3 · wrecks@10 L1
 
+## foundry_windows.json (23 lines)
+_comment@1 "The see-through…" · glass@2 0.2 · windows@2 L17 · round@20 L2
+
 ## foundry_zone.json (72 lines)
 _comment@1 "Depot 6 scrap y…" · doorFront@2 2.5 · doorSide@3 0.3 · ladderFoot@4 1.2 · gap@5 0.2 · obstacles@6 L3 · keepOut@7 L3 · yard@12 D8
 farm@29 D11 · pumpHouse@54 D4 · pipes@60 D4
@@ -349,15 +352,16 @@ ELEVATED@1 L21 · FIRE_WALLS@172 L1 · LADDERS@187 L11 · STAIRS_UP@281 L10 · U
 ## loot.json (335 lines)
 depot@1 L54 · _parts@327 L5
 
-## material_allowlist.json (21 lines)
-_comment@1 "Justified excep…" · nodePrefixes@2 L8 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D13
+## material_allowlist.json (22 lines)
+_comment@1 "Justified excep…" · nodePrefixes@2 L9 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D14
 
-## moon_patches.json (903 lines)
-_comment@2 "Moonlight in th…" · look@3 D16 · halls@66 D5
-### halls (5)
+## moon_patches.json (1131 lines)
+_comment@2 "Moonlight in th…" · look@3 D16 · halls@66 D6
+### halls (6)
 - halaLok · L503 · x -88…57.2 · z -34…73.2 · in table
 - halaWag · L67 · x -88…31.5 · z -34…52.3
 - lakiernia · L837 · x -88…23 · z -34…31.5
+- odlewnia · L902 · x -46…109 · z -22…140
 - warsztaty · L304 · x -88…73.2 · z -42…95.2 · in table
 - zaplecze · L737 · x -88…52.3 · z -34…57.2
 
@@ -480,19 +484,19 @@ _comment@1 "Depot 6 roofs (…" · shader@2 D16
 ## sheds.json (14 lines)
 _comment@1 "Depot 6 garages…" · shader@2 D11 · fencePhoto@7 D12
 
-## shells.json (361 lines)
+## shells.json (362 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D62 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D21 · heightDefault@22 3.2
 _flushStepsComment@23 "The wall of the…" · flushSteps@24 D1 · partHeight@25 D6 · wallColor@34 D16 · wallColorDefault@40 "brick" · roofColor@41 D3
-roofColorDefault@42 "tar" · roof@44 D6 · roofGroups@48 L1 · foundry@56 D19 · roofFlatT@84 0.3 · roofWalk@85 L3 · roofKerb@86 D5
-_roofWalkComment@91 "#607: flat roof…" · saw@92 D14 · gableRise@93 3 · noPilasters@95 L2 · wear@96 D11 · pilaster@97 D5 · skins@98 D3 · facade@124 D42
-steelWindow@136 D43 · wallDetails@156 D7 · door@168 D5 · garageDoor@169 D4 · extraDoors@170 D6 · doorOverride@178 D0
-_windowsComment@179 "Real see-throug…" · windows@180 D3 · _windowRowsComment@185 "Hand-placed win…" · windowRows@186 D1 · patchColor@194 D2
-patchKinds@195 L2 · patchH@196 0.1 · dockH@198 1.2 · bund@199 D3 · tankVH@200 10 · tankHR@201 1.5 · chimneyH@202 L2 · wiata@203 D5 · containerH@204 2.6
-dystrH@205 1.8 · trafo@206 D5 · skip@208 L6 · props@209 L8 · wallKinds@210 L4 · oldModels@211 D9 · zones@223 D8 · cells@234 D5 · cellFloor@238 D5
-_hallFloorComment@239 "Hall floors by …" · hallFloor@240 D3 · _cellsComment@245 "hale = one cell…" · openWalls@246 L3
-_openWallsComment@251 "Shared walls re…" · columns@252 D6 · openRange@253 12 · cellCheckSeconds@254 0.3 · floorH@255 0.1
-_floorHComment@256 "The JS floor wa…" · streaming@258 D9 · ground@270 D5 · fence@278 D23 · tracks@286 D22 · table@301 D12 · levels@312 D10
-bounds@322 D3 · nav@323 D12 · graveyardGrowth@329 D9 · oldParts@347 D4
+roofColorDefault@42 "tar" · roof@44 D6 · roofGroups@48 L1 · foundry@56 D20 · roofFlatT@85 0.3 · roofWalk@86 L3 · roofKerb@87 D5
+_roofWalkComment@92 "#607: flat roof…" · saw@93 D14 · gableRise@94 3 · noPilasters@96 L2 · wear@97 D11 · pilaster@98 D5 · skins@99 D3 · facade@125 D42
+steelWindow@137 D43 · wallDetails@157 D7 · door@169 D5 · garageDoor@170 D4 · extraDoors@171 D6 · doorOverride@179 D0
+_windowsComment@180 "Real see-throug…" · windows@181 D3 · _windowRowsComment@186 "Hand-placed win…" · windowRows@187 D1 · patchColor@195 D2
+patchKinds@196 L2 · patchH@197 0.1 · dockH@199 1.2 · bund@200 D3 · tankVH@201 10 · tankHR@202 1.5 · chimneyH@203 L2 · wiata@204 D5 · containerH@205 2.6
+dystrH@206 1.8 · trafo@207 D5 · skip@209 L6 · props@210 L8 · wallKinds@211 L4 · oldModels@212 D9 · zones@224 D8 · cells@235 D5 · cellFloor@239 D5
+_hallFloorComment@240 "Hall floors by …" · hallFloor@241 D3 · _cellsComment@246 "hale = one cell…" · openWalls@247 L3
+_openWallsComment@252 "Shared walls re…" · columns@253 D6 · openRange@254 12 · cellCheckSeconds@255 0.3 · floorH@256 0.1
+_floorHComment@257 "The JS floor wa…" · streaming@259 D9 · ground@271 D5 · fence@279 D23 · tracks@287 D22 · table@302 D12 · levels@313 D10
+bounds@323 D3 · nav@324 D12 · graveyardGrowth@330 D9 · oldParts@348 D4
 
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8
@@ -597,8 +601,8 @@ _comment@1 "The VL10 electr…" · track@2 "t6" · s@3 28 · sec@4 D27 · bogie@
 ## wrecks.json (32 lines)
 _comment@1 "The wrecks of d…" · wagons@2 L12 · loco@16 D12 · stacks@30 D4
 
-## yard.json (129 lines)
-_comment@1 "Depot 6 stage 6…" · defs@2 D8 · areas@12 D5 · ramp@108 D3 · plate@113 D8 · hutFloor@117 D4 · hutWindow@121 D8 · tower@122 D9
+## yard.json (133 lines)
+_comment@1 "Depot 6 stage 6…" · defs@2 D8 · areas@12 D5 · ramp@108 D3 · plate@113 D8 · hutFloor@117 D4 · hutWindow@121 D13 · tower@126 D9
 ### areas (4)
 - budkaWag · L14 · x 61.9…66.1 · z 29.4…33.1
 - kamorka · L100 · x 70.4…76.6 · z -24.6…-22.5 · in lokomotywownia

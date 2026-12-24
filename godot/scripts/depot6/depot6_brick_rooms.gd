@@ -56,6 +56,11 @@ static func walls_of(id: String, cfg: Dictionary) -> Array:
 				var face := c + way * (t * 0.5 if w["between"] else t)
 				var back := face - way * t
 				out.append({"wall": w, "along_z": along_z, "face": face, "way": way, "lo": minf(face, back), "hi": maxf(face, back), "a0": a0, "a1": a1, "top": minf(r["h"], w["top"]), "part": part})
+	if id == Depot6FoundryGlass.ID:  # its hall is open up to the roof (PR #1089): the brick runs on into both gables, soot as at the top of the wall
+		var hall: Dictionary = cfg["foundry"]["hall"]
+		for w: Dictionary in out:
+			if not w["along_z"] and absf(float(w["top"]) - float(hall["eave"])) < 0.05:
+				w["reach"] = float(hall["eave"]) + float(hall["rise"])
 	return out + _garage_walls(id)
 
 # The thin walls between the brick garages (Depot6Garages), one entry per side: each garage runs its stains on round its own corners.
@@ -148,7 +153,7 @@ static func _row_at(walls: Array, c: Vector3, n: Vector3, past: float) -> int:
 	for w: Dictionary in walls:
 		var across := c.x if w["along_z"] else c.z
 		var along := c.z if w["along_z"] else c.x
-		if c.y > float(w["top"]) + 0.01 or across < float(w["lo"]) - 0.01 or across > float(w["hi"]) + 0.01 or along < float(w["a0"]) - past or along > float(w["a1"]) + past:
+		if c.y > float(w.get("reach", w["top"])) + 0.01 or across < float(w["lo"]) - 0.01 or across > float(w["hi"]) + 0.01 or along < float(w["a0"]) - past or along > float(w["a1"]) + past:
 			continue
 		var looks := (n.x if w["along_z"] else n.z) * float(w["way"])
 		if looks < -0.5 and w["wall"]["between"]:

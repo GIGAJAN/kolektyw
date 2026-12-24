@@ -33,6 +33,7 @@ import depot_cars_shapes                                          # noqa: E402
 import depot_canteen_shapes                                       # noqa: E402
 import depot_foundry_sides                                        # noqa: E402
 import depot_foundry_shapes                                       # noqa: E402
+import depot_foundry_windows                                      # noqa: E402
 import depot_stops_shapes                                         # noqa: E402
 import depot_machines_shapes                                      # noqa: E402
 import depot_heat_shapes                                          # noqa: E402
@@ -102,6 +103,8 @@ def main():
                         "Depot 6 props, set '%s', layer '%%s' (#801). Written by tools/bake_depot_props.py, never by hand." % name)
         info, size = save_meshes(meshes, os.path.join(DATA, "props_%s" % name),
                                  "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.")
+        if name.startswith("foundry"):
+            depot_foundry_windows.write()
         tri = {i["piece"]: 0 for i in info}
         for i in info:
             tri[i["piece"]] += i["corners"] // 3

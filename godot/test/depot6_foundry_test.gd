@@ -243,13 +243,17 @@ func _roof_checks(cfg: Dictionary) -> void:
 	var ends := 0.0
 	var over := 0.0
 	var under := 0
+	var lowest := INF
 	for key in zone.merge._b:
-		for p: Vector3 in zone.merge._b[key]["v"]:
+		for i: int in zone.merge._b[key]["v"].size():
+			var p: Vector3 = zone.merge._b[key]["v"][i]
+			var up: float = zone.merge._b[key]["n"][i].y
 			if absf(p.x - float(h["ridgeX"])) > half + 0.001 or p.y > float(h["eave"]) + float(h["rise"]) + 0.001:
 				continue  # the other roofs, the lantern's cap
-			if p.x < float(h["x1"]) and is_equal_approx(p.y, float(h["eave"])):
+			if up < -0.5 and p.y > 12.0:  # the underside, open to the hall (the annex's slab begins under its eave)
 				under += 1
-			if p.y < float(h["eave"]) + 0.02:
+				lowest = minf(lowest, p.y)
+			if p.y < float(h["eave"]) + 0.02 or up < 0.1:
 				continue
 			var flat := float(h["eave"]) + float(h["rise"]) * (1.0 - absf(p.x - float(h["ridgeX"])) / half)
 			sag = maxf(sag, flat - p.y)
@@ -258,7 +262,7 @@ func _roof_checks(cfg: Dictionary) -> void:
 				ends = maxf(ends, absf(flat - p.y))
 	_check(sag > 0.1 and sag <= 0.25, "the hall roof sags %.2f m" % sag)
 	_check(over < 0.001 and ends < 0.001, "the hall roof leaves its gables: %.3f m over the slope, %.3f m off at the ends" % [over, ends])
-	_check(under >= 6, "the hall roof is open from below")
+	_check(under >= 6 and is_equal_approx(lowest, float(h["eave"])), "the hall roof is open from below, or hangs under its eaves (%.2f)" % lowest)
 	_check(zone.boxes.is_empty(), "the foundry roofs got colliders")
 	print("foundry hall roof: sags %.2f m" % sag)
 

@@ -173,10 +173,7 @@ static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, cfg: Dictiona
 
 # Dirty glass pane: the lower rows dirtier (rain runs down), per-pane tone, a dark smear running down from the top on some.
 static func _glass_pane(g: Dictionary, s: Dictionary, SW: Dictionary, gcol: Color, wid: int, i: int, j: int, nr: int, pa: float, pb: float, pya: float, pyb: float, oc: float, out: Vector3, seed: int) -> void:
-	var tone := 0.85 + 0.25 * _h(wid, i * 31 + j, 21, seed)
-	var rowf := float(j) / float(maxi(1, nr - 1))  # 0 bottom .. 1 top
-	var c := gcol * (0.8 + 0.2 * rowf) * tone
-	c.a = clampf(lerpf(float(SW["glassAlphaLow"]), float(SW["glassAlpha"]), rowf) * (0.9 + 0.2 * _h(wid, i * 31 + j, 22, seed)), 0.0, 0.95)
+	var c := _pane_color(SW, gcol, wid, i, j, nr, seed)
 	_quad(g, _p(s, pa, oc, pya), _p(s, pb, oc, pya), _p(s, pb, oc, pyb), _p(s, pa, oc, pyb), out, c)
 	if _h(wid, i * 31 + j, 23, seed) < float(SW["smearShare"]):
 		var sx := snappedf(pa + (pb - pa) * 0.6 * _h(wid, i * 31 + j, 24, seed), 0.025)
@@ -184,6 +181,13 @@ static func _glass_pane(g: Dictionary, s: Dictionary, SW: Dictionary, gcol: Colo
 		var sc := gcol * 0.5
 		sc.a = 0.5
 		_quad(g, _p(s, sx, oc - 0.008, pyb - sl), _p(s, minf(sx + 0.12, pb), oc - 0.008, pyb - sl), _p(s, minf(sx + 0.12, pb), oc - 0.008, pyb), _p(s, sx, oc - 0.008, pyb), out, sc)
+
+static func _pane_color(SW: Dictionary, gcol: Color, wid: int, i: int, j: int, nr: int, seed: int) -> Color:
+	var tone := 0.85 + 0.25 * _h(wid, i * 31 + j, 21, seed)
+	var rowf := float(j) / float(maxi(1, nr - 1))  # 0 bottom .. 1 top
+	var c := gcol * (0.8 + 0.2 * rowf) * tone
+	c.a = clampf(lerpf(float(SW["glassAlphaLow"]), float(SW["glassAlpha"]), rowf) * (0.9 + 0.2 * _h(wid, i * 31 + j, 22, seed)), 0.0, 0.95)
+	return c
 
 # The tilted sash: hinged at its bottom edge (depth `od` into the wall), its top swings into the hall by `deg`.
 # Bars are extruded parallelograms along the wall; glass is tilted quads.

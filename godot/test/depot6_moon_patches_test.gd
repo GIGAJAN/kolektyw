@@ -156,9 +156,9 @@ func _dark_places() -> void:
 	# in every baked hall, under the solid roof between the patches; then outside and in halls without a map
 	for p: Vector3 in [Vector3(-60, 0.1, 45.5), Vector3(-50, 0.1, 38.5), Vector3(-40, 0.1, 33), Vector3(-86, 0.1, 34),
 			Vector3(-60, 0.1, 82), Vector3(-45, 0.1, 86), Vector3(-80, 3.5, 90), Vector3(-60, 0.1, 71), Vector3(-40, 0.1, 60),
-			Vector3(-50, 0.1, 54.5), Vector3(-50, 4.0, 55.5), Vector3(-60, 0.1, 28), Vector3(-40, 3.0, 24.5)]:
+			Vector3(-50, 0.1, 54.5), Vector3(-50, 4.0, 55.5), Vector3(-60, 0.1, 28), Vector3(-40, 3.0, 24.5), Vector3(-36, 0.1, 121.3)]:
 		_check(MoonPatches.at(p) == 0.0, "light under the solid roof at %s" % p)
-	for p: Vector3 in [Vector3(-100, 0.1, 40), Vector3(-19, 0.1, 43), Vector3(-38, 0.1, 120), Vector3(-33, 0.1, 83), Vector3(76, 0.1, -18), Vector3(-13, 0.1, 118)]:
+	for p: Vector3 in [Vector3(-100, 0.1, 40), Vector3(-19, 0.1, 43), Vector3(-33, 0.1, 83), Vector3(76, 0.1, -18), Vector3(-13, 0.1, 118)]:
 		_check(MoonPatches.at(p) == 0.0, "indoor moonlight outside or in a hall without a map at %s" % p)
 	for id: String in MoonPatches.halls():  # patches stay patches: most of a hall's floor is black
 		var r: Array = MoonPatches.halls()[id]["rect"]
@@ -166,4 +166,5 @@ func _dark_places() -> void:
 		for j in 40:
 			for i in 100:
 				lit += 1 if MoonPatches.at(Vector3(lerpf(r[0], r[2], (i + 0.5) / 100.0), 0.1, lerpf(r[1], r[3], (j + 0.5) / 40.0))) > 0.0 else 0
-		_check(lit < 400, "%s: %d %% of its floor is moonlit" % [id, lit / 40])
+		var most := 16 if id == "odlewnia" else 10  # %; the foundry's tall west windows let more in, agreed in PR #1089
+		_check(lit < most * 40, "%s: %d %% of its floor is moonlit" % [id, lit / 40])

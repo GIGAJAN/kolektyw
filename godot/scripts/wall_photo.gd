@@ -148,6 +148,8 @@ static func key_for(s: Dictionary, ops: Array, wins: Array, cfg: Dictionary, seg
 		for o in ops:
 			holes.append(Vector4(o["a"], o["b"], s["base"] + float(o.get("bottom", 0.0)), s["base"] + float(o["top"])))
 		for v in wins:
+			if v.has("foundry"):
+				continue  # listed below with all the foundry's windows
 			var fr := float(cfg["facade"]["frame"]) if is_shared and v.get("kind", "flat") == "flat" else 0.0  # its lintel lies on the frame
 			holes.append(Vector4(v["a0"], v["a1"], float(v["y0"]) - fr, float(v["y1"]) + fr))
 		var gable := Vector3.ZERO
