@@ -1,7 +1,7 @@
 # A manhole of the car park or the PGR whose lid you can prise off (#1128): look at it and hold E (4 s with a crowbar, 12 s with bare
 # hands), the cast iron scraping loudly all the while. The lid is then left beside the black hole as an ordinary dropped piece and the
 # neighbourhood's karma falls (karma_logic.gd). Looks: manhole_art.gd (no colliders, so the guards' walkable mesh is as it was).
-# Open = "picked" in the save ("lid_<id>"), so the lid is back on the next game day like all raid loot (#909). In a room it is a claim
+# Open = "picked" in the save ("lid_<id>"), so the lid is back when you come on the next game day, like all raid loot (#909). In a room it is a claim
 # the host decides (net_loot.gd, "lid_<id>_open"), as the converter's cut (#1035): one winner drops the lid and pays, everybody sees
 # the hole. Numbers, words, spots: data/manhole_spots.json. Tests: test/manhole_test.gd, test/net_manhole_test.gd.
 extends Node3D
@@ -86,9 +86,10 @@ func refresh() -> void:
 	if _it == null:
 		return
 	var gs := get_node("/root/GameState")
-	if _flag.raised and not gs.is_picked(place_id, spot_id):
+	if not open and _flag.raised and not gs.is_picked(place_id, spot_id):
 		gs.mark_picked(place_id, spot_id)
-	var done: bool = gs.is_picked(place_id, spot_id)
+	# a raid goes on past midnight: the lid must not come back before your eyes, only the next time you ride here
+	var done: bool = open or gs.is_picked(place_id, spot_id)
 	if done != open:
 		_show_open(done)
 	_bar = _has_bar()
@@ -112,8 +113,8 @@ func _has_bar() -> bool:
 	return (get_node("/root/GameState").state["tools"] as Array).has("crowbar")
 
 func _process(_delta: float) -> void:
-	if open != get_node("/root/GameState").is_picked(place_id, spot_id) or _bar != _has_bar():
-		refresh()  # a new game day (the lid is back) or a crowbar came or went
+	if _bar != _has_bar() or (not open and get_node("/root/GameState").is_picked(place_id, spot_id)):
+		refresh()  # a crowbar came or went, or the save says it is gone
 
 # ---- prising ----
 

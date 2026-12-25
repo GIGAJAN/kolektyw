@@ -231,7 +231,16 @@ func _case(id: String) -> void:
 		_check(absf(got[0] - 4.0) < 0.1 and is_equal_approx(got[1], 0.9), "crowbar: %.2f s, noise %.2f" % [got[0], got[1]])
 		_check(_value() == -10.0 * stolen and int(_gs.state["karma"]["lids"]) == stolen, "karma %.0f after %d" % [_value(), stolen])
 
-	# the same day, coming back: still open; the next day shut again
+	# the same day, coming back: still open; past midnight in the same raid too; coming back the next day: shut again
+	await _come_back(id)
+	_check(_lids().all(func(m: Node3D) -> bool: return m.open and m.hole != null and not m.lid.visible), "the holes closed on coming back")
+	_gs.state["day"] = int(_gs.state["day"]) + 1
+	await _wait(0.2)
+	_check(_lids().all(func(m: Node3D) -> bool: return m.open and m.hole != null), "a lid came back at midnight before his eyes")
+	await _come_back(id)
+	_check(_lids().all(func(m: Node3D) -> bool: return not m.open and m.hole == null and m.lid.visible), "not shut again the next day")
+
+func _come_back(id: String) -> void:
 	var kept: Dictionary = _gs.state.duplicate(true)
 	_place.queue_free()
 	_place = null
@@ -242,10 +251,6 @@ func _case(id: String) -> void:
 	current_scene = _place
 	_no_clock()
 	await _wait(0.5)
-	_check(_lids().all(func(m: Node3D) -> bool: return m.open and m.hole != null and not m.lid.visible), "the holes closed on coming back")
-	_gs.state["day"] = int(_gs.state["day"]) + 1
-	await _wait(0.2)
-	_check(_lids().all(func(m: Node3D) -> bool: return not m.open and m.hole == null and m.lid.visible), "not shut again the next day")
 
 # Who hears each lid, by their own hearing (walls and cars counted): "yes" for crowbar / hands / clang.
 func _hearing(id: String) -> void:
