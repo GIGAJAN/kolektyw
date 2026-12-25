@@ -5,10 +5,10 @@ extends SceneTree
 
 const Pal := preload("res://scripts/palette.gd")
 const PARTS := ["Look/North", "Look/East", "Look/Plain", "Look/Floor", "Look/Ceiling", "Look/Top", "Look/Counter", "Look/Bottles", "Look/Glass", "Look/Things", "Look/Lamp", "Look/Stool", "Look/Phone", "Look/Papers",
-	"Look/PapersCut", "Look/PanelNorth", "Look/PanelEast", "Look/PanelSouth", "Look/PanelWest", "Look/Window", "Look/Panes", "Look/Night", "Look/Curtain", "Look/Radiator", "Bulb/Glass", "RetroPass"]
+	"Look/PapersCut", "Look/PanelNorth", "Look/PanelEast", "Look/PanelSouth", "Look/PanelWest", "Look/Window", "Look/Panes", "Look/Night", "Look/Curtain", "Look/Radiator", "Look/Neon", "Look/NeonLit", "Look/NeonDead", "Look/NeonTiredLit", "Neon/Light", "Bulb/Glass", "RetroPass"]
 const BODIES := ["FloorBody", "CeilingBody", "WallNorth", "WallSouth", "WallWest", "WallEast", "Counter", "Stool", "Radiator"]
 const SHEETS := ["north", "east", "plain", "floor", "ceiling", "top", "counter", "bottles", "glass", "things", "phone", "papers",
-	"panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "night", "curtain", "radiator"]
+	"panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "night", "curtain", "radiator", "neon"]
 const MAX_TRIANGLES := 22000
 
 var _bad := 0
@@ -47,11 +47,45 @@ func _run() -> void:
 			continue
 		_check(mat is StandardMaterial3D and (mat as StandardMaterial3D).albedo_texture != null, "one flat colour on " + str(mi.get_path()))
 	_check(tris > 3000 and tris < MAX_TRIANGLES, "%d triangles" % tris)
+	_neon(place)
 	_pictures()
 	await _walk(place)
 	print("bar sample: %d triangles, %d shadow lamp" % [tris, shadows])
 	print("BAR SAMPLE OK" if _bad == 0 else "BAR SAMPLE FAILED: %d" % _bad)
 	quit(0 if _bad == 0 else 1)
+
+# The sign says ПРОМИЛЬЧИК; two letters are dead, one is tired, the rest glow; its light has no shadow; the flicker is slow.
+func _neon(place: Node3D) -> void:
+	var cfg := (preload("res://scripts/game_data.gd").load_data("bar/sample") as Dictionary)["neon"] as Dictionary
+	var word := String(cfg["word"])
+	_check(word == "ПРОМИЛЬЧИК", "the bar is called " + word)
+	var lefts := cfg["letters"] as Array
+	_check(lefts.size() == word.length(), "%d places for %d letters" % [lefts.size(), word.length()])
+	var letters := {}
+	for part: String in ["NeonLit", "NeonDead", "NeonTiredLit"]:
+		var seen := {}
+		for v in (place.get_node("Look/" + part) as MeshInstance3D).mesh.get_faces():
+			seen[lefts.filter(func(l: float) -> bool: return l - 0.05 < v.x).size()] = true  # 5 cm: a crooked letter leans over its own edge
+		letters[part] = seen.size()
+	_check(letters == {"NeonLit": 7, "NeonDead": 2, "NeonTiredLit": 1}, "letters lit, dead, tired: %s" % letters)
+	var sign_ := place.get_node("Neon")
+	var light := place.get_node("Neon/Light") as OmniLight3D
+	_check(not light.shadow_enabled and light.light_energy > 0.0 and light.light_energy <= float(cfg["light"]["energy"]), "the sign's light: shadow %s, energy %.2f" % [light.shadow_enabled, light.light_energy])
+	var was := float(sign_.get("tired"))
+	var low := was
+	var turns := 0
+	var way := 0.0
+	for i in 60 * 60:  # a minute of it
+		sign_.call("_process", 1.0 / 60.0)
+		var now := float(sign_.get("tired"))
+		if now != was:
+			_check(absf(now - was) < 0.1, "the tired letter jumps by %.2f in one frame" % absf(now - was))
+			turns += 1 if signf(now - was) != way else 0
+			way = signf(now - was)
+		low = minf(low, now)
+		was = now
+	_check(low < 0.65 and turns >= 6 and turns <= 120, "in a minute the tired letter turned %d times, down to %.2f" % [turns, low])
+	print("neon: %s, letters %s, %d changes in a minute" % [word, letters, turns])
 
 func _pictures() -> void:
 	var allowed := {}

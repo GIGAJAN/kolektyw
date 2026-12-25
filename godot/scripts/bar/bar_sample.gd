@@ -1,11 +1,12 @@
 # The look sample of the seedy station bar (#1123): the corner with the counter. Only to judge the look; the whole bar comes after a person's OK.
 # Open it: F9 in the cellar until "Bar (próbka)", or F6 on res://scenes/places/bar_sample.tscn in the editor. No map leads here, nothing is saved here.
 # Numbers: data/bar/sample.json. What you see is baked (tools/bake_bar_sample.py, tools/build_bar_sample.gd); this script adds what the data places:
-# the bulb, colliders, spawn, and depot 6's fat pixels (the bar will stand there).
+# the bulb, the neon sign's light and flicker, colliders, spawn, and depot 6's fat pixels (the bar will stand there).
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const RetroPass := preload("res://scripts/retro_pass.gd")
+const Neon := preload("res://scripts/bar/bar_neon.gd")
 const Pal := preload("res://scripts/palette.gd")
 
 var _cfg: Dictionary
@@ -18,6 +19,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	_cfg = GameData.load_data("bar/sample")
 	_bulb()
+	_neon()
 	_colliders()
 	_spawn()
 	_retro()
@@ -52,6 +54,12 @@ func _bulb() -> void:
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	light.add_child(mi)
+
+func _neon() -> void:
+	var sign_ := Neon.new()
+	sign_.name = "Neon"
+	add_child(sign_)
+	sign_.setup(_cfg["neon"], $Look/NeonTiredLit as MeshInstance3D)
 
 func _colliders() -> void:
 	var r: Dictionary = _cfg["room"]

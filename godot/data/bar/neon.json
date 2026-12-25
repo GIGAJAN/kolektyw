@@ -1,0 +1,6 @@
+{"_comment": "Written by tools/bake_bar_sample.py, never by hand (#1123).", "meshes": [
+  {"piece": "neon", "layer": "lit", "at": 0, "vertices": 576, "corners": 2340},
+  {"piece": "neon", "layer": "dead", "at": 17424, "vertices": 246, "corners": 1110},
+  {"piece": "neon_tired", "layer": "lit", "at": 25308, "vertices": 78, "corners": 330},
+  {"piece": "neon", "layer": "solid", "at": 27720, "vertices": 539, "corners": 2004}
+]}

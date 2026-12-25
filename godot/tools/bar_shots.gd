@@ -18,6 +18,8 @@ const VIEWS := {
 	"plain_corner": [Vector3(3.4, 1.7, 1.9), 145.0, 0.0, true],
 	"plain_corner_bulb": [Vector3(3.4, 1.7, 1.9), 145.0, 0.0, false],
 	"front_window": [Vector3(2.0, 1.7, 1.75), 180.0, -8.0, false],
+	"neon_street": [Vector3(2.0, 1.62, 5.85), 0.0, 0.0, false],
+	"neon_1m": [Vector3(2.55, 1.75, 2.75), 180.0, 8.0, false],
 	"front_window_torch": [Vector3(2.0, 1.7, 1.75), 180.0, -8.0, true],
 	"radiator_1m": [Vector3(2.75, 1.45, 2.95), 176.0, -42.0, true],
 	"curtain_1m": [Vector3(2.5, 1.7, 3.0), 180.0, 2.0, false],
@@ -69,8 +71,29 @@ func _run() -> void:
 		head.position.y = 1.7
 		head.rotation = Vector3(deg_to_rad(s[2]), 0, 0)
 		torch.visible = s[3]
+		_street(place, (s[0] as Vector3).z > 4.2)
 		for i in 12:
 			await process_frame
 		root.get_texture().get_image().save_png("%s/%s%s.png" % [out, v, "_brightened" if bright else ""])
 		print("SHOT %s draw_calls=%d primitives=%d" % [v, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	quit(0)
+
+# From the street the painted night is in the way, and the sample has no outside wall: four black boards stand in for it, only in this picture.
+func _street(place: Node3D, on: bool) -> void:
+	(place.get_node("Look/Night") as Node3D).visible = not on
+	if not on or place.has_node("Boards"):
+		return
+	var boards := Node3D.new()
+	boards.name = "Boards"
+	place.add_child(boards)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = (load("res://scripts/palette.gd") as GDScript).get_script_constant_map()["NEAR_BLACK"]
+	for b: Array in [[-2.0, 1.0, 4.9, 9.0], [6.0, 1.0, 4.9, 9.0], [2.0, -2.0, 9.0, 5.5], [2.0, 5.05, 9.0, 5.5]]:
+		var q := QuadMesh.new()
+		q.size = Vector2(b[2], b[3])
+		var mi := MeshInstance3D.new()
+		mi.mesh = q
+		mi.material_override = m
+		mi.position = Vector3(b[0], b[1], 4.21)
+		boards.add_child(mi)

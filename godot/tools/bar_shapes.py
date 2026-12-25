@@ -5,6 +5,7 @@ import numpy as np
 import bar_paint as paint
 import bar_panelling
 import bar_window_shapes as front
+import bar_neon
 from cellar_props_kit import A, turn
 
 DARK = dict(tone="dark", dirt=0.6, damp=0.4)
@@ -340,4 +341,4 @@ def papers(S, cfg):
 
 
 SETS = dict(north=north, east=east, plain=plain, floor=floor, ceiling=ceiling, top=top, counter=counter, bottles=bottles, glass=glass, things=things, phone=phone, papers=papers,
-            **{"panel_" + k: bar_panelling.shape(k) for k in bar_panelling.SIDES}, **front.SETS)
+            **{"panel_" + k: bar_panelling.shape(k) for k in bar_panelling.SIDES}, **front.SETS, **bar_neon.SETS)

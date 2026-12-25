@@ -5,7 +5,7 @@
   godot --headless --path godot --import
   godot --headless --path godot -s res://tools/build_bar_sample.gd
 
-Sizes and places: data/bar/sample.json. Shapes: bar_shapes.py, paint: bar_paint.py; the wooden panelling: bar_panelling.py, the front window: bar_window_shapes.py + bar_window_paint.py; the kit under them is the cellar's (cellar_props_kit.py), as in the car park.
+Sizes and places: data/bar/sample.json. Shapes: bar_shapes.py, paint: bar_paint.py; the wooden panelling: bar_panelling.py, the front window: bar_window_shapes.py + bar_window_paint.py; the sign: bar_neon.py; the kit under them is the cellar's (cellar_props_kit.py), as in the car park.
 Out: materials/bar/<name>.png (at most 512 x 512 px and 24 palette colours each) + .tres, data/bar/<name>.json + .bin (meshes in world metres).
 """
 import json, os, sys, time
@@ -28,10 +28,10 @@ NOTE = "Written by tools/bake_bar_sample.py, never by hand (#1123)."
 MUST = {"papers": "GUARD_ARMBAND GUARD_RIBBON SAFETY_YELLOW_FADED BLUEPRINT LAMPERIA_GREEN VARNISH SOOT", "things": "GUARD_RIBBON COAL TEXT_PAPER WOOL OXIDE_RED BRICK_SOOT",
         "top": "ALUMINIUM_LIGHT ALUMINIUM RUST_BRIGHT COAL", "bottles": "CIRCUIT_GREEN OIL_GREEN_DARK VARNISH_LIGHT GUARD_RIBBON WALLPAPER_LIGHT", "north": "BRICK_RED BRICK_DARK BRICK_SOOT",
         "east": "BRICK_RED BRICK_DARK BRICK_SOOT", "phone": "TEXT_PAPER GUARD_RIBBON COAL MORTAR_GREY WALLPAPER_DARK FENCE_GREY SILICATE ALUMINIUM LEAD_GREY CINDER SOOT WOOD_DARK WOOD", "glass": "WHITEWASH_LIGHT GUARD_ARMBAND",
-        "night": "SAFETY_YELLOW_FADED STRAW VARNISH_LIGHT RUST NIGHT_SKY NEAR_BLACK", "radiator": "OXIDE_RED RUST_BRIGHT RUST COAL", "panes": "WHITEWASH_LIGHT WALLPAPER_LIGHT"}
+        "night": "SAFETY_YELLOW_FADED STRAW VARNISH_LIGHT RUST NIGHT_SKY NEAR_BLACK", "radiator": "OXIDE_RED RUST_BRIGHT RUST COAL", "panes": "WHITEWASH_LIGHT WALLPAPER_LIGHT", "neon": "WARNING_RED BRICK_RED BRICK_DARK BRICK_SOOT GLASS_DIRTY SILICATE_DARK GUARD_RIBBON"}
 FRESH = "CIRCUIT_GREEN GUARD_COCKADE LOCO_GREEN LAMPERIA_LINE GUARD_BOTTLE OIL_GREEN_DARK OIL_GREEN_LIGHT LAMPERIA_GREEN PAINT_GREEN_FADED TILE_GREEN_GREY MOSS MOSS_LIGHT LICHEN".split()     # no green in this room but bottles and crayons
 NEVER = {"north": FRESH, "east": FRESH, "plain": FRESH, "floor": ["BRICK_RED", "BRICK_LIGHT", "BRICK_DARK"], "things": ["BRICK_RED", "BRICK_LIGHT"],
-         **{k: FRESH for k in ("panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "curtain", "radiator")}}
+         **{k: FRESH for k in ("panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "curtain", "radiator", "neon")}}
 LIFT = 1.12
 SEEN_THROUGH = ("panes", "curtain")
 CLEAR = (0.16, 0.85)                                                    # how solid clear glass is: its dark body, its bright rim
@@ -40,6 +40,8 @@ CLEAR = (0.16, 0.85)                                                    # how so
 def tres(stem, picture, mode="", rough=0.88, spec=0.22):
     t = '[gd_resource type="StandardMaterial3D" format=3]\n\n[ext_resource type="Texture2D" path="res://materials/bar/%s.png" id="1_t"]\n\n; %s\n[resource]\n' % (picture, NOTE)
     t += {"cut": "transparency = 2\nalpha_scissor_threshold = 0.4\ncull_mode = 2\n", "glass": "transparency = 1\ncull_mode = 2\n",
+          "lit": "shading_mode = 0\n", "dead": "backlight_enabled = true\nbacklight = Color(0.35, 0.35, 0.35, 1)\n",
+          "curtain": "transparency = 1\ncull_mode = 2\nbacklight_enabled = true\nbacklight = Color(0.4, 0.4, 0.4, 1)\n",      # net: the sign behind it shines through
           "night": "shading_mode = 0\ndisable_fog = true\n"}.get(mode, "")
     t += 'albedo_texture = ExtResource("1_t")\nroughness = %s\nmetallic_specular = %s\ntexture_filter = 2\ntexture_repeat = false\n' % (rough, spec)
     with open(os.path.join(MATS, stem + ".tres"), "w", encoding="utf8", newline="\n") as f:
@@ -81,6 +83,8 @@ def bake_set(args):
         if high(s) <= 512:
             break
         ppm *= 0.98
+    if name == "neon":                                                 # the one thing here that may glow red
+        kit.NOT_USED = [n for n in kit.NOT_USED if n != "WARNING_RED"]
     img, meshes, h = kit.bake(s, bar_shapes.solids(cfg), "-", 512, LIFT)      # place=True: the whole room darkens its corners
     if name == "glass":                                                # see-through where it is dark, solid where light catches it
         l = kit.lum(img[..., :3] / 255.0)
@@ -95,7 +99,7 @@ def bake_set(args):
         if name == "top":
             tres(name, name, rough=0.72, spec=0.35)                      # tin rubbed by sleeves: the least dull thing here
         else:
-            tres(name + ("_cut" if layer == "cut" else ""), name, "cut" if layer == "cut" else "glass" if name == "glass" or name in SEEN_THROUGH else "night" if name == "night" else "")
+            tres(name + ("" if layer == "solid" else "_" + layer), name, layer if layer != "solid" else "curtain" if name == "curtain" else "glass" if name == "glass" or name in SEEN_THROUGH else "night" if name == "night" else "")
     info, size = save_meshes(meshes, os.path.join(DATA, name), NOTE)
     return "BAR OK: %s %s px, %.0f px per metre, filled to %d, %d colours, bin %d B, %.0f s, %d triangles" % (
         name, img.shape[:2], ppm, h, len(np.unique(img[..., :3].reshape(-1, 3), axis=0)), size, time.time() - t0, sum(i["corners"] for i in info) // 3)
@@ -107,7 +111,7 @@ def main():
     names = sys.argv[1:] or list(bar_shapes.SETS)
     if set(names) - set(bar_shapes.SETS):
         raise SystemExit("no such part: %s" % sorted(set(names) - set(bar_shapes.SETS)))
-    with Pool(4) as pool:
+    with Pool(4, maxtasksperchild=1) as pool:
         for line in pool.imap_unordered(bake_set, [(n, cfg) for n in names], 1):
             print(line, flush=True)
 

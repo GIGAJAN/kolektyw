@@ -5,9 +5,9 @@
 extends SceneTree
 
 const SETS := ["north", "east", "plain", "floor", "ceiling", "top", "counter", "bottles", "glass", "things", "phone", "papers",
-	"panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "night", "curtain", "radiator"]
+	"panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "night", "curtain", "radiator", "neon"]
 const NO_SHADOW := ["north", "east", "plain", "floor", "ceiling", "lamp", "papers", "glass",
-	"panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "night", "curtain"]  # the room closes the light in; the lamp would shade itself; clear glass lets light through
+	"panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "night", "curtain", "neon", "neon_tired"]  # the room closes the light in; the lamp would shade itself; clear glass lets light through
 const OUT := "res://places/bar/sample_look.scn"
 
 func _initialize() -> void:
@@ -59,11 +59,11 @@ func _add_set(look: Node3D, set_name: String) -> int:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		tris += int(m["corners"]) / 3
 		var piece := String(m["piece"])
-		var cut := String(m["layer"]) == "cut"
+		var layer := "" if String(m["layer"]) == "solid" else "_" + String(m["layer"])  # _cut: holes, _lit: glows by itself, _dead: glass lit from behind
 		var mi := MeshInstance3D.new()
-		mi.name = piece.capitalize().replace(" ", "") + ("Cut" if cut else "")
+		mi.name = (piece + layer).capitalize().replace(" ", "")
 		mi.mesh = mesh
-		mi.material_override = load("res://materials/bar/%s.tres" % (set_name + ("_cut" if cut else ""))) as Material
+		mi.material_override = load("res://materials/bar/%s.tres" % (set_name + layer)) as Material
 		if piece in NO_SHADOW:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		look.add_child(mi)

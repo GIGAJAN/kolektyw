@@ -6,6 +6,12 @@
   "counter": { "x": [0.2, 3.1], "z": [0.9, 1.45], "h": 1.05 },
   "shelf": { "x": [0.4, 2.8], "depth": 0.25, "y": 1.55, "sag": 0.035 },
   "phone": { "z": 2.4, "y": 1.45 },
+  "neon": {
+    "_comment": "the name of the bar inside the window, read from the street. word: 0 = first letter; dead = grey for good, tired = the one that flickers, crooked = hangs askew by tilt degrees. letters = where each begins (clear of the window's posts), wide = one letter, tube = radius, box = x, y of the transformer. After a change bake neon again",
+    "word": "ПРОМИЛЬЧИК", "x": [0.75, 3.25], "y": [1.90, 2.18], "z": 4.05, "letters": [0.75, 1.008, 1.265, 1.53, 1.788, 2.047, 2.305, 2.57, 2.828, 3.085], "wide": 0.165, "tube": 0.0095, "dead": [2, 8], "tired": 5, "crooked": 9, "tilt": 8, "box": [3.405, 2.05],
+    "light": { "_comment": "weak, without a shadow: a little red on the curtain folds, the sill and the radiator", "at": [2.0, 1.70, 4.0], "energy": 0.35, "range": 2.2, "attenuation": 1.0, "color": "WARNING_RED" },
+    "flicker": { "_comment": "seconds [from, to]: steady between fits, a sag down to low, out; out_share = how many fits are out for good a while, again = how often the next fit follows at once; ease = change of brightness per second at most (no strobing); breath = how much the whole sign swells", "steady": [2.5, 8.0], "sag": [0.3, 0.9], "out": [1.2, 3.5], "low": [0.25, 0.6], "out_share": 0.3, "again": 0.35, "ease": 4.0, "breath": 0.12, "seed": 97 }
+  },
   "stool": { "at": [1.0, 1.95], "h": 0.75, "r": 0.18 },
   "panelling": { "_comment": "wooden boards on all four walls: height, top of the rail, how far they stand out of the wall, width of one board (their places: tools/bar_panelling.py)", "h": 1.20, "rail": 1.24, "out": 0.015, "board": 0.09 },
   "window": { "_comment": "the shop window in the front wall z = 4: the hole, middle posts, z of the glass, sill board from-to in z, how far off the painted night hangs", "x": [0.45, 3.55], "y": [0.75, 2.30], "mullions": [1.48, 2.52], "glass": 4.10, "sill": [4.10, 3.96], "night": 1.5 },
