@@ -16,6 +16,7 @@ Three friends who **are not programmers** are vibe coding a game together to lea
 - Depot (only depot 6): `DEPOT6_BUILD.md`; old layout `DEPOT_REBUILD.md`; overhead wires `TRACTION.md`. Depot data: `godot/data/depot6/INDEX.md`, never the big JSON files whole.
 - Guard and dog `NPC_RAILWAY_GUARD.md`; worker `NPC_RAILWAY_WORKER.md`; **any new character: follow `NPC_MODEL_PIPELINE.md`**.
 - Stealth indicator `EYE_HUD.md`; echo and muffling `ACOUSTICS.md`.
+- Random maps (future idea): `PROCGEN_NOTES.md`. When a depot task teaches something a map generator would need, add one line there in the same PR.
 
 ## 🎨 The moodboard is mandatory
 - **Read `docs/MOODBOARD.md` before you build or change anything the player can see or hear**, by section, never whole: the outline, then "What we avoid" and the sections the task touches (how: `docs/RULE_DETAILS.md`, "Moodboard").
