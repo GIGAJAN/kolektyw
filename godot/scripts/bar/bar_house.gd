@@ -6,6 +6,7 @@ extends "res://scripts/bar/bar_outside_sample.gd"
 
 const ROOM := 8    # layer of the room's own things, beside layer 1: for the lamp without a shadow, which must not light the depot outside
 const SHELL := 16  # layer of the plain walls that only throw shadows
+const IN := 0.07    # metres from the wall's face to those
 const YARD := ["OutGround", "OutEdge"]  # the depot has a ground and a wood of its own
 
 var player: Node3D
@@ -80,11 +81,11 @@ func _yard() -> void:
 # themselves, stand in the walls and throw the shadow, open where the shop window and the doorway are.
 func _shadow_walls() -> void:
 	var w: Dictionary = _out["walls"]
-	var x0 := float(w["x"][0])
-	var x1 := float(w["x"][1])
-	var z0 := float(w["z"][0])
-	var z1 := float(w["z"][1])
-	var f := z1 - float(w["thick"])
+	var x0 := float(w["x"][0]) + IN  # behind the bare bricks, which lie deeper than the plaster: else the moon never reaches them
+	var x1 := float(w["x"][1]) - IN
+	var z0 := float(w["z"][0]) + IN
+	var z1 := float(w["z"][1]) - IN
+	var f := z1 - 0.1
 	var d: Dictionary = _cfg["door"]
 	var win: Dictionary = _cfg["window"]
 	var wx: Array = win["x"]
@@ -92,9 +93,9 @@ func _shadow_walls() -> void:
 	var top := float(w["front"])
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for b: Array in [[x0, x1, 0.0, w["back"], z0, z0 + 0.15], [x0, x0 + 0.15, 0.0, w["back"], z0, z1], [x1 - 0.15, x1, 0.0, w["back"], z0, z1],
-			[x0, d["x"][0], 0.0, top, f, z1 - 0.05], [d["x"][0], d["x"][1], d["h"], top, f, z1 - 0.05], [d["x"][1], wx[0], 0.0, top, f, z1 - 0.05],
-			[wx[1], x1, 0.0, top, f, z1 - 0.05], [wx[0], wx[1], 0.0, wy[0], f, z1 - 0.05], [wx[0], wx[1], wy[1], top, f, z1 - 0.05]]:
+	for b: Array in [[x0, x1, 0.0, w["back"], z0, z0 + 0.1], [x0, x0 + 0.1, 0.0, w["back"], z0, z1], [x1 - 0.1, x1, 0.0, w["back"], z0, z1],
+			[x0, d["x"][0], 0.0, top, f, z1], [d["x"][0], d["x"][1], d["h"], top, f, z1], [d["x"][1], wx[0], 0.0, top, f, z1],
+			[wx[1], x1, 0.0, top, f, z1], [wx[0], wx[1], 0.0, wy[0], f, z1], [wx[0], wx[1], wy[1], top, f, z1]]:
 		var lo := Vector3(b[0], b[2], b[4])
 		var hi := Vector3(b[1], b[3], b[5])
 		var box := BoxMesh.new()

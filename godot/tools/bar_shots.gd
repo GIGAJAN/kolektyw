@@ -85,12 +85,14 @@ func _run() -> void:
 	root.get_node("Menu").queue_free()
 	var place := (load("res://scenes/places/%s.tscn" % ("depot6" if depot else "bar_outside_sample" if outside else "bar_sample")) as PackedScene).instantiate() as Node3D
 	root.add_child(place)
-	var bar := place.get("bar") as Node3D if depot else place
 	var player := place.get_node("Player") as Node3D
 	player.set_process_input(false)
 	player.set_physics_process(false)
+	RenderingServer.render_loop_enabled = false  # nothing to see yet: saves minutes on a computer without a graphics card
 	for i in 40:
 		await process_frame
+	RenderingServer.render_loop_enabled = true
+	var bar := place.get("bar") as Node3D if depot else place
 	for n in root.find_children("*", "CanvasLayer", true, false):
 		if not n.is_in_group("retro_pass"):
 			(n as CanvasLayer).visible = false
@@ -116,7 +118,7 @@ func _run() -> void:
 			(bar.get("door") as SwingDoor).set_want(1 if s.size() > 4 else 0, true, true)
 		if depot:
 			place.call("update_cells")
-		for i in 12:
+		for i in 4 if depot else 12:
 			await process_frame
 		root.get_texture().get_image().save_png("%s/%s%s.png" % [out, v, "_brightened" if bright else ""])
 		print("SHOT %s draw_calls=%d primitives=%d" % [v, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
