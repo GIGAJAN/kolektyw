@@ -29,6 +29,7 @@ const SODIUM_LAMP := Color("#ffb86a")  # Weak orange sodium "cobra" street lamps
 const FLASHLIGHT := Color("#ffe3a8")  # Flashlight beam, HUD highlights
 const DAYLIGHT_COLD := Color("#c8d6e8")  # Cold pale blue daylight down the cellar stairs
 const TEXT_PAPER := Color("#e8dfc8")  # Paper-warm UI text
+const TEXT_GREY := Color("#8e8a7c")  # Small grey Polish line under a guard's Russian one (#1105)
 const GOOD_GREEN := Color("#9fdc7a")  # The one good-news green
 const WARNING_RED := Color("#d9583b")  # Warning red
 const PANEL_DARK := Color("#26221b")  # Dark panel of 2D screens

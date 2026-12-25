@@ -1,5 +1,6 @@
 # The brain of a railway guard (#539): a child of GuardPatrol that decides what he does about the player.
 # States:  patrol -> suspicious -> check | chase -> search -> return -> patrol       (+ caught: cuffing you -> return)
+#          (+ join: the old man of a pair following the young one, guard_duo.gd -> chase | return)
 #          (+ stagger: a bottle on the head, from any state but caught -> search)
 #   patrol      GuardPatrol walks his beat (the brain only listens and looks).
 #   suspicious  something half-noticed (a shape in the dark, a sound he is not sure of: margin from `suspectMargin` up): he stops,
@@ -26,6 +27,10 @@
 # breathing. `touchTime` of game time like that and he is found out: chase (which at that range is the catch). Out of reach
 # sooner: nothing happens. Meanwhile `spot` fills and the player's eye tick drops to 1, so the HUD shows it. It also covers
 # walking into somebody he has not noticed: the bodies stop 0.65 m apart, inside the reach. Not for a cuffed man.
+#   join        only the old man of a pair (#1105, guard_duo.gd): he follows the young one to what he is looking into. The duo
+#               walks him; he sees as usual, and sure of you he chases.
+# A PAIR (#1105): `delegate` set by the duo means something HEARD or half seen is handed to the young one (_delegated): this one
+# stands and looks. Plainly seen is still his own chase. Numbers per guard: data/depot6/guards.json "brain" over guard_brain.json.
 # CUFFED (#957): a player in cuffs is left alone until he frees himself, and `freeGrace` seconds more. He fills neither `spot`
 # nor `hear`, so he is never chased or cuffed again; a guard who sees or hears him only turns and looks (suspicious), says his
 # line and goes back to the beat, at most once per `cuffedLookEvery` seconds. A noise made where he stands (the edge he rubs
@@ -54,7 +59,7 @@ const PlayerSense := preload("res://scripts/stealth_sense.gd")
 const PixelFont := preload("res://scripts/pixel_font.gd")
 const STAND_IN_GROUP := "guard_stand_in"   # a friend in a joint raid, as the host's guards sense him
 const HEARERS_GROUP := "guard_hearers"     # told of a line or a bark, to pass it on to the friends (net_guards.gd)
-const TOUCH_STATES := ["patrol", "suspicious", "check", "search", "return"]
+const TOUCH_STATES := ["patrol", "suspicious", "check", "search", "return", "join"]
 const TICK_CLAIM := &"tick_claim"          # on a player's eye: [brain id, his distance, his age (s of game time)] of who set the tick
 
 signal state_changed(old_state: String, new_state: String)
@@ -77,6 +82,9 @@ var _looked: Dictionary = {}   # player instance id -> seconds before this guard
 var _cuffed_look := false      # the current suspicion is about a cuffed man: he says his line when he gives it up
 var tick_usec := 0             # total microseconds spent in tick() (the test measures the average)
 var tick_count := 0
+var delegate := Callable()     # GuardDuo's, on the old man of a pair: (pos, about) -> the young one takes it (#1105)
+var view_scale := 1.0          # a man with a cigarette sees less far
+var join_face := Vector3.ZERO  # "join": the spot he follows to and faces
 
 static var debug_labels := false   # F11 in debug builds
 static var _key_frame := -1        # so that one F11 press toggles once, not once per guard
@@ -137,6 +145,7 @@ func _ready() -> void:
 		guard = get_parent() as GuardPatrol
 	var data := GameData.load_data("guard_brain")
 	cfg = (data["BRAIN"] as Dictionary).duplicate()
+	cfg.merge(guard.brain_over, true)
 	stagger_cfg = (data["stagger"] as Dictionary).duplicate()
 	set_physics_process(is_authority())
 	guard.waypoint_reached.connect(_on_waypoint)
@@ -200,6 +209,8 @@ func tick(dt: float, players: Array) -> void:
 			_act_search(dt)
 		"stagger":
 			_act_stagger()
+		"join":
+			_act_join(dt)
 		"caught":
 			if _cuff != null:
 				if _cuff_is_guest and not _guest_still_there():
@@ -274,7 +285,7 @@ func _sense(sdt: float, players: Array) -> void:
 # Which of them he attends to. In a chase only the one he chases; while he is looking into something, the one it is about,
 # unless somebody else is plainly noticed and that one is not; otherwise whoever he notices most.
 func _choose(results: Array) -> Dictionary:
-	var held: Variant = _target if state == "chase" else (_about if state in ["suspicious", "check", "search"] else null)
+	var held: Variant = _target if state == "chase" else (_about if state in ["suspicious", "check", "search", "join"] else null)
 	var top: Dictionary = {}
 	var mine: Dictionary = {}
 	for r in results:
@@ -317,7 +328,7 @@ func _perceive_player(p: Node3D) -> Dictionary:
 		"vis": vis,
 		"noise": noise,
 		"move_level": Sense.move_level_of(move_kind),
-		"view_distance": float(cfg["viewDistance"]) * (float(cfg["alertView"]) if alert else 1.0),
+		"view_distance": float(cfg["viewDistance"]) * (float(cfg["alertView"]) if alert else 1.0) * view_scale,
 		"eye_scale": float(cfg["coneAngle"]) / float(GameData.load_data("stealth")["EYE"]["refCone"]),
 		"hear_running": float(cfg["hearRunning"]) * (float(cfg["alertHear"]) if alert else 1.0),
 		"muffle": 1.0,
@@ -559,7 +570,8 @@ func _notice_cart() -> void:
 	_stim_sight = false
 	_quiet_t = 0.0
 	_end_look()
-	_enter_check()
+	if not _delegated():
+		_enter_check()
 
 func _enter_suspicious() -> void:
 	_cuffed_look = false
@@ -580,9 +592,11 @@ func _act_suspicious(dt: float) -> void:
 	if spot >= 1.0 and not best.is_empty():
 		_enter_chase(best["player"] as Node3D)
 	elif hear >= 1.0:
-		_enter_check()
+		if not _delegated():
+			_enter_check()
 	elif _wants_a_closer_look(dt):
-		_check_half_noticed()
+		if not _delegated():
+			_check_half_noticed()
 	elif _quiet_t >= float(cfg["suspiciousFor"]) and spot <= 0.0 and hear <= 0.0:
 		_end_look()
 		if _cuffed_look and _about != null and is_instance_valid(_about) and is_cuffed(_about):
@@ -612,7 +626,61 @@ func _enter_check() -> void:
 	_looking = false
 	guard.model.clear_look()
 	_check_pos = _stim_pos
-	guard.go_to(_check_pos, false)
+	guard.go_to(_check_pos, false, guard.check_speed)
+
+# A pair's old man hands what he heard or half saw to the young one (#1105): he stays, standing, and looks that way.
+# False = no pair, he is not free to (mid-chase and such), or the young one is busy: then he acts as any guard.
+func _delegated() -> bool:
+	if not delegate.is_valid() or not (state in ["patrol", "return", "suspicious", "join"]) or not bool(delegate.call(_stim_pos, _about)):
+		return false
+	hear = 0.0
+	if state != "join":   # already on his way after him: keep walking
+		if state != "suspicious":
+			_enter_suspicious()
+		_cuffed_look = false
+		_quiet_t = 0.0
+		_half_t = 0.0
+		_state_t = 0.0
+		_look_point = _stim_pos + Vector3(0.0, 1.0, 0.0)
+		guard.model.look_at_point(_look_point)
+	return true
+
+# Sent to look at a spot: by a noise (hear_point) or by the old man of the pair.
+func send_to_check(pos: Vector3, about: Object = null) -> void:
+	_stim_pos = pos
+	_about = about
+	_stim_sight = false
+	_quiet_t = 0.0
+	if state == "check":   # already on his way somewhere else: this one is newer
+		_phase = "walk"
+		_state_t = 0.0
+		_check_pos = pos
+		_end_look()
+		guard.go_to(pos, false, guard.check_speed)
+		return
+	_end_look()
+	_enter_check()
+
+# The old man sets off after the young one (the duo walks him from here).
+func join(about: Object) -> void:
+	set_state("join")
+	_about = about
+	_cuffed_look = false
+	hear = 0.0
+	guard.stop()
+
+func _act_join(dt: float) -> void:
+	if spot >= 1.0 and not best.is_empty():
+		_enter_chase(best["player"] as Node3D)
+		return
+	if hear >= 1.0:
+		hear = 0.0
+		_delegated()
+	_looking = true
+	_look_point = join_face + Vector3(0.0, 1.0, 0.0)
+	guard.model.look_at_point(_look_point)
+	if guard.get_state() == "hold":
+		_turn_toward_point(join_face, dt)
 
 func _act_check(dt: float) -> void:
 	if spot >= 1.0 and not best.is_empty():
@@ -623,7 +691,7 @@ func _act_check(dt: float) -> void:
 		_end_look()
 		hear = 0.0
 		_check_pos = _stim_pos
-		guard.go_to(_check_pos, false)
+		guard.go_to(_check_pos, false, guard.check_speed)
 	if _phase == "walk":
 		if guard.is_arrived() or guard.get_state() == "hold" or _state_t > float(cfg["checkMaxSeconds"]):
 			_phase = "look"
@@ -671,15 +739,9 @@ func hear_point(pos: Vector3, loudness: float, source := Vector3.INF) -> bool:
 	_about = null
 	_stim_sight = false
 	_quiet_t = 0.0
-	if state == "check":   # already on his way somewhere else: this one is newer
-		_phase = "walk"
-		_state_t = 0.0
-		_check_pos = pos
-		_end_look()
-		guard.go_to(pos, false)
+	if _delegated() or state == "join":   # joining: he is on his way there already
 		return true
-	_end_look()
-	_enter_check()
+	send_to_check(pos)
 	return true
 
 func _enter_chase(p: Node3D) -> void:
@@ -882,7 +944,7 @@ static func grant_peace(tree: SceneTree, p: Node, seconds: float) -> void:
 ## This guard drops whatever he was doing about `p` and ignores him for `seconds`.
 func leave_alone(p: Node, seconds: float) -> void:
 	peace[p.get_instance_id()] = seconds
-	var mine := (state == "chase" and _target == p) or (state in ["suspicious", "check", "search"] and _about == p)
+	var mine := (state == "chase" and _target == p) or (state in ["suspicious", "check", "search", "join"] and _about == p)
 	if mine:
 		_go_back(false)
 	_drop_eye_tick(p)
@@ -903,13 +965,19 @@ func _tick_peace(dt: float) -> void:
 			peace.erase(id)
 
 func _say_line() -> void:
-	_say = speech_bubble(guard)
+	say_line({})
+
+## Shows a line over his head and passes it on to the friends. `line` {ru, pl} (empty = "Spadaj."); `key`, `n`: which one it is,
+## for the guest (GuardDuo.LINE_KEYS).
+func say_line(line: Dictionary, key := -1, n := 0) -> void:
+	_say = speech_bubble(guard, line)
 	_say_left = float((GameData.load_data("cuffing")["CUFFED"] as Dictionary)["speech"]["seconds"])
-	get_tree().call_group(HEARERS_GROUP, "guard_said", guard)
+	get_tree().call_group(HEARERS_GROUP, "guard_said", guard, key, n)
 
 ## A short bubble over his head, heard only close up, hidden by walls (moodboard, Raid HUD). Shown; the caller hides it.
 ## Static: a guest's copy of a guard has no brain and says it too (net_guards.gd).
-static func speech_bubble(g: GuardPatrol) -> Label3D:
+## `line` {ru, pl}: his Russian words with the Polish small and grey underneath (moodboard); empty = cuffing.json's "Spadaj.".
+static func speech_bubble(g: GuardPatrol, line := {}) -> Label3D:
 	var c: Dictionary = (GameData.load_data("cuffing")["CUFFED"] as Dictionary)["speech"]
 	var say := g.get_node_or_null("Says") as Label3D
 	if say == null:
@@ -922,10 +990,36 @@ static func speech_bubble(g: GuardPatrol) -> Label3D:
 		say.pixel_size = 0.0045
 		say.modulate = Palette.TEXT_PAPER
 		say.outline_modulate = Palette.PANEL_DARK
-		say.position = Vector3(0.0, 2.05, 0.0)
 		say.visibility_range_end = float(c["range"])
 		g.add_child(say)
-	say.text = String(c["text"])
+	var sub := say.get_node_or_null("Pl") as Label3D
+	if line.is_empty():
+		say.text = String(c["text"])
+		say.position = Vector3(0.0, 2.05, 0.0)
+		say.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		say.autowrap_mode = TextServer.AUTOWRAP_OFF
+		if sub != null:
+			sub.visible = false
+	else:
+		if sub == null:
+			sub = say.duplicate(0) as Label3D
+			sub.name = "Pl"
+			sub.font_size = 28
+			sub.outline_size = 10
+			sub.modulate = Palette.TEXT_GREY
+			sub.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+			sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sub.width = 720.0
+			sub.position = Vector3(0.0, -0.02, 0.0)
+			say.add_child(sub)
+		# Russian grows upwards from the join, Polish downwards: long lines wrap without covering each other.
+		say.text = String(line["ru"])
+		say.position = Vector3(0.0, 2.14, 0.0)
+		say.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		say.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		say.width = 520.0
+		sub.text = String(line["pl"])
+		sub.visible = true
 	say.visible = true
 	return say
 

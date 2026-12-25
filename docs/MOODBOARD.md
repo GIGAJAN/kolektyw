@@ -68,6 +68,7 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#bcd0cc](https://placehold.co/60x30/bcd0cc/bcd0cc.png) | `#bcd0cc` | Cold mercury-vapour lamp glow inside the depot 6 halls (#466): pale blue-white, drawn dimmed and unshaded as a fake glow, never a real light; pendant lamps have dark-green enamel shades with a pale rim, wall bulkheads a steel grid; about 15 % are dead and one lamp per hall stutters (`godot/scripts/depot6/depot6_hall_lamps.gd`). Outside the halls stays sodium orange |
 | ![#ff8a3c](https://placehold.co/60x30/ff8a3c/ff8a3c.png) | `#ff8a3c` | Cellar fire light (`src/cellar/fireplace.js`) |
 | ![#e8dfc8](https://placehold.co/60x30/e8dfc8/e8dfc8.png) | `#e8dfc8` | Paper-warm UI text (`src/market/scrapyard.js`, `src/raid/depot.js`) |
+| ![#8e8a7c](https://placehold.co/60x30/8e8a7c/8e8a7c.png) | `#8e8a7c` | The small grey Polish line under a guard's Russian speech bubble (`godot/scripts/npc/guard_brain.gd`) |
 | ![#9fdc7a](https://placehold.co/60x30/9fdc7a/9fdc7a.png) | `#9fdc7a` | The one "good news" green: price goes up (`src/market/priceBoard.js`) |
 | ![#26221b](https://placehold.co/60x30/26221b/26221b.png) | `#26221b` | Dark panel of the 2D screens: scrapyard and upgrade catalogue (`src/market/scrapyard.js`, `src/cellar/upgradeShop.js`) |
 | ![#5a4632](https://placehold.co/60x30/5a4632/5a4632.png) | `#5a4632` | Plank wood: cellar shelf, crate, radio table (`src/cellar/props.js`, `src/market/radio.js`) |

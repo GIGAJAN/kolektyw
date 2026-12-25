@@ -393,7 +393,13 @@
       "approachMax": 14,
       "aimTime": 0.8,
       "shotRecover": 0.6,
-      "fireCooldown": 12
+      "fireCooldown": 12,
+      "leadResume": 5,
+      "_leadResume": "m: once the old one is this close again the young one walks on (he stops when the gap passes leadMax)",
+      "waitMax": 20,
+      "_waitMax": "s he stands and waits at most, so a man stuck behind never freezes the pair (a smoke break does not count)",
+      "waitWalk": 10,
+      "_waitWalk": "s he walks on after such a full wait before he waits again"
     },
     "old": {
       "followGap": 4,
@@ -405,7 +411,23 @@
       "joinStop": 3.5,
       "joinMax": 25,
       "joinPursuit": 0.75,
-      "cuffRange": 3
+      "cuffRange": 3,
+      "followRepath": 0.5,
+      "_followRepath": "s between two looks at where the young one has got to",
+      "catchUpGap": 12,
+      "_catchUpGap": "m: left this far behind he stops dawdling",
+      "catchUpSpeed": 1.5,
+      "_catchUpSpeed": "m/s then: a brisk walk",
+      "smokeEvery": [25, 45],
+      "_smokeEvery": "s of quiet patrol between two smoke breaks",
+      "smokeFor": 12,
+      "_smokeFor": "s one break lasts",
+      "smokeView": 0.35,
+      "_smokeView": "times his view distance while he smokes: eyes on the match and the glow",
+      "calmAfterChase": 45,
+      "_calmAfterChase": "s after a chase in which he does not even think of a cigarette",
+      "talkEvery": [30, 60],
+      "_talkEvery": "s between two idle remarks of the pair (one man at a time)"
     },
     "alarm": {
       "noise": 100,
