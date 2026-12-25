@@ -441,6 +441,19 @@
         "depth": 2.5,
         "label": "piwnica węzła"
       }
+    ],
+    "pits": [
+      {
+        "id": "kanTok",
+        "rect": {
+          "x0": -86,
+          "x1": -78,
+          "z0": 75.9,
+          "z1": 78.5
+        },
+        "host": "warsztaty",
+        "label": "kanał tokarki kołowej"
+      }
     ]
   },
   "VERTICAL": [

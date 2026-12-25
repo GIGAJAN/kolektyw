@@ -12,6 +12,7 @@ extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
 const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
+const LootRoll := preload("res://scripts/loot_roll.gd")
 
 var spawner_fn: Callable   # (place_id: String) -> the PickupSpawner for drops in the building I am in (null = none); tests replace it
 var respawn_fn: Callable   # (place_id: String, spot_id: String) -> put a spot of the building's list back on my floor; tests replace it
@@ -122,9 +123,13 @@ func _find_drop(gs: Node, place_id: String, uid: String) -> Dictionary:
 			return (e as Dictionary).duplicate(true)
 	return {}
 
-# The item lying at a spot of a building's list (pickups.json, depot 6 loot, stones and boxes); "" = no such spot.
+# The item lying at a spot of a building's list (pickups.json, depot 6 roll and stones); "" = no such spot.
 static func _spot_item(place_id: String, spot_id: String) -> String:
-	for file in ["pickups", "depot6/loot", "depot6/stones", "depot6/boxes", "pgr/loot"]:
+	if place_id == "depot":
+		var rolled := LootRoll.item_at(spot_id)  # depot 6: what the standing roll put there (#1101)
+		if rolled != "":
+			return rolled
+	for file in ["pickups", "depot6/stones", "pgr/loot"]:
 		for p in GameData.load_data(file).get(place_id, []):
 			if String(p["id"]) == spot_id:
 				return String(p["item"])

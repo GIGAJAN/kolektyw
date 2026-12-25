@@ -77,10 +77,12 @@ static func interior(zone: Depot6Zone, tracks: Array) -> void:
 			h.size.y = float(d["cutZ"]) - h.position.y  # up to the middle of the doorways
 			level = func(c: Vector3, _n: Vector3) -> bool: return h.has_point(Vector2(c.x, c.z)) and c.y > -0.05 and c.y < 0.12
 		_move(zone, d, "floor", level)
-		if d.has("well"):
-			var well := Rect2(float(d["well"][0]), float(d["well"][2]), float(d["well"][1]) - float(d["well"][0]), float(d["well"][3]) - float(d["well"][2])).grow(0.01)
+		for key: String in ["well", "machinePit"]:  # the stairs down, and the pit of the wheel lathe (#609)
+			if not d.has(key):
+				continue
+			var well := Rect2(float(d[key][0]), float(d[key][2]), float(d[key][1]) - float(d[key][0]), float(d[key][3]) - float(d[key][2])).grow(0.01)
 			_dress("pit", d, {"roof": false})
-			_move(zone, d, "pit", func(c: Vector3, _n: Vector3) -> bool: return well.has_point(Vector2(c.x, c.z)) and c.y < 0.09)
+			_move(zone, d, "pit", func(c: Vector3, _n: Vector3) -> bool: return well.has_point(Vector2(c.x, c.z)) and c.y < 0.09, "pit" if key == "well" else key)
 		if tz.is_empty():
 			continue
 		_dress("pit", d, {"roof": false})
@@ -320,5 +322,11 @@ static func _move(zone: Depot6Zone, d: Dictionary, what: String, take: Callable,
 		b["lo"] = lo
 		b["hi"] = hi
 	if not v2.is_empty():
+		if zone.merge._b.has(name):  # a second place of the same surface: one mesh for both
+			var old: Dictionary = zone.merge._b[name]
+			v2.append_array(old["v"])
+			n2.append_array(old["n"])
+			out["lo"] = (out["lo"] as Vector3).min(old["lo"])
+			out["hi"] = (out["hi"] as Vector3).max(old["hi"])
 		zone.merge._b[name] = out
 	return v2.size() / 3

@@ -82,19 +82,28 @@ static func build(cells: Depot6Cells, tracks: Array, lv: Dictionary, lh: Diction
 		var inner := Rect2(float(hall["rect"][0]), float(hall["rect"][2]), float(hall["rect"][1]) - float(hall["rect"][0]), float(hall["rect"][3]) - float(hall["rect"][2])).grow(-inset)
 		var placed: Array[Rect2] = []
 		var skipped: Array = []
+		var pits := Depot6Levels.machine_pits(lv)
 		var count := 0
 		for p0 in hall["props"]:
 			for p in expand(p0):
-				var fp := Depot6HallParts.footprint(p, defs, fl)
+				var base := fl
+				var ways := outs
+				if p.get("inPit", false):  # stands on the floor of the machine pit round it (#609): that pit alone does not turn it away
+					for q: Rect2 in pits:
+						if q.encloses((Depot6HallParts.footprint(p, defs, fl)[0] as Rect2)):
+							base = -float(cfg["levels"]["pit"]["depth"])
+							var own := q.grow(float(data["keepOut"]["pitMargin"]))
+							ways = outs.filter(func(o: Rect2) -> bool: return not o.is_equal_approx(own))
+				var fp := Depot6HallParts.footprint(p, defs, base)
 				var r: Rect2 = fp[0]
 				if r.size != Vector2.ZERO:
-					var why := why_not(r, float(fp[1]), inner, outs, walks, placed, float(data["headroom"]), data["keepOut"])
+					var why := why_not(r, float(fp[1]), inner, ways, walks, placed, float(data["headroom"]), data["keepOut"])
 					if why != "":
 						skipped.append("%s at %.1f,%.1f: %s" % [p["k"], p["x"], p["z"], why])
 						continue
 					placed.append(r)
 				zone.merge.prop_pt = Vector2(float(p["x"]), float(p["z"]))
-				Depot6HallParts.make(zone, p, defs, fl)
+				Depot6HallParts.make(zone, p, defs, base)
 				zone.merge.prop_pt = Vector2(INF, INF)
 				count += 1
 		if (Depot6PropPhoto.cfg()["photoHalls"] as Array).has(id):  # lamps, cranes, ties and ducts wear photos too (#648)
