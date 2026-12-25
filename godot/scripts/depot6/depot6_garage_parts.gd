@@ -38,10 +38,10 @@ static func van(c: Dictionary, w: float, l: float, paint: String) -> void:
 	OP._b(c, 0.05, w - 0.05, l * 0.68, l, 0.45, 1.6, paint)
 	OP._b(c, 0.1, w - 0.1, l * 0.74, l * 0.97, 1.2, 1.5, "glass")
 	OP._b(c, 0.0, w, l, l + 0.05, 0.4, 0.6, "steel")  # bumper
-	OP._b(c, 0.0, w, 0.0, 0.03, 0.55, 0.95, "woodDark")  # tail door panel
+	OP._b(c, 0.0, w, -0.02, 0.03, 0.55, 0.95, "woodDark")  # tail door panel, proud of the body like the wheels: level with it they flicker
 	for v in [0.9, l - 0.8]:
-		_wheel(c, 0.0, 0.25, v, 0.38, "coal")
-		_wheel(c, w - 0.25, w, v, 0.38, "coal")
+		_wheel(c, -0.02, 0.25, v, 0.38, "coal")
+		_wheel(c, w - 0.25, w + 0.02, v, 0.38, "coal")
 	OP._col(c, 0.0, w, 0.0, l, 2.1)
 
 static func engine(c: Dictionary, w: float, d: float) -> void:
