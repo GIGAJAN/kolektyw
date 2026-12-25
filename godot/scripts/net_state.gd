@@ -225,6 +225,8 @@ func _added(old: Variant, delta: Variant, path: Array) -> Variant:
 		r = maxf(float(r), 0.0) if typeof(r) == TYPE_FLOAT else maxi(int(r), 0)
 	if path[0] == "heat":
 		r = clampf(float(r), 0.0, 100.0)
+	if path == ["karma", "value"]:   # two thefts add up, never past the floor (#1128)
+		r = clampf(float(r), float(GameData.load_data("karma")["min"]), 0.0)
 	return r
 
 func _apply_remote(ops: Array) -> void:

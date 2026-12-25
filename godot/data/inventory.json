@@ -135,6 +135,10 @@
       "skin": "#55585a",
       "core": "#b8bcc0"
     },
+    "manhole_lid": {
+      "shape": "lid",
+      "skin": "#55585a"
+    },
     "scrap_rim": {
       "shape": "coil",
       "skin": "#6a675e",
@@ -267,6 +271,10 @@
     "scrap_radiator": [
       2,
       2
+    ],
+    "manhole_lid": [
+      3,
+      3
     ],
     "scrap_rim": [
       2,

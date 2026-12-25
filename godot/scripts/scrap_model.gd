@@ -159,6 +159,9 @@ static func spark(parent: Node3D) -> MeshInstance3D:
 # One piece of scrap by item id, about 0.3 m long, lying on y = 0. "" = a sack holding some of everything.
 static func scrap(parent: Node3D, item: String) -> Node3D:
 	var n := M.node(parent)
+	if item == "manhole_lid":  # on the manhole's own sheet (#1128)
+		(load("res://scripts/manhole_art.gd") as GDScript).call("broken", n)
+		return n
 	var w := _worn(hash(item) % 100000, 0.0015)
 	match item:
 		"scrap_rod":  # water pipe torn off a wall: an elbow, a coupling, a flattened end; and a bar of reinforcing steel

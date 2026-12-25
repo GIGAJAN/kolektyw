@@ -336,6 +336,12 @@ func _i_scrap_radiator() -> void:
 	for z in [-0.2, 0.2]:
 		_tube("pipe", PackedVector3Array([Vector3(-0.155, 0.074, z), Vector3(0.155, 0.074, z)]), 0.026, 8, "cut_steel")
 
+func _i_manhole_lid() -> void:  # whole and in its real size (#1128): it fills the sack from side to side
+	_lathe("manhole_edge", [Vector2(0.31, 0.037), Vector2(0.31, 0.004), Vector2(0.302, 0.0)], 24)
+	_disc("steel", Vector3.ZERO, Vector3.DOWN, 0.302, 12)
+	_lathe("manhole_edge", [Vector2(0.302, 0.04), Vector2(0.31, 0.037)], 24)
+	_disc("manhole_lid", Vector3(0, 0.04, 0), Vector3.UP, 0.303, 24)
+
 func _i_scrap_rim() -> void:
 	_lathe("rim_barrel", [Vector2(0.178, 0.0), Vector2(0.182, 0.008), Vector2(0.168, 0.018), Vector2(0.146, 0.05), Vector2(0.146, 0.085), Vector2(0.168, 0.112), Vector2(0.182, 0.124), Vector2(0.178, 0.132), Vector2(0.16, 0.112), Vector2(0.138, 0.085)], 18)
 	_lathe("rim_barrel", [Vector2(0.138, 0.085), Vector2(0.125, 0.075)], 18)

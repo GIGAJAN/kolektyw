@@ -14,6 +14,7 @@ const SampleScript := preload("res://scripts/carpark/carpark_sample.gd")
 const Flicker := preload("res://scripts/carpark/lamp_flicker.gd")
 const CatalyticCar := preload("res://scripts/catalytic_car.gd")
 const Watch := preload("res://scripts/carpark/carpark_watch.gd")
+const Manhole := preload("res://scripts/manhole.gd")
 const CuffPropsScript := preload("res://scripts/cuff_props.gd")
 const PLACE_ID := "carpark"  # the travel id (data/travel_places.json), also the scene's name
 
@@ -39,6 +40,7 @@ func _ready() -> void:
 	_bounds()
 	_retro()
 	_raid()
+	Manhole.add_all(self, PLACE_ID)  # #1128; after _raid: the lid lies down through its Pickups
 	CatalyticCar.add_all(self, _cfg["cars"]["list"])  # after _raid: a converter too heavy for the bag goes to its Pickups
 	_cuff_props()
 	Watch.new().start(self)  # last: its walkable mesh is baked from every collider above (#863)

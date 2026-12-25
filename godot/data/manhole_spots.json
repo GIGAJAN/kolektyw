@@ -1,0 +1,22 @@
+{
+  "_comment": "The manholes you can prise open (#1128, scripts/manhole.gd); their looks are data/manhole.json. Metres and seconds. seconds = holding E with a crowbar (tool \"crowbar\") or bare hands. noise = your own noise bar while the iron scrapes (holdS = how long one call of it lasts); clang = the lid coming free, clangS seconds (past a sprint's 1.0, as iron may). reach = how far the prompt shows, area = the box you look at, dropM = how far from the middle the lid is left, noteS = how long the note stays. places: per travel id; at = world x, z (PGR: z = -n), y = the drawn ground under the ring (measured; test/manhole_test.gd checks it), ry = degrees.",
+  "seconds": {"crowbar": 4.0, "hands": 12.0},
+  "noise": {"crowbar": 0.9, "hands": 0.6, "holdS": 0.25, "clang": 1.1, "clangS": 0.5},
+  "reach": 2.3,
+  "area": [0.7, 0.15, 0.7],
+  "dropM": 0.85,
+  "noteS": 4.0,
+  "sound": {"scrape": "grind", "scrapePitch": 0.5, "scrapeVolume": 0.9, "clang": "clunk", "clangPitch": 0.75, "clangVolume": 1.0},
+  "words": {"crowbar": "Podważ właz (łom)", "hands": "Podważ właz (gołymi rękami)", "done": "Ktoś tu kiedyś wpadnie."},
+  "places": {
+    "carpark": [
+      {"id": "gate", "at": [16.0, 2.9], "y": -0.003, "ry": 17},
+      {"id": "back", "at": [7.0, -22.5], "y": -0.004, "ry": 133},
+      {"id": "east", "at": [38.8, -19.9], "y": -0.006, "ry": 251}
+    ],
+    "kolkhoz": [
+      {"id": "road_south", "at": [20.0, -27.0], "y": 0.07, "ry": 64},
+      {"id": "road_east", "at": [90.35, -41.0], "y": 0.07, "ry": 209}
+    ]
+  }
+}
