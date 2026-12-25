@@ -121,6 +121,8 @@ func _test_arrivals(lv: Dictionary) -> void:
 			for o in lv["slabs"]:
 				if o != s and absf(float(o["h"]) - h) < 0.01 and (o["rect"] as Rect2).grow(0.05).intersects(r) and _has_way_up(lv, o):
 					spots.append(r.get_center())
+		if s["id"] == "kladkaOs":  # the footbridge over the basins (#1125) has concrete blocks for steps; depot6_water_station_test.gd walks up them
+			spots.append(Vector2(r.position.x + 0.5, r.get_center().y))
 		_check(not spots.is_empty(), "walkway %s (%.1f m) has no stairs and no ladder" % [s["id"], h])
 		for p in spots:
 			var fy := _floor_y(p.x, p.y, h + 1.5)
