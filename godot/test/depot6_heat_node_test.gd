@@ -76,6 +76,7 @@ func _walk(points: Array) -> Vector3:
 	return _player.global_position
 
 func _run() -> void:
+	load("res://scripts/depot6/depot6_guards.gd").set("roll_places", false)  # walks laid out with the guards on their own beats (#1117)
 	_builder = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
 	root.add_child(_builder)
 	await _ticks(3)

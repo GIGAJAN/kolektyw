@@ -1,9 +1,7 @@
 {
-  "_comment": "Caught on the farm (#858): the depot's cuffs, crate and sharp edge (scripts/cuffs.gd, cuff_props.gd, numbers data/cuffing.json); only the places are here. World metres [x, y, z] (z = minus north).",
+  "_comment": "Caught on the farm (#858): the depot's cuffs and sharp edge (scripts/cuffs.gd, cuff_props.gd, numbers data/cuffing.json); only the places are here. World metres [x, y, z] (z = minus north).",
   "at": [21.0, -12.5],
   "_at": "[x, z] where the cuffed player is left: just inside the gate",
-  "crate": { "pos": [14.15, 0.05, -61.1], "yawDeg": 90 },
-  "_crate": "outside the workshop's office, beside its door, under the watchman's roof; front looks west into the workshop",
   "edges": [[9.35, 0.05, -21.9]],
   "_edges": "[x, y, z]: the torn corner of the wreck under the wreck shed, about 15 m from `at`"
 }

@@ -1,7 +1,7 @@
 # Who is about on the collective farm (#858, scripts/pgr/pgr_watch.gd, data/pgr/guards.json) on the real place, the real player
 # walked with the keys: creeping into cowshed A and looting wakes nobody; a run brings the nearest dog; a thrown stone takes a
 # dog away; it bites, gives up and goes home; the watchman is not there until his time, does his round to every door and hears
-# long barking; a friend's copy of them all follows the host's; caught, you are cuffed at the gate, rub free, take your bag from the crate by the office and ride home; no dog
+# long barking; a friend's copy of them all follows the host's; caught, you are cuffed at the gate, your bag is gone for good (#1117), you rub free and ride home; no dog
 # goes into the pit. Prints the table of the buildings (kg, seconds, nearest lair, sensed or not).
 #   godot --headless --path godot --fixed-fps 60 -s res://test/pgr_watch_test.gd        prints "PGR WATCH OK"
 extends SceneTree
@@ -459,7 +459,7 @@ func _case_barks() -> void:
 	_check(left < whole - 8.0, "he did not set off toward it (%.0f m of way left, of %.0f; %s at %s)" % [left, whole, brain.state, man.global_position])
 	print("  barks: from %.0f m, he got up after %.1f s more of it; 12 s later %.0f of %.0f m of way left" % [far, t, left, whole])
 
-# (7) caught: cuffed just inside the gate, the bag in the crate by the office, rub free, take it, ride home
+# (7) caught: cuffed just inside the gate, the bag gone for good, rub free, ride home
 func _case_caught() -> void:
 	await _visit()
 	var data := GameData.load_data("pgr/caught")
@@ -475,10 +475,11 @@ func _case_caught() -> void:
 	_check(got >= 0.0, "standing inside the gate: not caught (%s)" % brain.state)
 	await _wait(0.3)
 	var at := Vector3(data["at"][0], 0, data["at"][1])
-	var crate: Node3D = _place.get_node("CuffProps").crate_node()
 	var edge: Node3D = _place.get_node("CuffProps").edge_node(0)
 	_check(_flat(_player.global_position, at) < 0.3, "not left at the gate spot: %s" % _player.global_position)
-	_check((_gs.state["bag"] as Array).is_empty() and (_gs.state["confiscated"] as Dictionary).get("kolkhoz", []) == BAG, "crate holds %s, bag %s" % [_gs.state["confiscated"], _gs.state["bag"]])
+	_check((_gs.state["bag"] as Array).is_empty() and (_gs.state["confiscated"] as Dictionary).is_empty(), "stored %s, bag %s" % [_gs.state["confiscated"], _gs.state["bag"]])
+	_check(_place.get_node("CuffProps").crate_node() == null and get_nodes_in_group("cuff_stash").is_empty(), "there is a crate")
+	_check((-_player.global_basis.z).dot((edge.global_position - _player.global_position).normalized()) > 0.9, "not left facing the edge")
 	brain.leave_alone(_player, 10000.0)   # whether it can be done under his nose is for play; here: that it can be done
 	var to_edge := _flat(at, edge.global_position)
 	await _walk([edge.global_position + Vector3(0.9, 0, 0)], false)
@@ -498,16 +499,15 @@ func _case_caught() -> void:
 		rub.call("press", -1 if i % 2 == 0 else 1)
 	_check(not _cuffs.cuffed, "%d strokes do not take the cuffs off" % int(c["strokes"]))
 	await _wait(0.5)
-	await _walk([crate.global_position + Vector3(-1.0, 0, 0)], false)
-	prompt = await _use(crate.global_position + Vector3.UP * 0.35)
-	_check(_gs.state["bag"] == BAG, "bag after the crate: %s (aimed: '%s')" % [_gs.state["bag"], prompt])
+	for id: String in BAG:   # found afterwards: this does ride home
+		_check(_gs.bag_add(id), "cannot put %s in the bag" % id)
 	var door: Node3D = _place.get_node("BikeDoor")
 	await _walk([_plan(17.2, 6.0)], false)
 	prompt = await _use(door.global_position)
 	await _until(func() -> bool: return bool(_place.get_node("RaidRun").get("_leaving")), 1.5)
 	_check(bool(_place.get_node("RaidRun").get("_leaving")), "cannot leave by the bicycle (aimed: '%s')" % prompt)
 	_check(_gs.state["bag"] == BAG, "left without the bag")
-	print("  caught after %.1f s; left at the gate, edge %.0f m, crate %.0f m from there; rubbed free, bag back, rode off" % [got, to_edge, _flat(at, crate.global_position)])
+	print("  caught after %.1f s; left at the gate, bag gone, edge %.0f m from there; rubbed free, rode off" % [got, to_edge])
 
 # (8) a joint raid: the friend's farm shows the host's dogs and, once he is there, the host's watchman (net_guards.gd)
 func _case_two() -> void:

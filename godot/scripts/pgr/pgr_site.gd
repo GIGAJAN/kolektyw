@@ -47,17 +47,13 @@ func _ready() -> void:
 	_cuff_props()
 	Watch.new().start(self)  # last: its walkable mesh is baked from every collider above (#858)
 
-# The crate his catch goes into and the edge to rub the cuffs on (#858): the depot's things, this place's spots.
+# The edge to rub the cuffs on (#858): the depot's thing, this place's spot. No crate: what he takes is gone (#1117).
 func _cuff_props() -> void:
 	var props: Node3D = CuffPropsScript.new()
 	props.name = "CuffProps"
 	props.set("place_id", PLACE_ID)
 	props.set("data", GameData.load_data("pgr/caught"))
 	add_child(props)
-	# The crate stops you, not him (on the dog's layer, which only the player's body looks at), as on the car park.
-	for body in props.crate_node().get_children():
-		if body is StaticBody3D and body.get_script() == null:
-			(body as StaticBody3D).collision_layer = 1 << (DogBrain.DOG_LAYER - 1)
 
 # Plan (x, n) to world: north is -z, so the cowshed sample (which faces +z) stands unturned with its wall to the south.
 static func at(x: float, n: float, y := 0.0) -> Vector3:

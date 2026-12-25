@@ -12,7 +12,7 @@ extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
 # The lines of DUO_LINES this file says. A guest is told the place in this list (net_guards.gd): append only.
-const LINE_KEYS := ["patrol", "suspicious", "send", "join", "smoke", "chase", "giveup"]
+const LINE_KEYS := ["patrol", "suspicious", "send", "join", "smoke", "chase", "giveup", "shakedown", "bribed", "warn"]
 const BUSY := ["check", "search", "chase"]                 # the young one is at something: the old one follows
 const DONE := ["patrol", "return", "suspicious"]           # ... and is no longer
 const SENDABLE := ["patrol", "return", "check", "suspicious"]
@@ -48,11 +48,13 @@ static func create(young_brain: GuardBrain, old_brain: GuardBrain) -> GuardDuo:
 	d.old = old_brain
 	return d
 
-## One of the guard's lines, or {} when there is no such one.
+## One of the guard's lines, or {} when there is no such one. A man with none of his own for it says everybody's
+## (GUARD_LINES: Kaban's and Suchar's bribe lines, #1117).
 static func line(variant: String, key: int, n: int) -> Dictionary:
 	if key < 0 or key >= LINE_KEYS.size():
 		return {}
-	var all: Array = (GameData.load_data("guards")["DUO_LINES"] as Dictionary).get(variant, {}).get(LINE_KEYS[key], [])
+	var data := GameData.load_data("guards")
+	var all: Array = (data["DUO_LINES"] as Dictionary).get(variant, {}).get(LINE_KEYS[key], (data["GUARD_LINES"] as Dictionary).get(LINE_KEYS[key], []))
 	return all[n] if n >= 0 and n < all.size() else {}
 
 func _ready() -> void:
