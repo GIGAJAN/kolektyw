@@ -10,7 +10,8 @@ extends Node3D
 const RUNG_GAP := 0.3
 const OFFSET := 0.35     # rungs stand this far in front of the climbing line
 const HALF_WIDTH := 0.25
-const OVERSHOOT := 1.0   # rails stick up above the walkway to hold on to
+const OVERSHOOT := 0.3   # rails stick up one rung above the walkway to hold on to (1.0 looked far too long on wagons and roofs)
+const GRAB_ABOVE := 1.0  # the invisible [E] box goes higher than the rails, so you can still aim at it from the top
 
 var base := Vector3.ZERO
 var top_y := 0.0
@@ -54,7 +55,8 @@ func _build(colour: String) -> void:
 	_spot.prompt_text = "Wejdź po drabinie"
 	_spot.max_distance = 2.0
 	# Only 0.15 m out from the rungs: with your chest against the ladder your eyes must stay outside the box, or the aim ray misses it.
-	_spot.add_box(Vector3(0.9, top_y + OVERSHOOT - base.y, 0.4), Vector3(0.0, (top_y + OVERSHOOT - base.y) * 0.5, -0.05))
+	var grab := top_y + GRAB_ABOVE - base.y
+	_spot.add_box(Vector3(0.9, grab, 0.4), Vector3(0.0, grab * 0.5, -0.05))
 	_spot.used.connect(_on_used)
 	add_child(_spot)
 

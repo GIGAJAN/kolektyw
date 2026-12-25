@@ -242,6 +242,8 @@ func _build_hands() -> void:
 	_rings.visible = false
 	camera.add_child(_hands)
 
+const RING_TURN := 0.2   # radians
+
 # The same model for this scene and for the hands you keep seeing while cuffed (cuffs.gd): [hands, rings], rings a child of
 # hands. Grey matte steel, no shine. `lit`: shaded by the night's lights (the lasting view); else flat (the short scene).
 static func build_hands(lit: bool) -> Array:
@@ -267,7 +269,7 @@ static func build_hands(lit: bool) -> Array:
 		ring.mesh = tm
 		ring.material_override = _flat_mat(Palette.GUARD_CUFF_STEEL, lit)
 		ring.position = Vector3(side * 0.05, 0.0, 0.0)
-		ring.rotation.x = PI / 2.0
+		ring.rotation = Vector3(PI / 2.0, side * -RING_TURN, 0.0)   # each turned with its wrist: two rings lying in one plane flicker where they cross
 		rings.add_child(ring)
 	_box(rings, Vector3(0.06, 0.012, 0.012), Palette.GUARD_CUFF_STEEL, Vector3.ZERO, lit)   # the chain
 	hands.add_child(rings)
