@@ -301,8 +301,8 @@ ELEVATED@1 L6 · LADDERS@107 L1 · STAIRS_UP@130 L5
 - stWar2 · L158 · x -74…-69 · z 91.8…93.3 · to 7 · in warsztaty
 - stWarB · L133 · x -50…-44 · z 85.4…87.2 · to 3.5 · in warsztaty
 
-## halls/warsztaty/loot.json (238 lines)
-depot@1 L25
+## halls/warsztaty/loot.json (211 lines)
+depot@1 L22
 
 ## heat_node.json (85 lines)
 _comment@1 "The old heat no…" · _pieces@2 "piece, at = [x,…" · outside@3 L6 · inside@11 L15 · _solids@28 "Plain boxes [x0…" · solids_outside@29 L4
@@ -357,8 +357,8 @@ ELEVATED@1 L21 · FIRE_WALLS@172 L1 · LADDERS@187 L11 · STAIRS_UP@281 L10 · U
 - zejWez · L409 · x 91.9…95.9 · z 83.8…85 · in wezel
 - zejZap · L373 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
-## loot.json (335 lines)
-depot@1 L54 · _parts@327 L5
+## loot.json (650 lines)
+depot@1 L89 · _parts@642 L5
 
 ## material_allowlist.json (22 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L9 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D14
