@@ -13,5 +13,18 @@
     "head_pitch_max_deg": 35.0,
     "look_blend_rate": 8.0,
     "beam_follow_rate": 10.0
+  },
+  "smoke": {
+    "cycle": 5.5,
+    "inhale": 0.9,
+    "exhale_at": 1.5,
+    "cool": 1.2,
+    "head_lift": 0.12,
+    "pool": 12,
+    "wisp_every": 0.35,
+    "wisp": { "size": 0.04, "grow": 0.12, "life": 2.2, "alpha": 0.35 },
+    "puff": { "size": 0.06, "grow": 0.35, "life": 1.8, "alpha": 0.5 },
+    "far_size": 0.006,
+    "far_size_max": 0.2
   }
 }

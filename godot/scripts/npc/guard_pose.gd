@@ -12,12 +12,14 @@
 #   raise  torch arm lifted to eye line, beam straight ahead (shine_torch)
 #   cuff   both arms reach forward-down with the cuffs in the right hand
 #   stagger  a blow to the head: he sways on soft knees, head down, right hand to it, the torch hanging low
+#   smoke  a tired man at ease: both arms hang, back rounded, weight on the good leg, the other knee loose (#1105)
 class_name GuardPose
 extends RefCounted
 
-const WEIGHTS := ["gait", "run", "scan", "crouch", "raise", "cuff", "stagger"]
+const WEIGHTS := ["gait", "run", "scan", "crouch", "raise", "cuff", "stagger", "smoke"]
 
 # Which weights each state wants at 1 (every other weight goes to 0).
+# net_guards.gd sends the INDEX of the state: add new ones at the end only.
 const STATE_WEIGHTS := {
 	"idle": {},
 	"walk": {"gait": 1.0},
@@ -27,6 +29,7 @@ const STATE_WEIGHTS := {
 	"shine_torch": {"raise": 1.0},
 	"cuff": {"cuff": 1.0},
 	"stagger": {"stagger": 1.0},
+	"smoke": {"smoke": 1.0},
 }
 
 const CROUCH_HIP := -1.0       # thighs forward
@@ -41,6 +44,10 @@ const SCAN_SPEED := 0.9        # radians per second of the sweep
 const STAGGER_ARM := -0.12     # torch arm hanging, beam on the ground near his feet
 const STAGGER_TILT := 0.9
 const STAGGER_KNEE := 0.35     # soft knees
+const SMOKE_ARM := 0.04        # torch arm straight down his side
+const SMOKE_TILT := 1.35       # the dark torch points at the ground
+const SMOKE_HIP := -0.26       # the resting leg, eased a little ahead
+const SMOKE_KNEE := 0.34
 
 static func target_weights(state: String) -> Dictionary:
 	var out := {}
@@ -76,20 +83,21 @@ static func compute(w: Dictionary, phase: float, t: float, v: Dictionary) -> Dic
 	var raise: float = w.raise
 	var cuff: float = w.cuff
 	var stagger: float = w.stagger
+	var smoke: float = w.smoke
 	var s := sin(phase)
 	var c := cos(phase)
 	var o := {}
 
 	# Legs: the left leg swings 0.52 and the right one only 0.30: the bad knee. Running swings both further.
 	o["legL_x"] = gait * s * lerpf(0.52, 0.85, run) + crouch * CROUCH_HIP - stagger * STAGGER_KNEE * 0.5
-	o["legR_x"] = gait * -s * lerpf(0.30, 0.55, run) + crouch * CROUCH_HIP - stagger * STAGGER_KNEE * 0.5
+	o["legR_x"] = gait * -s * lerpf(0.30, 0.55, run) + crouch * CROUCH_HIP - stagger * STAGGER_KNEE * 0.5 + smoke * SMOKE_HIP
 	# The knee folds while its leg swings forward; the bad one stays stiffer.
 	var flex := lerpf(0.45, 0.8, run)
 	o["kneeL"] = gait * flex * maxf(0.0, -c) + crouch * CROUCH_KNEE + stagger * STAGGER_KNEE
-	o["kneeR"] = gait * flex * 0.55 * maxf(0.0, c) + crouch * CROUCH_KNEE + stagger * STAGGER_KNEE
+	o["kneeR"] = gait * flex * 0.55 * maxf(0.0, c) + crouch * CROUCH_KNEE + stagger * STAGGER_KNEE + smoke * SMOKE_KNEE
 	# Keep the boot flat on the floor while crouching.
 	o["footL"] = -(float(o["legL_x"]) + float(o["kneeL"])) * minf(1.0, crouch + stagger)
-	o["footR"] = -(float(o["legR_x"]) + float(o["kneeR"])) * minf(1.0, crouch + stagger)
+	o["footR"] = -(float(o["legR_x"]) + float(o["kneeR"])) * minf(1.0, crouch + stagger + smoke)
 
 	# The dip is deeper on the bad leg, so the limp reads from a distance and in footsteps.
 	var dip := maxf(0.0, -s) * 0.030 + maxf(0.0, s) * 0.012
@@ -97,7 +105,7 @@ static func compute(w: Dictionary, phase: float, t: float, v: Dictionary) -> Dic
 	o["body_y"] = -gait * dip * lerpf(1.0, 1.8, run) - crouch * crouch_drop(v) + breath * 0.004
 	o["body_z"] = sin(t * 1.25) * 0.038 + stagger * sin(t * 3.4) * 0.11   # the drunk sway, always; much worse after a blow
 	o["body_x"] = sin(t * 0.7) * 0.016 + run * 0.05 + stagger * sin(t * 2.3) * 0.08
-	o["upper_x"] = crouch * CROUCH_UPPER + run * 0.14 + cuff * 0.12 + stagger * 0.3 + breath * 0.012
+	o["upper_x"] = crouch * CROUCH_UPPER + run * 0.14 + cuff * 0.12 + stagger * 0.3 + smoke * 0.07 + breath * 0.012
 	var sweep := sin(t * SCAN_SPEED)
 	o["upper_y"] = scan * 0.45 * sweep
 
@@ -105,7 +113,8 @@ static func compute(w: Dictionary, phase: float, t: float, v: Dictionary) -> Dic
 	var raise_x := raise_arm(v)
 	o["armL_x"] = GuardBody.TORCH_ARM + gait * s * lerpf(0.06, 0.12, run) \
 		+ raise * (raise_x - GuardBody.TORCH_ARM) + crouch * (CROUCH_ARM - GuardBody.TORCH_ARM) \
-		+ cuff * (CUFF_ARM_L - GuardBody.TORCH_ARM) + stagger * (STAGGER_ARM - GuardBody.TORCH_ARM)
+		+ cuff * (CUFF_ARM_L - GuardBody.TORCH_ARM) + stagger * (STAGGER_ARM - GuardBody.TORCH_ARM) \
+		+ smoke * (SMOKE_ARM - GuardBody.TORCH_ARM)
 	var clutch := clutch_arm(v)
 	o["armR_x"] = gait * s * lerpf(0.30, 0.85, run) + cuff * CUFF_ARM_R + raise * -0.1 + stagger * float(clutch.x)
 	o["armL_z"] = cuff * 0.30
@@ -114,7 +123,7 @@ static func compute(w: Dictionary, phase: float, t: float, v: Dictionary) -> Dic
 	# The torch tilts in the fist so the beam always ends up where the pose wants it.
 	o["torch_tilt"] = GuardBody.TORCH_TILT + raise * (-raise_x - GuardBody.TORCH_TILT) \
 		+ crouch * (CROUCH_TILT - GuardBody.TORCH_TILT) + cuff * (CUFF_TILT - GuardBody.TORCH_TILT) \
-		+ stagger * (STAGGER_TILT - GuardBody.TORCH_TILT)
+		+ stagger * (STAGGER_TILT - GuardBody.TORCH_TILT) + smoke * (SMOKE_TILT - GuardBody.TORCH_TILT)
 
 	# Head: carried forward, lolling a beat behind the body; sweeping when he looks around.
 	o["head_x"] = 0.16 - crouch * 0.5 - raise * 0.06 + stagger * 0.2 + sin(t * 0.9) * 0.015 * (1.0 - crouch)

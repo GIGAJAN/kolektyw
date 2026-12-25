@@ -130,8 +130,9 @@ Taken from what the game really uses today (hex values found in `src/`).
 | ![#3a4448](https://placehold.co/60x30/3a4448/3a4448.png) | `#3a4448` | Dirty window glass of the goods shed; darker cab glass `#2a3236` (lorry) and `#1a1f22` (shunter) |
 | ![#7f9590](https://placehold.co/60x30/7f9590/7f9590.png) | `#7f9590` | Depot 6 glass blocks (luksfer, `GLASS_BLOCK`, #579): pale dirty greenish-grey frosted blocks in the back-room and annex walls (zaplecze, przybudowka, socjal); edge of each block ×0.85, lighter centre facet ×1.12, a faint glow of its own |
 | ![#5e7470](https://placehold.co/60x30/5e7470/5e7470.png) | `#5e7470` | Faded blue-green paint of the dead lorry behind the shed (`src/raid/depotTruck.js`), tyres `#171514` |
-| ![#9a978c](https://placehold.co/60x30/9a978c/9a978c.png) | `#9a978c` | Cigarette smoke drifting up from a guard on a smoke break (`src/raid/guardSmoke.js`) |
-| ![#ffb060](https://placehold.co/60x30/ffb060/ffb060.png) | `#ffb060` | The papirosa's glowing tip when he draws on it; cools to `#4a1a10` between drags |
+| ![#9a978c](https://placehold.co/60x30/9a978c/9a978c.png) | `#9a978c` | Cigarette smoke drifting up from a guard on a smoke break (`src/raid/guardSmoke.js`); Godot `GUARD_SMOKE` (`godot/scripts/npc/guard_smoke.gd`, #1105), also the ash on the tip |
+| ![#ffb060](https://placehold.co/60x30/ffb060/ffb060.png) | `#ffb060` | The papirosa's glowing tip when he draws on it; cools to `#4a1a10` between drags (Godot `GUARD_EMBER`, #1105) |
+| ![#4a1a10](https://placehold.co/60x30/4a1a10/4a1a10.png) | `#4a1a10` | The same tip between drags: a dull dark red (Godot `GUARD_EMBER_DIM`, `godot/scripts/npc/guard_smoke.gd`) |
 | ![#7a7870](https://placehold.co/60x30/7a7870/7a7870.png) | `#7a7870` | Concrete fence posts and slab edges round the goods yard; the slabs themselves are the concrete `#8f8d84`, toned down at night (`src/raid/depotFence.js`) |
 | ![#2b2520](https://placehold.co/60x30/2b2520/2b2520.png) | `#2b2520` | Dark dirt in the scrap heaps, under rust `#5a3a26` (`src/raid/depotJunk.js`) |
 | ![#3d4232](https://placehold.co/60x30/3d4232/3d4232.png) | `#3d4232` | Dull dark autumn grass over the depot ground, with shades `#434934` / `#383d2e`; bald patches are packed dirt `#5b5443`, the ditch banks mud `#2b2520` (`src/raid/depotGround.js`) |
