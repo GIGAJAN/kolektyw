@@ -387,10 +387,10 @@ def mat(S):
 
     def worn(c, rgb):
         rgb = carton(c, rgb) if c.face == "+y" else rgb
-        rgb = mix(rgb, "MUD", ss(0.55, 0.2, np.hypot(c.u / c.w - 0.5, c.v / c.h - 0.5) + 0.5 * (c.n(0.12, 6, 3) - 0.5)) * 0.35)
+        rgb = mix(rgb, "MUD", ss(0.62, 0.1, np.hypot(c.u / c.w - 0.5, c.v / c.h - 0.5)) * 0.35)
         return mix(rgb, "TAR", ((np.abs(c.u - c.w * 0.33) < 0.004) | (np.abs(c.u - c.w * 0.67) < 0.004)) * 0.6)
-    S.box((0, 0.018, 0), (1.25, 0.010, 0.62), "stuff", names=BOX, big=0.25, k=0.2, bias=0.72, rot=(0, 4, 0), j=0.006, skip="-y", decal=worn, dens=1.0)
-    S.box((-0.36, 0.027, 0.12), (0.62, 0.010, 0.50), "stuff", names=BOX, big=0.25, k=0.2, bias=0.72, rot=(0, -9, 0), j=0.006, skip="-y", decal=worn, dens=1.0)
+    S.box((0, 0.018, 0), (1.25, 0.010, 0.62), "stuff", names=BOX, big=0.25, k=0.2, bias=0.72, rot=(0, 4, 0), j=0.006, skip="-y", decal=worn, dens=1.0, damp=0, dirt=0.25, dust=0.3)
+    S.box((-0.36, 0.027, 0.12), (0.62, 0.010, 0.50), "stuff", names=BOX, big=0.25, k=0.2, bias=0.72, rot=(0, -9, 0), j=0.006, skip="-y", decal=worn, dens=1.0, damp=0, dirt=0.25, dust=0.3)
 
 
 def cellar(S):

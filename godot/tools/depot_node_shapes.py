@@ -20,16 +20,24 @@ def iron(S, path, r, n=4, tones=None, **k):
     return S.tube(path, r, n, "heat_steel", **{"tones": tones, "lost": 0.15, "caps": False, "solid": False, "dens": 1.3, **k})
 
 
+LOOP = (4.5, 7.0, 2.7)                                             # the expansion loop: up at x, down at x, its height
+
+
 def mains(S):
-    """Two lagged pipes from the wall into the forest, on low concrete feet. Tin in places, wool where the tin was worth taking."""
+    """Two lagged pipes from the wall into the forest, on low concrete feet, over a square expansion loop on a steel frame. Tin in places,
+    wool where the tin was worth taking."""
     S.piece("mains")
-    y = 0.75
-    #        bare joints between wraps (from, to); stretches that still have their tin
-    for z, gaps, tins in ((-0.3, ((1.75, 2.05), (4.6, 4.75)), ((2.2, 3.1), (6.6, 8.9))), (0.3, ((3.55, 3.95),), ((0.25, 0.85), (4.4, 5.3)))):
-        S.tube([(-0.05, y, z), (4.8, y - 0.01, z), (9.6, y, z)], 0.115, 8, "heat_steel", caps=False, tones=paint.GREY, lost=0.35)
-        cuts = [0.02] + [v for g in gaps for v in g] + [9.6]
-        for a, b in zip(cuts[::2], cuts[1::2]):
-            lagged_bit(S, (a, y, z), (b, y, z), 0.2, torn=S.rng.uniform(0.35, 0.6), sides=8)
+    y, (up, down, top) = 0.75, LOOP
+    #        lagged lengths of the low runs (from, to); stretches that still have their tin; how torn the loop's three sides are
+    for z, runs, tins, torn in ((-0.3, ((0.02, 1.75), (2.05, 4.24), (7.26, 9.6)), ((2.2, 3.1), (7.6, 8.9)), (0.50, 0.75, 0.60)),
+                                (0.3, ((0.02, 3.35), (3.75, 4.24), (7.26, 9.6)), ((0.25, 0.85), (8.3, 9.2)), (0.72, 0.55, 0.40))):
+        S.tube(bent([(-0.05, y, z), (up, y, z), (up, top, z), (down, top, z), (down, y, z), (9.6, y, z)], 0.24), 0.115, 7, "heat_steel", caps=False, tones=paint.GREY, lost=0.35, joints=[(up, 1.6, z), (5.9, top, z)])
+        for a, b in runs:
+            lagged_bit(S, (a, y, z), (b, y, z), 0.2, torn=S.rng.uniform(0.35, 0.6), sides=7)
+        lagged_bit(S, (up, y + 0.24, z), (up, top - 0.24, z), 0.19, torn=torn[0], sides=7)
+        lagged_bit(S, (up + 0.24, top, z), (5.75 + z, top, z), 0.2, torn=torn[1], sides=7)
+        lagged_bit(S, (6.05 + z, top, z), (down - 0.24, top, z), 0.195, torn=torn[2], sides=7)
+        lagged_bit(S, (down, top - 0.24, z), (down, y + 0.24, z), 0.19, torn=0.45, sides=7)
         for a, b in tins:
             x = a
             while x < b - 0.1:                                     # sheet by sheet, each a little proud of the one before
@@ -37,12 +45,21 @@ def mains(S):
                 S.tube([(x, y, z), (x + w, y - 0.004, z)], [0.212, 0.205], 8, "metal", caps=False, solid=False, paint=("FENCE_GREY", "LEAD_GREY"), amount=0.42, bump=0.006, dens=0.9,
                        decal=lambda c, rgb: mix(rgb, "TAR", ((c.v < 0.012) | (np.abs(c.v - c.h * 0.5) < 0.004)) * 0.6))
                 x += w - 0.03
-        for a, b in gaps:
-            ring_at(S, ((a + b) / 2, y, z), (1, 0, 0), 0.165, 0.05, n=8, lost=0.2)
-        S.box((S.rng.uniform(5.7, 6.3), y - 0.27, z + 0.10), (0.16, 0.24, 0.004), "lagging", rot=(8, 20, 5), taper=A(1, 1), torn=0.3, solid=False)
+        ring_at(S, (5.9 + z, top, z), (1, 0, 0), 0.165, 0.05, n=8, lost=0.2)
+        ring_at(S, ((1.9, 3.55)[z > 0], y, z), (1, 0, 0), 0.165, 0.05, n=8, lost=0.2)
+        for x, yy, L, t in ((up + 0.75, top, 0.55, 5), (5.5 + z, top, 0.34, -9), (up - 0.02, 1.75, 0.42, 12), (down - 0.6, top, 0.42, 3)):   # bandage hanging off
+            S.box((x + 0.4 * z, yy - 0.16 - L / 2, z + 0.12), (0.12, L, 0.004), "lagging", rot=(5, 25 * t, t), taper=A(1, 1), torn=0.3, solid=False, damp=0)
         sleeve(S, (0, y, z), (1, 0, 0), 0.2, 0.5)
+    for x in (up + 0.36, down - 0.36):                             # the frame: two goalposts, tied lengthwise and across
+        for z in (-0.62, 0.62):
+            S.box((x, 1.23, z), (0.075, 2.50, 0.075), "heat_steel", tones=None, skip="-y", dens=1.1, rot=(0.6 * np.sign(z), 0, 0.5))
+            S.box((x, 0.03, z), (0.26, 0.08, 0.26), "concrete", skip="-y")
+        S.box((x, top - 0.25, 0), (0.08, 0.09, 1.42), "heat_steel", tones=None, dens=1.1)
+        beam(S, (x, 0.35, -0.62), (x, top - 0.35, 0.62), (0.030, 0.045), mat="heat_steel", tones=None, dens=1.1)
+    for z in (-0.62, 0.62):
+        S.box(((up + down) / 2, top - 0.32, z), (down - up - 0.72, 0.06, 0.05), "heat_steel", tones=None, dens=1.1, rot=(0, 0, 0.6 * np.sign(z)))
     mossy = lambda c, rgb: mix(rgb, ramp(c.fine, ["GRASS_DARK", "MOSS", "MOSS_LIGHT"]), ss(0.45, 0.0, c.P[..., 1] + 0.5 * (c.n(0.1, 3, 3) - 0.5)) * 0.8)
-    for x, t in ((0.95, 1), (3.3, -2), (5.7, 1.5), (8.1, -1)):
+    for x, t in ((0.95, 1), (3.1, -2), (8.4, -1)):
         S.box((x, 0.24, 0), (0.30, 0.56, 1.02), "concrete", rot=(0, t, t * 0.6), taper=A(0.8, 0.94), j=0.012, skip="-y", decal=mossy)
         for z in (-0.3, 0.3):
             S.box((x, 0.53, z), (0.16, 0.05, 0.30), "heat_steel", tones=None, skip="-y", dens=1.2)
@@ -144,7 +161,7 @@ def cart(S):
         iron(S, [(x, 0.05, 0.50), (x * 1.02, -0.225 - 0.02 * np.sign(x), 0.53)], 0.015, 4)
     paints = [BLUE, None, ("OXIDE_RED", "BRICK_SOOT"), ("WHITEWASH_LIGHT", "WHITEWASH_DARK"), None]
     for i, p in enumerate(paints):
-        beam(S, (-0.27 + 0.135 * i, 0.115, -0.58 + 0.03 * (i % 2)), (-0.27 + 0.135 * i, 0.115 + 0.004 * i, 0.56 - 0.02 * i), (0.022, 0.125), tone=("grey", "brown", "dark")[i % 3], paint=p, peel=0.45, j=0.003)
+        beam(S, (-0.27 + 0.135 * i, 0.115, -0.58 + 0.03 * (i % 2)), (-0.27 + 0.135 * i, 0.115 + 0.004 * i, 0.56 - 0.02 * i), (0.125, 0.022), tone=("grey", "brown", "dark")[i % 3], paint=p, peel=0.45, j=0.003)
     for x, p in ((-0.335, ("PAINT_GREEN_FADED", "OIL_GREEN_DARK")), (0.335, BLUE)):
         beam(S, (x, 0.19, -0.56), (x, 0.20, 0.55), (0.018, 0.14), tone="grey", paint=p, peel=0.5)
     iron(S, bent([(-0.25, 0.09, 0.55), (-0.25, 0.42, 1.02), (0.25, 0.42, 1.02), (0.25, 0.09, 0.55)], 0.07), 0.015, 5)
@@ -161,8 +178,12 @@ def cart(S):
 
 
 def node(S):
+    import depot_node_camp as camp
     import depot_node_rooms as rooms
+    import depot_node_shell as outer
     for f in (mains, cover, door_leaf, window, hole_edge, cart):
         f(S)
+    outer.shell(S)
+    camp.camp(S)
     rooms.upstairs(S)
     rooms.cellar(S)

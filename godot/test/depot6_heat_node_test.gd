@@ -1,19 +1,24 @@
 # Headless test of the old heat node in the bushes (#1103, scripts/depot6/depot6_heat_node.gd, data/depot6/heat_node.json):
+#  - the way in through the thicket (a gap at x 84.5, z 88, a bend, the clearing) is 0.9 m wide as far as the door, the cart and round the
+#    fire place; no trunk or bench stands in it; the nav mesh leads from the gate to the door and the cellar;
+#  - glass-block windows sit in the north and west wall, with holes and cracks; canopy, benches, barrel and pipe are solid;
 #  - a man standing goes in at the west door, a man crouching through the hole in the east wall; no door leaf closes the doorway;
 #  - upstairs the ways from the door to the stairs and to the hole are 0.9 m wide, the middle of the cellar is free;
-#  - he walks from the door down into the cellar and back up; the slab over the cellar and the floor of the house carry him;
+#  - he walks from the footpath to the door, down into the cellar and back up; the slab over the cellar and the floor of the house carry him;
 #  - the pipes run from the wall past the edge of the map (x 100); nothing solid stands on the footpath (z 89.2);
-#  - triangles and bushes within budget, no lights, no loot.
+#  - triangles and thicket within budget, no lights, no loot.
 #   godot --headless --path godot --fixed-fps 60 -s res://test/depot6_heat_node_test.gd
 # Prints "DEPOT6 HEAT NODE OK" (exit 0) or "DEPOT6 HEAT NODE FAIL: <reason>" (exit 1).
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
-const TRIS := 16000        # everything but the bushes
-const BUSH_TRIS := 4000
+const TRIS := 19000        # everything but the bushes
+const BUSH_TRIS := 14000  # the thicket
 const STAND := 1.82        # the player's body (data/player.json): standing, crouching with the spare over his head
 const CROUCH := 1.17
 const RADIUS := 0.35
+const WIDE := 0.45         # 0.9 m free
+const WAY_IN: Array[Vector2] = [Vector2(84.5, 89.2), Vector2(84.5, 86.45), Vector2(87.65, 86.45), Vector2(87.65, 84.2), Vector2(88.3, 82.5), Vector2(89.4, 82.5)]
 
 var _fails: Array[String] = []
 var _builder: Node3D
@@ -51,10 +56,10 @@ func _ground(x: float, z: float, from: float) -> float:
 	var hit := _space.intersect_ray(q)
 	return (hit["position"] as Vector3).y if not hit.is_empty() else -INF
 
-func _lane(a: Vector2, b: Vector2, y: float, height: float, what: String) -> void:
+func _lane(a: Vector2, b: Vector2, y: float, height: float, what: String, radius := RADIUS) -> void:
 	for i in 21:
 		var p := a.lerp(b, i / 20.0)
-		_check(_room(Vector3(p.x, y, p.y), height), "%s blocked at %s" % [what, p])
+		_check(_room(Vector3(p.x, y, p.y), height, radius), "%s blocked at %s" % [what, p])
 
 func _walk(points: Array) -> Vector3:
 	for to: Vector2 in points:
@@ -79,7 +84,9 @@ func _run() -> void:
 	_test_ways()
 	_test_floors()
 	_test_outside(d)
+	_test_windows()
 	_test_budget()
+	await _test_nav()
 	await _test_walk()
 	print("heat node: %d checks" % _tested)
 	if _fails.is_empty():
@@ -92,8 +99,16 @@ func _run() -> void:
 
 func _test_ways() -> void:
 	_check(not _builder.swing_doors.doors.any(func(o: Object) -> bool: return Rect2(90, 79.5, 8, 6.5).has_point(Vector2(o.global_position.x, o.global_position.z))), "a door leaf hangs in the heat node")
-	_lane(Vector2(89.3, 88.6), Vector2(89.3, 82.5), 0.0, STAND, "the trodden path")
-	_lane(Vector2(89.3, 82.5), Vector2(91.4, 82.5), 0.0, STAND, "the west door")
+	for i in range(1, WAY_IN.size()):
+		_lane(WAY_IN[i - 1], WAY_IN[i], 0.09, STAND, "the way in", WIDE)
+	for i in 24:
+		var a := TAU * i / 24.0
+		var p := Vector3(86.3 + cos(a) * 0.72, 0.09, 82.4 + sin(a) * 0.72)
+		_check(_room(p, STAND, WIDE), "the way round the fire is blocked at %s" % p)
+	_lane(Vector2(88.35, 82.4), Vector2(88.35, 80.6), 0.09, STAND, "the way to the cart", WIDE)
+	_lane(Vector2(89.0, 82.5), Vector2(89.0, 86.15), 0.09, STAND, "the way along the west front")
+	_lane(Vector2(89.0, 86.15), Vector2(97.9, 86.15), 0.05, STAND, "the gap along the north wall")
+	_lane(Vector2(89.0, 82.5), Vector2(91.4, 82.5), 0.11, STAND, "the west door")  # over the step
 	_lane(Vector2(91.4, 82.5), Vector2(91.4, 84.4), 0.0, STAND, "the way to the stairs")
 	_lane(Vector2(91.4, 82.6), Vector2(95.9, 83.2), 0.0, STAND, "the way along the room")
 	_lane(Vector2(95.9, 83.2), Vector2(96.2, 83.45), 0.0, STAND, "the way past the dead node")
@@ -132,6 +147,52 @@ func _test_outside(d: Dictionary) -> void:
 	for q: Array in d["solids_outside"]:
 		_check(float(q[5]) < 88.4, "a solid too near the footpath: %s" % [q])
 
+	for q: Array in [[90.1, 2.4, 82.5, "canopy"], [90.1, 0.5, 85.2, "barrel"], [91.2, 1.0, 85.6, "north pipe"], [84.95, 0.3, 82.2, "west bench"], [86.2, 0.3, 80.9, "south bench"]]:
+		var pq := PhysicsPointQueryParameters3D.new()
+		pq.position = Vector3(q[0], q[1], q[2])
+		_check(not _space.intersect_point(pq, 1).is_empty(), "the %s is not solid" % q[3])
+	_check(_ground(90.1, 82.5, 2.3) < 0.2, "the canopy hangs lower than 2.3 m")
+	for y in [0.2, 0.3]:
+		var fp := PhysicsPointQueryParameters3D.new()
+		fp.position = Vector3(86.3, y, 82.4)
+		_check(_space.intersect_point(fp, 1).is_empty(), "the fire place cannot be stepped over")
+	var trunks := (Depot6HeatNode.grow(d["growth"], _builder.cfg["graveyardGrowth"]["bushes"])["trunks"] as Array)
+	_check(trunks.size() > 20, "only %d trees in the thicket" % trunks.size())
+	for t: Array in trunks:
+		_check(not (t[1] > 88.35 or t[0] < 80.0 or Rect2(90.3, 79.8, 7.4, 6.7).has_point(Vector2(t[0], t[1])) or Vector2(t[0], t[1]).distance_to(Vector2(86.3, 82.4)) < 2.25), "a tree stands in the open at %s" % [t])
+
+# The two glass-block windows (shells.json blockWindows): whole blocks, three knocked out, some cracked.
+func _test_windows() -> void:
+	var seen := {}
+	for r: Dictionary in Depot6Facade.records:
+		if r["id"] == "wezel":
+			for w: Dictionary in r["windows"]:
+				if w["kind"] == "luksfer":
+					seen[r["side"]] = w
+	_check(seen.size() == 2 and seen.has("N") and seen.has("W"), "glass blocks in the walls %s, not in N and W" % [seen.keys()])
+	for side: String in seen:
+		var w: Dictionary = seen[side]
+		_check((w["gone"] as Array).size() == 3 and not (w["cracked"] as Array).is_empty(), "%s window: %s gone, %s cracked" % [side, w["gone"], w["cracked"]])
+	if seen.has("N"):
+		var w: Dictionary = seen["N"]
+		_check(is_equal_approx(w["a0"], 92.4) and is_equal_approx(w["a1"], 95.4) and is_equal_approx(w["y0"], 1.3) and is_equal_approx(w["y1"], 2.3), "the north window is %s" % w)
+		_check((w["gone"] as Array).has(Vector2i(13, 3)), "the rag is stuffed into block (13, 3), but the holes are %s" % [w["gone"]])
+
+func _test_nav() -> void:
+	var nav: Depot6Nav = _builder.nav
+	var t0 := Time.get_ticks_msec()
+	while not nav.ready_ok and Time.get_ticks_msec() - t0 < 60000:
+		await physics_frame
+	_check(nav.ready_ok, "the nav mesh was not ready")
+	for to: Vector3 in [Vector3(89.0, 0.09, 82.5), Vector3(92.0, 0.1, 82.5), Vector3(97.6, -2.5, 82.6)]:
+		var p := nav.path(Vector3(31.5, 0, 33), to)
+		_check(p.size() > 1 and p[p.size() - 1].distance_to(to) < 0.8, "the way from the gate to %s ends at %s" % [to, p[p.size() - 1] if p.size() > 0 else "nothing"])
+		var gap := false
+		for i in range(1, p.size()):
+			for k in 21:
+				gap = gap or p[i - 1].lerp(p[i], k / 20.0).distance_to(Vector3(84.5, 0.05, 88.0)) < 0.7
+		print("nav to %s: %d points, through the gap %s" % [to, p.size(), gap])
+
 func _pieces() -> Array:
 	return (_builder.zones["heatNode"] as Depot6Zone).shapes
 
@@ -149,12 +210,14 @@ func _test_budget() -> void:
 	_check(tris > 5000 and tris <= TRIS, "%d triangles (at most %d)" % [tris, TRIS])
 	_check(bushes > 500 and bushes <= BUSH_TRIS, "%d triangles of bushes (at most %d)" % [bushes, BUSH_TRIS])
 	_check(lights == 0, "%d lights: his lamp is out" % lights)
-	print("heat node: %d triangles, bushes %d" % [tris, bushes])
+	print("heat node: %d triangles, thicket %d" % [tris, bushes])
 
 func _test_walk() -> void:
-	_player.global_position = Vector3(89.4, 0.05, 82.5)
+	_player.global_position = Vector3(84.5, 0.1, 89.2)
 	_player.velocity = Vector3.ZERO
 	await _ticks(5)
+	var at_door := await _walk(Array(WAY_IN).slice(1))
+	_check(Vector2(at_door.x, at_door.z).distance_to(Vector2(89.4, 82.5)) < 0.4, "the walk in from the footpath ended at %s" % at_door)
 	var down := await _walk([Vector2(91.3, 82.5), Vector2(91.35, 84.4), Vector2(96.4, 84.4), Vector2(97.6, 82.6)])
 	_check(absf(down.y + 2.5) < 0.1 and Vector2(down.x, down.z).distance_to(Vector2(97.6, 82.6)) < 0.4, "the walk down ended at %s" % down)
 	var up := await _walk([Vector2(96.4, 84.4), Vector2(91.35, 84.4), Vector2(91.3, 82.5), Vector2(89.4, 82.5)])

@@ -165,6 +165,11 @@ static func _windows(s: Dictionary, ops: Array, F: Dictionary, cfg: Dictionary, 
 	var rows: Dictionary = (cfg.get("windowRows", {}) as Dictionary).get(String(s["r"]["id"]), {})
 	if not rows.is_empty():
 		return _row_windows(s, rows)  # hand-placed rows, one window per floor (#618)
+	var placed: Dictionary = (cfg.get("blockWindows", {}) as Dictionary).get(String(s["r"]["id"]), {})
+	if not placed.is_empty():  # glass-block windows put by hand (#1103)
+		for w: Array in placed.get(String(s["side"]), []):
+			res.append({"a0": float(w[0]), "a1": float(w[1]), "y0": float(w[2]), "y1": float(w[3]), "kind": "luksfer"})
+		return res
 	var col: String = s["color"]
 	var h: float = s["h"]
 	var a0: float = s["a0"]

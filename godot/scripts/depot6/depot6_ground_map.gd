@@ -299,7 +299,7 @@ static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictio
 		var pts2: Array = pa["pts"]
 		for i in range(1, pts2.size()):
 			var rc := _strip_rect(pts2[i - 1], pts2[i], float(pa["w"]))
-			p.grow("dirt", rc.position.x, rc.position.y, rc.end.x, rc.end.y, float(pg["inner"]), float(pg["spill"]))
+			p.grow("dirt", rc.position.x, rc.position.y, rc.end.x, rc.end.y, float(pg["inner"]) * float(pa.get("weight", 1.0)), float(pg["spill"]))
 	# 4. doors and gates: a fan of trodden dirt, mud right in front of gates
 	var dg: Dictionary = g["door"]
 	for it in bld["ITEMS"]:

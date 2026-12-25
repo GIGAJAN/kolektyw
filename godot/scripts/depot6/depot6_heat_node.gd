@@ -17,36 +17,77 @@ static func build(out: Depot6Zone, inn: Depot6Zone, cfg: Dictionary) -> Dictiona
 			Depot6Shapes.place(part[0], SET, String(p["piece"]), {"o": Vector2(p["at"][0], p["at"][2]), "vv": FACES[p["face"]], "fy": float(p["at"][1])})
 		for s: Array in d["solids_" + part[1]]:
 			(part[0] as Depot6Zone).collider(s[0], s[1], s[2], s[3], s[4], s[5])
-	var batch := grow(d["growth"], cfg["graveyardGrowth"]["bushes"])
-	var m := batch.mesh()
+	var th := grow(d["growth"], cfg["graveyardGrowth"]["bushes"])
+	for t: Array in th["trunks"]:
+		out.collider(t[0] - t[2], t[0] + t[2], 0.0, Depot6Trees.TRUNK_TOP, t[1] - t[2], t[1] + t[2])
+	var m := (th["batch"] as Depot6Trees.Batch).mesh()
 	m["shadow"] = false
 	m["name"] = "HeatNodeBushes"
 	out.custom_meshes.append(m)
-	return {"bush_tris": int(m["tris"])}
+	return {"bush_tris": int(m["tris"]), "trunks": th["trunks"].size()}
 
-static func grow(g: Dictionary, bu: Dictionary) -> Depot6Trees.Batch:
+# The thicket in one mesh: young trees at the rim, bushes, tall weeds and grass between them. Returns {batch, trunks: [x, z, half width]}.
+static func grow(g: Dictionary, bu: Dictionary) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = int(g["seed"])
 	var out := Depot6Trees.Batch.new()
+	var trunks: Array = []
+	var t: Dictionary = g["trees"]
+	var rim: Array = t["rim"]
+	for p: Array in t["patches"]:
+		for i in int(t["tried"]):
+			var at := _spot(p, r)
+			var inner := minf(minf(at.x - rim[0], rim[1] - at.x), minf(at.y - rim[2], rim[3] - at.y))
+			var keep := r.randf()
+			if inner > float(t["edge"][0]) and keep > float(t["edge"][1]) or not _free(g, at, float(t["clear"]), true):
+				continue
+			if trunks.any(func(q: Array) -> bool: return Vector2(q[0], q[1]).distance_to(at) < float(t["gap"])):
+				continue
+			var s := lerpf(t["scale"][0], t["scale"][1], r.randf())
+			trunks.append([at.x, at.y, 0.05 + (Depot6Trees._birch(out, at.x, at.y, r, s) if r.randf() < float(t["birch"]) else Depot6Trees._robinia(out, at.x, at.y, r, s))])
 	var feet: Array[Vector2] = []
 	for f: Array in g["fixed"]:
 		Depot6GraveyardGrowth._bush(out, f[0], f[1], Vector2(f[2], f[3]), bu, r)
 		feet.append(Vector2(f[0], f[1]))
-	var rc: Array = g["rect"]
-	for i in int(g["count"]):
-		var size := Depot6GraveyardGrowth._bush_size(g, r)
-		var at := Vector2(lerpf(rc[0], rc[1], r.randf()), lerpf(rc[2], rc[3], r.randf()))
-		if _free(g, at, size.x * float(g["margin"])) and feet.all(func(q: Vector2) -> bool: return q.distance_to(at) > float(g["gap"])):
-			Depot6GraveyardGrowth._bush(out, at.x, at.y, size, bu, r)
-			feet.append(at)
-	for i in int(g["tufts"]):
-		var at := Vector2(lerpf(rc[0], rc[1], r.randf()), lerpf(rc[2], rc[3], r.randf()))
-		if _free(g, at, 0.12):
-			Depot6GraveyardGrowth._tuft(out, at.x, at.y, lerpf(0.4, 1.0, r.randf()), r.randf() < 0.35, 3 + int(r.randf() * 3.0), r)
-	return out
+	var wd: Dictionary = g["weeds"]
+	for p: Dictionary in g["patches"]:
+		var rc: Array = p["rect"]
+		var up: Array = p.get("lift", [0.0, 0.0])
+		var near := feet
+		if p.has("lift"):
+			near = []  # crowns hang over the bushes, not beside them
+		for i in int(p.get("bushes", 0)):
+			var size := Depot6GraveyardGrowth._bush_size(p if p.has("sizes") else g, r)
+			var at := _spot(rc, r)
+			if _free(g, at, size.x * float(g["margin"])) and _apart(near, at, float(p.get("gap", g["gap"]))):
+				var first := out.v.size()
+				Depot6GraveyardGrowth._bush(out, at.x, at.y, size, bu, r)
+				var lift := lerpf(up[0], up[1], r.randf())
+				for k in range(first, out.v.size()):
+					out.v[k].y += lift
+				near.append(at)
+		for i in int(p.get("weeds", 0)):
+			var at := _spot(rc, r)
+			if _free(g, at, 0.2) and _apart(feet, at, float(g["weedGap"])):
+				Depot6GraveyardGrowth._weed(out, at.x, at.y, wd, r.randf() > float(wd["green"]), r)
+				feet.append(at)
+		for i in int(p.get("grass", 0)):
+			var at := _spot(rc, r)
+			if _free(g, at, 0.12):
+				Depot6GraveyardGrowth._tuft(out, at.x, at.y, lerpf(0.4, 1.0, r.randf()), r.randf() < 0.35, 3 + int(r.randf() * 3.0), r)
+	return {"batch": out, "trunks": trunks}
 
-static func _free(g: Dictionary, at: Vector2, by: float) -> bool:
-	return (g["free"] as Array).all(func(q: Array) -> bool: return at.x < q[0] - by or at.x > q[1] + by or at.y < q[2] - by or at.y > q[3] + by)
+static func _spot(p: Array, r: RandomNumberGenerator) -> Vector2:
+	return Vector2(lerpf(p[0], p[1], r.randf()), lerpf(p[2], p[3], r.randf()))
+
+static func _apart(feet: Array[Vector2], at: Vector2, gap: float) -> bool:
+	return feet.all(func(q: Vector2) -> bool: return q.distance_squared_to(at) > gap * gap)
+
+static func _free(g: Dictionary, at: Vector2, by: float, trunk := false) -> bool:
+	var clear := func(q: Array) -> bool: return at.x < q[0] - by or at.x > q[1] + by or at.y < q[2] - by or at.y > q[3] + by
+	if not (g["free"] as Array).all(clear) or trunk and not (g["noTrunk"] as Array).all(clear):
+		return false
+	return (g["round"] as Array).all(func(q: Array) -> bool: return at.distance_to(Vector2(q[0], q[1])) > float(q[2]) + by)
 
 # What needs a node of its own: the moon shadow of the house and the steam. parent = the node of the building's walls.
 static func dress(parent: Node3D) -> void:

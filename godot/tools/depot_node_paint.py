@@ -142,3 +142,68 @@ def litter(c, rgb):
 
 
 kit.MATS.update(node_cell=cell, node_cover=cover)
+
+
+# ================================================================ the outside, round 2: what breaks the plain box up
+
+BRICKS = "BRICK_SOOT GUARD_SKIN_DRIED_SHADE GUARD_SKIN_DRIED_SHADE GUARD_SKIN_DRIED GUARD_SKIN_DRIED".split()     # the browns the photo walls come out in
+
+
+def masonry(c, top=3.8, **_):
+    """The walls' own bond on a small brick thing (the vent head): courses and joints by place, so they run round its corners; soot under
+    the slab, white salt and moss low down where the snow lay."""
+    P, N = c.P, c.N
+    along = np.where(np.abs(N[..., 0]) > 0.5, P[..., 2], P[..., 0])
+    y = P[..., 1]
+    row = np.floor(y / 0.082)
+    a = along / 0.26 + 0.5 * (row % 2) + 0.05 * np.sin(row * 2.3)
+    joint = ((y / 0.082) % 1 < 0.17) | ((a % 1) < 0.055)
+    own = kit._hash(np.floor(a), row, np.floor(a) * 0 + np.round(np.abs(N[..., 0])), 11)
+    rgb = ramp(0.62 + 0.55 * (own - 0.5) + 0.35 * (c.n(0.05, 201, 2) - 0.5) + 0.2 * (c.fine - 0.5), BRICKS)
+    rgb = mix(rgb, "BRICK_RED", (own > 0.86) * 0.35)
+    rgb = mix(rgb, ramp(c.n(0.03, 202), ["TAR", "MORTAR_DARK", "MORTAR_GREY"]), joint * 0.92)
+    gone = ss(0.66, 0.70, c.n(0.16, 203, 3))                       # faces the frost took off
+    rgb = mix(rgb, ramp(c.fine, ["BRICK_SOOT", "BRICK_DARK", "VARNISH"]), gone * ~joint * 0.8)
+    rgb = mix(rgb, ramp(c.fine, ["COAL", "SOOT"]), ss(top - 0.35, top, y + 0.25 * (c.n(0.12, 204, 3) - 0.5)) * 0.75)
+    run = c.n((0.05, 5.0, 0.05), 205)
+    rgb = mix(rgb, "TAR", ss(0.60, 0.72, run) * 0.5)
+    foot = ss(3.32, 3.04, y + 0.25 * (c.n(0.10, 206, 3) - 0.5))
+    return mix(rgb, ramp(c.fine, ["GRASS_DARK", "MOSS", "WHITEWASH_DARK"]), foot * (c.n(0.06, 207) > 0.4) * 0.7)
+
+
+def roof(c, tar=True, size=(7.5, 5.9), **_):
+    """The roof slab. Above: strips of tar paper by place, laps, one big patch, puddles, moss at the edge. Below and on the edges: concrete,
+    under the edge black from the rain, and tar paper hanging over it torn to different lengths."""
+    P, N = c.P, c.N
+    x, z, y = P[..., 0], P[..., 2] + 0.5, P[..., 1]                 # + 0.5: depot_node_shell.py, OFF
+    big, mid = c.n(0.8, 211, 3), c.n(0.15, 212, 3)
+    grey = ramp(0.46 + 0.5 * (big - 0.5) + 0.35 * (mid - 0.5) + 0.2 * (c.fine - 0.5), GREY)
+    if c.face == "+y":
+        rgb = ramp(0.45 + 0.6 * (big - 0.5) + 0.3 * (mid - 0.5) + 0.25 * (c.fine - 0.5), ["COAL", "TAR", "FELT_GREY", "CINDER"])
+        lap = (z + 0.02 * np.sin(x * 2.1)) / 0.96
+        rgb = rgb * (1 - 0.45 * ((lap % 1) < 0.030))[..., None]
+        patch = c.rect(1.4, 0.7, 3.1, 1.9, 0.05) if c.w > 5 else 0 * x
+        rgb = mix(rgb, "COAL", patch * 0.5)
+        rgb = mix(rgb, "MORTAR_DARK", ss(0.60, 0.68, c.n(0.6, 213, 2)) * 0.45)
+        e = np.minimum(np.minimum(x, size[0] - x), np.minimum(z, size[1] - z))
+        return mix(rgb, ramp(c.fine, ["GRASS_DARK", "MOSS", "MOSS_LIGHT"]), (ss(0.45, 0.0, e + 0.7 * (c.n(0.13, 214, 3) - 0.45)) > 0.4) * 0.85)
+    if c.face == "-y":
+        stain = c.n(0.55, 215, 3)
+        rgb = mix(grey, "TAR", ss(0.50, 0.62, stain) * 0.55)
+        rgb = mix(rgb, "WHITEWASH_LIGHT", np.exp(-((stain - 0.505) / 0.012) ** 2) * (c.fine > 0.35) * 0.5)
+        fallen = ss(0.66, 0.68, c.n(0.45, 216, 3))                 # the plaster lying on the floor below came from here
+        rgb = mix(rgb, ramp(c.n(0.03, 217), ["TAR", "DIRT", "SILICATE_DARK"]), fallen * 0.85)
+        bars = ((x % 0.24) < 0.022) & (fallen > 0.5)
+        return mix(rgb, "RUST", bars * 0.9)
+    down = c.n((0.09, 9.0, 0.09), 218, 2)                          # the edge: torn paper over concrete
+    rgb = mix(grey, "TAR", 0.35 + 0.5 * ss(0.4, 0.7, c.n((0.05, 5, 0.05), 219)))
+    rgb = mix(rgb, "RUST", ss(0.74, 0.80, c.n((0.06, 5, 0.06), 220)) * 0.6)
+    return mix(rgb, ramp(c.fine, ["COAL", "TAR", "FELT_GREY"]), ((c.v < c.h * (0.35 + 1.2 * (down - 0.2))) & (down > 0.22)) * 1.0)
+
+
+def slats(c, rgb):
+    """Louvre steel: grey paint nearly all gone, rust thick on the upper edge."""
+    return mix(rgb, "RUST", ss(0.045, 0.0, c.v + 0.05 * (c.n(0.05, 221) - 0.5)) * 0.7)
+
+
+kit.MATS.update(node_brick=masonry, node_roof=roof)
