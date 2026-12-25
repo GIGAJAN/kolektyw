@@ -664,7 +664,8 @@ func _case_depot6() -> void:
 			for g in gs.guards:
 				_check(g.get_node_or_null("Dog") == null, "(7) guard %s has a dog at dogChance 0" % g.guard_id)
 		else:
-			_check(gs.dogs.size() == n, "(7) dogChance 1 should give every guard a dog: %d dogs for %d guards" % [gs.dogs.size(), n])
+			var may: int = (GameData.load_data("depot6/guards")["guards"] as Array).filter(func(d: Dictionary) -> bool: return d.get("dog", true)).size()   # #1105: the second pair has none
+			_check(gs.dogs.size() == may, "(7) dogChance 1 should give every guard who keeps dogs one: %d dogs for %d" % [gs.dogs.size(), may])
 			# real physics frames: guards walk by themselves, the dogs follow them over the real mesh
 			var g0: GuardPatrol = gs.guards[0]
 			var start := g0.global_position

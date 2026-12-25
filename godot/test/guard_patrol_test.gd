@@ -39,7 +39,7 @@ func _run() -> void:
 	var list: Array = cfg["guards"]
 	_check(list.size() >= 1, "guards.json lists no guards")
 	for d in list:
-		_check((d["route"] as Array).size() >= 3, "guard %s has fewer than 3 route points" % d["id"])
+		_check(d.has("follows") or (d["route"] as Array).size() >= 3, "guard %s has fewer than 3 route points" % d["id"])
 	_b = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
 	root.add_child(_b)
 	var t0 := Time.get_ticks_msec()
@@ -54,28 +54,33 @@ func _run() -> void:
 		_finish()
 		return
 	# 1. real physics frames: they walk by themselves (start = a point with no pause).
+	# A follower (#1105) has no loop to complete: test/guard_duo_test.gd walks him.
+	var walkers: Array = guards.filter(func(g: GuardPatrol) -> bool: return not g.follower)
 	var before: Array = []
-	for g in guards:
+	for g in walkers:
 		before.append(g.global_position)
 		_check(g.is_in_group("guard"), "%s is not in the group 'guard'" % g.guard_id)
 		_check(g.model.is_torch_on() == bool(cfg["night"]), "%s: torch is %s at night=%s" % [g.guard_id, g.model.is_torch_on(), cfg["night"]])
 	for i in 150:
 		await physics_frame
-	for i in guards.size():
-		var moved := _flat(guards[i].global_position, before[i])
-		_check(moved > 0.5, "guard %s moved only %.2f m in 150 physics frames" % [guards[i].guard_id, moved])
+	for i in walkers.size():
+		var moved := _flat(walkers[i].global_position, before[i])
+		_check(moved > 0.5, "guard %s moved only %.2f m in 150 physics frames" % [walkers[i].guard_id, moved])
 	# 2. the whole loop by hand, fixed steps.
 	var dt := 1.0 / float(Engine.physics_ticks_per_second)
 	var nav: Depot6Nav = _b.nav
 	var budgets := {}
-	for g in guards:
+	for duo in _b.guards.duos:
+		duo.set_physics_process(false)
+	for g in walkers:
+		g.resume_route(false)   # the young one of the pair may be standing, waiting for the old one
 		g.drive_enabled = false
 		g.visits.clear()
 		g.stuck_count = 0
 		_poses[g.guard_id] = {"walk": 0, "look_around": 0}
 		budgets[g.guard_id] = _budget(g, nav)
 	var longest := 0.0
-	for g in guards:
+	for g in walkers:
 		longest = maxf(longest, budgets[g.guard_id])
 	var steps := int(longest / dt)
 	var max_y := -INF
@@ -84,7 +89,7 @@ func _run() -> void:
 	var done_at := -1
 	for s in steps:
 		var all_done := true
-		for g in guards:
+		for g in walkers:
 			var p0: Vector3 = g.global_position
 			g.step(dt)
 			g.model.advance(dt)
@@ -100,7 +105,7 @@ func _run() -> void:
 		if all_done:
 			done_at = s
 			break
-	for g in guards:
+	for g in walkers:
 		for i in g.route.size():
 			_check(int(g.visits.get(i, 0)) >= 1, "guard %s never reached point %d %s in %.0f s" % [g.guard_id, i, g.route[i].pos, longest])
 		_check(g.stuck_count == 0, "guard %s got stuck %d times" % [g.guard_id, g.stuck_count])
@@ -112,7 +117,7 @@ func _run() -> void:
 		_check(g.model.speed_scale > 0.3 and g.model.speed_scale < 3.0, "guard %s animation speed %.2f is odd" % [g.guard_id, g.model.speed_scale])
 	_check(max_y < 0.6 and min_y > -0.5, "a guard left the ground: y from %.2f to %.2f" % [min_y, max_y])
 	_check(max_jump < 4.0, "a guard moved %.1f m/s in one step (a jump?)" % max_jump)
-	print("GUARD PATROL loop: %d guards, all points reached after %.0f s (budget %.0f s), y %.2f..%.2f, fastest step %.2f m/s, poses %s" % [guards.size(), done_at * dt, longest, min_y, max_y, max_jump, str(_poses)])
+	print("GUARD PATROL loop: %d guards, all points reached after %.0f s (budget %.0f s), y %.2f..%.2f, fastest step %.2f m/s, poses %s" % [walkers.size(), done_at * dt, longest, min_y, max_y, max_jump, str(_poses)])
 	# 3. the brain's API on the first guard.
 	await _test_api(guards[0], nav, dt)
 	_finish()
@@ -160,7 +165,7 @@ func _test_api(g: GuardPatrol, nav: Depot6Nav, dt: float) -> void:
 	_check(g.is_arrived() and seen[0], "go_to never arrived (signal %s)" % seen[0])
 	_check(_flat(g.global_position, target) < 0.9, "go_to stopped %.2f m from the point" % _flat(g.global_position, target))
 	_check(g.get_state() == "hold" and g.model.get_state() == "idle", "after arriving he should stand idle, he is %s / %s" % [g.get_state(), g.model.get_state()])
-	for s in 60:
+	for s in 90:   # from a flat-out run (4.6 m/s, 4 m/s²) he needs 1.2 s to come to rest
 		g.step(dt)
 	_check(Vector2(g.velocity.x, g.velocity.z).length() < 0.05, "he did not stand still after stop")
 	g.stop()

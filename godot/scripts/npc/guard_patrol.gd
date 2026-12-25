@@ -33,6 +33,9 @@ var route: Array = []         # [{pos: Vector3, pause: float, yaw: float (radian
 var start_index := 0
 var torch_on := true
 var drive_enabled := true     # false = a puppet: it does not move itself (see the header)
+var follower := false         # has no beat of his own, only a place to start: GuardDuo walks him (#1105)
+var check_speed := 0.0        # m/s when walking over to look at something; 0 = his walking speed
+var brain_over := {}          # this man's own brain numbers, over data/guard_brain.json
 var tuning := {}
 var model: RailwayGuard
 var agent: NavigationAgent3D
@@ -59,6 +62,9 @@ static func create(def: Dictionary, tuning_cfg: Dictionary, night := true) -> Gu
 	g.variant = String(def.get("variant", "kaban"))
 	g.walk_speed = float(def.get("speed", 1.05))
 	g.run_speed = float(def.get("runSpeed", 2.25))
+	g.check_speed = float(def.get("checkSpeed", 0.0))
+	g.brain_over = def.get("brain", {})
+	g.follower = def.has("follows")
 	g.start_index = int(def.get("start", 0))
 	g.tuning = tuning_cfg
 	g.torch_on = night
@@ -99,17 +105,30 @@ func _ready() -> void:
 	if not route.is_empty():
 		global_position = route[_idx].pos + Vector3(0.0, 0.05, 0.0)   # moved onto the mesh by _nav_sync()
 		reset_physics_interpolation()
-		_go_to_waypoint()
+		if follower:
+			stop()
+		else:
+			_go_to_waypoint()
 		NavReady.wait(self)
 		_nav_sync()
 
 # --- API for the brain ---------------------------------------------------------------------------------
 
-func go_to(point: Vector3, run := false) -> void:
+func go_to(point: Vector3, run := false, speed := 0.0) -> void:
 	_state = "goto"
 	_running = run
-	_speed = run_speed if run else walk_speed
+	_speed = speed if speed > 0.0 else (run_speed if run else walk_speed)
 	_set_target(point)
+	_play_move()
+
+## go_to for a target that moves: the stuck watch keeps counting, or re-aiming twice a second would never let it end.
+func retarget(point: Vector3, run: bool, speed: float) -> void:
+	if _state != "goto":
+		go_to(point, run, speed)
+		return
+	_running = run
+	_speed = speed
+	_aim(point)
 	_play_move()
 
 func stop() -> void:
@@ -120,6 +139,9 @@ func stop() -> void:
 ## Back to the beat: to the nearest route point (nearest = true) or to the one he was heading for before.
 func resume_route(nearest := true) -> void:
 	if route.is_empty():
+		return
+	if follower:
+		stop()   # he goes back to the man he follows, not to a point
 		return
 	if nearest:
 		var best := INF
@@ -240,13 +262,16 @@ func _go_to_waypoint() -> void:
 	_play_move()
 
 func _set_target(p: Vector3) -> void:
+	_aim(p)
+	_stuck_ref = global_position
+	_stuck_t = 0.0
+
+func _aim(p: Vector3) -> void:
 	_target = p
 	if _nav_ok:   # not yet: _nav_sync() hands the point to the agent when the mesh answers
 		_target = _snap(p)
 		agent.target_position = _target
 	_arrived = false
-	_stuck_ref = global_position
-	_stuck_t = 0.0
 
 func _play_move() -> void:
 	model.play("run" if _running else "walk")

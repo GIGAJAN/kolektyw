@@ -1,11 +1,11 @@
 # Debug viewer for the railway guard (#534): open scenes/npc/guard_viewer.tscn and press F6.
-# Front row: one kaban per pose, with its name above. Back row: the four variants walking.
-# Keys: 1 = overview, 2 = close-up of kaban's face and torch, 3 = variants, 4 = one guard from the side.
+# Front row: one kaban per pose, with its name above (musor for the smoke). Back row: the four variants walking.
+# Keys: 1 = overview, 2 = close-up of kaban's face and torch, 3 = variants, 4 = one guard from the side, 5 = the smoke.
 # Dark ground, dim cold light and fog like the game, so the torch beams read the way they will in a raid.
 extends Node3D
 
 const GUARD := preload("res://scenes/npc/railway_guard.tscn")
-const STATES := ["idle", "walk", "run", "look_around", "crouch_look", "shine_torch", "cuff"]
+const STATES := ["idle", "walk", "run", "look_around", "crouch_look", "shine_torch", "cuff", "smoke"]
 const VARIANTS := ["kaban", "suchar", "kapiszon", "musor"]
 
 ## "all" = both rows; "single" = just one walking kaban (for measuring triangles and draw calls).
@@ -24,7 +24,7 @@ func _ready() -> void:
 		view("single")
 		return
 	for i in STATES.size():
-		_add_guard("kaban", STATES[i], Vector3((i - 3) * 1.55, 0.0, 1.0), STATES[i])
+		_add_guard("musor" if STATES[i] == "smoke" else "kaban", STATES[i], Vector3((i - (STATES.size() - 1) / 2.0) * 1.4, 0.0, 1.0), STATES[i])
 	for i in VARIANTS.size():
 		_add_guard(VARIANTS[i], "walk", Vector3((i - 1.5) * 2.4, 0.0, -3.2), VARIANTS[i], "walk_" + VARIANTS[i])
 	view("poses")
@@ -74,7 +74,7 @@ func _environment() -> void:
 	add_child(ground)
 
 ## Places the camera: "poses" (default), "closeup", "variants", "side" or "side:<state>", "single",
-## "cuff" (the cuffing guard as the caught player sees him), "dog" (four dogs: idle, sniff, lie, run).
+## "cuff" (the cuffing guard as the caught player sees him), "smoke" (musor on a smoke break), "smoke_face", "dog" (four dogs: idle, sniff, lie, run).
 func view(mode: String) -> void:
 	if mode == "dog":
 		_dog_view()
@@ -84,8 +84,8 @@ func view(mode: String) -> void:
 		var shown := true
 		if mode == "variants":
 			shown = key.begins_with("walk_")
-		elif mode.begins_with("side:") or mode == "closeup" or mode == "cuff":
-			var only := {"closeup": "shine_torch", "cuff": "cuff"}
+		elif mode.begins_with("side:") or mode in ["closeup", "cuff", "smoke", "smoke_face"]:
+			var only := {"closeup": "shine_torch", "cuff": "cuff", "smoke": "smoke", "smoke_face": "smoke"}
 			shown = key == only.get(mode, mode.substr(5))   # alone, so nobody stands in the way
 		(guards[key] as Node3D).visible = shown
 	if mode.begins_with("side:"):
@@ -102,6 +102,14 @@ func view(mode: String) -> void:
 			var g := guards.get("cuff") as Node3D
 			camera.position = g.position + Vector3(0.0, 1.6, 1.15)
 			camera.look_at(g.position + Vector3(0.0, 1.25, 0.0))
+		"smoke":
+			var g := guards.get("smoke") as Node3D
+			camera.position = g.position + Vector3(0.5, 1.35, 2.7)
+			camera.look_at(g.position + Vector3(0.0, 1.0, 0.0))
+		"smoke_face":
+			var g := guards.get("smoke") as Node3D
+			camera.position = g.position + Vector3(0.45, 1.62, 0.85)
+			camera.look_at(g.position + Vector3(0.04, 1.62, 0.1))
 		"variants":
 			camera.position = Vector3(0.0, 1.9, 2.4)
 			camera.look_at(Vector3(0.0, 1.0, -3.2))
@@ -139,3 +147,4 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_2: view("closeup")
 		KEY_3: view("variants")
 		KEY_4: view("side")
+		KEY_5: view("smoke")

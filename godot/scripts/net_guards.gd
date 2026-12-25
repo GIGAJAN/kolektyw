@@ -27,7 +27,7 @@ const HAS_TICK := 1   # flags of one HUD message
 const HAS_NOSE := 2
 const SMELLS := 4
 const HEARS := 8
-const BRAIN_STATES := ["patrol", "suspicious", "check", "chase", "search", "return", "stagger", "caught"]
+const BRAIN_STATES := ["patrol", "suspicious", "check", "chase", "search", "return", "stagger", "caught", "join"]   # append only
 const DOG_STATES := ["heel", "alert", "bark", "calm", "sausage", "loose", "return"]
 const TORCH := 1
 const LOOKS := 2
@@ -273,15 +273,15 @@ func dog_voiced(guard: Node, sound: String, volume: float) -> void:
 			_dog_voice.rpc_id(id, i, kind, volume)
 
 # Host: a guard has said his line (GuardBrain._say_line).
-func guard_said(guard: Node) -> void:
+func guard_said(guard: Node, key := -1, n := 0) -> void:
 	var i := _told_about(guard)
 	if i < 0:
 		return
 	if _net.players.size() > 1:
-		voice_bytes += 1
+		voice_bytes += 3   # guard, which line of which kind
 	for id in _net.players:
 		if id != 1:
-			_said.rpc_id(id, i)
+			_said.rpc_id(id, i, key, n)
 
 @rpc("authority", "call_remote", "reliable")
 func _dog_voice(i: int, kind: int, volume: float) -> void:
@@ -295,17 +295,20 @@ func _dog_voice(i: int, kind: int, volume: float) -> void:
 	voiced_here.emit(DOG_SOUNDS[kind], at)
 
 @rpc("authority", "call_remote", "reliable")
-func _said(i: int) -> void:
-	if not _in_raid() or i < 0 or i >= _here.guards.size():
+func _said(i: int, key: int, n: int) -> void:
+	if not _in_raid() or i < 0 or i >= _here.guards.size() or key < -1:
 		return
 	var g: GuardPatrol = _here.guards[i]
-	if _scene != null and is_instance_valid(_scene) and _scene.guard == g:
+	var line := {} if key == -1 else GuardDuo.line(g.variant, key, n)
+	if key != -1 and line.is_empty():
+		return
+	if key == -1 and _scene != null and is_instance_valid(_scene) and _scene.guard == g:
 		return   # he is still cuffing me: my own scene says it at its end
-	_show_line(g)
+	_show_line(g, line)
 	voiced_here.emit("say", g)
 
-func _show_line(g: GuardPatrol) -> void:
-	_bubbles[GuardBrain.speech_bubble(g)] = float((GameData.load_data("cuffing")["CUFFED"] as Dictionary)["speech"]["seconds"])
+func _show_line(g: GuardPatrol, line := {}) -> void:
+	_bubbles[GuardBrain.speech_bubble(g, line)] = float((GameData.load_data("cuffing")["CUFFED"] as Dictionary)["speech"]["seconds"])
 
 # Host: what each guest's HUD should show, as the brains have just worked it out on his stand-in.
 func _hud_tick(dt: float) -> void:

@@ -1,7 +1,7 @@
 {
   "_comment": "Depot 6 patrolling guards (#538, scripts/depot6/depot6_guards.gd + scripts/npc/guard_patrol.gd). Metres on the plan (x, z); every route point is snapped to the walkable mesh (F10 shows it), so a point inside a wall just lands on the nearest floor. TO TURN GUARDS OFF: set enabled to false, or set count to 0 (none) / 1 (only the first guard in the list).",
   "enabled": true,
-  "count": 2,
+  "count": 4,
   "night": true,
   "_night": "true = torch on. Depot 6 has no day yet (the sky and the moon are fixed), so this is always on; switch it off here when a day appears.",
   "tuning": {
@@ -67,6 +67,67 @@
         { "x": -80, "z": 107 },
         { "x": -55, "z": 107 },
         { "x": -30, "z": 106 }
+      ]
+    },
+    {
+      "id": "C",
+      "_comment": "Kapiszon (#1105), the young stickler, in front of the old one: the warehouse yard, the garages, over the tracks and round the loco shed. Where he turns back he comes home 2 m to the side, so he does not walk through the old one. Keeps over 10 m off where you come in (31.5, 33).",
+      "variant": "kapiszon",
+      "dog": false,
+      "speed": 1.1,
+      "_speed": "m/s: only a little faster than the old one (1.0), so he stops to wait now and then, not every few steps",
+      "runSpeed": 5.8,
+      "_runSpeed": "m/s: faster than you walk (4.0), slower than you sprint (6.5) (#928)",
+      "checkSpeed": 1.86,
+      "_checkSpeed": "m/s when he goes to look at something: a keen brisk walk",
+      "brain": {
+        "viewDistance": 26, "coneAngle": 85, "coneSway": 10, "coneSwayPeriod": 3,
+        "reactionDelay": 0.6, "hearRunning": 36, "chaseMaxTime": 15
+      },
+      "start": 18,
+      "route": [
+        { "x": 44, "z": 48.5 },
+        { "x": 58, "z": 48.5 },
+        { "x": 80, "z": 48.5, "pause_s": 4.0, "look_yaw": 0 },
+        { "x": 79, "z": 46.2 },
+        { "x": 58, "z": 46.2 },
+        { "x": 45, "z": 50 },
+        { "x": 39, "z": 58 },
+        { "x": 39, "z": 67 },
+        { "x": 60, "z": 67, "pause_s": 4.0 },
+        { "x": 80, "z": 67, "pause_s": 3.0 },
+        { "x": 79, "z": 64.8 },
+        { "x": 60, "z": 64.8 },
+        { "x": 39, "z": 64.8 },
+        { "x": 40, "z": 57 },
+        { "x": 45, "z": 45 },
+        { "x": 45, "z": 25 },
+        { "x": 45, "z": 8 },
+        { "x": 54, "z": -7 },
+        { "x": 75, "z": -7 },
+        { "x": 98, "z": -8, "pause_s": 4.0 },
+        { "x": 98, "z": -25 },
+        { "x": 86, "z": -34, "pause_s": 4.0 },
+        { "x": 63, "z": -34 },
+        { "x": 50, "z": -34 },
+        { "x": 50, "z": -20, "pause_s": 3.0 },
+        { "x": 54, "z": -7 },
+        { "x": 45, "z": 8 },
+        { "x": 45, "z": 25 }
+      ]
+    },
+    {
+      "id": "D",
+      "_comment": "Musor (#1105), the old ex-militiaman: no beat of his own, he trails C (scripts/npc/guard_duo.gd). The one point is where he starts, 4 m behind.",
+      "variant": "musor",
+      "follows": "C",
+      "dog": false,
+      "speed": 1.0,
+      "runSpeed": 4.7,
+      "brain": { "viewDistance": 18, "coneAngle": 65, "reactionDelay": 2.2, "chaseMaxTime": 6 },
+      "start": 0,
+      "route": [
+        { "x": 71, "z": -7 }
       ]
     }
   ]
