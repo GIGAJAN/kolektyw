@@ -9,8 +9,8 @@ extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 const KINDS := ["ballast", "cinder", "asphalt", "dirt", "mud", "thicket", "allotment", "apron", "coal", "oil", "puddle"]
-# palette colour -> shader uniform (only what the shader still draws itself: the ballast)
-const COLORS := {"c_ballast": "BALLAST", "c_asphalt": "ASPHALT"}
+# palette colour -> shader uniform (only what the shader draws itself: the ballast, the paint of the crossing)
+const COLORS := {"c_ballast": "BALLAST", "c_asphalt": "ASPHALT", "c_paint": "WHITEWASH_DARK", "c_paint_fresh": "WHITEWASH_LIGHT"}
 # photo pictures (#692, tools/bake_photo_ground.py), in the order of the layer numbers in the shader
 const TEX := "res://textures/photo/ground_%s.png"
 const LAYERS := ["asphalt", "asphalt_wet", "asphalt_worn", "dirt", "dirt_damp", "mud", "mud_wet", "grass", "grass_dark", "grass_dead",
@@ -404,13 +404,24 @@ static func install() -> void:
 	for k in KINDS:
 		mat.set_shader_parameter("map_" + k, ImageTexture.create_from_image(_under_slabs(k, images[k])))
 	mat.set_shader_parameter("map_rect", rect)
+	_crossing(mat, GameData.load_data("depot6/ground")["crossing"])
 	mat.set_shader_parameter("map_on", 1.0)
 	on = true
+
+# The worn pedestrian crossing at the east gatehouse (#724). Only depot 6 sets it: everywhere else its size stays 0 = no paint.
+static func _crossing(mat: ShaderMaterial, c: Dictionary) -> void:
+	var a: Array = c["min"]
+	var b: Array = c["max"]
+	mat.set_shader_parameter("cross_rect", Vector4(a[0], a[1], b[0] - a[0], b[1] - a[1]))
+	mat.set_shader_parameter("cross_tracks", Vector2(c["tracks"][0], c["tracks"][1]))
+	for k: String in ["stripe", "period", "track_w", "left", "track_wear", "dirty", "seed"]:
+		mat.set_shader_parameter("cross_" + k, float(c[k]))
 
 # Depot 6 calls this when it leaves the tree: the material falls back to plain grass.
 static func clear() -> void:
 	if _mat != null:
 		_mat.set_shader_parameter("map_on", 0.0)
+		_mat.set_shader_parameter("cross_rect", Vector4())
 		for k in KINDS:
 			_mat.set_shader_parameter("map_" + k, null)
 	on = false
