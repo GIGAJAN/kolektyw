@@ -352,6 +352,10 @@ ELEVATED@1 L21 · FIRE_WALLS@172 L1 · LADDERS@187 L11 · STAIRS_UP@281 L10 · U
 ## loot.json (650 lines)
 depot@1 L89 · _parts@642 L5
 
+## loot_roll.json (185 lines)
+_comment@1 "Random loot of …" · areas@2 D7 · heavyKg@11 10 · tableY@12 L2 · cartSpots@13 L1 · exceptional@14 D2 · rare@22 D2 · boxes@31 D2
+groups@32 L26 · spots@60 L122
+
 ## material_allowlist.json (22 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L9 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D14
 

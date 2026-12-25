@@ -201,7 +201,7 @@ Transformer 27 kg / 5 s / dog; yard 13.3 kg / 14 s / quiet. All 46 finds: about 
 A night from 21:00 lasts about 12 min; the watchman comes at 6-9 min. A bicycle bag holds 20 of 146 kg (with the Lada 40):
 the bag, not the clock, is what limits one player; the dogs and the watchman decide which building it is filled from.
 
-## Depot 6 loot spread (#1099, checked by `depot6_loot_balance_test`)
+## Depot 6 loot spread (#1099, the fixed layout; since #1101 the loot is rolled, see below)
 
 Share of the value of all depot 6 loot (box parts behind pliers included), before -> after:
 
@@ -217,3 +217,33 @@ Share of the value of all depot 6 loot (box parts behind pliers included), befor
 
 Total: 196 kg / 8849 rub -> 539 kg / 9239 rub. Most one 20 kg bag can carry: 6571 -> 4031 rub.
 Limited: 1 military board (was 2), 1 set of spoons (was 2), 4 circuit boards (was 8), 11 relays (was 16).
+
+## Depot 6 random loot (#1101, checked by `loot_roll_test`)
+
+Rolled once per game day from the save's seed (in a joint raid: the host's). Rules and spots: `godot/data/depot6/loot_roll.json`. 222 possible floor and wall spots, about 120 used a night, plus the 21 box slots.
+
+Pools and rarity per night:
+
+| Tier | Things | A night |
+|---|---|---|
+| Common | rods, rims, radiators, beams, plates, TV, extension / coax / phone / aluminium cable, bottles, cans, food, dressings | about 94 (85-103) |
+| Better | copper and lead cable, motor windings, radios, relays | about 43 (33-51), of them about 23 relays |
+| Rare | wristwatch, old coins, medal, circuit board (box) | 2 or 3 |
+| Exceptional | military board, silver spoons (office, upstairs), traction motor (loco shed) | 0 (11 %), 1 (71 %), 2 (18 %) |
+
+Office: radios, relays, the valuables. Foundry: heavy steel. Workshops: copper and heavy things.
+
+Measured over 1000 nights (average value about 9100 rub, 608 kg):
+
+| Area | Share | One night / its average, without exceptional |
+|---|---|---|
+| Gate | 10 % | 0.46-1.73 |
+| Halls | 24 % | 0.78-1.28 |
+| Workshops | 21 % | 0.71-1.37 |
+| Foundry | 10 % | 0.52-1.86 (97 % of nights in 0.5-1.5) |
+| Office | 20 % | 0.74-1.49 |
+| Loco shed, store | 10 % | 0.67-1.45 |
+| Trafo | 5 % | 0.99-1.03 |
+
+Best 20 kg bag: 3712 rub on average, 2583-4835.
+Elevator stage 5 (best case, everything with precious metal taken): about **10 raids** (gold 1.5 g and palladium 1.1 g a night), silver alone 1 raid. With the fixed layout of #1099 it was about 5.
