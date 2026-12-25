@@ -1,0 +1,7 @@
+{"_comment": "Written by tools/bake_bar_sample.py, never by hand (#1123).", "meshes": [
+  {"piece": "fridge", "layer": "solid", "at": 0, "vertices": 213, "corners": 750},
+  {"piece": "partition", "layer": "solid", "at": 5982, "vertices": 32, "corners": 48},
+  {"piece": "coats", "layer": "solid", "at": 6622, "vertices": 674, "corners": 2250},
+  {"piece": "shade", "layer": "solid", "at": 25058, "vertices": 188, "corners": 840},
+  {"piece": "shade", "layer": "lit", "at": 31050, "vertices": 45, "corners": 168}
+]}

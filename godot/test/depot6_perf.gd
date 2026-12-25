@@ -26,6 +26,7 @@ const VIEWPOINTS := [
 	["north office", -60.0, 108.0, 180.0],
 	["garage alley", 36.0, 67.0, -90.0],
 	["station platform", -30.0, -3.3, -90.0],
+	["bar from the road (#1123)", -18.0, -27.0, 180.0],
 	["loco shed south", 24.0, -34.5, -90.0],
 	["station building (#554)", 0.0, -3.3, 0.0],
 	["platform at the station (#554)", 20.0, -3.3, 90.0],

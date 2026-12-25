@@ -23,7 +23,7 @@
     "noise": { "open": 0.45, "shut": 0.55, "quiet": 0.1, "hold": 0.4 },
     "_noise": "how loud it is for the guards, 0..1 like the player's own noise (1 = a sprint); quiet = crouched",
     "volume": { "creak": 0.7, "creakQuiet": 0.25, "shut": 0.6, "shutQuiet": 0.2, "quietPitch": 0.7, "unitSize": 4 },
-    "kinds": { "outer": "steel", "office": "wood", "strip": "wood", "workshop": "wood" },
+    "kinds": { "outer": "steel", "office": "wood", "strip": "wood", "workshop": "wood", "bar": "wood" },
     "texts": { "open": "Otwórz drzwi", "shut": "Zamknij drzwi" }
   }
 }
