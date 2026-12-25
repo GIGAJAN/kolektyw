@@ -49,6 +49,10 @@ func _initialize() -> void:
 			if owner.has(id):
 				fails.append("pickup id %s is in both %s and %s" % [id, owner[id], file])
 			owner[id] = file
+	for e in GameData.load_data("depot6/loot_roll")["spots"]:  # the roll's extra spots (#1101)
+		if owner.has(String(e["id"])):
+			fails.append("pickup id %s is in both %s and loot_roll" % [e["id"], owner[String(e["id"])]])
+		owner[String(e["id"])] = "depot6/loot_roll"
 	if fails.is_empty():
 		print("DEPOT6DATAPARTS OK")
 		quit(0)
