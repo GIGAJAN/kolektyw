@@ -49,6 +49,8 @@ For the next session, a person or Claude Code, so nobody rediscovers what alread
 
 Every one of these cost real time. Do not pay for them twice.
 
+**Never use a tilted box as a railing or wall beside a ramp or stairs.** A player rubbing along it at the foot or head of the flight stood still: Godot blocks the move but reports only the floor, so there is nothing to slide on. Use upright boxes, flush with the next railing (1 cm of ledge already catches): `_stair_rail_colliders` in `depot6_levels.gd`; `unstick` in `player_stairs.gd` is the safety net, `stairs_test.gd -- rails` the test.
+
 **PNGs used in 3D must import with `mipmaps/generate=true`**, otherwise they shimmer at distance even with `texture_filter=2` (#497; project default now set in `[importer_defaults]`).
 
 **A number a shader feeds into `hash()` must be a `varying flat`.** Blended between corners, even a constant (the size of a face) gets rounding noise; the hash blows it up and the stains of long faces jump with every camera step (the transfer table's deck, `prop_photo.gdshader`). It looks like two surfaces fighting, but it is not.

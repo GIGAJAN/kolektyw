@@ -2,7 +2,8 @@ extends SceneTree
 # Walking and sprinting on stairs (#878): no jams, speed kept going up, feet kept down going down, a smooth camera.
 #   godot --headless --fixed-fps 60 --path godot -s res://test/stairs_test.gd   -> STAIRS OK
 # Synthetic box stairs (rise x going, 8 steps), 20 start distances each, walking and sprinting, up and down; then the
-# real stairs of the cellar and of depot 6. `-- synthetic` or `-- real` runs one half. A table of the numbers is printed.
+# real stairs of the cellar and of depot 6, then the flights with pipe railings again, rubbing along the railing.
+# `-- synthetic`, `-- real` or `-- rails` runs one part. A table of the numbers is printed.
 
 const GameData := preload("res://scripts/game_data.gd")
 
@@ -226,16 +227,52 @@ func _real_stairs() -> void:
 	for st: Dictionary in depot.levels["stairs"]:
 		await _real("depot6 " + str(st["id"]), st["lo"], st["hi"], 0.6, 0.4)
 
+# Rubbing along the pipe railings of depot 6, pushing into them at a slant: never stopped by them, not even at their ends.
+func _along_rails() -> void:
+	if _world != null:
+		_world.free()
+		_world = null
+	var depot := await _place("depot6")
+	for g in ["guard", "dog"]:  # nobody may stand in the way
+		for n in get_nodes_in_group(g):
+			n.process_mode = Node.PROCESS_MODE_DISABLED
+	for st: Dictionary in depot.levels["stairs"]:
+		var lo: Vector3 = st["lo"]
+		var hi: Vector3 = st["hi"]
+		var run := Vector2(hi.x - lo.x, hi.z - lo.z).length()
+		var u := Vector3(hi.x - lo.x, 0, hi.z - lo.z) / run
+		var sides := {}
+		for r: Dictionary in st.get("rails", []):
+			sides[float(r["side"])] = true
+		for side: float in sides:
+			var out := Vector3(-u.z, 0, u.x) * side
+			var off := float(st["w"]) * 0.5 - float(_cfg["radius"]) - 0.08
+			for sprint in [false, true]:
+				for way in ["up", "down"]:
+					for slant: float in [10.0, 20.0]:
+						var fwd := u if way == "up" else -u
+						var a := (lo - u * 0.5 if way == "up" else hi + u * 0.4) + out * off + Vector3.UP * 0.05
+						var d := fwd.rotated(Vector3.UP, deg_to_rad(slant) * signf(fwd.cross(out).y))
+						var res: Dictionary = await _walk(a, atan2(-d.x, -d.z), sprint,
+							func(p: Vector3) -> bool: return (p - a).dot(fwd) > run + 0.6, 400)
+						_check(res["done"] and not res["jam"], "%s, side %d, %s %s, %d degrees into the railing: stopped %.2f m along the flight" % [
+							st["id"], side, "sprint" if sprint else "walk", way, slant, (_player.global_position - lo).dot(u)])
+	print("along the railings: %d stops" % _fails.size())
+
 func _run() -> void:
 	await process_frame
 	Engine.set_meta("bob_scale", 0.0)   # after Menu has applied the settings: the head bob is its own effect, only the stairs' camera motion counts
 	_cfg = GameData.load_data("player")["PLAYER"]
 	var args := OS.get_cmdline_user_args()
-	if not "real" in args:
+	if args.is_empty() or "synthetic" in args:
 		await _synthetic()
 		await _too_high()
-	if not "synthetic" in args:
+	if args.is_empty() or "real" in args:
 		await _real_stairs()
+	if args.is_empty() or "rails" in args:
+		if current_scene != null:
+			current_scene.free()
+		await _along_rails()
 	if _fails.is_empty():
 		print("STAIRS OK")
 		quit(0)

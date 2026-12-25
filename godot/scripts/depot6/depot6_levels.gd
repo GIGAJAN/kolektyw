@@ -326,23 +326,31 @@ static func _support(zone: Depot6Zone, lo: Vector2, hi: Vector2, y0: float, y1: 
 		zone.merge.extrude(pts, axis, mid + w * 0.5 - t, mid + w * 0.5, zone.palette_name(mat))
 	return prof
 
-# What stops the player at a stair railing (#896): one thin tilted box per drawn stretch, its top along the handrail. It is only the
-# upper `band` of the railing: a tilted box leans forward by band * sin(slope), so a full-height one would stick out over the landing.
+# What stops the player at a stair railing (#896): a row of short UPRIGHT boxes going up with the handrail (only the upper `band` of the
+# railing, so consecutive ones overlap). Never one box tilted along the slope: a capsule that rubs along a tilted box at the foot or
+# the head of the flight gets stuck, Godot blocks the move but reports only the floor, so there is nothing to slide on.
+# No ledges to catch on either: the inner face is flush with the railings of the landing (both `rail.t` thick), and a side with a
+# railing is solid over the whole flight, also where the railing is left out because a wall a few cm further out closes it.
 static func _stair_rail_colliders(zone: Depot6Zone, si: Dictionary, c: Dictionary) -> void:
 	var lo: Vector3 = si["lo"]
 	var d: Vector3 = (si["hi"] as Vector3) - lo
 	var run := Vector2(d.x, d.z).length()
 	var u := Vector2(d.x, d.z) / run
-	var t := float(c["stairs"]["stringer"]["t"])
+	var t := float(c["rail"]["t"])
 	var band := float(c["rail"]["stairBand"])
-	var lean := band * d.y / d.length()
+	var n := maxi(1, ceili(run / float(c["stairs"]["tread"])))
+	var across := Vector2(absf(u.y), absf(u.x)) * (t * 0.5)  # flights run along x or z
+	var sides := {}
 	for r: Dictionary in si["rails"]:
-		var line := Vector2(lo.x, lo.z) + Vector2(-u.y, u.x) * float(r["side"]) * (float(si["w"]) * 0.5 - t * 0.5)
-		var a := float(r["from"])
-		var b := float(r["to"]) - lean
-		if b - a > 0.1:
-			var y := lo.y + float(c["rail"]["h"])
-			ramp(zone, line + u * a, line + u * b, y + d.y * a / run, y + d.y * b / run, t, band)
+		sides[float(r["side"])] = true
+	for side: float in sides:
+		var line := Vector2(lo.x, lo.z) + Vector2(-u.y, u.x) * side * (float(si["w"]) * 0.5 - t * 0.5)
+		for i in n:
+			var s := run * (float(i) + 0.5) / n
+			var p := line + u * maxf(0.0, s - run / n * 0.5 - 0.01)  # 1 cm into the next box: a ray must not slip through the joint
+			var q := line + u * minf(run, s + run / n * 0.5 + 0.01)
+			var top := lo.y + d.y * s / run + float(c["rail"]["h"])
+			zone.collider(minf(p.x, q.x) - across.x, maxf(p.x, q.x) + across.x, top - band, top, minf(p.y, q.y) - across.y, maxf(p.y, q.y) + across.y)
 
 # Handrails round a hole with stairs down: both long sides and the low end (the high end is where you walk in).
 static func _hole_rails(zone: Depot6Zone, pen: Depot6GalleryPhoto.Pen, r: Rect2, up: String, c: Dictionary) -> void:

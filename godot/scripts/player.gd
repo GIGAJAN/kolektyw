@@ -626,8 +626,11 @@ func _physics_process(delta: float) -> void:
 			_hover = 0.25  # lifted onto the tread: hold there until the body has walked over the edge
 			hovering = true
 		var y_before := global_position.y
+		var stood_at := global_position
+		var wanted := velocity * delta
 		move_and_slide()
 		if start_floor and on_floor:
+			_stairs.unstick(self, stood_at, wanted)
 			if not hovering and not is_on_floor() and velocity.y <= 0.0 and _stairs.snap_down(self, y_before):
 				snapped = true
 			else:
