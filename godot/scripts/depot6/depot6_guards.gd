@@ -5,6 +5,7 @@ class_name Depot6Guards
 extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
+const Places := preload("res://scripts/depot6/depot6_guard_places.gd")
 
 signal spawned
 
@@ -20,6 +21,11 @@ var _draw_margin := 0.0
 # For the test: >= 0 replaces the chance, dog_seed >= 0 makes the roll repeatable (the dice of one raid).
 static var dog_chance_override := -1.0
 static var dog_seed := -1
+# The same for the places (#1117): place_seed >= 0 repeats one raid's draw; roll_places = false keeps everybody on his own
+# "route" (tests and measurements that need the men at known spots).
+static var place_seed := -1
+static var roll_places := true
+var places: Dictionary = {}   # guard id -> the id of the place he drew (host only)
 
 # `builder` = the depot6 builder (it owns `nav`).
 func start(builder: Node3D) -> void:
@@ -43,13 +49,24 @@ func start(builder: Node3D) -> void:
 			var streaming: Dictionary = GameData.load_data("depot6/shells")["streaming"]
 			_draw_end = float(streaming["range"])
 			_draw_margin = float(streaming["margin"])
+			# Only the host thinks and moves the guards (single-player counts as the host); a client copies them (net_guards.gd).
+			var host := not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
+			list = list.slice(0, n)
+			if host and roll_places:
+				var place_rng := RandomNumberGenerator.new()   # its own, so the dog dice do not shift
+				if place_seed >= 0:
+					place_rng.seed = place_seed
+				else:
+					place_rng.randomize()
+				list = Places.draw(list, cfg, place_rng)
+				for def: Dictionary in list:
+					if def.has("poi"):
+						places[String(def["id"])] = def["poi"]
 			for i in n:
 				var g := GuardPatrol.create(list[i], cfg["tuning"], bool(cfg.get("night", true)))
 				add_child(g)
 				guards.append(g)
 				g.model.set_draw_range(_draw_end, _draw_margin)
-				# Only the host thinks and moves the guards (single-player counts as the host); a client copies them (net_guards.gd).
-				var host := not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
 				g.drive_enabled = host
 				if host and bool(cfg.get("brain", true)):
 					brains.append(GuardBrain.attach(g))
