@@ -1,0 +1,7 @@
+{
+  "_comment": "Where the station bar (#1123) stands in depot 6 (scripts/bar/bar_house.gd). at = x, z on the depot's plan of the bar's own zero point (data/bar/sample.json); the house is turned half round, so depot x = at.x - x, depot z = at.z - z. The same outline is in depot6/buildings.json 'bar': move both. range = metres from the zero point (the back wall) at which things stop being drawn; furniture = the small things that go first. lights = where the lamps begin to fade, over how many metres, and how far they still throw shadows.",
+  "at": [-19.2, -13.2],
+  "range": { "house": 67, "furniture": 30, "margin": 5 },
+  "lights": { "fade_from": 45, "fade_over": 10, "shadow": 28 },
+  "furniture": ["Top", "Counter", "Bottles", "Glass", "Things", "Lamp", "Stool", "Phone", "Papers", "PapersCut", "Radiator", "Mat", "Tables", "Chairs", "Litter", "Fridge", "Partition", "Coats", "PanelNorth", "PanelEast", "PanelSouth", "PanelWest"]
+}

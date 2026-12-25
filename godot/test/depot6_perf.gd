@@ -37,6 +37,9 @@ const VIEWPOINTS := [
 	["workshops strip in (#606)", -62.0, 91.5, 180.0],
 	["wagon graveyard (#558)", 34.0, 112.0, -90.0],
 	["graveyard from the south (#558)", 70.0, 135.0, 0.0],
+	["bar from the road (#1123)", -18.0, -29.0, 180.0],
+	["bar from the station road (#1123)", 6.0, -24.5, 78.0],
+	["inside the bar (#1123)", -17.0, -18.6, -145.0],
 	["two guards close (#594)", 31.5, 33.0, 90.0, "guards"],  # the east gate view with two guards 5 m ahead
 ]
 const GUARD := preload("res://scenes/npc/railway_guard.tscn")

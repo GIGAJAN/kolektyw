@@ -215,7 +215,7 @@
   "dystrH": 1.8,
   "trafo": { "box": 2.4, "fenceH": 2, "fenceT": 0.1, "inset": 1.2, "gate": 1.2 },
 
-  "skip": ["peron", "dworzec", "skrzydlo", "nastawnia", "wieza", "budka"],
+  "skip": ["peron", "dworzec", "skrzydlo", "nastawnia", "wieza", "budka", "bar"],
   "props": ["trafo", "wegiel", "wiata", "kontenery", "dystr", "tankH", "rampa", "bund"],
   "wallKinds": ["old", "oldObj", "new", "hall"],
   "oldModels": {

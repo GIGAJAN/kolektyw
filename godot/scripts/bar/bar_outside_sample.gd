@@ -20,21 +20,30 @@ func _ready() -> void:
 		get_node("Look/" + gone).free()
 	(get_node("Look/Mat") as Node3D).scale.y = 0.35  # trodden flat: the door goes over it
 	super()
+	_ceiling_layer()
+	_cone("CanopyLamp", _out["lamp"], true).shadow_bias = 0.03
+	_hang_alone()
+	_airs(_environment())
+
+func _hang_alone() -> void:
+	hang_door().alone()
+
+func _environment() -> Environment:
+	return ($WorldEnvironment as WorldEnvironment).environment
+
+func _ceiling_layer() -> void:
 	for n in $Look.get_children():
 		if String(n.name).begins_with("Ceiling"):
 			(n as MeshInstance3D).layers = CEILING
 	for lamp: String in ["Bulb", "Lamp", "Wash"]:
 		(get_node(lamp) as Light3D).light_cull_mask = 1 if lamp == "Wash" else 1 | CEILING  # not the yard: they would shine through the walls
-	_cone("CanopyLamp", _out["lamp"], true).shadow_bias = 0.03
-	_hang_door()
-	_airs()
 
 func _spawn() -> void:
 	_stand_at(_out["spawn"])
 
 # --- the door -------------------------------------------------------------------------------------------------------------
 
-func _hang_door() -> void:
+func hang_door() -> BarDoor:
 	var d: Dictionary = _cfg["door"]
 	door = BarDoor.new()
 	door.name = "FrontDoor"
@@ -42,11 +51,12 @@ func _hang_door() -> void:
 	door.setup("x", float(d["x"][0]), float(d["x"][1]), float(_out["door"]["z"]), 0.0, float(d["h"]), "wood", false, 0.0)
 	add_child(door)
 	door.hang()
+	return door
 
 # --- the air --------------------------------------------------------------------------------------------------------------
 
 # The room keeps the ambient light the person accepted: a probe that sees nothing (cull mask 0), only gives its own ambient inside its box. The fog follows the player.
-func _airs() -> void:
+func _airs(env: Environment) -> void:
 	var a: Dictionary = _out["air"]
 	var r: Dictionary = _cfg["room"]
 	var colours := (Pal.new().get_script() as GDScript).get_script_constant_map()
@@ -65,11 +75,14 @@ func _airs() -> void:
 	probe.ambient_color = colours[String(a["ambient"])]
 	probe.ambient_color_energy = float(a["ambient_energy"])
 	add_child(probe)
-	_env = ($WorldEnvironment as WorldEnvironment).environment
+	_env = env
 	_night = {"colour": _env.fog_light_color, "from": _env.fog_depth_begin, "to": _env.fog_depth_end}
 
 func _process(_delta: float) -> void:
-	var k := _indoors(($Player as Node3D).global_position)
+	_fog(_indoors(($Player as Node3D).global_position))
+
+# 0 = the night outside, 1 = the room's own fog.
+func _fog(k: float) -> void:
 	var a: Dictionary = _out["air"]
 	_env.fog_light_color = (_night["colour"] as Color).lerp((Pal.new().get_script() as GDScript).get_script_constant_map()[String(a["fog"])] as Color, k)
 	_env.fog_depth_begin = lerpf(float(_night["from"]), float(a["fog_from"]), k)
@@ -79,13 +92,17 @@ func _process(_delta: float) -> void:
 func _indoors(at: Vector3) -> float:
 	var p := to_local(at)
 	var z: Array = _out["air"]["z"]
-	if p.x < float(_cfg["room"]["x"][0]) or p.x > float(_cfg["room"]["x"][1]) or p.z < 0.0:
+	if p.x < float(_cfg["room"]["x"][0]) or p.x > float(_cfg["room"]["x"][1]) or p.z < 0.0 or p.y > 2.0:  # over 2 m = on the roof
 		return 0.0
 	return clampf(inverse_lerp(float(z[0]), float(z[1]), p.z), 0.0, 1.0)
 
 # --- what stops you -------------------------------------------------------------------------------------------------------
 
 func _shell() -> void:
+	_house()
+	_yard()
+
+func _house() -> void:
 	var w: Dictionary = _out["walls"]
 	var x := [float(w["x"][0]), float(w["x"][1])]
 	var z := [float(w["z"][0]), float(w["z"][1])]
@@ -93,8 +110,6 @@ func _shell() -> void:
 	var low := float(w["back"])
 	var rise: float = (float(w["front"]) - low) / (z[1] - z[0])
 	var d: Dictionary = _cfg["door"]
-	var g: Dictionary = _out["ground"]
-	_span("Ground", [float(g["x"][0]) - 1.0, float(g["x"][1]) + 1.0], [-0.2, 0.0], [float(g["z"][0]) - 1.0, float(g["z"][1]) + 1.0])
 	_span("WallNorth", x, [0.0, low], [z[0], z[0] + t])
 	for side: Array in [["WallWest", x[0], x[0] + t], ["WallEast", x[1] - t, x[1]]]:
 		_span(side[0], [side[1], side[2]], [0.0, low], z)
@@ -113,6 +128,10 @@ func _shell() -> void:
 		_stand(title, q["at"], float(q["r"]) * 2.0, float(q["h"]))
 	var c: Dictionary = _out["crates"]
 	_box("Crates", Vector3(c["at"][0], float(c["size"][2]) * 0.5, c["at"][1]), Vector3(c["size"][0], c["size"][2], c["size"][1]))
+
+func _yard() -> void:
+	var g: Dictionary = _out["ground"]
+	_span("Ground", [float(g["x"][0]) - 1.0, float(g["x"][1]) + 1.0], [-0.2, 0.0], [float(g["z"][0]) - 1.0, float(g["z"][1]) + 1.0])
 	var gx: Array = g["x"]
 	var gz: Array = g["z"]
 	for e: Array in [["EdgeNorth", gx, [float(gz[0]) - 0.5, float(gz[0]) + 0.6]], ["EdgeSouth", gx, [float(gz[1]) - 0.6, float(gz[1]) + 0.5]],

@@ -8,6 +8,7 @@ const LootRoll := preload("res://scripts/loot_roll.gd")
 const GameData := preload("res://scripts/game_data.gd")
 const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
 const CuffPropsScript := preload("res://scripts/cuff_props.gd")
+const BarHouse := preload("res://scripts/bar/bar_house.gd")
 const GATE_SPAWN := Vector2(31.5, 33)  # outside the east gate, looking west (yaw +90 degrees: the player looks along -Z)
 
 var build_ms := 0.0
@@ -36,6 +37,7 @@ var levels := {}  # stage 5: slabs, stairs, ladders, pits, tunnels (Depot6Levels
 var nav := Depot6Nav.new()  # walkable mesh for the guards, baked at runtime (#535)
 var guards := Depot6Guards.new()  # patrolling guards, spawned when the mesh is ready (#538)
 var swing_doors := Depot6Doors.new()  # leaves in the door gaps, opened with E (data/doors.json)
+var bar: BarHouse  # the station bar beside the station (#1123)
 var _segs: Array = []  # wall pieces of the shells, for the doors
 var _loot_day := 0  # the day of this raid's loot roll and of the traces at the heat node
 var _acc := 0.0
@@ -230,6 +232,7 @@ func _build() -> void:
 			Depot6Table.build(zone_cache["table"], it, float(trk["TABLE"]["stopZ"]), cfg["tracks"], cfg)
 	for h in lh["all"]:
 		holes.append(h)
+	holes.append(BarHouse.hole())  # the bar has a floor of its own (#1123)
 	Depot6Ground.base(zones["base"], map, cfg, holes)
 	var bushes := Depot6Ground.areas_and_roads(zones["ground"], areas, cfg, holes, trk["TRACKS"])
 	yard_slabs = Depot6YardSlabs.build(zones["ground"], areas, bld["ITEMS"])  # old concrete slabs over the warehouse yard
@@ -250,6 +253,8 @@ func _build() -> void:
 	var platform := Depot6OldPlatform.build(zones["old"], cfg, GameData.load_data("depot6/lamps"))  # benches and lamp posts on the platform (#554)
 	old_models = Depot6OldModels.build(self, bld["ITEMS"], cfg)  # old JS buildings as their own models, not grey boxes (#461)
 	station_window = StationPhoto.window(old_models["dworzec"]["node"], old_models["dworzec"]["node"].get_node("Look"), GameData.load_data("depot6/lamps")["platform"]["window"])  # cold light from the station (#648)
+	bar = BarHouse.new()
+	add_child(bar)  # now, so the guards' walkable mesh knows its walls and tables (#1123)
 	levels = _build_levels(lv, trk["TRACKS"], rects, zone_cache)
 	var built_ladders: Array = (levels.get("ladders", []) as Array).map(func(l): return String(l["id"]))
 	foundry_yard = Depot6YardProps.build(zones, items, rects, doors, lv, areas, bld, built_ladders, cfg)  # scrap yard, tank farm, pipe bridges (#506 B)

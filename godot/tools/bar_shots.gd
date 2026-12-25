@@ -1,6 +1,7 @@
-# Pictures of the station bar sample (#1123) with their cost (needs a real window):
+# Pictures of the station bar (#1123) with their cost (needs a real window):
 #   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/bar_shots.gd -- out=<absolute folder> [only=notebook,letter] [bright] [outside]
 # outside = the second sample (the house from outside), views OUTSIDE.
+# depot = the bar where it stands in depot 6: views DEPOT, in the depot's own coordinates.
 # bright = the same picture with the ambient light at BRIGHT and no fog, to judge the surfaces (file name ends in _brightened).
 extends SceneTree
 
@@ -50,6 +51,19 @@ const OUTSIDE := {
 	"east_wall": [Vector3(8.2, 1.7, 3.2), 90.0, 2.0, true],
 	"ground": [Vector3(0.0, 13.0, 9.0), 0.0, -80.0, false],
 }
+const DEPOT := {
+	"depot_road": [Vector3(-13.5, 1.7, -29.5), 153.0, 5.0, false],
+	"depot_road_far": [Vector3(8.0, 1.7, -25.5), 75.0, 2.0, false],
+	"depot_door": [Vector3(-16.2, 1.7, -24.3), 170.0, 2.0, false],
+	"depot_open_door": [Vector3(-16.65, 1.7, -22.6), 180.0, -4.0, false, true],
+	"depot_from_door": [Vector3(-16.65, 1.7, -18.8), 137.0, -7.0, false, true],
+	"depot_from_counter": [Vector3(-22.5, 1.7, -15.15), -46.0, -2.0, false],
+	"depot_gap": [Vector3(-13.1, 1.7, -21.8), 180.0, -3.0, true],
+	"depot_west_wall": [Vector3(-28.5, 1.7, -18.0), -80.0, 2.0, false],
+	"depot_platform": [Vector3(-26.0, 2.5, -4.0), -28.0, -8.0, false],
+	"depot_back": [Vector3(-24.5, 1.7, -9.0), -60.0, 0.0, true],
+	"depot_foot": [Vector3(-19.0, 1.6, -22.4), 175.0, -35.0, true],
+}
 const BRIGHT := 7.0
 
 func _initialize() -> void:
@@ -59,7 +73,8 @@ func _run() -> void:
 	var out := ""
 	var only: PackedStringArray = []
 	var bright := false
-	var outside := OS.get_cmdline_user_args().has("outside")
+	var depot := OS.get_cmdline_user_args().has("depot")
+	var outside := depot or OS.get_cmdline_user_args().has("outside")
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			out = a.substr(4)
@@ -68,8 +83,9 @@ func _run() -> void:
 		bright = bright or a == "bright"
 	root.get_node("Places").set("autostart", false)
 	root.get_node("Menu").queue_free()
-	var place := (load("res://scenes/places/%s.tscn" % ("bar_outside_sample" if outside else "bar_sample")) as PackedScene).instantiate() as Node3D
+	var place := (load("res://scenes/places/%s.tscn" % ("depot6" if depot else "bar_outside_sample" if outside else "bar_sample")) as PackedScene).instantiate() as Node3D
 	root.add_child(place)
+	var bar := place.get("bar") as Node3D if depot else place
 	var player := place.get_node("Player") as Node3D
 	player.set_process_input(false)
 	player.set_physics_process(false)
@@ -85,7 +101,7 @@ func _run() -> void:
 	paused = true  # the player's hands would drag the torch behind when the camera jumps
 	var head := player.get_node("Head") as Node3D
 	var torch := player.get_node("Head/Camera3D/Flashlight") as Node3D
-	var views := OUTSIDE if outside else VIEWS
+	var views := DEPOT if depot else OUTSIDE if outside else VIEWS
 	for v: String in views:
 		if not only.is_empty() and not only.has(v):
 			continue
@@ -96,8 +112,10 @@ func _run() -> void:
 		head.rotation = Vector3(deg_to_rad(s[2]), 0, 0)
 		torch.visible = s[3]
 		if outside:
-			place.call("_process", 0.0)  # paused: the air of the room does not follow by itself
-			(place.get("door") as SwingDoor).set_want(1 if s.size() > 4 else 0, true, true)
+			bar.call("_process", 0.0)  # paused: the air of the room does not follow by itself
+			(bar.get("door") as SwingDoor).set_want(1 if s.size() > 4 else 0, true, true)
+		if depot:
+			place.call("update_cells")
 		for i in 12:
 			await process_frame
 		root.get_texture().get_image().save_png("%s/%s%s.png" % [out, v, "_brightened" if bright else ""])

@@ -45,14 +45,15 @@ depot@1 L21 · BOXES@24 L6 · size@32 L3 · tools@33 D6 · snapRadius@41 0.8 · 
 doorSeconds@45 0.4 · doorAngle@46 -165 · drawRangeM@47 60 · openVolume@48 0.4 · openNoise@49 D2 · pullNoise@50 D2 · wallDropM@51 0.8 · power@52 D25
 walk@79 D3 · pose@80 D5 · arc@81 0 · torch@82 D8 · caption@83 D2 · words@84 D15
 
-## buildings.json (994 lines)
-BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L69 · ROOMS@959 L7 · TANKS@968 L3 · _parts@985 L6
+## buildings.json (1008 lines)
+BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L70 · ROOMS@973 L7 · TANKS@982 L3 · _parts@999 L6
 ### BRIDGE (2)
 - stairsN · L12 · x 32.4…41.4 · z 19.2…21
 - stairsS · L21 · x 22.6…30.6 · z -7…-5.2 · in peron
-### ITEMS (59)
+### ITEMS (60)
+- bar · L864 · oldObj/bar ПРОМИЛЬЧИК · x -23.4…-14 · z -19.9…-13
 - biuro · L333 · new/BIURO ZAKŁADU · x -95.5…-63.5 · z 140.5…152.5
-- budka · L893 · oldObj/budka · x 33.5…38.5 · z -12…-8
+- budka · L907 · oldObj/budka · x 33.5…38.5 · z -12…-8
 - budkaWag · L557 · new/budka · x 61.5…66.5 · z 29…33.5
 - bund · L493 · bund/zbiorniki oleju napędowego … · x -8…24 · z 134…152
 - dworzec · L841 · oldObj/dworzec · x -12.3…12.3 · z -13…-5
@@ -81,18 +82,18 @@ BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L69 · ROOMS@959 L7 · TA
 - kantor · L158 · oldObj/biuro kierownika · x -5…8 · z 88.5…98.5
 - kontenery · L442 · oldObj/kontenery (obecne) · x -1…6 · z 114…117 · in placZlomu
 - kotlownia · L143 · oldObj/kotłownia · x -3…6 · z 78…85
-- lokomotywownia · L909 · new/LOKOMOTYWOWNIA · x 56…96 · z -28…-9.5
+- lokomotywownia · L923 · new/LOKOMOTYWOWNIA · x 56…96 · z -28…-9.5
 - magFarb · L86 · new/magazyn · x -66…-59 · z 14.5…21
 - magMat · L231 · new/magazyn · x 18…25 · z 79…98
 - magazyn · L520 · oldObj/magazyn (obecny, przesunięt… · x 67…95 · z 32…44.5
-- nastawnia · L864 · oldObj/nastawnia · x -90…-84 · z -14…-8
+- nastawnia · L878 · oldObj/nastawnia · x -90…-84 · z -14…-8
 - odlewnia · L277 · new/ODLEWNIA · x -46…-22 · z 109…140
 - parkCiez · L454 · lot/parking · x 17…25 · z 110…126
 - parkOs · L390 · lot/parking · x -56.5…-51 · z 147…153.5
 - parkUAZ · L194 · lot/parking UAZ · x 18…25 · z 46…54
 - peron · L810 · platform/peron (+16 m na wschód) · x -35…33.5 · z -7.2…-1.7
 - piasek · L311 · lot/zasieki piasku · x -50…-41 · z 147…153
-- piaskownica · L949 · new/piaskownica · x 80…88 · z -30…-24 · in lokomotywownia
+- piaskownica · L963 · new/piaskownica · x 80…88 · z -30…-24 · in lokomotywownia
 - placWoz · L121 · lot/plac wózków · x -4…7 · z 45.5…58
 - placZlomu · L427 · lot/plac złomu · x -3…8 · z 112…125
 - pompownia · L469 · new/pompownia · x 17…22 · z 128…132.5
@@ -109,7 +110,7 @@ BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L69 · ROOMS@959 L7 · TA
 - waga · L568 · scale/waga wagonowa · x 63…75 · z 24.6…27.4
 - wegiel · L132 · oldObj/skład węgla · x -3…7 · z 66…76
 - wezel · L788 · new/węzeł ciepłowniczy · x 90.5…97.5 · z 80…85.4
-- wieza · L876 · oldObj/wieża ciśnień · x -52.5…-47.5 · z -19.5…-14.5
+- wieza · L890 · oldObj/wieża ciśnień · x -52.5…-47.5 · z -19.5…-14.5
 
 ## catenary.json (52 lines)
 _comment@1 "Overhead tracti…" · _supportsComment@2 "kind: mast = co…" · supports@3 L22 · _linesComment@27 "The wires, from…" · lines@28 L5 · hang@35 D7
@@ -521,7 +522,7 @@ _roofWalkComment@92 "#607: flat roof…" · saw@93 D14 · gableRise@94 3 · noPi
 steelWindow@137 D43 · wallDetails@159 D7 · door@171 D5 · garageDoor@172 D4 · extraDoors@173 D7 · _noLeafComment@182 "Buildings whose…" · noLeaf@183 L1
 doorOverride@184 D0 · _windowsComment@185 "Real see-throug…" · windows@186 D4 · _blockWindowsComment@192 "Glass-block win…" · blockWindows@193 D1
 _windowRowsComment@194 "Hand-placed win…" · windowRows@195 D1 · patchColor@203 D2 · patchKinds@204 L2 · patchH@205 0.1 · dockH@207 1.2 · bund@208 D3
-tankVH@209 10 · tankHR@210 1.5 · chimneyH@211 L2 · wiata@212 D5 · containerH@213 2.6 · dystrH@214 1.8 · trafo@215 D5 · skip@217 L6 · props@218 L8
+tankVH@209 10 · tankHR@210 1.5 · chimneyH@211 L2 · wiata@212 D5 · containerH@213 2.6 · dystrH@214 1.8 · trafo@215 D5 · skip@217 L7 · props@218 L8
 wallKinds@219 L4 · oldModels@220 D9 · zones@232 D9 · cells@244 D6 · cellFloor@248 D5 · _hallFloorComment@249 "Hall floors by …" · hallFloor@250 D3
 _cellsComment@255 "hale = one cell…" · openWalls@256 L3 · _openWallsComment@261 "Shared walls re…" · columns@262 D6 · openRange@263 12
 _cellRange@264 "openRange of si…" · cellRange@265 D1 · cellOpenings@266 D1 · cellCheckSeconds@267 0.3 · floorH@268 0.1

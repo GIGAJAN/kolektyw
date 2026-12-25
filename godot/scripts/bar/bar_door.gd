@@ -18,6 +18,9 @@ func hang() -> void:
 	leaf.layers = look.layers
 	leaf.position = -(position + _pivot.position)  # the mesh is drawn where the door stands in the bar
 	look.free()
+
+## On its own, without the depot's door manager (scripts/depot6/depot6_doors.gd): the look sample.
+func alone() -> void:
 	occupied_fn = _somebody
 	asked.connect(func(_d: SwingDoor) -> void: use(get_tree().get_first_node_in_group("player") as Node3D))
 

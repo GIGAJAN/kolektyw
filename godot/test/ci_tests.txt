@@ -240,6 +240,7 @@ res://test/pgr_sample_test.gd | PGR SAMPLE OK | all
 res://test/carpark_sample_test.gd | CARPARK SAMPLE OK | all
 res://test/bar_sample_test.gd | BAR SAMPLE OK | all
 res://test/bar_outside_sample_test.gd | BAR OUTSIDE SAMPLE OK | all
+res://test/depot6_bar_test.gd --fixed-fps 60 | DEPOT6 BAR OK | all
 res://test/carpark_site_test.gd --fixed-fps 60 | CARPARK SITE OK | all
 res://test/catalytic_test.gd --fixed-fps 60 | CATALYTIC OK | all
 res://test/night_readability_test.gd --fixed-fps 60 | NIGHT READABILITY OK | all

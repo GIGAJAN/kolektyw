@@ -32,7 +32,7 @@ BUILDINGS = {
     "lokomotywownia": "hall", "magazyn": "hall", "garaz": "hall", "kotlownia": "hall",
     "zaplecze": "hall", "socjal": "small", "przybudowka": "corridor", "kantor": "small", "stolowka": "small",
     "magMat": "small", "sprez": "small", "portiernia": "small", "pompownia": "small", "budkaWag": "small", "wezel": "small",
-    "budka": "small", "nastawnia": "small", "biuro": "small", "garMur": "small",
+    "budka": "small", "bar": "small", "nastawnia": "small", "biuro": "small", "garMur": "small",
     "g1_*": "small", "g2_*": "small", "g2b_*": "small",
 }
 

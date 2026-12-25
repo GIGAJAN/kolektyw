@@ -37,13 +37,17 @@ func build(builder: Node3D, segs: Array) -> void:
 				outer_end if g["from"] == "outer" else float(_cfg["drawIndoor"]))
 		d.free_sides = fit["free"]
 		add_child(d)
-		d.set_want(_start_of(d), true, true)
-		d.occupied_fn = _occupied.bind(d)
-		d.asked.connect(_on_asked)
-		doors.append(d)
+		_take(d, _start_of(d))
+	_take(builder.get("bar").call("hang_door") as SwingDoor, 0)  # the station bar's own door (#1123), last, so the others keep their numbers; shut at the start
 	var net := NetDoors.shared(self)
 	if net != null:
 		net.arrived(self)
+
+func _take(d: SwingDoor, start: int) -> void:
+	d.set_want(start, true, true)
+	d.occupied_fn = _occupied.bind(d)
+	d.asked.connect(_on_asked)
+	doors.append(d)
 
 # --- where the doors go --------------------------------------------------------------------------------------------------
 
