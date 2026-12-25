@@ -6,17 +6,24 @@ extends RefCounted
 const GameData := preload("res://scripts/game_data.gd")
 const PaletteScript := preload("res://scripts/palette.gd")
 const PlotsSheds := preload("res://scripts/plots/plots_sheds.gd")
+const Traces := preload("res://scripts/depot6/depot6_heat_traces.gd")
 const SET := "node"
 const FACES := {"N": Vector2(0, 1), "S": Vector2(0, -1), "E": Vector2(1, 0), "W": Vector2(-1, 0)}
 
 # out = the zone of the building's walls, inn = its hall cell (hidden from afar, so the furniture and the cellar cost nothing there).
-static func build(out: Depot6Zone, inn: Depot6Zone, cfg: Dictionary) -> Dictionary:
+# world_seed and day pick what he left behind (heat_traces.json); the returned "traces" go back into dress().
+static func build(out: Depot6Zone, inn: Depot6Zone, cfg: Dictionary, world_seed: int, day: int) -> Dictionary:
 	var d := GameData.load_data("depot6/heat_node")
+	var traces := Traces.of(GameData.load_data("depot6/heat_traces"), world_seed, day)
 	for part: Array in [[out, "outside"], [inn, "inside"]]:
 		for p: Dictionary in d[part[1]]:
-			Depot6Shapes.place(part[0], SET, String(p["piece"]), {"o": Vector2(p["at"][0], p["at"][2]), "vv": FACES[p["face"]], "fy": float(p["at"][1])})
+			_place(part[0], p)
 		for s: Array in d["solids_" + part[1]]:
 			(part[0] as Depot6Zone).collider(s[0], s[1], s[2], s[3], s[4], s[5])
+	for p: Dictionary in traces["pieces"]:
+		_place(inn if p["inside"] else out, p)
+	for s: Array in traces["solids"]:
+		out.collider(s[0], s[1], s[2], s[3], s[4], s[5])
 	var th := grow(d["growth"], cfg["graveyardGrowth"]["bushes"])
 	for t: Array in th["trunks"]:
 		out.collider(t[0] - t[2], t[0] + t[2], 0.0, Depot6Trees.TRUNK_TOP, t[1] - t[2], t[1] + t[2])
@@ -24,7 +31,10 @@ static func build(out: Depot6Zone, inn: Depot6Zone, cfg: Dictionary) -> Dictiona
 	m["shadow"] = false
 	m["name"] = "HeatNodeBushes"
 	out.custom_meshes.append(m)
-	return {"bush_tris": int(m["tris"]), "trunks": th["trunks"].size()}
+	return {"bush_tris": int(m["tris"]), "trunks": th["trunks"].size(), "traces": traces}
+
+static func _place(zone: Depot6Zone, p: Dictionary) -> void:
+	Depot6Shapes.place(zone, SET, String(p["piece"]), {"o": Vector2(p["at"][0], p["at"][2]), "vv": FACES[p["face"]], "fy": float(p["at"][1])})
 
 # The thicket in one mesh: young trees at the rim, bushes, tall weeds and grass between them. Returns {batch, trunks: [x, z, half width]}.
 static func grow(g: Dictionary, bu: Dictionary) -> Dictionary:
@@ -89,8 +99,8 @@ static func _free(g: Dictionary, at: Vector2, by: float, trunk := false) -> bool
 		return false
 	return (g["round"] as Array).all(func(q: Array) -> bool: return at.distance_to(Vector2(q[0], q[1])) > float(q[2]) + by)
 
-# What needs a node of its own: the moon shadow of the house and the steam. parent = the node of the building's walls.
-static func dress(parent: Node3D) -> void:
+# What needs a node of its own: the moon shadow of the house, the steam and the smoke. parent = the node of the building's walls.
+static func dress(parent: Node3D, traces: Dictionary) -> void:
 	var d := GameData.load_data("depot6/heat_node")
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -103,12 +113,14 @@ static func dress(parent: Node3D) -> void:
 	mi.mesh = st.commit()
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	parent.add_child(mi)
-	parent.add_child(_steam(d["steam"]))
+	parent.add_child(_steam(d["steam"], "HeatNodeSteam"))
+	if traces["smoke"]:
+		parent.add_child(_steam(GameData.load_data("depot6/heat_traces")["smoke"], "HeatNodeSmoke"))
 
 # Hard-edged puffs eaten away from the rim as they rise, like the smoke over the allotment sheds (plots_sheds.gd): never soft fog.
-static func _steam(c: Dictionary) -> CPUParticles3D:
+static func _steam(c: Dictionary, node_name: String) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	p.name = "HeatNodeSteam"
+	p.name = node_name
 	p.position = Vector3(c["at"][0], c["at"][1], c["at"][2])
 	p.amount = int(c["puffs"])
 	p.lifetime = float(c["seconds"])
