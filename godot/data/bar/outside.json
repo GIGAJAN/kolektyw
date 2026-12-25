@@ -1,0 +1,20 @@
+{
+  "_comment": "Outside of the seedy station bar (#1123), sample 'Bar z zewnątrz (próbka)'. Metres, the same axes and origin as data/bar/sample.json: x = left to right as you look at the bar's back wall, y up from the floor, z towards the street; origin = on the floor (= the ground), at the foot of the back wall inside, at x 0. The set stands alone: shell + room can be put anywhere as one node (turn it by 180 degrees and the shop window looks the other way). Read by tools/bake_bar_sample.py (bar_outside_shapes.py; after a change bake the out_ sets, --import, build) and scripts/bar/bar_outside_sample.gd (colliders, lamp, door, spawn: a change shows at once).",
+  "walls": { "_comment": "outer faces; front and back = height under the roof", "x": [-5.2, 4.2], "z": [-0.2, 6.7], "thick": 0.2, "front": 4.0, "back": 2.8 },
+  "roof": { "_comment": "overhangs; one slope, low at the back; collider = thickness of its one tilted box", "front": 0.40, "side": 0.30, "back": 0.45, "wave": 0.142857, "deep": 0.021, "collider": 0.2 },
+  "canopy": { "_comment": "corrugated piece over the door: y at the wall and at its far edge, askew = degrees", "x": [-3.35, -1.75], "out": 0.95, "y": [2.72, 2.45], "askew": 1.3 },
+  "lamp": { "_comment": "under the canopy: weak, warm, a cone downwards, the only light with a shadow beside the bulb over the counter", "at": [-2.55, 2.32, 7.15], "energy": 1.3, "range": 5.0, "attenuation": 0.9, "angle": 72.0, "edge": 1.4, "color": "TORCH_BULB" },
+  "bench": { "at": [1.10, 7.10], "size": [1.5, 0.32], "h": 0.45 },
+  "can": { "at": [0.20, 7.02] },
+  "board": { "_comment": "opening hours, by hand: middle x, y, width, height, turned by degrees", "at": [-1.70, 1.52], "size": [0.48, 0.58], "turn": -2.2, "lines": ["РАБОТАЕМ", "С 16 ДО 4", "ПЕРЕРЫВ", "КАК ВЫЙДЕТ"] },
+  "back_door": { "_comment": "a dummy, locked", "x": [-2.75, -1.85], "h": 2.0 },
+  "back_window": { "x": [1.45, 2.15], "y": [1.45, 1.95] },
+  "stovepipe": { "at": [2.4, 1.6], "up": 0.8 },
+  "barrel": { "at": [3.9, -0.6], "r": 0.29, "h": 0.88 },
+  "crates": { "at": [-0.4, -0.6], "size": [0.62, 0.50, 0.95] },
+  "bin": { "at": [-3.8, -0.65], "r": 0.25, "h": 0.72 },
+  "ground": { "_comment": "flat, y 0; road = z from, to; edge = how high the dark growth round it stands", "x": [-14.0, 13.0], "z": [-9.0, 18.0], "road": [8.7, 13.7], "edge": 5.2 },
+  "spawn": { "_comment": "on the road; ry as in sample.json", "at": [4.0, 0.0, 13.0], "ry": 30.0 },
+  "door": { "_comment": "the leaf (scripts/swing_door.gd, numbers data/doors.json): z = the plane it hangs in", "z": 6.56 },
+  "air": { "_comment": "colours of the bar room's own air (ambient, fog) once you are inside; from-to = z where it changes. Outside: the scene's environment", "z": [7.0, 5.8], "ambient": "WOOD", "ambient_energy": 0.7, "fog": "FOG_CELLAR", "fog_from": 1.0, "fog_to": 14.0 }
+}

@@ -1,0 +1,6 @@
+{"_comment": "Written by tools/bake_bar_sample.py, never by hand (#1123).", "meshes": [
+  {"piece": "out_canopy", "layer": "cut", "at": 0, "vertices": 123, "corners": 480},
+  {"piece": "out_canopy", "layer": "solid", "at": 3642, "vertices": 463, "corners": 1476},
+  {"piece": "out_canopy", "layer": "lit", "at": 16028, "vertices": 45, "corners": 168},
+  {"piece": "out_board", "layer": "solid", "at": 17330, "vertices": 20, "corners": 30}
+]}

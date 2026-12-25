@@ -28,23 +28,7 @@ def door(S, cfg):
     S.box(((x0 + x1) / 2, .010, D + .015), (x1 - x0 - .004, .026, .11), "wood", tone="dark", skip="-y-x+x+z", dirt=.5, damp=.3)
     # the leaf hangs from its right side as you look at it and has dropped on the other
     S.frame((x0 + .008, .016, z), (0, 0, -.45))
-    w, t = x1 - x0 - .016, h - .030
-    S.quad((w, t, 0), (0, t, 0), (0, 0, 0), (w, 0, 0), "boards", hard="", tones=("grey", "brown"), width=.13, rails=(.12, 1.05, 1.92), paint=BLUE, peel=.46, dirt=.6, dust=0, damp=.5, decal=leaf_wear)
-    S.box((w / 2 + .006, .50, -.004), (w - .05, .80, .006), "metal", rot=(0, 0, .8), paint=("LEAD_GREY", "CINDER"), amount=.52, dirt=.5, dust=0, damp=.4, skip="+z", decal=tin)
-    # the glass: a dark hole with wire in it, four laths round it
-    l, r, lo, hi = (d["pane"][0] - x0, d["pane"][1] - x0, d["pane"][2], d["pane"][3])
-    S.quad((r, hi, -.003), (l, hi, -.003), (l, lo, -.003), (r, lo, -.003), "wired", hard="lrtb", dirt=0, dust=0, damp=0)
-    for c, s, q in (((l - .016, (lo + hi) / 2), (.036, hi - lo + .06), .4), ((r + .016, (lo + hi) / 2), (.036, hi - lo + .06), -.5), (((l + r) / 2, hi + .016), (r - l + .02, .036), .3), (((l + r) / 2, lo - .016), (r - l + .02, .036), -.2)):
-        S.box((*c, -.010), (*s, .020), "wood", rot=(0, 0, q), skip="+z", **old)
-    # bolt, pull and hinges
-    S.tube([(w - .33, 1.135, -.020), (w + .004, 1.135, -.020)], .0105, 6, "metal", paint=("ALUMINIUM", "LEAD_GREY"), **dict(IRON, amount=.35))
-    S.tube([(w - .20, 1.135, -.020), (w - .20, 1.128, -.062)], .008, 5, "metal", paint=("ALUMINIUM", "LEAD_GREY"), **dict(IRON, amount=.35))
-    for x in (w - .29, w - .06):
-        S.box((x, 1.135, -.012), (.034, .062, .030), "metal", rot=(0, 0, 3 if x < w - .1 else -4), skip="+z", **IRON)
-    S.tube([(w - .075, .86, -.002), (w - .075, .865, -.052), (w - .078, .99, -.055), (w - .075, 1.00, -.002)], .009, 6, "metal", caps=False, paint=("GUARD_BRASS", "WALLPAPER_DARK"), amount=.35, damp=0, solid=False)
-    for y in (.26, 1.74):
-        S.box((.10, y, -.005), (.20, .036, .006), "metal", skip="+z", **IRON)
-        S.tube([(.004, y - .045, -.010), (.004, y + .045, -.010)], .010, 6, "metal", **IRON)
+    inner_face(S, x1 - x0 - .016, h - .030, (d["pane"][0] - x0, d["pane"][1] - x0, d["pane"][2], d["pane"][3]))
     S.frame()
     leaf(S, (-2.62, 1.265, z - .006), (-1, 0, 0), (0, -1, 0), .25, .15, bar_paint.card((("НЕ ХЛОПАТЬ", .016, .026, .0165), ("ВИТЯ СПИТ", .028, .084, .0150)), "GUARD_ARMBAND", "WALLPAPER WALLPAPER_LIGHT PAPER"), .012, -4)
     # the mat: a bit of ribbed rubber, one corner always turned up
@@ -62,6 +46,27 @@ def door(S, cfg):
     loop = g[-1] + [q[-1] for q in g[-2::-1]] + g[0][-2::-1] + [q[0] for q in g[1:]]
     S.grid([loop, [(a, max(b - .016, 0), c) for a, b, c in loop]], "stuff", names="COAL SOOT CINDER", dens=.5, dirt=.3, damp=0)
     S.frame()
+
+
+def inner_face(S, w, t, pane):
+    """The side of the leaf that looks into the room, w x t metres, hinges at x 0; z 0 = its boards, everything else stands out towards -z. pane = the glass: x, x, y, y."""
+    old = dict(tone="grey", paint=BLUE, peel=.52, dirt=.7, dust=.4, damp=.4)
+    S.quad((w, t, 0), (0, t, 0), (0, 0, 0), (w, 0, 0), "boards", hard="", tones=("grey", "brown"), width=.13, rails=(.12, 1.05, 1.92), paint=BLUE, peel=.46, dirt=.6, dust=0, damp=.5, decal=leaf_wear)
+    S.box((w / 2 + .006, .50, -.004), (w - .05, .80, .006), "metal", rot=(0, 0, .8), paint=("LEAD_GREY", "CINDER"), amount=.52, dirt=.5, dust=0, damp=.4, skip="+z", decal=tin)
+    # the glass: a dark hole with wire in it, four laths round it
+    l, r, lo, hi = pane
+    S.quad((r, hi, -.003), (l, hi, -.003), (l, lo, -.003), (r, lo, -.003), "wired", hard="lrtb", dirt=0, dust=0, damp=0)
+    for c, s, q in (((l - .016, (lo + hi) / 2), (.036, hi - lo + .06), .4), ((r + .016, (lo + hi) / 2), (.036, hi - lo + .06), -.5), (((l + r) / 2, hi + .016), (r - l + .02, .036), .3), (((l + r) / 2, lo - .016), (r - l + .02, .036), -.2)):
+        S.box((*c, -.010), (*s, .020), "wood", rot=(0, 0, q), skip="+z", **old)
+    # bolt, pull and hinges
+    S.tube([(w - .33, 1.135, -.020), (w + .004, 1.135, -.020)], .0105, 6, "metal", paint=("ALUMINIUM", "LEAD_GREY"), **dict(IRON, amount=.35))
+    S.tube([(w - .20, 1.135, -.020), (w - .20, 1.128, -.062)], .008, 5, "metal", paint=("ALUMINIUM", "LEAD_GREY"), **dict(IRON, amount=.35))
+    for x in (w - .29, w - .06):
+        S.box((x, 1.135, -.012), (.034, .062, .030), "metal", rot=(0, 0, 3 if x < w - .1 else -4), skip="+z", **IRON)
+    S.tube([(w - .075, .86, -.002), (w - .075, .865, -.052), (w - .078, .99, -.055), (w - .075, 1.00, -.002)], .009, 6, "metal", caps=False, paint=("GUARD_BRASS", "WALLPAPER_DARK"), amount=.35, damp=0, solid=False)
+    for y in (.26, 1.74):
+        S.box((.10, y, -.005), (.20, .036, .006), "metal", skip="+z", **IRON)
+        S.tube([(.004, y - .045, -.010), (.004, y + .045, -.010)], .010, 6, "metal", **IRON)
 
 
 def leaf_wear(c, rgb):

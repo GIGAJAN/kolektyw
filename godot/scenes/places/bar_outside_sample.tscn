@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+; Second look sample of the seedy station bar (#1123): the whole house at night, to walk round and into. Only to judge the look.
+; Look: the accepted room (places/bar/sample_look.scn); Outside: places/bar/outside_look.scn. The rest (lamps, door, colliders, spawn, retro pass, the room's own air): scripts/bar/bar_outside_sample.gd.
+; Sky, fog and the cold ambient light are depot 6's (scenes/places/depot6.tscn), where the bar will stand; no moon light, so its ambient is a little stronger here.
+
+[ext_resource type="Script" path="res://scripts/bar/bar_outside_sample.gd" id="1_s"]
+[ext_resource type="Shader" path="res://shaders/place_sky.gdshader" id="2_sky"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://places/bar/sample_look.scn" id="4_look"]
+[ext_resource type="PackedScene" path="res://places/bar/outside_look.scn" id="5_out"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("2_sky")
+shader_parameter/top = Color(0.08235294, 0.101960786, 0.13725491, 1)
+shader_parameter/horizon = Color(0.13725491, 0.16470589, 0.17254902, 1)
+shader_parameter/moon_color = Color(0.8745098, 0.8901961, 0.8784314, 1)
+shader_parameter/star_color = Color(0.84313726, 0.8666667, 0.9098039, 1)
+shader_parameter/moon_dir = Vector3(-0.2672, 0.8173, -0.5104)
+shader_parameter/cloud = 0.6
+shader_parameter/stars = 0.43
+shader_parameter/moon_vis = 0.49
+shader_parameter/phase = 0.4393
+shader_parameter/wind_start = Vector2(0.4283, 0.0665)
+shader_parameter/wind_rate = Vector2(0.0258, 0.004)
+
+[sub_resource type="Sky" id="Sky_bar"]
+sky_material = SubResource("ShaderMaterial_sky")
+process_mode = 1
+radiance_size = 0
+
+[sub_resource type="Environment" id="Environment_bar"]
+background_mode = 2
+sky = SubResource("Sky_bar")
+ambient_light_source = 2
+ambient_light_color = Color(0.36, 0.42, 0.47, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 3
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.09803922, 0.10980392, 0.09803922, 1)
+fog_density = 1.0
+fog_sky_affect = 0.0
+fog_depth_begin = 5.80875
+fog_depth_end = 48.6875
+
+[node name="BarOutsideSample" type="Node3D"]
+script = ExtResource("1_s")
+
+[node name="Look" parent="." instance=ExtResource("4_look")]
+
+[node name="Outside" parent="." instance=ExtResource("5_out")]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_bar")
+
+[node name="Spawn" type="Marker3D" parent="."]
+
+[node name="Player" parent="." instance=ExtResource("3_player")]

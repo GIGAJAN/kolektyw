@@ -42,9 +42,11 @@ def pane(c, pane=0, **_):
     for u, v in zip(r.uniform(.1, c.w - .1, 9), r.uniform(.3, c.h - .1, 9)):
         film = film + .22 * ss(.016, .008, np.hypot(c.u - u, (c.v - v) * .8)) * (small > .42)            # fingers, a forehead
     if pane > 2:                                                     # the upper row: steam and soot of thirty winters, thickest along the top
-        film = film * .8 + .06 + .34 * ss(.42, .0, c.v + .22 * (mid - .5))
+        film = film * .45 + .02 + .20 * ss(.42, .0, c.v + .22 * (mid - .5))
     film = np.clip(film + .10 * (c.fine - .5), .05, .72)
     rgb = ramp(.35 + .8 * (film - .2) + .25 * (small - .5), "MUD WOOD_DARK MORTAR_DARK WALLPAPER_DARK WALLPAPER".split())
+    if pane > 2:                                                     # thin and dark: the red sign hangs behind it and has to read from the road
+        rgb = ramp(.30 + .5 * (film - .3) + .25 * (small - .5), "SOOT COAL MUD WOOD_DARK".split())
     if pane == 1:                                                    # somebody's elbow, New Year
         hit = (c.w * .66, c.h * .64)
         ln = []

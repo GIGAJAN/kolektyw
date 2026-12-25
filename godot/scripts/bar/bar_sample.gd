@@ -46,10 +46,12 @@ func _bulb() -> void:
 
 # The second lamp, over the tables: weaker, no shadow. A wide cone, because its enamel shade keeps the ceiling dark.
 func _lamp() -> void:
-	var b: Dictionary = _cfg["lamp"]
+	_cone("Lamp", _cfg["lamp"], false)
+
+func _cone(title: String, b: Dictionary, shadow: bool) -> SpotLight3D:
 	var colour := (Pal.new().get_script() as GDScript).get_script_constant_map()[String(b["color"])] as Color
 	var light := SpotLight3D.new()
-	light.name = "Lamp"
+	light.name = title
 	light.position = Vector3(b["at"][0], b["at"][1], b["at"][2])
 	light.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
 	light.light_color = colour
@@ -59,9 +61,10 @@ func _lamp() -> void:
 	light.spot_attenuation = float(b["attenuation"])
 	light.spot_angle = float(b["angle"])
 	light.spot_angle_attenuation = float(b["edge"])
-	light.shadow_enabled = false
+	light.shadow_enabled = shadow
 	add_child(light)
 	light.add_child(_glowing(colour.darkened(0.12)))
+	return light
 
 # The bulbs' light come back off the walls at the window end, without a lamp of its own: without it the net curtains drown in the dark.
 func _wash() -> void:
@@ -165,7 +168,9 @@ func _box(title: String, centre: Vector3, size: Vector3) -> void:
 	add_child(body)
 
 func _spawn() -> void:
-	var s: Dictionary = _cfg["spawn"]
+	_stand_at(_cfg["spawn"])
+
+func _stand_at(s: Dictionary) -> void:
 	var t := Transform3D(Basis(Vector3.UP, deg_to_rad(float(s["ry"]))), Vector3(s["at"][0], s["at"][1], s["at"][2]))
 	($Spawn as Marker3D).transform = t
 	($Player as Node3D).transform = t

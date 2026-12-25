@@ -1,5 +1,6 @@
 # Pictures of the station bar sample (#1123) with their cost (needs a real window):
-#   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/bar_shots.gd -- out=<absolute folder> [only=notebook,letter] [bright]
+#   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/bar_shots.gd -- out=<absolute folder> [only=notebook,letter] [bright] [outside]
+# outside = the second sample (the house from outside), views OUTSIDE.
 # bright = the same picture with the ambient light at BRIGHT and no fog, to judge the surfaces (file name ends in _brightened).
 extends SceneTree
 
@@ -24,13 +25,29 @@ const VIEWS := {
 	"behind": [Vector3(3.55, 1.7, 0.45), 100.0, -30.0, true],
 	"front_window": [Vector3(1.15, 1.7, 2.3), 180.0, 4.0, false],
 	"front_window_torch": [Vector3(1.15, 1.7, 2.3), 180.0, 4.0, true],
-	"neon_street": [Vector3(1.15, 1.62, 9.6), 0.0, 0.0, false],
 	"neon_1m": [Vector3(2.55, 1.75, 5.25), 180.0, 8.0, false],
 	"radiator_1m": [Vector3(2.75, 1.45, 5.45), 176.0, -42.0, true],
 	"window_side": [Vector3(-1.6, 1.7, 5.7), -115.0, -5.0, false],
 	"ceiling": [Vector3(-2.55, 1.7, 5.6), -43.0, 28.0, false],
 	"floor": [Vector3(-2.55, 1.7, 5.3), -35.0, -45.0, true],
 	"back_wall_long": [Vector3(-1.0, 1.7, 5.3), 12.0, -4.0, true],
+}
+const OUTSIDE := {
+	"outside_front": [Vector3(3.2, 1.7, 13.4), 17.0, 4.0, false],
+	"outside_door": [Vector3(-1.1, 1.7, 10.6), 18.0, -1.0, false],
+	"outside_side": [Vector3(9.6, 1.7, 7.6), 65.0, 5.0, false],
+	"outside_west": [Vector3(-10.4, 1.7, 7.2), -62.0, 4.0, false],
+	"outside_back": [Vector3(5.6, 4.6, -6.0), 133.0, -22.0, true],
+	"outside_back_low": [Vector3(1.8, 1.7, -4.6), 160.0, 2.0, true],
+	"outside_open_door": [Vector3(-1.9, 1.7, 2.7), 172.0, -4.0, false, true],
+	"wall_1m": [Vector3(-4.0, 1.7, 8.2), 14.0, 4.0, true],
+	"bench_1m": [Vector3(0.9, 1.6, 8.7), 8.0, -32.0, true],
+	"board_1m": [Vector3(-1.6, 1.6, 8.0), 4.0, -2.0, false],
+	"canopy_under": [Vector3(-2.2, 1.7, 8.6), 14.0, 24.0, true],
+	"roof_top": [Vector3(-0.5, 8.5, -3.2), 180.0, -52.0, true],
+	"yard_1m": [Vector3(-0.3, 1.6, -2.3), 178.0, -30.0, true],
+	"east_wall": [Vector3(8.2, 1.7, 3.2), 90.0, 2.0, true],
+	"ground": [Vector3(0.0, 13.0, 9.0), 0.0, -80.0, false],
 }
 const BRIGHT := 7.0
 
@@ -41,6 +58,7 @@ func _run() -> void:
 	var out := ""
 	var only: PackedStringArray = []
 	var bright := false
+	var outside := OS.get_cmdline_user_args().has("outside")
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			out = a.substr(4)
@@ -49,7 +67,7 @@ func _run() -> void:
 		bright = bright or a == "bright"
 	root.get_node("Places").set("autostart", false)
 	root.get_node("Menu").queue_free()
-	var place := (load("res://scenes/places/bar_sample.tscn") as PackedScene).instantiate() as Node3D
+	var place := (load("res://scenes/places/%s.tscn" % ("bar_outside_sample" if outside else "bar_sample")) as PackedScene).instantiate() as Node3D
 	root.add_child(place)
 	var player := place.get_node("Player") as Node3D
 	player.set_process_input(false)
@@ -66,38 +84,21 @@ func _run() -> void:
 	paused = true  # the player's hands would drag the torch behind when the camera jumps
 	var head := player.get_node("Head") as Node3D
 	var torch := player.get_node("Head/Camera3D/Flashlight") as Node3D
-	for v: String in VIEWS:
+	var views := OUTSIDE if outside else VIEWS
+	for v: String in views:
 		if not only.is_empty() and not only.has(v):
 			continue
-		var s := VIEWS[v] as Array
+		var s := views[v] as Array
 		player.position = (s[0] as Vector3) - Vector3(0, 1.7, 0)
 		player.rotation.y = deg_to_rad(s[1])
 		head.position.y = 1.7
 		head.rotation = Vector3(deg_to_rad(s[2]), 0, 0)
 		torch.visible = s[3]
-		_street(place, (s[0] as Vector3).z > 6.5)
+		if outside:
+			place.call("_process", 0.0)  # paused: the air of the room does not follow by itself
+			(place.get("door") as SwingDoor).set_want(1 if s.size() > 4 else 0, true, true)
 		for i in 12:
 			await process_frame
 		root.get_texture().get_image().save_png("%s/%s%s.png" % [out, v, "_brightened" if bright else ""])
 		print("SHOT %s draw_calls=%d primitives=%d" % [v, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 	quit(0)
-
-# From the street the painted night is in the way, and the sample has no outside wall: four black boards stand in for it, only in this picture.
-func _street(place: Node3D, on: bool) -> void:
-	(place.get_node("Look/Night") as Node3D).visible = not on
-	if not on or place.has_node("Boards"):
-		return
-	var boards := Node3D.new()
-	boards.name = "Boards"
-	place.add_child(boards)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = (load("res://scripts/palette.gd") as GDScript).get_script_constant_map()["NEAR_BLACK"]
-	for b: Array in [[-5.3, 1.0, 8.0, 9.0], [7.6, 1.0, 8.0, 9.0], [1.15, -2.05, 12.0, 5.5], [1.15, 5.17, 12.0, 5.5]]:
-		var q := QuadMesh.new()
-		q.size = Vector2(b[2], b[3])
-		var mi := MeshInstance3D.new()
-		mi.mesh = q
-		mi.material_override = m
-		mi.position = Vector3(b[0], b[1], 6.71)
-		boards.add_child(mi)
