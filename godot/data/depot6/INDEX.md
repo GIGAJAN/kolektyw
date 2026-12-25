@@ -37,8 +37,8 @@ ROADS@696 L21 · TREES@993 L19 · VEHICLES@1071 L3
 - lorryOut2 · L1097 · x 34.7…37.2 · z 120.5…129
 - lorryWorks · L1074 · x 20…22.5 · z 112…120.5 · in parkCiez
 
-## bar.json (9 lines)
-_comment@1 "The station bar…" · at@2 L3 · ry@3 180 · interiorDraw@4 30 · margin@5 3 · fadeBegin@6 45 · fadeLength@7 10
+## bar.json (10 lines)
+_comment@1 "The station bar…" · at@2 L3 · ry@3 180 · shellDraw@4 90 · interiorDraw@5 30 · margin@6 3 · fadeBegin@7 45 · fadeLength@8 10
 
 ## box_wagon.json (11 lines)
 _comment@2 "The covered goo…" · bogieAt@3 4.3 · bufferFace@4 7 · hatch@5 L3 · variants@6 L3

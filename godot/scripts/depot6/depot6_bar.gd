@@ -72,15 +72,15 @@ func _looks() -> void:
 	for n in look.get_children():
 		var mi := n as MeshInstance3D
 		mi.layers = CEILING if String(mi.name).begins_with("Ceiling") else ROOM
-		if not ENVELOPE.has(String(mi.name)):
-			_near_only(mi)
+		_drawn_to(mi, "shellDraw" if ENVELOPE.has(String(mi.name)) else "interiorDraw")
 	for n in outside.get_children():
 		var mi := n as MeshInstance3D
 		if mi.layers & 1:  # the door and its frame: seen from both sides, so the room's lamps reach them too
 			mi.layers = (mi.layers & ~1) | ROOM
+		_drawn_to(mi, "shellDraw")
 
-func _near_only(mi: GeometryInstance3D) -> void:
-	mi.visibility_range_end = float(_place_cfg["interiorDraw"])
+func _drawn_to(mi: GeometryInstance3D, how_far: String) -> void:
+	mi.visibility_range_end = float(_place_cfg[how_far])
 	mi.visibility_range_end_margin = float(_place_cfg["margin"])
 
 # The samples' five lamps. The canopy lamp shines on everything and throws shadows; the room's are kept in by _aim().
@@ -96,7 +96,7 @@ func _lamps() -> void:
 		light.distance_fade_begin = float(_place_cfg["fadeBegin"])
 		light.distance_fade_length = float(_place_cfg["fadeLength"])
 	for n in find_children("Glass", "MeshInstance3D", true, false):
-		_near_only(n as MeshInstance3D)
+		_drawn_to(n as MeshInstance3D, "interiorDraw")
 
 # Who the room's lamps light. Only the bulb has a shadow, so from outside they reach the room's layers alone: nothing shines through
 # the walls onto the yard. While I am in the room they also light me, my hands and whoever is in there; the bulb and the table lamp

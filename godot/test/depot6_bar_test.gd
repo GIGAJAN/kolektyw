@@ -79,10 +79,11 @@ func _parts() -> void:
 	var leaf := _door.get_node("Pivot/Leaf") as MeshInstance3D
 	var lb := leaf.global_transform * leaf.get_aabb()
 	_check(lb.position.x > DOOR_X.x - 0.05 and lb.end.x < DOOR_X.y + 0.05 and lb.position.z > -19.95 and lb.end.z < -19.55 and lb.end.y < 2.1, "the leaf is at %s" % lb)
-	# drawn: the room's things stop at a distance, what closes the house never does
-	_check((_bar.get_node("Look/Chairs") as MeshInstance3D).visibility_range_end > 0.0, "the chairs are drawn from anywhere")
+	# drawn: the room's things stop sooner than what closes the house, which stays past the end of the fog
+	var near := (_bar.get_node("Look/Chairs") as MeshInstance3D).visibility_range_end
 	for p: String in ["Look/South", "Look/Window", "Outside/OutRoof", "Outside/OutBack"]:
-		_check((_bar.get_node(p) as MeshInstance3D).visibility_range_end == 0.0, p + " disappears at a distance")
+		var far := (_bar.get_node(p) as MeshInstance3D).visibility_range_end
+		_check(near > 0.0 and far > near and far >= 60.0, "%s is drawn to %.0f m, the chairs to %.0f m" % [p, far, near])
 	# echo and floor
 	var rooms: Array = GameData.load_data("acoustics")["GODOT"]["rooms"]["depot"].filter(func(b: Dictionary) -> bool: return b["id"] == "bar")
 	_check(rooms.size() == 1 and rooms[0]["preset"] == "small", "echo room: %s" % [rooms])
