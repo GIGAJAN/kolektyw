@@ -230,6 +230,7 @@ func _build() -> void:
 			Depot6Table.build(zone_cache["table"], it, float(trk["TABLE"]["stopZ"]), cfg["tracks"], cfg)
 	for h in lh["all"]:
 		holes.append(h)
+	holes.append_array(Depot6WaterStation.holes())  # the settling basins of the water works (#1125)
 	Depot6Ground.base(zones["base"], map, cfg, holes)
 	var bushes := Depot6Ground.areas_and_roads(zones["ground"], areas, cfg, holes, trk["TRACKS"])
 	yard_slabs = Depot6YardSlabs.build(zones["ground"], areas, bld["ITEMS"])  # old concrete slabs over the warehouse yard
@@ -290,6 +291,7 @@ func _build() -> void:
 	_loot_day = LootRoll.build_day(self)  # fixed here: midnight in the raid changes nothing on the floor or at the heat node
 	var world_seed := int(get_node("/root/GameState").state["worldSeed"])
 	var heat := Depot6HeatNode.build(zones["heatNode"], cells.zone_of("wezel") as Depot6Zone, cfg, world_seed, _loot_day)  # the rival scrap collector's old heat node (#1103)
+	Depot6WaterStation.build(zones["water"], cells.zone_of("suw") as Depot6Zone)  # the old water works by the way to the car (#1125)
 	Depot6CastSkin.build(zones.values() + cells.cells.map(func(c: Dictionary) -> Depot6Zone: return c["zone"]))  # photo concrete on whatever is still painted (#1020)
 
 	# 6. nodes: meshes (switched by distance) and colliders
@@ -304,6 +306,7 @@ func _build() -> void:
 		Depot6GatehouseLight.build(zone_nodes[zone_cache["biuro"].zone_name], office_lamps, p, "office")
 	cells.finish(self)
 	Depot6HeatNode.dress(zone_nodes["heatNode"], heat["traces"])
+	Depot6WaterStation.dress(zone_nodes["water"])
 	for c in cells.cells:  # the loco's number plates go into its hall's interior node, so they show only when the hall does
 		if c["zone"] == Depot6VL10.label_zone:
 			Depot6VL10.attach_labels(c["interior"])

@@ -49,7 +49,9 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 				for attempt in int(g["bushes"]["tries"]):  # draw again while the spot is on a track
 					x = r["x0"] + 2.0 + rng.randf() * (r["x1"] - r["x0"] - 4.0)
 					z = r["z0"] + 1.5 + rng.randf() * (r["z1"] - r["z0"] - 3.0)
-					ok = _clear_of_tracks(x, z, float(g["bushes"]["trackClear"]) + maxf(w, d) / 2.0, tracks)
+					var bush := Rect2(x - w / 2.0, z - d / 2.0, w, d)
+					ok = _clear_of_tracks(x, z, float(g["bushes"]["trackClear"]) + maxf(w, d) / 2.0, tracks) \
+						and not (a.get("clear", []) as Array).any(func(q: Array) -> bool: return bush.intersects(Rect2(q[0], q[2], q[1] - q[0], q[3] - q[2])))  # the water works stand in this one (#1125)
 					if ok:
 						break
 				if not ok:

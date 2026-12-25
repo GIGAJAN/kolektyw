@@ -796,6 +796,32 @@
       "label": "węzeł ciepłowniczy"
     },
     {
+      "id": "suw",
+      "kind": "new",
+      "rect": {
+        "x0": 67,
+        "x1": 91,
+        "z0": 138,
+        "z1": 149
+      },
+      "parts": [
+        {"x0": 67, "x1": 85, "z0": 138, "z1": 149},
+        {"x0": 85, "x1": 91, "z0": 140, "z1": 147, "label": "laboratorium"}
+      ],
+      "label": "stacja uzdatniania wody"
+    },
+    {
+      "id": "osadniki",
+      "kind": "basin",
+      "rect": {
+        "x0": 40,
+        "x1": 60,
+        "z0": 143,
+        "z1": 152.5
+      },
+      "label": "osadniki"
+    },
+    {
       "id": "garMur",
       "kind": "oldObj",
       "rect": {
