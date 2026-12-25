@@ -18,8 +18,8 @@ const ALLOWED := {
 # Less the landing at +10 that the roof ladder replaced (7 boxes, 8 m).
 # And 3 boxes, 11.6 m more round the cellar stairs of the annex (#945: 5.1 + 5.1 + 1.4).
 # Plus the two landings under the open skylights (#612): three sides each (9.2 m), less the 2 m gap each opens in its crane walkway.
-const RAIL_BOXES := 84
-const RAIL_METRES := 1031.2
+const RAIL_BOXES := 87
+const RAIL_METRES := 1040.4
 
 var _fails: Array[String] = []
 
