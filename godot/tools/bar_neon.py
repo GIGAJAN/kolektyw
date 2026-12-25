@@ -43,7 +43,7 @@ def neon(S, cfg):
             for a, b in line:
                 p = A(a * wide + r.normal(0, .0016), (b - 1) * h + r.normal(0, .0016))       # bent by hand; it hangs from its top left corner
                 pts.append(A(left + p[0] * np.cos(t) - p[1] * np.sin(t), y1 - drop + p[0] * np.sin(t) + p[1] * np.cos(t), z + r.normal(0, .0015)))
-            path = _bend(pts, .022)
+            path = _bend(pts, .032)
             S.tube(path, rad, 5, "neon_glass", state=state, layer="dead" if state == "dead" else "lit", **glass)
             ends += [path[0], path[-1]]
         joins.append(ends)
@@ -72,7 +72,7 @@ def neon(S, cfg):
     S.box((bx, by, z - .020), (.125, .105, .066), "metal", rot=(0, 0, -4), paint=("LEAD_GREY", "CINDER"), amount=.42, dirt=.6, dust=1.0, damp=0, solid=False, decal=box)
     cable = dict(names="NEAR_BLACK COAL SOOT CINDER", dirt=.3, dust=.6, damp=0, solid=False, caps=False, dens=.5)
     S.tube([(bx - .055, by - .030, z - .02), (bx - .080, by - .042, z - .022), joins[-1][-1] + A(.034, -.075, -.018), joins[-1][-1] + A(.006, -.004, -.010), joins[-1][-1]], .0052, 4, "stuff", **cable)
-    S.tube([(bx + .040, by - .050, z - .02), (bx + .066, by - .20, z - .022), (bx + .030, by - .52, z - .018), (bx + .055, by - .86, z - .03), (bx + .030, by - 1.13, z - .045),
+    S.tube([(bx + .040, by - .050, z - .02), (bx + .066, by - .20, z - .022), (bx + .030, by - .52, z - .018), (bx + .055, by - .86, z - .03), (bx + .030, by - 1.33, z - .045),
             (bx - .03, w["y"][0] + .013, z - .055), (bx + .09, w["y"][0] + .012, z - .03)], .0060, 5, "stuff", **cable)
 
 

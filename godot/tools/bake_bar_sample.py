@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Bakes the look sample of the seedy station bar (#1123): the counter corner.
+"""Bakes the look sample of the seedy station bar (#1123): the bar hall.
 
   python godot/tools/bake_bar_sample.py [names, see bar_shapes.SETS]     (Pillow + numpy; no name = all, 4 at a time)
   godot --headless --path godot --import
   godot --headless --path godot -s res://tools/build_bar_sample.gd
 
-Sizes and places: data/bar/sample.json. Shapes: bar_shapes.py, paint: bar_paint.py; the wooden panelling: bar_panelling.py, the front window: bar_window_shapes.py + bar_window_paint.py; the sign: bar_neon.py; the kit under them is the cellar's (cellar_props_kit.py), as in the car park.
+Sizes and places: data/bar/sample.json. Shapes: bar_shapes.py, paint: bar_paint.py; the wooden panelling: bar_panelling.py, the front window: bar_window_shapes.py + bar_window_paint.py; the sign: bar_neon.py; the front door: bar_door.py; tables, chairs, small things, fridge, coats: bar_furniture_shapes.py + bar_furniture_paint.py; the kit under them is the cellar's (cellar_props_kit.py), as in the car park.
 Out: materials/bar/<name>.png (at most 512 x 512 px and 24 palette colours each) + .tres, data/bar/<name>.json + .bin (meshes in world metres).
 """
 import json, os, sys, time
@@ -28,12 +28,15 @@ NOTE = "Written by tools/bake_bar_sample.py, never by hand (#1123)."
 MUST = {"papers": "GUARD_ARMBAND GUARD_RIBBON SAFETY_YELLOW_FADED BLUEPRINT LAMPERIA_GREEN VARNISH SOOT", "things": "GUARD_RIBBON COAL TEXT_PAPER WOOL OXIDE_RED BRICK_SOOT",
         "top": "ALUMINIUM_LIGHT ALUMINIUM RUST_BRIGHT COAL", "bottles": "CIRCUIT_GREEN OIL_GREEN_DARK VARNISH_LIGHT GUARD_RIBBON WALLPAPER_LIGHT", "north": "BRICK_RED BRICK_DARK BRICK_SOOT",
         "east": "BRICK_RED BRICK_DARK BRICK_SOOT", "phone": "TEXT_PAPER GUARD_RIBBON COAL MORTAR_GREY WALLPAPER_DARK FENCE_GREY SILICATE ALUMINIUM LEAD_GREY CINDER SOOT WOOD_DARK WOOD", "glass": "WHITEWASH_LIGHT GUARD_ARMBAND",
-        "night": "SAFETY_YELLOW_FADED STRAW VARNISH_LIGHT RUST NIGHT_SKY NEAR_BLACK", "radiator": "OXIDE_RED RUST_BRIGHT RUST COAL", "panes": "WHITEWASH_LIGHT WALLPAPER_LIGHT", "neon": "WARNING_RED BRICK_RED BRICK_DARK BRICK_SOOT GLASS_DIRTY SILICATE_DARK GUARD_RIBBON"}
+        "night": "SAFETY_YELLOW_FADED STRAW VARNISH_LIGHT RUST NIGHT_SKY NEAR_BLACK", "radiator": "OXIDE_RED RUST_BRIGHT RUST COAL", "panes": "WHITEWASH_LIGHT WALLPAPER_LIGHT", "neon": "WARNING_RED BRICK_RED BRICK_DARK BRICK_SOOT GLASS_DIRTY SILICATE_DARK GUARD_RIBBON",
+        "door": "GUARD_OLD_CAP_TOP BUM_BEANIE_B GUARD_RIBBON NEAR_BLACK", "tables": "OXIDE_RED BUM_BEANIE_B COAL WHITEWASH_LIGHT RUST_BRIGHT", "chairs": "OXIDE_RED BUM_SCARF WOOL WALLPAPER_LIGHT GUARD_OLD_COAT BLUEPRINT RUST_BRIGHT",
+        "litter": "TEXT_PAPER GUARD_ARMBAND NEAR_BLACK STRAW GUARD_FUR", "hall": "GUARD_OLD_COAT GUARD_OLD_CAP_CROWN GUARD_OLD_CAP_TOP GUARD_ARMBAND PAPER WHITEWASH_LIGHT RUST_BRIGHT"}
 FRESH = "CIRCUIT_GREEN GUARD_COCKADE LOCO_GREEN LAMPERIA_LINE GUARD_BOTTLE OIL_GREEN_DARK OIL_GREEN_LIGHT LAMPERIA_GREEN PAINT_GREEN_FADED TILE_GREEN_GREY MOSS MOSS_LIGHT LICHEN".split()     # no green in this room but bottles and crayons
-NEVER = {"north": FRESH, "east": FRESH, "plain": FRESH, "floor": ["BRICK_RED", "BRICK_LIGHT", "BRICK_DARK"], "things": ["BRICK_RED", "BRICK_LIGHT"],
-         **{k: FRESH for k in ("panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "curtain", "radiator", "neon")}}
+NEVER = {"north": FRESH, "east": FRESH, "south": FRESH, "west": FRESH, "floor": ["BRICK_RED", "BRICK_LIGHT", "BRICK_DARK"], "things": ["BRICK_RED", "BRICK_LIGHT"],
+         **{k: FRESH for k in ("panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "curtain", "radiator", "neon", "door", "tables", "chairs", "litter", "hall")}}
 LIFT = 1.12
 SEEN_THROUGH = ("panes", "curtain")
+HALVED = ("floor", "ceiling")                                           # one surface in two pictures: painted and cut to 24 colours as one, then cut in two
 CLEAR = (0.16, 0.85)                                                    # how solid clear glass is: its dark body, its bright rim
 
 
@@ -70,6 +73,18 @@ def density(name, cfg):
     return (np.round(np.clip(g, 0, 1) * 8) / 8 * 255).astype(np.uint8)
 
 
+def halve(name, img, meshes):
+    """The two halves lie one under the other in the tall picture; each gets its own, and its mesh points into that one."""
+    out = {}
+    for (piece, layer), v in meshes.items():
+        t = [q[2][1] * img.shape[0] for q in v]
+        a, b = max(int(min(t)) - 1, 0), min(int(np.ceil(max(t))) + 1, img.shape[0])
+        assert b - a <= 512
+        save_png(img[a:b], os.path.join(MATS, "%s_%s.png" % (name, layer)))
+        out[piece, layer] = [(p, n, (u, (w * img.shape[0] - a) / (b - a))) for p, n, (u, w) in v]
+    return out
+
+
 def bake_set(args):
     name, cfg = args
     t0 = time.time()
@@ -80,7 +95,7 @@ def bake_set(args):
         kit.PPM = ppm
         s = kit.Set(cfg["seed"] + sum(map(ord, name)))
         bar_shapes.SETS[name](s, cfg)
-        if high(s) <= 512:
+        if high(s) <= (1024 if name in HALVED else 512):
             break
         ppm *= 0.98
     if name == "neon":                                                 # the one thing here that may glow red
@@ -92,11 +107,16 @@ def bake_set(args):
         img = np.dstack([img[..., :3], ((CLEAR[0] + (CLEAR[1] - CLEAR[0]) * k) * 255).astype(np.uint8)])
     if name in SEEN_THROUGH:
         img = np.dstack([img[..., :3], density(name, cfg)])
-    if name in ("plain", "panel_south"):
+    if name in ("south", "panel_south"):
         meshes = bar_window_shapes.opening(cfg, meshes)
-    save_png(img, os.path.join(MATS, name + ".png"))
+    if name in HALVED:
+        meshes = halve(name, img, meshes)
+    else:
+        save_png(img, os.path.join(MATS, name + ".png"))
     for layer in {l for _, l in meshes}:
-        if name == "top":
+        if name in HALVED:
+            tres(name + "_" + layer, name + "_" + layer)
+        elif name == "top":
             tres(name, name, rough=0.72, spec=0.35)                      # tin rubbed by sleeves: the least dull thing here
         else:
             tres(name + ("" if layer == "solid" else "_" + layer), name, layer if layer != "solid" else "curtain" if name == "curtain" else "glass" if name == "glass" or name in SEEN_THROUGH else "night" if name == "night" else "")

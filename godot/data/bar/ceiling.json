@@ -1,3 +1,4 @@
 {"_comment": "Written by tools/bake_bar_sample.py, never by hand (#1123).", "meshes": [
-  {"piece": "ceiling", "layer": "solid", "at": 0, "vertices": 4, "corners": 6}
+  {"piece": "ceiling", "layer": "west", "at": 0, "vertices": 4, "corners": 6},
+  {"piece": "ceiling", "layer": "east", "at": 80, "vertices": 4, "corners": 6}
 ]}

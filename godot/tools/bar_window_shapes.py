@@ -1,5 +1,5 @@
 """Shapes of the bar's front window (#1123): frame, dusty panes, the night behind them, net curtains on a sagging wire and the cast-iron radiator.
-Metres of the room, see bar_shapes.py; numbers: data/bar/sample.json "window", "curtain", "radiator". The front wall is z = 4, you look at it along +z, so x runs to the LEFT.
+Metres of the room, see bar_shapes.py; numbers: data/bar/sample.json "window", "curtain", "radiator". The front wall is the room's far z, you look at it along +z, so x runs to the LEFT.
 """
 import numpy as np
 import bar_window_paint as paint
@@ -9,35 +9,36 @@ FRAME = .06
 
 
 def opening(cfg, meshes):
-    """Takes the window hole out of the front wall and its panelling."""
-    (x0, x1), (y0, y1), D = cfg["window"]["x"], cfg["window"]["y"], cfg["room"]["size"][2]
+    """Takes the holes of the window and of the door out of the front wall and its panelling."""
+    w, d, D = cfg["window"], cfg["door"], cfg["room"]["z"][1]
+    holes = ((*w["x"], *w["y"]), (*d["x"], -1, d["h"]))
     out = {}
     for key, v in meshes.items():
         keep = []
         for i in range(0, len(v), 3):
             m = sum(q[0] for q in v[i:i + 3]) / 3
-            if not (x0 < m[0] < x1 and y0 < m[1] < y1 and m[2] > D - .05):
+            if m[2] < D - .05 or not any(x0 < m[0] < x1 and y0 < m[1] < y1 for x0, x1, y0, y1 in holes):
                 keep += v[i:i + 3]
         out[key] = keep
     return out
 
 
 def window(S, cfg):
-    w, D = cfg["window"], cfg["room"]["size"][2]
+    w, D = cfg["window"], cfg["room"]["z"][1]
     (x0, x1), (y0, y1), g = w["x"], w["y"], w["glass"]
     S.piece("window")
     old = dict(tone="grey", paint=("WHITEWASH_DARK", "SILICATE_DARK"), peel=.58, dirt=.7, dust=.6, damp=0, decal=paint.old_paint)
-    d, f = .06, FRAME
+    d, f, cx = .06, FRAME, (x0 + x1) / 2
     mid = (y0 + y1) / 2
     for x in (x0 + f / 2, x1 - f / 2):
-        S.box((x, mid, g), (f, y1 - y0, d), "wood", skip="-y+y" + ("-x" if x < 2 else "+x"), **old)
-    for x, lean in zip(w["mullions"], (.25, -.15)):
+        S.box((x, mid, g), (f, y1 - y0, d), "wood", skip="-y+y" + ("-x" if x < cx else "+x"), **old)
+    for x, lean in zip(w["mullions"], (.25, -.15, .1)):
         S.box((x, mid, g), (f, y1 - y0 - .01, d), "wood", rot=(0, 0, lean), skip="-y+y", **old)
     for y in (y0 + f / 2 + .01, y1 - f / 2):
-        S.box((2, y, g), (x1 - x0 - .01, f, d), "wood", skip="-x+x" + ("-y" if y < 1 else "+y"), **old)
+        S.box((cx, y, g), (x1 - x0 - .01, f, d), "wood", skip="-x+x" + ("-y" if y < 1 else "+y"), **old)
     # the sill board: worn, a corner broken off by a crate
-    xs, sill = np.linspace(x1 - .004, x0 + .004, 14), w["sill"]
-    lip = [sill[1] + (.018 if i in (2, 3) else 0) + S.rng.normal(0, .0015) for i in range(14)]
+    xs, sill = np.linspace(x1 - .004, x0 + .004, 22), w["sill"]
+    lip = [sill[1] + (.018 if i in (2, 3) else 0) + S.rng.normal(0, .0015) for i in range(22)]
     top, bottom = y0 + .004, y0 - .024
     S.grid([[(x, top, sill[0]) for x in xs], [(x, top, z) for x, z in zip(xs, lip)], [(x, bottom, z + .002) for x, z in zip(xs, lip)], [(x, bottom, D) for x in xs]], "wood", **old)
     # the hole in the wall, and a thin casing over its edge
@@ -48,12 +49,12 @@ def window(S, cfg):
     S.quad((x0, y1, b), (x1, y1, b), (x1, y1, a), (x0, y1, a), "stuff", hard="", **p)
     for x, lean in ((x0 - .024, .3), (x1 + .024, -.2)):
         S.box((x, mid + .012, D - .009), (.052, y1 - y0 + .06, .018), "wood", rot=(0, 0, lean), skip="+z-y", **old)
-    S.box((2, y1 + .024, D - .010), (x1 - x0 + .10, .052, .018), "wood", rot=(0, 0, .15), skip="+z", **old)
+    S.box((cx, y1 + .024, D - .010), (x1 - x0 + .10, .052, .018), "wood", rot=(0, 0, .15), skip="+z", **old)
     # the curtain wire between two nails, and the hooks that are left
     c = cfg["curtain"]
     iron = dict(names="COAL SOOT CINDER MORTAR_GREY", dirt=.2, damp=0, solid=False, caps=False)
     a, b = c["wire"]
-    S.tube([(x, wire(cfg, x), c["z"]) for x in np.linspace(a, b, 15)], .0040, 4, "stuff", dens=.4, **iron)
+    S.tube([(x, wire(cfg, x), c["z"]) for x in np.linspace(a, b, 23)], .0040, 4, "stuff", dens=.4, **iron)
     for x in (a, b):
         S.tube([(x, c["y"][1], D - .001), (x, c["y"][1] + .003, c["z"] - .012)], .005, 4, "metal", amount=.8, damp=0, solid=False)
     for s in c["sheets"]:
@@ -74,8 +75,8 @@ def night(S, cfg):
     """A painted bow of darkness round the outside, so there is no edge to find from any place at the window."""
     S.piece("night")
     t = np.linspace(np.pi / 2, -np.pi / 2, 13)
-    g = cfg["window"]["glass"] + .06
-    S.grid([[(2 + 4.4 * np.sin(q), y, g + (cfg["window"]["night"] - .06) * np.cos(q)) for q in t] for y in (3.6, -.6)], "night", dirt=0, dust=0, damp=0)
+    g, (x0, x1) = cfg["window"]["glass"] + .06, cfg["window"]["x"]
+    S.grid([[((x0 + x1) / 2 + ((x1 - x0) / 2 + 2.85) * np.sin(q), y, g + (cfg["window"]["night"] - .06) * np.cos(q)) for q in t] for y in (3.6, -.6)], "night", dirt=0, dust=0, damp=0)
 
 
 # ================================================================ net curtains
@@ -114,20 +115,20 @@ def curtain(S, cfg):
                 gap = hi - lo
                 drop = .016 + (gap * .42 if gap > .12 else .010) * np.sin(np.pi * (x - lo) / gap) if gap > .001 else .016       # sags where hooks are gone
                 top = wire(cfg, x) - drop
-                foot = c["y"][0] + .010 * np.sin(t[i] * 21 + k) + s["lift"] * t[i] ** 3
+                foot = c["y"][0] + s["hem"] + .010 * np.sin(t[i] * 21 + k) + s["lift"] * t[i] ** 3
                 amp = c["fold"] * deep[i] * (.35 + .65 * min(1, v * 2.2)) * (.8 + .2 * np.sin(v * 5 + i * .11))
                 z = c["z"] + amp * np.sin(2 * np.pi * s["folds"] * t[i] + .5 * np.sin(v * 3 + k))
                 pull = s["pull"] * np.exp(-((v - .55) / .20) ** 2)            # drawn aside by hand, always by the same edge
                 x = x + pull * (t[i] if s["edge"] == "right" else t[i] - 1)
                 row.append((x, top + (foot - top) * v, z))
             rows.append(row)
-        S.grid(rows, "net", sheet=k, edge=s["edge"], fold=c["fold"], z0=c["z"], dirt=0, dust=0, damp=0)
+        S.grid(rows, "net", sheet=k, kind=s["net"], edge=s["edge"], fold=c["fold"], z0=c["z"], dirt=0, dust=0, damp=0)
 
 
 # ================================================================ the radiator
 
 def radiator(S, cfg):
-    """Thirty cast-iron sections, each a real rib, on two pipes; the riser and its valve stand at the left end as you look at it (high x)."""
+    """Forty-eight cast-iron sections, each a real rib, on two pipes; the riser and its valve stand at the left end as you look at it (high x)."""
     q = cfg["radiator"]
     (x0, x1), (y0, y1), (z0, z1) = q["x"], q["y"], q["z"]
     S.piece("radiator")
@@ -139,7 +140,7 @@ def radiator(S, cfg):
         x = x0 + step * (i + .5)
         dy, tw = S.rng.normal(0, .0025), S.rng.normal(0, .0015)
         prof = ((0, .40), (.030, .80), (.075, 1.0), (h - .075, 1.0), (h - .026, .84), (h, .38))
-        S.tube([(x + tw * (v / h), y0 + v + dy, z) for v, _ in prof], [d * k for _, k in prof], 8, "iron", squash=A(s, 1, 1), x0=x, half=step * .38, cy=(y0, y1), own=i, bump=.0012, **o)
+        S.tube([(x + tw * (v / h), y0 + v + dy, z) for v, _ in prof], [d * k for _, k in prof], 8, "iron", squash=A(s, 1, 1), x0=x, half=step * .38, cy=(y0, y1), cz=(z0, z1), own=i, bump=.0012, **o)
         ch = S.charts[-3]                                              # a squeezed tube: its normals lean the other way
         nn = ch.nrm / A(s * s, 1, 1)
         ch.nrm = nn / np.linalg.norm(nn, axis=2)[..., None]
@@ -151,7 +152,7 @@ def radiator(S, cfg):
     X, Z = q["riser"]
     S.tube([(x1 + .05, hi, z), (X - .03, hi + .004, z), (X, hi + .012, Z)], .0135, 6, "iron", caps=False, own=92, **pipe)
     S.tube([(x1 + .05, lo, z), (X - .03, lo - .004, z), (X, lo - .010, Z)], .0135, 6, "iron", caps=False, own=93, **pipe)
-    H = cfg["room"]["size"][1]
+    H = cfg["room"]["h"]
     S.tube([(X + .004, 0, Z), (X, .7, Z), (X - .004, 1.5, Z), (X + .003, H, Z)], .0165, 7, "iron", caps=False, own=94, dirt=.5, dust=0, damp=.3, solid=False, dens=.55)
     # the valve: a fat brass nut, a stem and a little iron wheel somebody bent
     vx = x1 + .085

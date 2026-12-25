@@ -4,10 +4,10 @@
 # Output: res://places/bar/sample_look.scn (what you see; the bulb, colliders and spawn come from data/bar/sample.json when the scene starts)
 extends SceneTree
 
-const SETS := ["north", "east", "plain", "floor", "ceiling", "top", "counter", "bottles", "glass", "things", "phone", "papers",
-	"panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "night", "curtain", "radiator", "neon"]
-const NO_SHADOW := ["north", "east", "plain", "floor", "ceiling", "lamp", "papers", "glass",
-	"panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "night", "curtain", "neon", "neon_tired"]  # the room closes the light in; the lamp would shade itself; clear glass lets light through
+const SETS := ["north", "east", "south", "west", "floor", "ceiling", "top", "counter", "bottles", "glass", "things", "phone", "papers",
+	"panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "night", "curtain", "radiator", "neon", "door", "tables", "chairs", "litter", "hall"]
+const NO_SHADOW := ["north", "east", "south", "west", "floor", "ceiling", "lamp", "papers", "glass",
+	"panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "night", "curtain", "neon", "neon_tired", "door", "mat", "shade"]  # the room closes the light in; the lamp would shade itself; clear glass lets light through
 const OUT := "res://places/bar/sample_look.scn"
 
 func _initialize() -> void:

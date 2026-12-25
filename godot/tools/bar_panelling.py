@@ -8,20 +8,28 @@ from cellar_props_kit import A, mix, ramp, ss
 SIDES = ("north", "east", "south", "west")
 WOODS = ("MUD WOOD_DARK WOOD VARNISH VARNISH_LIGHT STRAW", "MUD WOOD_DARK WOOD WALLPAPER_DARK STRAW WALLPAPER", "TAR WOOD_DARK FLOORBOARDS WOOD VARNISH VARNISH_LIGHT")
 #        what happened to single boards: side -> (metres along the wall, what, how far it stands off)
-STORY = {"north": ((0.72, "bow", .010), (2.95, "foot", .016)), "east": ((1.70, "gone", 0), (2.90, "split", .009), (0.62, "bow", .012), (3.30, "foot", .014)),
-         "west": ((1.42, "pale", .004), (1.95, "bow", .013), (0.75, "foot", .018), (3.05, "bow", .008)), "south": ((0.20, "foot", .012), (3.83, "bow", .010))}
+STORY = {"north": ((0.72, "bow", .010), (2.95, "foot", .016), (-1.05, "split", .007), (-2.55, "pale", .003), (-3.35, "foot", .014), (-3.44, "bow", .007), (-4.62, "bow", .012)),
+         "east": ((1.70, "gone", 0), (2.90, "split", .009), (0.62, "bow", .012), (3.30, "foot", .014), (4.55, "bow", .010), (5.72, "foot", .012)),
+         "west": ((1.42, "pale", .004), (1.95, "bow", .013), (0.75, "foot", .018), (3.05, "bow", .008), (3.72, "gone", 0), (3.82, "foot", .015), (4.95, "split", .010), (6.10, "bow", .012)),
+         "south": ((0.20, "foot", .012), (3.83, "bow", .010), (-1.75, "foot", .016), (-4.10, "pale", .004), (-3.62, "bow", .009))}
+# Wall by wall the stretches between joints; within one the boards share it out unevenly. A front wall joint at the window and at the door.
+SPLIT = {"north": (-2, 1), "east": (3.25,), "south": (-2, 1), "west": (3.25,)}      # where the picture is cut into strips
 
 
 def cuts(side, cfg):
     """[from, to, what, stands off, own number] for every board of a wall, along x or z."""
-    q, L, k = cfg["panelling"], cfg["room"]["size"][0], SIDES.index(side)
+    q, (lo, hi), k = cfg["panelling"], cfg["room"]["x" if side in ("north", "south") else "z"], SIDES.index(side)
     r = np.random.default_rng(cfg["seed"] + 40 + k)
-    stops = [0.0, cfg["window"]["x"][0], L / 2, cfg["window"]["x"][1], L] if side == "south" else [0.0, L / 2, L]           # a joint where the picture is split and at the window
+    w, d = cfg["window"]["x"], cfg["door"]["x"]
+    stops = [lo, *d, w[0], (w[0] + w[1]) / 2, w[1], hi] if side == "south" else [0.0, 2.0, 4.0, *((None, lo, -2.3, 0.0) if lo < 0 else (hi,))]
     out = []
     for a, b in zip(stops, stops[1:]):
+        if a is None or b is None:
+            continue
         w = r.uniform(.90, 1.10, max(1, round((b - a) / q["board"])))
         e = a + np.concatenate([[0], np.cumsum(w)]) * (b - a) / w.sum()
         out += [[x, y, "", r.uniform(0, .0025), int(r.integers(1 << 20))] for x, y in zip(e, e[1:])]
+    out.sort(key=lambda o: o[0])
     for at, what, off in STORY[side]:
         i = next(i for i, o in enumerate(out) if o[0] <= at < o[1])
         if what == "split":                                            # two pieces of one board, one hanging out
@@ -33,16 +41,17 @@ def cuts(side, cfg):
     return out
 
 
-def _put(side, W, D):
+def _put(side, V, W, D):
     """(along, y, how far into the room) -> world; and whether 'along' runs to the right as you look at the wall."""
     return {"north": (lambda a, y, d: (a, y, d), True), "east": (lambda a, y, d: (W - d, y, a), True),
-            "south": (lambda a, y, d: (a, y, D - d), False), "west": (lambda a, y, d: (d, y, a), False)}[side]
+            "south": (lambda a, y, d: (a, y, D - d), False), "west": (lambda a, y, d: (V + d, y, a), False)}[side]
 
 
 def shape(side):
     def f(S, cfg):
-        q, (W, H, D) = cfg["panelling"], cfg["room"]["size"]
-        put, right = _put(side, W, D)
+        q, (V, W), (_, D) = cfg["panelling"], cfg["room"]["x"], cfg["room"]["z"]
+        put, right = _put(side, V, W, D)
+        span = (V, W) if side in ("north", "south") else (0, D)
         S.piece("panel_" + side)
         n = A(*put(0, 0, 1)) - A(*put(0, 0, 0))
         al = A(*put(1, 0, 0)) - A(*put(0, 0, 0))
@@ -50,9 +59,9 @@ def shape(side):
         bs = cuts(side, cfg)
         r = np.random.default_rng(cfg["seed"] + 60 + SIDES.index(side))
         lean = [r.normal(0, .09) for _ in bs]                            # each board catches the light its own way
-        for half in (0, 1):
+        for strip in range(len(SPLIT[side]) + 1):
             cols, tilt = [], []
-            mine = [i for i, b in enumerate(bs) if ((b[0] + b[1]) / 2 > W / 2) == bool(half)]
+            mine = [i for i, b in enumerate(bs) if np.searchsorted(SPLIT[side], (b[0] + b[1]) / 2) == strip]
             for i in mine if right else mine[::-1]:
                 b = bs[i]
                 for x in ((b[0], b[1]) if right else (b[1], b[0])):
@@ -62,15 +71,16 @@ def shape(side):
                         col.append(put(x, y, .001 if b[2] == "gone" else q["out"] + b[3] * k))
                     cols.append(col)
                     tilt.append(lean[i] * (2.0 if b[2] else 1.0))
-            S.grid(np.array(cols).transpose(1, 0, 2), "panel", side=side, bs=bs, h=q["h"], dirt=.25, dust=0, damp=0)
+            S.grid(np.array(cols).transpose(1, 0, 2), "panel", side=side, bs=bs, h=q["h"], span=span, dirt=.25, dust=0, damp=0)
             nn = n + al * np.array(tilt)[:, None]                        # flat boards with hard steps, not one smooth sheet
             S.charts[-1].nrm = np.broadcast_to(nn / np.linalg.norm(nn, axis=1)[:, None], S.charts[-1].pts.shape).copy()
-        # the rail: two lengths that never quite met, nailed on by eye
-        w = cfg["window"]["x"]
-        runs = ((.0, w[0] - .055), (w[1] + .055, W)) if side == "south" else ((0.0, 1.90), (1.905, W)) if side == "east" else ((0.0, 2.13), (2.135, W))
+        # the rail: lengths that never quite met, nailed on by eye
+        w, e = cfg["window"]["x"], cfg["door"]["x"]
+        runs = {"south": ((e[1] + .066, w[0] - .055), (w[1] + .055, W), (V, e[0] - .066)), "east": ((0.0, 1.90), (1.905, 4.32), (4.326, D)),
+                "north": ((0.0, 2.13), (2.135, W), (V, -2.86), (-2.855, -.004)), "west": ((0.0, 2.13), (2.135, 4.70), (4.706, D))}[side]
         for i, (a, b) in enumerate(runs):
             xs = np.linspace(a, b, max(2, int((b - a) / .24)))
-            dy = (.007 if i else -.002) + .004 * np.sin(xs * 2.3 + i) + r.normal(0, .0015, len(xs)) - (.008 * ss(.35, 0, b - xs) if side == "west" and not i else 0)
+            dy = (-.002, .007, -.005, .003)[i] + .004 * np.sin(xs * 2.3 + i) + r.normal(0, .0015, len(xs)) - (.008 * ss(.35, 0, b - xs) if side == "west" and not i else 0)
             prof = ((q["rail"], .0), (q["rail"], q["out"] + .008), (q["rail"] - .012, q["out"] + .013), (q["h"] - .012, q["out"] + .012), (q["h"] - .015, q["out"] - .003))
             g = np.array([[put(x, y + e, d) for x, e in zip(xs, dy)] for y, d in prof])
             S.grid(g if right else g[:, ::-1], "railing", side=side, dirt=.3, dust=.5, damp=0)
@@ -87,10 +97,11 @@ def _spot(a, b, a0, b0, ra, rb):
 
 #       where people rub: along, y, half width, half height, how much
 RUB = {"north": ((.95, .92, .8, .20, .34), (2.5, .80, .7, .3, .22)), "east": ((2.45, 1.08, .75, .22, .50), (.75, .62, .8, .22, .42), (3.45, .76, .5, .16, .36)),
-       "south": ((.2, .8, .4, .2, .30), (3.8, .8, .4, .2, .34)), "west": ((1.0, .78, .7, .15, .46), (2.6, .76, .9, .16, .46), (1.75, 1.10, 1.4, .13, .30))}
+       "south": ((.2, .8, .4, .2, .30), (3.8, .8, .4, .2, .34), (-1.95, 1.02, .35, .30, .50), (-3.2, .95, .4, .34, .42), (-4.4, .5, .5, .2, .30)),
+       "west": ((1.0, .78, .7, .15, .40), (3.9, .80, .8, .18, .50), (5.6, 1.10, .7, .16, .44), (2.4, .45, .5, .2, .34))}
 
 
-def panel(c, side="north", bs=(), h=1.2, **_):
+def panel(c, side="north", bs=(), h=1.2, span=(0, 4), **_):
     a, y, k = _along(c, side), c.P[..., 1], SIDES.index(side)
     edges = np.array([b[0] for b in bs[1:]])
     i = np.searchsorted(edges, a, "right")
@@ -170,6 +181,10 @@ def panel(c, side="north", bs=(), h=1.2, **_):
     ln = []
     for x, v, L in zip(r.uniform(.05, 3.9, 46), r.choice([.76, .80, .42, .62, 1.0], 46) + r.normal(0, .05, 46), r.uniform(.03, .17, 46)):
         ln.append([((x - a0) * sg, y0 - v), ((x + L - a0) * sg, y0 - v - r.normal(0, .015))])
+    if span[1] - span[0] > 4:                                         # the longer walls got as many more, elsewhere
+        m = int((span[1] - span[0] - 4) * 11)
+        for x, v, L in zip(r.uniform(*((4, span[1]) if span[0] == 0 else (span[0], 0)), m), r.choice([.76, .80, .42, .62, 1.0], m) + r.normal(0, .05, m), r.uniform(.03, .17, m)):
+            ln.append([((x - a0) * sg, y0 - v), ((x + L - a0) * sg, y0 - v - r.normal(0, .015))])
     kn = c.strokes(ln, .006) * (c.fine > .25) * (j > gap) * ~hole
     rgb = mix(rgb, "DIRT", np.roll(kn, 2, 0) * .55)
     rgb = mix(rgb, "MUD", kn * .8)
@@ -179,7 +194,7 @@ def panel(c, side="north", bs=(), h=1.2, **_):
     rgb = mix(rgb, "WHITEWASH_DARK", (np.abs(y - .05 - .13 * own(9) - .05 * (mid - .5)) < .006) * (small > .5) * old * ~hole * .4)
     if side == "north":                                              # what the barman spilt and leant on
         rgb = mix(rgb, "MUD", ss(.1, .8, _spot(a, y, .95, .95, .9, .5) + .4 * (mid - .5)) * .45)
-    corner = np.minimum(a, 4 - a)
+    corner = np.minimum(a - span[0], span[1] - a)
     return mix(rgb, "MUD", ss(.40, 0, corner + .2 * (big - .5)) * .40)
 
 

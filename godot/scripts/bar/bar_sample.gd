@@ -1,7 +1,7 @@
-# The look sample of the seedy station bar (#1123): the corner with the counter. Only to judge the look; the whole bar comes after a person's OK.
+# The look sample of the seedy station bar (#1123): the whole bar hall, closed for the night and empty. Only to judge the look; guests and the barman come later (their places: data/bar/sample.json "seats").
 # Open it: F9 in the cellar until "Bar (próbka)", or F6 on res://scenes/places/bar_sample.tscn in the editor. No map leads here, nothing is saved here.
 # Numbers: data/bar/sample.json. What you see is baked (tools/bake_bar_sample.py, tools/build_bar_sample.gd); this script adds what the data places:
-# the bulb, the neon sign's light and flicker, colliders, spawn, and depot 6's fat pixels (the bar will stand there).
+# the two lamps, the neon sign's light and flicker, colliders, spawn, and depot 6's fat pixels (the bar will stand there).
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -19,6 +19,7 @@ func _enter_tree() -> void:
 func _ready() -> void:
 	_cfg = GameData.load_data("bar/sample")
 	_bulb()
+	_lamp()
 	_neon()
 	_colliders()
 	_spawn()
@@ -40,6 +41,28 @@ func _bulb() -> void:
 	light.shadow_bias = 0.03
 	light.shadow_normal_bias = 0.6
 	add_child(light)
+	light.add_child(_glowing(colour))
+
+# The second lamp, over the tables: weaker, no shadow. A wide cone, because its enamel shade keeps the ceiling dark.
+func _lamp() -> void:
+	var b: Dictionary = _cfg["lamp"]
+	var colour := (Pal.new().get_script() as GDScript).get_script_constant_map()[String(b["color"])] as Color
+	var light := SpotLight3D.new()
+	light.name = "Lamp"
+	light.position = Vector3(b["at"][0], b["at"][1], b["at"][2])
+	light.rotation = Vector3(-PI * 0.5, 0.0, 0.0)
+	light.light_color = colour
+	light.light_energy = float(b["energy"])
+	light.light_specular = 0.0
+	light.spot_range = float(b["range"])
+	light.spot_attenuation = float(b["attenuation"])
+	light.spot_angle = float(b["angle"])
+	light.spot_angle_attenuation = float(b["edge"])
+	light.shadow_enabled = false
+	add_child(light)
+	light.add_child(_glowing(colour.darkened(0.12)))
+
+func _glowing(colour: Color) -> MeshInstance3D:
 	var ball := SphereMesh.new()
 	ball.radius = 0.032
 	ball.height = 0.078
@@ -53,7 +76,7 @@ func _bulb() -> void:
 	mi.mesh = ball
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	light.add_child(mi)
+	return mi
 
 func _neon() -> void:
 	var sign_ := Neon.new()
@@ -63,23 +86,43 @@ func _neon() -> void:
 
 func _colliders() -> void:
 	var r: Dictionary = _cfg["room"]
-	var s := Vector3(r["size"][0], r["size"][1], r["size"][2])
 	var t := float(r["wall"])
-	_box("FloorBody", Vector3(s.x * 0.5, -t * 0.5, s.z * 0.5), Vector3(s.x + 2.0 * t, t, s.z + 2.0 * t))
-	_box("CeilingBody", Vector3(s.x * 0.5, s.y + t * 0.5, s.z * 0.5), Vector3(s.x + 2.0 * t, t, s.z + 2.0 * t))
-	_box("WallNorth", Vector3(s.x * 0.5, s.y * 0.5, -t * 0.5), Vector3(s.x + 2.0 * t, s.y, t))
-	_box("WallSouth", Vector3(s.x * 0.5, s.y * 0.5, s.z + t * 0.5), Vector3(s.x + 2.0 * t, s.y, t))
-	_box("WallWest", Vector3(-t * 0.5, s.y * 0.5, s.z * 0.5), Vector3(t, s.y, s.z))
-	_box("WallEast", Vector3(s.x + t * 0.5, s.y * 0.5, s.z * 0.5), Vector3(t, s.y, s.z))
+	var x := [float(r["x"][0]), float(r["x"][1])]
+	var z := [float(r["z"][0]), float(r["z"][1])]
+	var h := [0.0, float(r["h"])]
+	var wide := [x[0] - t, x[1] + t]
+	_span("FloorBody", wide, [-t, 0.0], [z[0] - t, z[1] + t])
+	_span("CeilingBody", wide, [h[1], h[1] + t], [z[0] - t, z[1] + t])
+	_span("WallNorth", wide, h, [z[0] - t, z[0]])
+	_span("WallSouth", wide, h, [z[1], z[1] + t])  # the window and the closed door are part of it
+	_span("WallWest", [x[0] - t, x[0]], h, z)
+	_span("WallEast", [x[1], x[1] + t], h, z)
 	var c: Dictionary = _cfg["counter"]
-	var h := float(c["h"])
-	_box("Counter", Vector3((float(c["x"][0]) + float(c["x"][1])) * 0.5, h * 0.5, (float(c["z"][0]) + float(c["z"][1])) * 0.5), Vector3(float(c["x"][1]) - float(c["x"][0]), h, float(c["z"][1]) - float(c["z"][0])))
-	var r2: Dictionary = _cfg["radiator"]["body"]
-	var lo := Vector3(r2["x"][0], r2["y"][0], r2["z"][0])
-	var hi := Vector3(r2["x"][1], r2["y"][1], r2["z"][1])
-	_box("Radiator", (lo + hi) * 0.5, hi - lo)
-	var q: Dictionary = _cfg["stool"]
-	_box("Stool", Vector3(q["at"][0], float(q["h"]) * 0.5, q["at"][1]), Vector3(float(q["r"]) * 2.0, q["h"], float(q["r"]) * 2.0))
+	_span("Counter", c["x"], [0.0, c["h"]], c["z"])
+	_span("Radiator", _cfg["radiator"]["body"]["x"], _cfg["radiator"]["body"]["y"], _cfg["radiator"]["body"]["z"])
+	for title: String in ["Fridge", "Partition"]:  # nobody gets behind the counter on this side
+		var q: Dictionary = _cfg[title.to_lower()]
+		_span(title, q["x"], [0.0, q["h"]], q["z"])
+	var s: Dictionary = _cfg["stool"]
+	_stand("Stool", s["at"], float(s["r"]) * 2.0, float(s["h"]))
+	var body: Dictionary = _cfg["furniture"]
+	var tables := _cfg["tables"] as Array
+	for i in tables.size():
+		_stand("Table%d" % (i + 1), tables[i]["at"], float(body["table"][0]), float(tables[i].get("body_h", body["table"][1])))
+	var n := 0
+	for q: Dictionary in _cfg["chairs"]:
+		if q.has("x"):  # not the ones put up on a table
+			n += 1
+			_stand("Chair%d" % n, [q["x"], q["z"]], float(body["chair"][0]), float(body["chair"][1]))
+
+func _span(title: String, x: Array, y: Array, z: Array) -> void:
+	var lo := Vector3(x[0], y[0], z[0])
+	var hi := Vector3(x[1], y[1], z[1])
+	_box(title, (lo + hi) * 0.5, hi - lo)
+
+# A square box standing on the floor; furniture is never turned here, only in the picture.
+func _stand(title: String, at: Array, side: float, height: float) -> void:
+	_box(title, Vector3(at[0], height * 0.5, at[1]), Vector3(side, height, side))
 
 func _box(title: String, centre: Vector3, size: Vector3) -> void:
 	var s := BoxShape3D.new()

@@ -26,17 +26,24 @@ def write(c, s, u, v, size, width, seed=0, wob=0.05, tilt=0.0, narrow=1.0, up=Fa
     return c.strokes(lines, width)
 
 
+def hang(c, u, v):
+    """From here on u and v mean the place on the whole surface, not in this one strip of it."""
+    du, dv, draw = (u - c.u)[0, 0], (v - c.v)[0, 0], c.strokes
+    c.u, c.v = c.u + du, c.v + dv
+    c.strokes = lambda lines, width: draw([[(a - du, b - dv) for a, b in ln] for ln in lines], width)
+
+
 def cracks(c, starts, width=0.004, step=0.05):
     """Crooked cracks. starts = (u, v, direction in degrees, length)."""
-    lines = []
+    lines, r = [], np.random.default_rng(c.seed)
     for u, v, a, L in starts:
         a, pts = np.radians(a), [(u, v)]
         for _ in range(int(L / step)):
-            a += c.r.normal(0, 0.38)
+            a += r.normal(0, 0.38)
             u, v = u + np.cos(a) * step, v + np.sin(a) * step
             pts.append((u, v))
-            if c.r.random() < 0.13:
-                b = a + c.r.choice([-1, 1]) * 0.9
+            if r.random() < 0.13:
+                b = a + r.choice([-1, 1]) * 0.9
                 lines.append([(u, v), (u + np.cos(b) * 0.07, v + np.sin(b) * 0.07), (u + np.cos(b + .4) * 0.13, v + np.sin(b + .4) * 0.13)])
         lines.append(pts)
     return c.strokes(lines, width)
@@ -49,9 +56,17 @@ def spot(a, b, a0, b0, ra, rb):
 
 # ================================================================ the room
 
-def wall(c, side="north", line=1.20, **_):
+def grease(c, rgb, fat, mid):
+    """Where heads, hands and wet coats touch the whitewash: no round blot but many rubs on top of each other, with a ragged rim."""
+    f = fat ** 0.7 + 0.9 * (mid - 0.5) + 0.35 * (c.n((0.05, 0.02, 0.05), 28, 2) - 0.5)
+    rgb = mix(rgb, "WALLPAPER_DARK", (f > 0.38) * 0.35)
+    return mix(rgb, "WOOD", (f > 0.62) * 0.40)
+
+
+def wall(c, side="north", line=1.20, span=(0, 4), **_):
     """Whitewash over the panelling, turned yellow by thirty years of cigarettes, darker towards the ceiling. line = where the panelling ends."""
     y, a = c.P[..., 1], c.P[..., 0] if side in ("north", "south") else c.P[..., 2]
+    hang(c, a if side in ("north", "east") else 4 - a if side == "south" else span[1] - a, 2.6 - y)
     big, mid, ph = c.n(0.75, 11, 3), c.n(0.16, 12, 3), np.clip(c.photo("worn_plaster_wall", 1.7, along=False), -1.4, 1.4)
     k = {"north": 0, "east": 1, "south": 2, "west": 3}[side]
     # whitewash: smoke gathers under the ceiling
@@ -71,6 +86,8 @@ def wall(c, side="north", line=1.20, **_):
         rgb = mix(rgb, "WOOD_DARK", ss(0.05, 0.6, greasy + 0.25 * (mid - 0.5)) * 0.62)
     r = np.random.default_rng(300 + k)
     ln = [[(u, v), (u + L, v + r.normal(0, .02)), (u + L * 1.5, v + r.normal(0, .03))] for u, v, L in zip(r.uniform(.1, 3.7, 34), 2.6 - np.abs(r.normal(.78, .22, 34)), r.uniform(.03, .16, 34))]
+    more = int((span[1] - span[0] - 4) * 8)
+    ln += [[(u, v), (u + L, v + r.normal(0, .02))] for u, v, L in zip(r.uniform(*((-4.9, 0) if side == "north" else (4, span[1] - span[0])), more), 2.6 - np.abs(r.normal(.78, .22, more)), r.uniform(.03, .16, more))]
     knock = c.strokes(ln, 0.006) * (c.fine > 0.25)                        # chair backs, crates, belt buckles
     rgb = mix(rgb, "WHITEWASH_DARK", np.roll(knock, 2, 0) * 0.5)
     rgb = mix(rgb, "TAR", knock * 0.7)
@@ -91,8 +108,8 @@ def wall(c, side="north", line=1.20, **_):
     rgb = np.where(hole[..., None], br, rgb)
     rgb = mix(rgb, "SOOT", (hole & ~np.roll(hole, 5, 0)) * 0.8)
     # cracks and what hung here once
-    cr = {"north": [(3.35, 0.0, 95, 1.0), (0.0, 0.62, 20, 0.7), (2.9, 1.25, 160, 0.5)], "east": [(3.3, 0.0, 100, 1.2), (0.9, 0.0, 70, 0.8), (3.9, 1.6, 170, 0.7)],
-          "south": [(1.1, 0.0, 80, 1.3), (2.9, 1.3, 40, 0.8)], "west": [(2.6, 0.0, 95, 1.1), (0.4, 0.9, 20, 0.9)]}[side]
+    cr = {"north": [(3.35, 0.0, 95, 1.0), (0.0, 0.62, 20, 0.7), (2.9, 1.25, 160, 0.5), (-1.9, 0.0, 80, 0.7), (-4.2, 0.35, 15, 1.1)], "east": [(3.3, 0.0, 100, 1.2), (0.9, 0.0, 70, 0.8), (5.3, 0.0, 110, 0.9), (4.6, 1.1, 10, 0.8)],
+          "south": [(1.1, 0.0, 80, 1.3), (2.9, 1.3, 40, 0.8), (6.1, 0.55, -50, 0.7), (7.0, 0.55, 200, 0.5), (8.4, 0.0, 85, 0.9)], "west": [(5.1, 0.0, 95, 1.1), (2.9, 0.9, 20, 0.9), (1.7, 0.0, 70, 0.8)]}[side]
     ln = cracks(c, cr, 0.0055)
     rgb = mix(rgb, "WHITEWASH_LIGHT", np.roll(ln, (2, 2), (0, 1)) * 0.25)
     rgb = mix(rgb, "TAR", ln * 0.85)
@@ -104,18 +121,45 @@ def wall(c, side="north", line=1.20, **_):
         rgb = mix(rgb, "WOOD_DARK", ss(0.1, 0.8, fat + 0.4 * (mid - 0.5)) * 0.5)
         splash = ss(0.73, 0.80, c.n(0.045, 27, 2)) * spot(a, y, 2.5, 0.9, 0.7, 0.6)
         rgb = mix(rgb, "RUST", (splash > 0.12) * 0.55)
+        g = c.rect(-3.62, 0.50, -2.72, 1.12, 0.006)                  # a mirror hung here; the nail and its long scratch stayed
+        rgb = mix(rgb, "WHITEWASH_LIGHT", g * 0.30)
+        rgb = mix(rgb, "WOOD_DARK", (g - c.rect(-3.605, 0.515, -2.735, 1.105, 0.006)) * 0.5)
+        rgb = mix(rgb, "TAR", np.maximum(c.disc(-3.17, 0.47, 0.009), c.strokes([[(-3.02, 0.80), (-2.95, 1.02), (-2.93, 1.30)]], 0.006)))
+        fat = spot(a, y, -1.6, 1.42, 0.55, 0.30)                      # heads leant back here for thirty years
+        rgb = grease(c, rgb, fat, mid)
+    if side == "south":                                           # hands round the door, soot over the radiator
+        fat = np.maximum(spot(a, y, -1.92, 1.42, 0.32, 0.45), 0.8 * spot(a, y, -3.2, 1.5, 0.30, 0.45))
+        rgb = grease(c, rgb, fat, mid)
     if side == "west":                                             # a pipe leaks upstairs
         d = np.hypot((a - 0.9) / 0.8, (y - 2.6) / 0.75) + 0.35 * (big - 0.5)
         rgb = mix(rgb, "WOOD", ss(0.95, 0.5, d) * 0.4)
         rgb = mix(rgb, "WOOD_DARK", (np.abs(d - 0.93) < 0.022) * 0.7)
         rgb = mix(rgb, "WOOD_DARK", (np.abs(d - 0.66) < 0.016) * 0.5)
-    corner = np.minimum(a, 4 - a)
+        fat = np.maximum(spot(a, y, 5.6, 1.55, 0.62, 0.42), 0.8 * spot(a, y, 3.9, 1.38, 0.5, 0.26))        # wet coats; heads
+        rgb = grease(c, rgb, fat, mid)
+    corner = np.minimum(a - span[0], span[1] - a)
     return mix(rgb, "MUD", ss(0.55, 0.0, corner + 0.25 * (big - 0.5)) * 0.42)
 
 
-def lino(c, **_):
-    """Patterned lino, walked through along the counter down to its backing and then to the boards. Dirt lies where nobody walks."""
+#        where people go: door to counter by the two gaps, to the tables, to the window
+WAYS = (((-2.55, 6.4), (-2.50, 5.3), (-2.35, 3.9), (-1.35, 2.95), (0.15, 2.45), (1.30, 1.85)), ((-2.50, 5.5), (-1.0, 5.35), (0.30, 5.0), (0.45, 3.4), (1.10, 2.2)),
+        ((-2.40, 4.1), (-2.75, 2.7), (-2.95, 1.5)), ((-2.45, 4.6), (-3.3, 4.9), (-4.1, 5.35)), ((0.35, 5.3), (1.6, 5.75), (3.1, 5.8)), ((3.45, 2.4), (3.35, 4.0), (3.2, 5.4)))
+WORN = (0.80, 0.52, 0.40, 0.38, 0.46, 0.40)
+
+
+def way(x, z, pts):
+    """Metres from a crooked line."""
+    d = np.full(x.shape, 9.0)
+    for (a, b), (e, f) in zip(pts, pts[1:]):
+        k = np.clip(((x - a) * (e - a) + (z - b) * (f - b)) / ((e - a) ** 2 + (f - b) ** 2), 0, 1)
+        d = np.minimum(d, np.hypot(x - a - k * (e - a), z - b - k * (f - b)))
+    return d
+
+
+def lino(c, cfg, **_):
+    """Patterned lino, walked through down to its backing and then to the boards: along the counter, from the door, round the tables. Dirt lies where nobody walks."""
     x, z = c.P[..., 0], c.P[..., 2]
+    hang(c, x, z)
     big, mid = c.n(0.7, 41, 3), c.n(0.14, 42, 3)
     s = 0.20
     i, j = np.floor(x / s), np.floor(z / s)
@@ -128,11 +172,19 @@ def lino(c, **_):
     rgb = np.where(pat[..., None], pale, ground)
     rgb = mix(rgb, "MUD", ((np.abs(dia - 0.30) < 0.035) | (np.maximum(fx, fz) > 0.485)) * 0.6)
     # where people stand and where the barman walks
-    walk = ss(0.50, 0.0, np.abs(z - 1.76)) * ss(0.0, 0.5, x) * ss(3.7, 2.8, x)
+    walk = ss(0.50, 0.0, np.abs(z - 1.76)) * ss(-0.3, 0.5, x) * ss(3.7, 2.8, x)
     walk = np.maximum(walk, 0.92 * ss(0.38, 0.0, np.abs(x - 3.52)) * ss(0.15, 0.5, z) * ss(3.0, 1.7, z))
     walk = np.maximum(walk, 0.95 * ss(0.40, 0.0, np.abs(z - 0.50)) * ss(0.3, 0.8, x))
     walk = np.maximum(walk, 0.72 * spot(x, z, 3.45, 2.45, 0.75, 0.8) ** 0.5)
-    walk = np.maximum(walk, 0.45 * ss(0.6, 0.0, np.abs(x - 2.1 + 0.25 * (z - 2.5))) * (z > 1.7))
+    drift = 0.35 * (c.n(0.5, 46, 2) - 0.5)
+    for pts, k in zip(WAYS, WORN):
+        walk = np.maximum(walk, k * ss(0.50, 0.04, way(x, z, pts) + drift))
+    walk = np.maximum(walk, 0.95 * spot(x, z, -2.52, 6.0, 0.75, 0.75) ** 0.5)                 # wet boots at the door
+    for q in cfg.get("chairs", ()):                                # feet under every chair, and the chair pushed back a thousand times
+        if "x" in q:
+            t = cfg["tables"][q["table"]]["at"]
+            du, dv = np.sign(np.round(q["x"] - t[0], 1)), np.sign(np.round(q["z"] - t[1], 1))
+            walk = np.maximum(walk, 0.80 * spot(x, z, q["x"] + 0.10 * du, q["z"] + 0.10 * dv, 0.30 + 0.14 * abs(du), 0.30 + 0.14 * abs(dv)) ** 0.6)
     w = walk * 0.62 + 0.52 * c.n(0.42, 43, 3) + 0.10 * c.n(0.06, 44, 2) - 0.10
     rgb = mix(rgb, "MORTAR_DARK", 0.22 + 0.5 * np.clip(big - 0.35, 0, 1))                      # years of mop water: no colour here is fresh
     rgb = mix(rgb, ramp(0.5 + 0.7 * (mid - 0.5) + 0.2 * (c.fine - 0.5), "WOOD_DARK WOOD WALLPAPER_DARK".split()), ss(0.28, 0.62, w) * 0.80)       # the pattern walked off
@@ -145,53 +197,60 @@ def lino(c, **_):
     own = kit._hash(n, n * 0, n * 0, 5)
     grain = c.n((0.35, 1, 0.010), 45, 2)
     board = ramp(0.25 + 0.4 * own + 0.55 * (grain - 0.5) + 0.35 * (mid - 0.5) + 0.12 * (c.fine - 0.5), "TAR WOOD_DARK FLOORBOARDS WOOD VARNISH".split())
-    gap = (z % bw < 0.008) | (np.abs(x - 0.6 - 2.3 * own) < 0.004)
+    gap = (z % bw < 0.008) | (np.abs((x - 0.6 - 2.3 * own + 1.55) % 3.1 - 1.55) < 0.004)
     rgb = np.where(bare[..., None], np.where(gap[..., None], kit.col("COAL"), board), rgb)
     for m in (back, bare):                                         # the torn edge: a dark step and a pale lip
         rgb = mix(rgb, "TAR", (m & ~np.roll(m, 3, 0)) * (0.85 if m is bare else 0.35) * (mid > 0.38))
         rgb = mix(rgb, "WALLPAPER", (~m & np.roll(m, 2, 0)) * 0.25)
-    seam = np.abs(x - 2.32 - 0.004 * np.sin(z * 11))                 # two strips of lino under a nailed tin lath
-    lath = (seam < 0.017) & (z > 2.05)
+    seam = np.abs(x - 2.32 - 0.004 * np.sin(z * 11))                 # strips of lino, laid side by side; two of the seams under a nailed tin lath
+    lath = (seam < 0.017) & (z > 2.05) & (z < 4.62)
+    other = np.minimum(np.abs(x + 2.95 - 0.006 * np.sin(z * 7)), np.abs(x - 0.22 - 0.005 * np.sin(z * 5)))
+    lath2 = (np.abs(x + 2.95 - 0.006 * np.sin(z * 7)) < 0.017) & (z > 0.4) & (z < 3.1)
+    rgb = mix(rgb, "COAL", ((other < 0.007) & ~bare) * 0.9)
+    rgb = mix(rgb, "WALLPAPER", ((other > 0.007) & (other < 0.030) & (c.n(0.3, 47, 2) > 0.55) & ~back) * 0.4)      # its lip curls
+    seam, lath = np.where(lath2, other, seam), lath | lath2
     rgb = np.where(lath[..., None], kit.rust(c, 0.10), rgb)
     rgb = mix(rgb, "ALUMINIUM", (lath & (seam < 0.007) & (mid > 0.40)) * 0.6)
     rgb = mix(rgb, "COAL", lath * ((z % 0.23) < 0.014) * (seam < 0.007) * 0.9)
-    rgb = mix(rgb, "COAL", ((seam < 0.007) & (z <= 2.05) & ~bare) * 0.9)
+    rgb = mix(rgb, "COAL", ((seam < 0.007) & ~lath & ~bare) * 0.9)
     still = 1 - ss(0.05, 0.45, walk)
     rgb = mix(rgb, "MUD", still * ss(0.38, 0.66, big * 0.5 + mid * 0.5) * 0.55)
-    wallside = np.minimum(np.minimum(x, 4 - x), np.minimum(z, 4 - z))
+    wallside = np.minimum(np.minimum(x + 5, 4 - x), np.minimum(z, 6.5 - z))
     rgb = mix(rgb, "TAR", ss(0.22, 0.0, wallside + 0.12 * (mid - 0.5)) * 0.65)
     r = np.random.default_rng(77)
-    heel = [[(u, v), (u + r.normal(0, .06), v + r.normal(0, .025)), (u + r.normal(0, .10), v + r.normal(0, .05))] for u, v in zip(r.uniform(.4, 3.7, 34), r.uniform(1.6, 3.4, 34))]
+    heel = [[(u, v), (u + r.normal(0, .06), v + r.normal(0, .025)), (u + r.normal(0, .10), v + r.normal(0, .05))] for u, v in zip(r.uniform(-4.4, 3.7, 130), r.uniform(1.0, 6.3, 130))]
     rgb = mix(rgb, "COAL", c.strokes(heel, 0.010) * (c.fine > 0.25) * 0.7)
-    for u, v, q in ((2.75, 2.35, 0.17), (0.62, 2.62, 0.24), (1.9, 1.95, 0.12)):    # spilt beer, dried
+    for u, v, q in ((2.75, 2.35, 0.17), (0.62, 2.62, 0.24), (1.9, 1.95, 0.12), (-0.62, 4.75, 0.20), (-3.2, 3.55, 0.15), (2.35, 5.15, 0.13), (-1.05, 1.9, 0.10)):    # spilt beer, dried
         d = np.hypot(c.u - u, (c.v - v) * 1.35) + 0.12 * (mid - 0.5)
         rgb = mix(rgb, "SOOT", ss(q, q - 0.03, d) * 0.35)
         rgb = mix(rgb, "SOOT", (np.abs(d - q) < 0.008) * 0.8)
-    for u, v in zip(r.uniform(.5, 3.1, 26), r.normal(1.64, .10, 26)):              # butts trodden out
+    for u, v in zip(np.r_[r.uniform(.5, 3.1, 26), r.uniform(-4.6, 3.6, 40)], np.r_[r.normal(1.64, .10, 26), r.uniform(.8, 6.2, 40)]):              # butts trodden out
         rgb = mix(rgb, "COAL", (np.hypot(c.u - u, (c.v - v) * 1.6) < r.uniform(.006, .015)) * 0.85)
     return rgb
 
 
-def ceiling(c, lamp=(1.7, 1.5), **_):
+def ceiling(c, lamps=((1.7, 1.5),), **_):
     """Whitewash cooked brown by smoke, blackest over the bulb, flaking off in scales."""
     x, z = c.P[..., 0], c.P[..., 2]
+    hang(c, x, 4 - z)
     big, mid = c.n(0.8, 61, 3), c.n(0.13, 62, 3)
-    d = np.hypot(x - lamp[0], z - lamp[1])
+    d = np.minimum(np.hypot(x - lamps[0][0], z - lamps[0][1]), np.hypot(x - lamps[1][0], z - lamps[1][1]) + 0.22)
     t = 0.58 + 0.6 * (big - 0.5) + 0.2 * (mid - 0.5) + 0.10 * (c.fine - 0.5) - 0.34 * ss(1.3, 0.1, d + 0.5 * (big - 0.5)) + 0.05 * c.photo("worn_plaster_wall", 1.9, along=False)
     rgb = ramp(t, "SOOT WOOD_DARK WOOD WALLPAPER_DARK WALLPAPER WALLPAPER_LIGHT".split())
     rgb = mix(rgb, "SOOT", ss(0.34, 0.05, d + 0.12 * (mid - 0.5)) * 0.8)
     q = np.hypot((x - 3.25) / 1.1, z - 0.75) + 0.30 * (big - 0.5) + 0.08 * (mid - 0.5)         # water from upstairs, dried in rings
+    q = np.minimum(q, np.hypot(x + 4.7, (z - 0.9) / 1.3) * 0.8 + 0.30 * (big - 0.5) + 0.08 * (mid - 0.5))      # and down the west wall
     rgb = mix(rgb, "WALLPAPER_LIGHT", ss(0.52, 0.30, q) * 0.35)
     for e, k in ((0.55, .85), (0.41, .6), (0.30, .4)):
         rgb = mix(rgb, "RUST", (np.abs(q - e) < 0.012) * k)
-    joint = np.abs(z - 2.72 - 0.003 * np.sin(x * 9))                  # two ceiling slabs
+    joint = np.minimum(np.abs(z - 2.72 - 0.003 * np.sin(x * 9)), np.abs(z - 5.11 - 0.004 * np.sin(x * 7)))      # three ceiling slabs
     rgb = mix(rgb, "TAR", (joint < 0.007) * 0.85)
     flake = c.n(0.10, 63, 3) + 0.22 * ss(0.30, 0.0, joint) + 0.22 * ss(0.5, 0.2, q) > 0.80
     under = ramp(0.5 + 0.8 * (mid - 0.5) + 0.2 * (c.fine - 0.5), "CONCRETE_DARK CONCRETE CONCRETE_LIGHT".split())
     rgb = np.where(flake[..., None], under, rgb)
     rgb = mix(rgb, "TAR", (flake & ~np.roll(flake, 3, 0)) * 0.7)
-    rgb = mix(rgb, "TAR", cracks(c, [(1.7, 2.5, -80, 1.3), (0.3, 1.0, 30, 0.8), (3.6, 3.4, 200, 0.9)], 0.006) * 0.8)
-    return mix(rgb, "SOOT", ss(0.5, 0.0, np.minimum(np.minimum(x, 4 - x), np.minimum(z, 4 - z)) + 0.3 * (big - 0.5)) * 0.5)
+    rgb = mix(rgb, "TAR", cracks(c, [(1.7, 2.5, -80, 1.3), (0.3, 1.0, 30, 0.8), (3.6, 3.4, 200, 0.9), (-1.2, 1.28, 250, 1.4), (-3.4, 3.0, 40, 1.1), (-4.0, -1.1, 20, 1.6), (1.2, -1.0, -60, 1.0)], 0.006) * 0.8)
+    return mix(rgb, "SOOT", ss(0.5, 0.0, np.minimum(np.minimum(x + 5, 4 - x), np.minimum(z, 6.5 - z)) + 0.3 * (big - 0.5)) * 0.5)
 
 
 # ================================================================ the counter

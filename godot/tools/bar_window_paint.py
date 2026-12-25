@@ -71,27 +71,31 @@ def night(c, **_):
     x, y = c.P[..., 0], c.P[..., 1]
     big, mid = c.n(.9, 331, 3), c.n(.16, 332, 3)
     rgb = ramp(.35 + .8 * (big - .5) + .10 * (c.fine - .5) + .10 * (y - 1.2), ["NEAR_BLACK", "GUARD_TIDY_BELT", "NIGHT_SKY", "NIGHT_SKY"])
-    lx, ly = 1.72, 1.48
+    lx, ly = 0.95, 1.48
     d = np.hypot(x - lx, (y - ly) * 1.1) + .10 * (mid - .5) + .05 * (c.fine - .5)
     for q, name, k in ((.80, "MUD", .55), (.48, "SOOT", .75), (.26, "WOOD_DARK", .75), (.14, "WOOD", .9), (.075, "VARNISH_LIGHT", .9)):
         rgb = mix(rgb, name, (d < q) * k)
-    roof = 1.02 + .20 * ((x > 2.9) & (x < 5.2)) + .10 * ((x < 1.1) & (x > -1.0)) + .015 * np.sin(x * 9)
+    roof = 1.02 + .20 * ((x > 2.9) & (x < 5.2)) + .10 * ((x < .5) & (x > -1.0)) + .26 * ((x < -1.7) & (x > -3.1)) + .015 * np.sin(x * 9)
     land = (y < roof) | (np.abs(x - lx - .06) < .011) & (y < ly + .02) | (np.abs(x - 2.75 - .02 * y) < .012) & (y < 2.5)
     rgb = np.where(land[..., None], ramp(.4 + .6 * (mid - .5) + .3 * (c.fine - .5), ["NEAR_BLACK", "NEAR_BLACK", "COAL"]), rgb)
     wet = (y < .93) * ss(.30, .0, np.abs(x - lx + .10 * (mid - .5))) * ss(.1, .93, y)                  # the lamp again on the wet asphalt
     rgb = mix(rgb, "WOOD_DARK", (wet * (.4 + mid) > .42) * .75)
     rgb = mix(rgb, "STRAW", (np.hypot(x - lx, y - ly) < .034) * 1.0)
     rgb = mix(rgb, "SAFETY_YELLOW_FADED", (np.hypot(x - lx, y - ly) < .022) * 1.0)
-    for a, b in ((4.35, 1.10), (.35, .96)):                                                      # two windows still awake
+    for a, b in ((4.35, 1.10), (.15, .96), (-2.1, 1.12)):                                                      # two windows still awake
         rgb = mix(rgb, "RUST", ((np.abs(x - a) < .022) & (np.abs(y - b) < .026)) * .8)
     return rgb
 
 
 # ================================================================ net
 
-def _lace(c):
+def _lace(c, kind=0):
     """The woven pattern, on the cloth and not on the folds: flowers in rows, a zigzag and dots along the hem. 0 or 1"""
     p, up = .19, c.h - c.v
+    if kind == 1:                                                      # from another shop: a lattice with knots, and a plain double hem
+        a, b = (c.u + up * .8) % .15, (c.u - up * .8) % .15
+        kn = np.hypot((a - .075), (b - .075)) < .020
+        return np.where((((a < .010) | (b < .010) | kn) & (up > .14)) | (np.abs(up - .10) < .008) | (np.abs(up - .07) < .006), 1.0, 0.0)
     row = np.floor((up - .22) / p)
     u, v = (c.u + p / 2 * (row % 2)) % p - p / 2, (up - .22) % p - p / 2
     d, a = np.hypot(u, v), np.arctan2(v, u)
@@ -100,17 +104,17 @@ def _lace(c):
     return np.where(f | z | (np.hypot((c.u % .10) - .05, up - .080) < .026), 1.0, 0.0)
 
 
-BURNS = (((.013, .33, .92), (.009, .39, .985), (.010, .72, .60)), ((.011, .35, .80),))          # cigarettes: size, u, v
+BURNS = (((.013, .33, .92), (.009, .39, .985), (.010, .72, .60)), ((.011, .35, .80),), ((.012, .52, 1.02),), ((.010, .30, .70),))          # cigarettes: size, u, v
 TEAR = (.98, 1.10)
 
 
-def net(c, sheet=0, edge="right", fold=.03, z0=3.92, **_):
+def net(c, sheet=0, kind=0, edge="right", fold=.03, z0=3.92, **_):
     """Net gone grey and yellow. Thicker where it is folded edge-on, at the hem, and where forty hands a day pull it."""
     big, mid, small = c.n(.5, 341, 3), c.n(.10, 342, 3), c.n(.03, 343, 2)
     up = c.h - c.v
     steep = 1 - np.abs(c.N[..., 2])
     near = np.clip((z0 - c.P[..., 2]) / fold, -1, 1)                                             # 1 = fold towards you
-    lace = _lace(c)
+    lace = _lace(c, kind)
     side = c.w - c.u if edge == "right" else c.u                                                 # the edge people pull
     hand = ss(.24, .0, side + .10 * (mid - .5)) * ss(.42, .10, np.abs(c.v - c.h * .56) + .10 * (mid - .5))
     tv = c.v - TEAR[1]                                                                           # caught on a chair, never sewn up
@@ -127,7 +131,7 @@ def net(c, sheet=0, edge="right", fold=.03, z0=3.92, **_):
             t = np.where((off < slit) | (np.abs(tv - .015) < .008) & (c.u > TEAR[0] - .03) & (c.u < TEAR[0] + .09), 0, t)
         return grey(t)
     t = .56 + .52 * near + .30 * (big - .5) + .16 * (mid - .5) + .10 * (c.fine - .5) + .12 * lace - .20 * ss(.30, .0, c.v) - .22 * ss(.25, .7, steep)
-    rgb = ramp(t, "WOOD WALLPAPER_DARK WALLPAPER WHITEWASH_DARK SILICATE_LIGHT WHITEWASH_LIGHT".split())
+    rgb = ramp(t, ("WOOD WALLPAPER_DARK WALLPAPER WHITEWASH_DARK SILICATE_LIGHT WHITEWASH_LIGHT", "WOOD_DARK DIRT SILICATE_DARK WHITEWASH_DARK SILICATE_LIGHT SILICATE_LIGHT", "WOOD WALLPAPER_DARK WALLPAPER WALLPAPER WALLPAPER_LIGHT PAPER")[kind].split())
     rgb = mix(rgb, "WALLPAPER", ss(.45, .75, c.n((.09, .8, .09), 344, 2)) * .45)                   # smoke settles in long streaks
     rgb = mix(rgb, "WOOD", ss(.34, .0, up + .22 * (mid - .5)) * .62)
     rgb = mix(rgb, "MUD", ss(.075, .0, up + .05 * (mid - .5)) * .45)
@@ -143,7 +147,7 @@ def net(c, sheet=0, edge="right", fold=.03, z0=3.92, **_):
 
 # ================================================================ cast iron
 
-def iron(c, x0=0.0, half=.037, cy=(.12, .62), own=0, **_):
+def iron(c, x0=0.0, half=.037, cy=(.12, .62), cz=(0, .14), own=0, **_):
     """Coat on coat of cream oil paint, the last one runny; chipped to an older coat, to black iron, to rust. Dust and soot sit between the ribs."""
     x, y, z = c.P[..., 0], c.P[..., 1], c.P[..., 2]
     big, mid, small = c.n(.40, 351, 3), c.n(.075, 352, 3), c.n(.022, 353, 2)
@@ -154,7 +158,7 @@ def iron(c, x0=0.0, half=.037, cy=(.12, .62), own=0, **_):
     drip = ss(.62, .72, c.n((.012, .16, .012), 354, 2)) * (small > .3)                            # it was painted hot
     rgb = mix(rgb, "WALLPAPER", drip * .55)
     side = np.clip(np.abs(x - x0) / half, 0, 1) if rib else np.zeros(x.shape)
-    front = (z < 3.87) if rib else np.ones(x.shape, bool)
+    front = (z < cz[0] + .07) if rib else np.ones(x.shape, bool)
     # chips: on the nose of the rib where buckets and boots hit it, and low down
     hold = .60 * mid + .30 * big + .14 * (small - .5) + .10 * (o[1] - .5) + (.18 * ss(.45, .0, side) * front if rib else .04) + .13 * ss(.32, .12, y) + .10 * ss(.55, .62, y)
     first, bare = hold > .640, hold > .690
@@ -167,12 +171,12 @@ def iron(c, x0=0.0, half=.037, cy=(.12, .62), own=0, **_):
             run = ss(.35, .75, side) * (y < v + .02) * ss(L, 0, v - y) * (.35 + .9 * wet)
             rgb = mix(rgb, "RUST", ss(.25, .8, run + .5 * (small - .5)) * .85)
             rgb = mix(rgb, "RUST_BRIGHT", ss(.022, .010, np.hypot(np.abs(np.abs(x - x0) - half) * .8, y - v)) * wet * .9)
-        if own in (6, 7, 19):                                       # these leak every winter
+        if own in (6, 7, 19, 34, 43):                                       # these leak every winter
             m = ss(.42, .60, .5 * small + .5 * mid + .25 * ss(.45, .15, y) - .1)
             rgb = mix(rgb, "RUST", m * .8)
             rgb = mix(rgb, "RUST_BRIGHT", (m > .75) * (small > .55) * .8)
         rgb = mix(rgb, "MUD", ss(.62, 1.0, side) * .80)                 # nobody gets a finger in there
-        rgb = mix(rgb, "COAL", (z > 3.90) * .5)
+        rgb = mix(rgb, "COAL", (z > cz[0] + .10) * .5)
     elif own == 90:                                                 # the pipe seen between the ribs
         rgb = mix(mix(rgb, "RUST", (.5 + mid) * .8), "COAL", np.full(x.shape, .45))
     rgb = mix(rgb, "MORTAR_GREY", ss(.35, .85, c.N[..., 1]) * ss(.30, .60, mid) * .75)

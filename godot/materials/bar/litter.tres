@@ -1,6 +1,6 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://materials/bar/plain.png" id="1_t"]
+[ext_resource type="Texture2D" path="res://materials/bar/litter.png" id="1_t"]
 
 ; Written by tools/bake_bar_sample.py, never by hand (#1123).
 [resource]

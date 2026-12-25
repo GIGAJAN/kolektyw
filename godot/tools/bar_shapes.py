@@ -5,6 +5,8 @@ import numpy as np
 import bar_paint as paint
 import bar_panelling
 import bar_window_shapes as front
+import bar_door
+import bar_furniture_shapes as furniture
 import bar_neon
 from cellar_props_kit import A, turn
 
@@ -13,11 +15,13 @@ DARK = dict(tone="dark", dirt=0.6, damp=0.4)
 
 def solids(cfg):
     """Everything big, as boxes: it darkens the corners of whatever stands or hangs beside it."""
-    W, H, D = cfg["room"]["size"]
-    c, s, q, w = cfg["counter"], cfg["shelf"], cfg["stool"], cfg["window"]
+    (V, W), (_, D), H = cfg["room"]["x"], cfg["room"]["z"], cfg["room"]["h"]
+    c, s, q, w, d = cfg["counter"], cfg["shelf"], cfg["stool"], cfg["window"], cfg["door"]
     I = np.eye(3)
     box = lambda x0, x1, y0, y1, z0, z1: (A((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), I, A(x1 - x0, y1 - y0, z1 - z0) / 2)
-    return [box(-.3, 0, 0, H, 0, D), box(W, W + .3, 0, H, 0, D), box(0, W, 0, H, -.3, 0), box(0, w["x"][0], 0, H, D, D + .2), box(w["x"][1], W, 0, H, D, D + .2), box(0, W, 0, w["y"][0], D, D + .2), box(0, W, w["y"][1], H, D, D + .2), box(0, W, H, H + .3, 0, D),
+    return [box(V - .3, V, 0, H, 0, D), box(W, W + .3, 0, H, 0, D), box(V, W, 0, H, -.3, 0), box(V, W, H, H + .3, 0, D),
+            box(V, d["x"][0], 0, H, D, D + .2), box(*d["x"], d["h"], H, D, D + .2), box(d["x"][1], w["x"][0], 0, H, D, D + .2), box(w["x"][1], W, 0, H, D, D + .2), box(*w["x"], 0, w["y"][0], D, D + .2), box(*w["x"], w["y"][1], H, D, D + .2),
+            box(*cfg["fridge"]["x"], 0, cfg["fridge"]["h"] - .04, *cfg["fridge"]["z"]), box(*cfg["partition"]["x"], 0, cfg["partition"]["h"], *cfg["partition"]["z"]),
             box(*cfg["radiator"]["x"], *cfg["radiator"]["y"], cfg["radiator"]["z"][0] + .02, cfg["radiator"]["z"][1]),
             box(c["x"][0], c["x"][1], 0, 1.0, c["z"][0] + .03, c["z"][1] - .04), box(s["x"][0], s["x"][1], s["y"] - .03, s["y"] - .005, 0, s["depth"]),
             box(W - .08, W, cfg["phone"]["y"] - .13, cfg["phone"]["y"] + .13, cfg["phone"]["z"] - .10, cfg["phone"]["z"] + .10),
@@ -29,35 +33,52 @@ def solids(cfg):
 ROOM = dict(dirt=0.25, dust=0.0, damp=0.0)
 
 
+def sheets(S, strips, rows, put, mat, layers=None, **o):
+    """One big face in several strips, so the picture can be filled; the paint goes by the place in the room and runs on over the joints.
+    strips = the places along the face, left to right as you look at it, per strip; rows = the places down it."""
+    seed = None
+    for i, cols in enumerate(strips):
+        p = S.grid([[put(a, v) for a in cols] for v in rows], mat, layer=layers[i] if layers else "solid", **ROOM, **o)
+        seed = p["seed"] = seed or p["seed"]
+        S.charts[-1].face = "strip%d" % i                                # its own fine grain
+
+
 def north(S, cfg):                                                   # the whitewash goes down to just behind the rail
-    (W, H, D), y = cfg["room"]["size"], cfg["panelling"]["h"]
     S.piece("north")
-    S.quad((0, H, 0), (W, H, 0), (W, y, 0), (0, y, 0), "wall", side="north", line=y, **ROOM)
+    y, H, (V, W) = cfg["panelling"]["h"], cfg["room"]["h"], cfg["room"]["x"]
+    sheets(S, ((V, -2), (-2, 1), (1, W)), (H, y), lambda a, v: (a, v, 0), "wall", side="north", line=y, span=cfg["room"]["x"])
 
 
 def east(S, cfg):
-    (W, H, D), y = cfg["room"]["size"], cfg["panelling"]["h"]
     S.piece("east")
-    S.quad((W, H, 0), (W, H, D), (W, y, D), (W, y, 0), "wall", side="east", line=y, **ROOM)
+    y, H, W, D = cfg["panelling"]["h"], cfg["room"]["h"], cfg["room"]["x"][1], cfg["room"]["z"][1]
+    sheets(S, ((0, 3.25), (3.25, D)), (H, y), lambda a, v: (W, v, a), "wall", side="east", line=y, span=cfg["room"]["z"])
 
 
-def plain(S, cfg):
-    (W, H, D), y, w = cfg["room"]["size"], cfg["panelling"]["h"], cfg["window"]
-    S.piece("plain")
-    S.grid([[(x, v, D) for x in (W, w["x"][1], w["x"][0], 0)] for v in (H, w["y"][1], y)], "wall", side="south", line=y, **ROOM)     # front.opening() takes the window out
-    S.quad((0, H, D), (0, H, 0), (0, y, 0), (0, y, D), "wall", side="west", line=y, **ROOM)
+def south(S, cfg):                                                   # front.opening() takes the window and the door out
+    S.piece("south")
+    y, H, D, (V, W), w, d = cfg["panelling"]["h"], cfg["room"]["h"], cfg["room"]["z"][1], cfg["room"]["x"], cfg["window"], cfg["door"]
+    sheets(S, ((W, w["x"][1], 1), (1, w["x"][0], -2), (-2, d["x"][1], d["x"][0], V)), (H, w["y"][1], d["h"], y), lambda a, v: (a, v, D), "wall", side="south", line=y, span=cfg["room"]["x"])
+
+
+def west(S, cfg):
+    S.piece("west")
+    y, H, V, D = cfg["panelling"]["h"], cfg["room"]["h"], cfg["room"]["x"][0], cfg["room"]["z"][1]
+    sheets(S, ((D, 3.25), (3.25, 0)), (H, y), lambda a, v: (V, v, a), "wall", side="west", line=y, span=cfg["room"]["z"])
+
+
+HALVES = dict(strips=((-5, -.5), (-.5, 4)), layers=("west", "east"))        # two pictures of one surface, painted together
 
 
 def floor(S, cfg):
-    W, H, D = cfg["room"]["size"]
     S.piece("floor")
-    S.quad((0, 0, 0), (W, 0, 0), (W, 0, D), (0, 0, D), "lino", **ROOM)
+    sheets(S, rows=cfg["room"]["z"], put=lambda a, v: (a, 0, v), mat="lino", cfg=cfg, **HALVES)
 
 
 def ceiling(S, cfg):
-    W, H, D = cfg["room"]["size"]
     S.piece("ceiling")
-    S.quad((0, H, D), (W, H, D), (W, H, 0), (0, H, 0), "ceiling", lamp=(cfg["bulb"]["at"][0], cfg["bulb"]["at"][2]), **ROOM)
+    H, z = cfg["room"]["h"], cfg["room"]["z"]
+    sheets(S, rows=z[::-1], put=lambda a, v: (a, H, v), mat="ceiling", lamps=[cfg[k]["at"][::2] for k in ("bulb", "lamp")], **HALVES)
 
 
 # ================================================================ the counter
@@ -180,6 +201,10 @@ def glass(S, cfg):
         S.frame((x, y, z), (S.rng.normal(0, .5), S.rng.uniform(0, 40), 0))
         S.lathe((0, 0, 0), prof, 10, "glass", kind="clear", facets=10, dusty=.25, caps=False, solid=False, dirt=.1, damp=0)
         S.frame()
+    for x, z, _ in furniture.GLASSES:                               # two more, left on the domino table
+        furniture.on_table(S, cfg, furniture.DOMINO, x, z, x * 90)
+        S.lathe((0, 0, 0), [(.0265, 0), (.0275, .006), (.0345, .078), (.0355, .082), (.0365, .102), (.0345, .102)], 10, "glass", kind="clear", facets=10, dusty=.35, caps=False, solid=False, dirt=.1, damp=0)
+        S.frame()
 
 
 # ================================================================ small things
@@ -232,7 +257,7 @@ def things(S, cfg):
            .0018, 3, "stuff", names="WOOD_DARK STRAW WALLPAPER_LIGHT", caps=False, dirt=.2, damp=0, solid=False)
     # bulb holder on its cloth-covered wire; the wire goes along the ceiling to the wall
     x, by, z = cfg["bulb"]["at"]
-    H = cfg["room"]["size"][1]
+    H = cfg["room"]["h"]
     S.piece("lamp")
     S.tube([(x + .012, H, z - .01), (x + .004, H - .2, z), (x, by + .10, z)], .0045, 4, "stuff", names="COAL SOOT WOOD_DARK", caps=False, dirt=.2, damp=0, solid=False)
     S.lathe((x, by + .035, z), [(.019, 0), (.021, .012), (.021, .045), (.013, .062), (.006, .07)], 8, "stuff", names="COAL SOOT CINDER", dirt=.2, damp=0, solid=False)
@@ -260,7 +285,7 @@ def phone(S, cfg):
     """A wall telephone of black bakelite. Built facing you (its own x to the right, z out of the wall), then turned onto the east wall."""
     q = cfg["phone"]
     S.piece("phone")
-    F = lambda *rot: S.frame((cfg["room"]["size"][0], q["y"], q["z"]), (0, -90, 0))
+    F = lambda *rot: S.frame((cfg["room"]["x"][1], q["y"], q["z"]), (0, -90, 0))
     F()
     bk = dict(names="COAL CABLE_BLACK SOOT CINDER", dirt=.35, dust=.6, damp=0, big=.4, bias=.50, gain=1.35)
     S.box((0, 0, .010), (.225, .30, .020), "wood", rot=(0, 0, -1.2), tone="brown", gain=.7, skip="-z", dirt=.5, damp=0)
@@ -283,7 +308,7 @@ def phone(S, cfg):
     F()
     path = [(-.133 + .15 * k - .02 * np.sin(k * 3.1), -.125 - .26 * np.sin(np.pi * k ** .8) + .012 * k, .045 + .012 * np.sin(k * 9)) for k in np.linspace(0, 1, 13)]
     S.tube(path, .0062, 5, "stuff", caps=False, decal=paint.coil, solid=False, **bk)
-    H = cfg["room"]["size"][1] - q["y"]
+    H = cfg["room"]["h"] - q["y"]
     S.tube([(.05, .15, .010), (.055, .30, .008), (.040, .55, .009), (.046, .80, .007), (.043, H, .008)], .0042, 4, "stuff", names="WALLPAPER_DARK WALLPAPER WALLPAPER_LIGHT", caps=False, dirt=.5, damp=0, solid=False, dens=.5)
     for y in (.42, .86):
         S.box((.045, y, .008), (.022, .007, .012), "metal", rot=(0, 0, 14), amount=.8, damp=0, skip="-z")
@@ -310,7 +335,7 @@ def leaf(S, at, right, down, w, h, decal, curl=0.0, tilt=0.0, n=4, dens=1.0, **o
 
 
 def papers(S, cfg):
-    h, W = cfg["counter"]["h"], cfg["room"]["size"][0]
+    h, W = cfg["counter"]["h"], cfg["room"]["x"][1]
     S.piece("papers")
     X, Z, UP = (1, 0, 0), (0, 0, 1), (0, -1, 0)
     leaf(S, (3.27, 1.62, .006), X, UP, .40, .55, paint.prices, .030, 1.6)
@@ -340,5 +365,5 @@ def papers(S, cfg):
     S.quad((W - .0025, y + .50, z - .75), (W - .0025, y + .50, z + .75), (W - .0025, y - .35, z + .75), (W - .0025, y - .35, z - .75), "stuff", hard="", decal=paint.pencil, layer="cut", dens=.45, dirt=0, dust=0, damp=0)
 
 
-SETS = dict(north=north, east=east, plain=plain, floor=floor, ceiling=ceiling, top=top, counter=counter, bottles=bottles, glass=glass, things=things, phone=phone, papers=papers,
-            **{"panel_" + k: bar_panelling.shape(k) for k in bar_panelling.SIDES}, **front.SETS, **bar_neon.SETS)
+SETS = dict(north=north, east=east, south=south, west=west, floor=floor, ceiling=ceiling, top=top, counter=counter, bottles=bottles, glass=glass, things=things, phone=phone, papers=papers,
+            **{"panel_" + k: bar_panelling.shape(k) for k in bar_panelling.SIDES}, **front.SETS, **bar_neon.SETS, **bar_door.SETS, **furniture.SETS)

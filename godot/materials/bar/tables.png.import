@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://t7lo62w7fffn"
-path="res://.godot/imported/ceiling.png-7df0bc55f01c9b40d877d93522a7a2aa.ctex"
+uid="uid://bc5qd2wnw51uf"
+path="res://.godot/imported/tables.png-2d656ddfd45a03f9fbfab92a0da531df.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://materials/bar/ceiling.png"
-dest_files=["res://.godot/imported/ceiling.png-7df0bc55f01c9b40d877d93522a7a2aa.ctex"]
+source_file="res://materials/bar/tables.png"
+dest_files=["res://.godot/imported/tables.png-2d656ddfd45a03f9fbfab92a0da531df.ctex"]
 
 [params]
 
