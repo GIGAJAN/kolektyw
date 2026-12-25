@@ -94,6 +94,7 @@ res://test/strip_test.gd | STRIP OK | all
 res://test/dismantle_test.gd | DISMANTLE OK | all
 res://test/station_looks_test.gd | STATION LOOKS OK | all
 res://test/manhole_art_test.gd | MANHOLE ART OK | all
+res://test/manhole_test.gd --fixed-fps 60 | MANHOLE OK | all
 res://test/scrap_station_test.gd | SCRAP_STATION OK | all
 res://test/bed_test.gd | BED OK | all
 res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
@@ -253,4 +254,5 @@ res://test/pgr_watch_test.gd --fixed-fps 60 | PGR WATCH OK | all
 res://test/perf_places_test.gd --fixed-fps 60 | PERF PLACES OK | script+exit
 res://test/loot_roll_test.gd | LOOT ROLL OK | all
 res://test/net_loot_roll_test.gd | NET LOOT ROLL OK | all | lock=net
+res://test/net_manhole_test.gd | NET MANHOLE OK | all | lock=net
 res://test/export_data_test.gd | EXPORT DATA OK | all | a raw data file type is missing from include_filter in export_presets.cfg: the downloaded game would not have it
