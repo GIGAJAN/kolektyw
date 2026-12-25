@@ -53,6 +53,19 @@ by timing his pee break (he does not see anything while he is at the bushes).
   with a placeholder player box. The demo's "does he see it" check (distance under 6 m and inside a wide cone
   in front of him) is **fake**.
 
+## Godot
+
+His look and movement are ported (#1102); he stands in no place yet and has no walking, sight or sounds of his own.
+
+- `godot/scripts/npc/railway_worker.gd`: `RailwayWorker.create(seed)`, `play('idle' | 'walk' | 'inspect' | 'pee' | 'alarm')`,
+  `speed_scale` (1 = 1.1 m/s), `looks_back`, `set_head_yaw()`, `set_draw_range()`. He faces -Z.
+- `worker_look.gd` rolls the look and the name from the seed (ranges and chances: `godot/data/railWorker.json`),
+  `worker_body.gd` and `worker_face.gd` build the shapes. A seed gives another man than the same seed in JS.
+- Different from JS on purpose: the body's height comes from where the soles really are, so the lower boot stays exactly on the floor
+  (the JS formula let the boots sink about 1 cm at a brisk walk).
+- Look at him: open `godot/scenes/npc/worker_viewer.tscn` and press F6 (1-5 = views, Space = new men). Pictures: `docs/img/worker-godot-*.png`,
+  made with `godot/tools/worker_shot.gd`. Test: `godot/test/worker_model_test.gd`.
+
 ## Sounds (draft)
 
 `src/raid/sounds/workerSounds.js` (recipes in `workerRecipes.js`, tunables in `WORKER_SOUNDS` in `src/data/railWorker.js`),

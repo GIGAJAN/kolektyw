@@ -12,7 +12,7 @@ Autor modeli: **Noze-w-zupie** (@Noze-w-zupie). Przy wątpliwościach co do wygl
 | 2 | Suchar: chudy żołnierz z patrolu | `createGuard('suchar')` | jw. | jw. |
 | 3 | Kapiszon: młody milicjant | `createGuard('kapiszon')` | jw. | jw. |
 | 4 | Musor: stary milicjant (też dróżnik w budce) | `createGuard('musor')` | jw. | jw. |
-| 5 | Kolejarz: losowy wygląd z ziarna | `src/raid/workerModel.js` `createWorker(seed)` | `src/data/railWorker.js` | `docs/NPC_RAILWAY_WORKER.md` |
+| 5 | Kolejarz: losowy wygląd z ziarna | `src/raid/workerModel.js` `createWorker(seed)`; Godot: `godot/scripts/npc/railway_worker.gd` `RailwayWorker.create(seed)` | `src/data/railWorker.js` | `docs/NPC_RAILWAY_WORKER.md` |
 | 6 | Pies podwórzowy | `src/raid/dogModel.js` `createDog()` | `src/data/guards.js` | `docs/NPC_RAILWAY_GUARD.md` |
 
 ## Jak powstaje nowa postać (kroki do powtórzenia)
