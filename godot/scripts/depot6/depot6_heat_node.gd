@@ -7,6 +7,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const PaletteScript := preload("res://scripts/palette.gd")
 const PlotsSheds := preload("res://scripts/plots/plots_sheds.gd")
 const Traces := preload("res://scripts/depot6/depot6_heat_traces.gd")
+const HeatSounds := preload("res://scripts/depot6/depot6_heat_sounds.gd")
 const SET := "node"
 const FACES := {"N": Vector2(0, 1), "S": Vector2(0, -1), "E": Vector2(1, 0), "W": Vector2(-1, 0)}
 
@@ -99,7 +100,7 @@ static func _free(g: Dictionary, at: Vector2, by: float, trunk := false) -> bool
 		return false
 	return (g["round"] as Array).all(func(q: Array) -> bool: return at.distance_to(Vector2(q[0], q[1])) > float(q[2]) + by)
 
-# What needs a node of its own: the moon shadow of the house, the steam and the smoke. parent = the node of the building's walls.
+# What needs a node of its own: the moon shadow of the house, the steam, the smoke and the sounds. parent = the node of the building's walls.
 static func dress(parent: Node3D, traces: Dictionary) -> void:
 	var d := GameData.load_data("depot6/heat_node")
 	var st := SurfaceTool.new()
@@ -116,6 +117,9 @@ static func dress(parent: Node3D, traces: Dictionary) -> void:
 	parent.add_child(_steam(d["steam"], "HeatNodeSteam"))
 	if traces["smoke"]:
 		parent.add_child(_steam(GameData.load_data("depot6/heat_traces")["smoke"], "HeatNodeSmoke"))
+	var sounds := HeatSounds.new()
+	sounds.traces = traces
+	parent.add_child(sounds)
 
 # Hard-edged puffs eaten away from the rim as they rise, like the smoke over the allotment sheds (plots_sheds.gd): never soft fog.
 static func _steam(c: Dictionary, node_name: String) -> CPUParticles3D:
