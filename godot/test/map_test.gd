@@ -12,6 +12,7 @@ var _wait := 0
 var _started_ms := 0
 
 func _initialize() -> void:
+	load("res://scripts/depot6/depot6_guards.gd").set("roll_places", false)  # walks laid out with the guards on their own beats (#1117)
 	Fixture.register()
 	_started_ms = Time.get_ticks_msec()
 	var cellar := (load("res://scenes/places/cellar.tscn") as PackedScene).instantiate()

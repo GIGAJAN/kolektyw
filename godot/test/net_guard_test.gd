@@ -114,10 +114,13 @@ func _run() -> void:
 	await _floor()
 	Depot6Guards.dog_chance_override = 1.0
 	Depot6Guards.dog_seed = 910
+	Depot6Guards.place_seed = 1117   # the host's draw of places (#1117); the guest draws none and copies him
 	var hg := _guards(h)
 	var cg := _guards(c)
 	Depot6Guards.dog_chance_override = -1.0
 	Depot6Guards.dog_seed = -1
+	Depot6Guards.place_seed = -1
+	_check(hg.places.size() == 4 and cg.places.is_empty(), "places drawn: host %s, guest %s" % [hg.places, cg.places])
 	_check(hg.done and cg.done and hg.guards.size() == 4 and cg.guards.size() == 4, "guards not spawned: %d / %d" % [hg.guards.size(), cg.guards.size()])
 	_check(hg.brains.size() == 4 and hg.duos.size() == 1 and cg.brains.is_empty() and cg.duos.is_empty(), "brains: host %d, guest %d" % [hg.brains.size(), cg.brains.size()])
 	_check(hg.dogs.size() == 2, "host dogs: %d" % hg.dogs.size())
@@ -146,6 +149,11 @@ func _run() -> void:
 func _follow(h: Node, hg: Depot6Guards, cg: Depot6Guards) -> void:
 	await _frames(FPS)
 	var sync: Node = h.guards_sync
+	var own: Array = GameData.load_data("depot6/guards")["guards"][2]["route"]   # where the guest's C would stand by himself
+	var start := Vector2(float(own[18]["x"]), float(own[18]["z"]))
+	var far := Vector2(cg.guards[2].global_position.x, cg.guards[2].global_position.z).distance_to(start)
+	print("places %s: the guest's C is %.2f m from the host's, %.1f m from his own start" % [hg.places, cg.guards[2].global_position.distance_to(hg.guards[2].global_position), far])
+	_check(far > 3.0 and cg.guards[2].global_position.distance_to(hg.guards[2].global_position) < MAX_APART, "the guest is not where the host's guards are")
 	var bytes0: int = sync.sent_bytes
 	var sent0: int = sync.sent_count
 	var peer := h.multiplayer.multiplayer_peer as ENetMultiplayerPeer

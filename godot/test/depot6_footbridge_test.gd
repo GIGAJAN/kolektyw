@@ -15,6 +15,7 @@ var _player: CharacterBody3D
 var _space: PhysicsDirectSpaceState3D
 
 func _initialize() -> void:
+	load("res://scripts/depot6/depot6_guards.gd").set("roll_places", false)  # the guards on their own beats (#1117)
 	DirAccess.remove_absolute("user://save.json")
 	_run()
 
@@ -102,15 +103,19 @@ func _floor() -> void:
 			_check(absf(hit["position"].y - p.y) < 0.1, "floor at %s is %.2f high" % [p, hit["position"].y])
 			_check(String((hit["collider"] as Node).get_meta("surface", "")) == "metal", "the floor at %s does not sound like metal" % p)
 
-# On his beat no guard goes over the bridge (decided in #724: only when he is after somebody).
+# On his beat no guard goes over the bridge (decided in #724: only when he is after somebody), nor hops onto the platform. Every place
+# he can draw (#1117), every leg of it.
 func _patrols() -> void:
-	for g: Dictionary in GameData.load_data("depot6/guards")["guards"]:
+	var cfg := GameData.load_data("depot6/guards")
+	for g: Dictionary in (cfg["guards"] as Array) + (cfg["pois"] as Array):
 		var r: Array = g["route"]
 		for i in r.size():
 			var a: Dictionary = r[i]
 			var b: Dictionary = r[(i + 1) % r.size()]
+			var top := -INF
 			for p in _b.nav.path(Vector3(a["x"], 0, a["z"]), Vector3(b["x"], 0, b["z"])):
-				_check(p.y < 1.5, "guard %s walks at %.1f m on his beat, leg %d" % [g["id"], p.y, i])
+				top = maxf(top, p.y)
+			_check(top < 0.6, "%s: a guard is %.1f m up on his beat, leg %d" % [g["id"], top, i])
 
 func _chase() -> void:
 	var guard: GuardPatrol = _b.find_children("*", "GuardPatrol", true, false)[0]

@@ -171,8 +171,9 @@ _comment@2 "The open wagon …" · bogieAt@3 4.3 · bufferFace@4 7 · variants@5
 _comment@1 "Depot 6 ground …" · pxPerM@2 4 · margin@3 16 · bands@4 6 · track@5 D3 · road@6 D6 · path@7 D3 · areaSpill@8 D4 · door@9 D6 · apron@10 D10
 coal@11 D7 · oil@12 D9 · puddle@13 D9 · fenceGate@14 D2 · crossing@15 D11 · shader@16 D25
 
-## guards.json (134 lines)
-_comment@1 "Depot 6 patroll…" · enabled@2 true · count@3 4 · night@4 true · _night@5 "true = torch on…" · tuning@6 D20 · guards@26 L4
+## guards.json (269 lines)
+_comment@1 "Depot 6 patroll…" · enabled@2 true · count@3 4 · night@4 true · _night@5 "true = torch on…" · tuning@6 D20 · places@26 D4 · pois@32 L8
+bribe@148 D7 · guards@161 L4
 
 ## halls/halaLok/buildings.json (42 lines)
 ITEMS@1 L1
@@ -527,7 +528,7 @@ tankVH@209 10 · tankHR@210 1.5 · chimneyH@211 L2 · wiata@212 D5 · containerH
 wallKinds@219 L4 · oldModels@220 D9 · zones@232 D9 · cells@244 D6 · cellFloor@248 D5 · _hallFloorComment@249 "Hall floors by …" · hallFloor@250 D3
 _cellsComment@255 "hale = one cell…" · openWalls@256 L3 · _openWallsComment@261 "Shared walls re…" · columns@262 D6 · openRange@263 12
 _cellRange@264 "openRange of si…" · cellRange@265 D1 · cellOpenings@266 D1 · cellCheckSeconds@267 0.3 · floorH@268 0.1
-_floorHComment@269 "The JS floor wa…" · streaming@271 D10 · ground@284 D5 · fence@292 D23 · tracks@300 D22 · table@315 D12 · levels@326 D11
+_floorHComment@269 "The JS floor wa…" · streaming@271 D10 · ground@284 D5 · fence@292 D23 · tracks@300 D22 · table@315 D13 · levels@326 D11
 bounds@336 D3 · nav@337 D13 · graveyardGrowth@343 D9 · oldParts@361 D4
 
 ## stones.json (13 lines)

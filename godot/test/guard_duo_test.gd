@@ -59,6 +59,7 @@ func _flat(a: Vector3, b: Vector3) -> float:
 
 func _run() -> void:
 	Depot6Guards.dog_chance_override = 0.0
+	Depot6Guards.roll_places = false   # the noises and spots below are round the pair's own beat (random places: guard_places_test)
 	_b = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
 	root.add_child(_b)
 	var t0 := Time.get_ticks_msec()

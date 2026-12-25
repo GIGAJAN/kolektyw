@@ -14,6 +14,8 @@
 # The other way (#911): a guest tells the host how visible, loud and lit he is (net.json "GUEST_SENSE"; the host takes his word
 # for it), and the host keeps a StandIn per guest beside his figure, which the guards' brains sense like the local player.
 # A guest silent for `staleSeconds` is not sensed.
+# A bribe (#1117): the host's GuardBribe tells the guest of his offer and his peace (reliable); the guest's E sends only
+# "pay" (reliable), and the host alone checks the offer and takes the money from the room's save.
 # The dog at a guest (#913): the host's dog decides each hold and bite and tells him (reliable); HIS machine puts them on his own
 # Health, unless he has meanwhile climbed, been cuffed, knocked out or paused. That much he reports back (reliable, on change),
 # so the host's dog lets go by the same rules as alone.
@@ -22,12 +24,14 @@ extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
 const DogSound := preload("res://scripts/npc/dog_sound.gd")
+const BribeHud := preload("res://scripts/npc/bribe_hud.gd")
+const BRIBE_NEWS := ["offer", "offerOver", "peace", "peaceOver"]
 const DOG_SOUNDS := ["bark", "whine", "growl", "yelp"]
 const HAS_TICK := 1   # flags of one HUD message
 const HAS_NOSE := 2
 const SMELLS := 4
 const HEARS := 8
-const BRAIN_STATES := ["patrol", "suspicious", "check", "chase", "search", "return", "stagger", "caught", "join"]   # append only
+const BRAIN_STATES := ["patrol", "suspicious", "check", "chase", "search", "return", "stagger", "caught", "join", "shakedown"]   # append only
 const DOG_STATES := ["heel", "alert", "bark", "calm", "sausage", "loose", "return"]
 const TORCH := 1
 const LOOKS := 2
@@ -107,6 +111,7 @@ class StandIn extends Node3D:
 	var stale := 1.0
 	var placed := false             # his figure has told us where he is
 	var on_catch := Callable()      # takes the guard who caught him
+	var on_bribe := Callable()      # (what, seconds, price): news of his offer or peace (#1117)
 	var cuffs := Shackles.new()     # the rest is his body as the dog reads it (#913)
 	var ladder_active := false
 	var frozen := false
@@ -116,6 +121,10 @@ class StandIn extends Node3D:
 
 	func head_world_position() -> Vector3:
 		return global_position + head
+
+	func bribe_news(what: String, seconds: float, price: int) -> void:
+		if on_bribe.is_valid():
+			on_bribe.call(what, seconds, price)
 
 	func caught_by(g: Node3D) -> void:
 		if on_catch.is_valid():
@@ -219,6 +228,7 @@ func _physics_process(dt: float) -> void:
 		for s: Slide in _slides.values():
 			s.step(dt, 1.0 / _per_second)
 		_tell_body()
+		_tick_bribe_gone()
 		_guest_tick(dt)
 		_tick_hud_stale(dt)
 
@@ -617,6 +627,48 @@ func _find_raid() -> Node:
 		n = n.get_parent()
 	return null if n == null else n.get_node("RaidRun")
 
+# ---- the bribe (#1117) ----
+
+# Host: an offer or a bought peace of this guest's has begun or ended.
+func _tell_bribe(what: String, seconds: float, price: int, id: int) -> void:
+	if _net.players.has(id):
+		_bribe.rpc_id(id, BRIBE_NEWS.find(what), seconds, price)
+
+@rpc("authority", "call_remote", "reliable")
+func _bribe(what: int, seconds: float, price: int) -> void:
+	if not _in_raid() or what < 0 or what >= BRIBE_NEWS.size() or not is_finite(seconds):
+		return
+	var player := _my_player()
+	if player == null:
+		return
+	var hud := BribeHud.of(player)
+	hud.on_pay = _send_pay
+	hud.news(BRIBE_NEWS[what], seconds, price)
+
+func _send_pay() -> void:
+	if _in_raid():
+		_pay.rpc_id(1)
+
+# Host: nothing of his is taken on trust, not even which guard: GuardBribe checks the offer it holds and the money.
+@rpc("any_peer", "call_remote", "reliable")
+func _pay() -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if not _net.is_host or not _net.players.has(id) or not stand_ins.has(id) or _here == null or not is_instance_valid(_here):
+		return
+	var bribe: Variant = _here.get("bribe")
+	if bribe != null:
+		(bribe as GuardBribe).pay(stand_ins[id])
+
+# Guest: out of the raid (or the host is gone): no offer and no peace stay on my screen.
+func _tick_bribe_gone() -> void:
+	if _in_raid():
+		return
+	var player := _my_player() if is_inside_tree() else null
+	var hud := player.get_node_or_null("BribeHud") if player != null else null
+	if hud != null and (hud.offer_left > 0.0 or hud.peace_left > 0.0):
+		hud.news("offerOver", 0.0, 0)
+		hud.news("peaceOver", 0.0, 0)
+
 # ---- the dog at a guest (#913) ----
 
 # Guest: what of my state the host cannot see.
@@ -740,6 +792,7 @@ func _stand_in(id: int) -> StandIn:
 		s.name = "StandIn%d" % id
 		s.stale = _stale
 		s.on_catch = _tell_caught.bind(id)
+		s.on_bribe = _tell_bribe.bind(id)
 		s.add_to_group(GuardBrain.STAND_IN_GROUP)
 		var health := RemoteHealth.new()
 		health.name = "Health"

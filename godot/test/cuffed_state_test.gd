@@ -6,7 +6,8 @@
 # (4) guard and dog sense NOTHING of that player for peaceSeconds (others are fair game); after it a cuffed man still does not
 # fill the guard's awareness (#957, cuffed_left_alone_test.gd), a freed one does; (5) the pick: holding
 # the sweet spot frees you, a fast mouse breaks the wire; (6) the freed player takes his things back out of the crate;
-# (7) depot 6: the crate and every wire spot lie on the floor, in free air and can be walked to from the start.
+# (7) depot 6: every wire spot lies on the floor, in free air and can be walked to from the start; no crate stands there, and
+# what a guard takes is gone for good (#1117). The crate of cases 1, 2 and 6 is the test's own.
 # Prints "CUFFED OK" (exit 0) or "CUFFED FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -438,7 +439,9 @@ func _case_depot6() -> void:
 	if props == null:
 		return
 	var d: Dictionary = _cfg["PLACES"]["depot6"]
-	var spots: Array = [d["crate"]["pos"]] + (d["wires"] as Array)
+	var spots: Array = d["wires"]
+	_check(not d.has("crate") and props.call("crate_node") == null and get_nodes_in_group("cuff_stash").is_empty(), "(7) depot 6 still has a crate")
+	_check(s.find_children("CrateSign", "Label3D", true, false).is_empty(), "(7) a DEPOZYT sign is left in depot 6")
 	_check((d["wires"] as Array).size() >= 5 and (d["wires"] as Array).size() <= 6, "(7) expected 5-6 wire spots")
 	var space := (s as Node3D).get_world_3d().direct_space_state
 	var map := (s as Node3D).get_world_3d().navigation_map
@@ -464,4 +467,22 @@ func _case_depot6() -> void:
 		var path := NavigationServer3D.map_get_path(map, start, at, true)
 		var gap := INF if path.is_empty() else Vector2(path[-1].x - at.x, path[-1].z - at.z).length()
 		_check(gap <= 1.2, "(7) %s cannot be walked to from the start (path ends %.1f m short)" % [str(at), gap])
-	print("CUFFED case 7: depot 6 crate %s, %d wires checked" % [str(d["crate"]["pos"]), (d["wires"] as Array).size()])
+	# A real cuffing there, by the guard's own brain: the bag is emptied and nothing is stored anywhere.
+	var player := s.get_node("Player") as CharacterBody3D
+	var brain := (guards.get("brains") as Array)[2] as GuardBrain   # Kapiszon: he takes no money
+	var man := brain.guard
+	for id in ["medal", "extension_cord", "stone"]:
+		_gs.bag_add(id)
+	var stash := var_to_str([_gs.state["inventory"], _gs.state["dropped"], _gs.state["cart"]])
+	man.global_position = player.global_position + Vector3(0, 0, -1.2)
+	brain._catch(player)
+	var t := 0.0
+	while brain.state == "caught" and t < 8.0:
+		brain.tick(DT, [player])
+		t += DT
+	await _frames(2)
+	_check(_bag().is_empty() and player.get_node("Cuffs").cuffed, "(7) not cuffed or the bag is %s" % str(_bag()))
+	_check((_gs.state["confiscated"] as Dictionary).is_empty() and var_to_str([_gs.state["inventory"], _gs.state["dropped"], _gs.state["cart"]]) == stash,
+			"(7) the things were stored somewhere: %s" % str(_gs.state["confiscated"]))
+	print("CUFFED case 7: depot 6 has no crate, cuffed: bag %s, confiscated %s; %d wires checked" % [
+			str(_bag()), str(_gs.state["confiscated"]), (d["wires"] as Array).size()])

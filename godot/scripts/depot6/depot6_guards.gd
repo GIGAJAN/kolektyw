@@ -5,6 +5,7 @@ class_name Depot6Guards
 extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
+const Places := preload("res://scripts/depot6/depot6_guard_places.gd")
 
 signal spawned
 
@@ -14,12 +15,18 @@ var duos: Array[GuardDuo] = []   # host only: an entry with "follows" trails tha
 var done := false   # spawning is finished (also true when guards are off), read by the test
 var dogs: Array[DogBrain] = []   # a dog at the heel of some of them (#542, scripts/npc/dog_brain.gd): chance per guard from data/dog.json, "dogChance" in guards.json overrides
 var place_id := "depot"   # the travel id a joint raid goes by (as depot6_doors.gd)
+var bribe: GuardBribe   # host only: Kaban's and Suchar's open hand (#1117, scripts/npc/guard_bribe.gd)
 var net_guards: Node = null   # tests put their own NetGuards here
 var _draw_end := 0.0
 var _draw_margin := 0.0
 # For the test: >= 0 replaces the chance, dog_seed >= 0 makes the roll repeatable (the dice of one raid).
 static var dog_chance_override := -1.0
 static var dog_seed := -1
+# The same for the places (#1117): place_seed >= 0 repeats one raid's draw; roll_places = false keeps everybody on his own
+# "route" (tests and measurements that need the men at known spots).
+static var place_seed := -1
+static var roll_places := true
+var places: Dictionary = {}   # guard id -> the id of the place he drew (host only)
 
 # `builder` = the depot6 builder (it owns `nav`).
 func start(builder: Node3D) -> void:
@@ -43,13 +50,24 @@ func start(builder: Node3D) -> void:
 			var streaming: Dictionary = GameData.load_data("depot6/shells")["streaming"]
 			_draw_end = float(streaming["range"])
 			_draw_margin = float(streaming["margin"])
+			# Only the host thinks and moves the guards (single-player counts as the host); a client copies them (net_guards.gd).
+			var host := not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
+			list = list.slice(0, n)
+			if host and roll_places:
+				var place_rng := RandomNumberGenerator.new()   # its own, so the dog dice do not shift
+				if place_seed >= 0:
+					place_rng.seed = place_seed
+				else:
+					place_rng.randomize()
+				list = Places.draw(list, cfg, place_rng)
+				for def: Dictionary in list:
+					if def.has("poi"):
+						places[String(def["id"])] = def["poi"]
 			for i in n:
 				var g := GuardPatrol.create(list[i], cfg["tuning"], bool(cfg.get("night", true)))
 				add_child(g)
 				guards.append(g)
 				g.model.set_draw_range(_draw_end, _draw_margin)
-				# Only the host thinks and moves the guards (single-player counts as the host); a client copies them (net_guards.gd).
-				var host := not multiplayer.has_multiplayer_peer() or multiplayer.is_server()
 				g.drive_enabled = host
 				if host and bool(cfg.get("brain", true)):
 					brains.append(GuardBrain.attach(g))
@@ -57,6 +75,9 @@ func start(builder: Node3D) -> void:
 				if DogBrain.roll(chance, rng) and host and bool(list[i].get("dog", true)):
 					add_dog(i)
 			_pair_up(list)
+			if cfg.has("bribe") and not brains.is_empty():
+				bribe = GuardBribe.create(cfg["bribe"], brains)
+				add_child(bribe)
 		else:
 			push_warning("Depot6Guards: no walkable mesh, no guards")
 	var net := NetGuards.shared(self)

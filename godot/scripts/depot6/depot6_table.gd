@@ -30,13 +30,15 @@ static func build(zone: Depot6Zone, item: Dictionary, stop_z: float, trk_cfg: Di
 	zone.box(r["x1"] - wt, r["x1"], fy, 0.0, r["z0"], r["z1"], "js:js_concrete_wall")
 	zone.box(r["x0"] + wt, r["x1"] - wt, fy, 0.0, r["z0"], r["z0"] + wt, "js:js_concrete_wall")
 	zone.box(r["x0"] + wt, r["x1"] - wt, fy, 0.0, r["z1"] - wt, r["z1"], "js:js_concrete_wall")
-	# a coping band on the ground round the rim, visual only
+	# a coping band on the ground round the rim, visual only. It hangs over the pit by copingLip: flush with the hole its face lay in the
+	# same plane as the cut edges of the ground, and the two flickered through each other along the whole rim
 	var cw := float(tb["copingW"])
 	var ch := float(tb["copingH"])
-	zone.box(r["x0"] - cw, r["x1"] + cw, 0.0, ch, r["z0"] - cw, r["z0"], "concrete", false)
-	zone.box(r["x0"] - cw, r["x1"] + cw, 0.0, ch, r["z1"], r["z1"] + cw, "concrete", false)
-	zone.box(r["x0"] - cw, r["x0"], 0.0, ch, r["z0"], r["z1"], "concrete", false)
-	zone.box(r["x1"], r["x1"] + cw, 0.0, ch, r["z0"], r["z1"], "concrete", false)
+	var lip := float(tb["copingLip"])
+	zone.box(r["x0"] - cw, r["x1"] + cw, 0.0, ch, r["z0"] - cw, r["z0"] + lip, "concrete", false)
+	zone.box(r["x0"] - cw, r["x1"] + cw, 0.0, ch, r["z1"] - lip, r["z1"] + cw, "concrete", false)
+	zone.box(r["x0"] - cw, r["x0"] + lip, 0.0, ch, r["z0"] + lip, r["z1"] - lip, "concrete", false)
+	zone.box(r["x1"] - lip, r["x1"] + cw, 0.0, ch, r["z0"] + lip, r["z1"] - lip, "concrete", false)
 	# the four rails of the table on the pit floor (visual)
 	var rw := float(tb["railW"]) / 2.0
 	for x in tb["railX"]:

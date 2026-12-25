@@ -22,6 +22,7 @@ var _view: Control
 var _raise := 0.0   # seconds the arm needs
 
 func _initialize() -> void:
+	load("res://scripts/depot6/depot6_guards.gd").set("roll_places", false)  # walks laid out with the guards on their own beats (#1117)
 	DirAccess.remove_absolute("user://save.json")
 	root.get_node("Places").autostart = false
 	_run()

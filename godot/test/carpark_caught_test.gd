@@ -1,6 +1,6 @@
 # Being caught on the car park (#1005), on the real place with the real player on the keys: the watchman cuffs you, you are
-# left beside the booth, the bag is in the crate, the dog leaves you be; you walk cuffed to the forced garage door, rub
-# through (the depot's numbers), take the bag back from the crate, get caught once more, and ride off on the bike.
+# left beside the booth, the bag is gone for good (#1117: no crate, nothing stored), the dog leaves you be; you walk cuffed to
+# the forced garage door, rub through (the depot's numbers), get caught once more, and ride off on the bike with what is new.
 #   godot --headless --path godot --fixed-fps 60 -s res://test/carpark_caught_test.gd        prints "CARPARK CAUGHT OK"
 extends SceneTree
 
@@ -104,9 +104,11 @@ func _left_by_booth() -> void:
 	var at := Vector3(_data["at"][0], 0, _data["at"][1])
 	_check(_flat(_player.global_position, at) < 0.3, "not left at the data's spot: %s" % _player.global_position)
 	_check((_gs.state["bag"] as Array).is_empty(), "bag not taken: %s" % [_gs.state["bag"]])
-	_check((_gs.state["confiscated"] as Dictionary).get("carpark", []) == BAG, "crate holds %s" % [_gs.state["confiscated"]])
-	var crate: Node3D = _place.get_node("CuffProps").crate_node()
-	_check((crate.get_node("Spot") as Interactable).enabled, "the full crate offers nothing")
+	_check((_gs.state["confiscated"] as Dictionary).is_empty(), "the things were stored: %s" % [_gs.state["confiscated"]])
+	_check(_place.get_node("CuffProps").crate_node() == null and get_nodes_in_group("cuff_stash").is_empty(), "there is a crate")
+	var edge: Vector3 = _place.get_node("CuffProps").edge_node(0).global_position
+	var ahead := -_player.global_basis.z
+	_check(ahead.dot((edge - _player.global_position).normalized()) > 0.9, "not left facing the edge: %s" % ahead)
 
 # Rubs at the edge with the depot's numbers: strokes on the beat, A and D in turn.
 func _rub_free() -> void:
@@ -129,15 +131,6 @@ func _rub_free() -> void:
 	_check(not _cuffs.cuffed, "%d strokes do not take the cuffs off" % int(c["strokes"]))
 	await _wait(0.5)
 
-func _take_back() -> void:
-	_brain.leave_alone(_player, 1000.0)   # whether it can be done under his nose is for play; here: that it can be done
-	_dog.leave_alone(_player, 1000.0)
-	var crate: Node3D = _place.get_node("CuffProps").crate_node()
-	await _walk_to(crate.global_position + Vector3(-1.2, 0, 0), 0.4)
-	var prompt := await _use(crate.global_position + Vector3.UP * 0.35)
-	_check(_gs.state["bag"] == BAG, "bag after the crate: %s (aimed: '%s')" % [_gs.state["bag"], prompt])
-	_check((_gs.state["confiscated"] as Dictionary).get("carpark", []).is_empty(), "crate not emptied")
-
 func _run() -> void:
 	await _wait(9.0)   # past his arrivalGrace and the dog's
 	_player = _place.get_node("Player")
@@ -149,22 +142,12 @@ func _run() -> void:
 	for id: String in BAG:
 		_check(_gs.bag_add(id), "cannot put %s in the bag" % id)
 	var at := Vector3(_data["at"][0], 0, _data["at"][1])
-	var crate_at: Vector3 = _place.get_node("CuffProps").crate_node().global_position
 	var edge_at: Vector3 = _place.get_node("CuffProps").edge_node(0).global_position
 	var from_peg := _flat(at, _dog.post)
 	var to_edge := _flat(at, edge_at)
 	_check(from_peg > _dog.chain + 1.7, "the spot is %.1f m from the peg: in the dog's reach" % from_peg)
 	_check(to_edge >= 12.0 and to_edge <= 25.0, "the edge is %.1f m from the spot" % to_edge)
-	var from_seat: Vector3 = crate_at - _watch.seat
-	var off_axis := rad_to_deg(Vector2(from_seat.x, from_seat.z).angle_to(Vector2(-1, 0)))
-	print("  spot %.1f m from the dog's peg (chain %.0f m), %.1f m to the edge; crate %.1f m from the peg, %.1f m and %.0f deg off the window's line from his chair" % [from_peg, _dog.chain, to_edge, _flat(crate_at, _dog.post), _flat(crate_at, _watch.seat), absf(off_axis)])
-
-	# The crate: solid to you, not in the watchman's way (his walk and sight stay as without it).
-	var box := PhysicsRayQueryParameters3D.create(crate_at + Vector3(-1.0, 0.2, 0), crate_at + Vector3(0, 0.2, 0), _player.collision_mask)
-	box.exclude = [_player.get_rid()]
-	_check(not _place.get_world_3d().direct_space_state.intersect_ray(box).is_empty(), "you walk through the crate")
-	box.collision_mask = _watch.guards[0].collision_mask
-	_check(_place.get_world_3d().direct_space_state.intersect_ray(box).is_empty(), "the crate is in the watchman's way")
+	print("  spot %.1f m from the dog's peg (chain %.0f m), %.1f m to the edge" % [from_peg, _dog.chain, to_edge])
 
 	await _get_caught()
 	_left_by_booth()
@@ -177,13 +160,19 @@ func _run() -> void:
 	_check(_flat(_player.global_position, at) < 0.5, "moved off the spot by himself: %s" % _player.global_position)
 
 	await _rub_free()
-	await _take_back()
 
-	# Again in the same raid: everything into the crate again, left by the booth again, and out again.
+	# Again in the same raid: what he has picked up since is gone too, and he gets out again.
+	_brain.leave_alone(_player, 0.1)
+	_dog.leave_alone(_player, 0.1)
+	for id: String in BAG:
+		_check(_gs.bag_add(id), "cannot put %s in the bag" % id)
 	await _get_caught()
 	_left_by_booth()
 	await _rub_free()
-	await _take_back()
+	_brain.leave_alone(_player, 1000.0)   # his eyes off me: only the way out is tried now
+	_dog.leave_alone(_player, 1000.0)
+	for id: String in BAG:
+		_check(_gs.bag_add(id), "cannot put %s in the bag" % id)
 
 	var door: Node3D = _place.get_node("BikeDoor")
 	await _walk_to(door.global_position * Vector3(1, 0, 1) + Vector3(-1.2, 0, -0.6), 0.6)
