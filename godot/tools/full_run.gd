@@ -1,0 +1,1047 @@
+# The full-run audit (#1080): one player, one save, from the title screen to the lever, played on the game's own keys and
+# mouse look, segment after segment (each segment is one Godot run that loads the save the last one left). Watched by
+# full_run_log.gd, walked by full_run_drive.gd. Headless it measures; with --write-movie it records.
+#   REEL_HOME=<empty dir> XDG_DATA_HOME=<same> godot --headless --fixed-fps 60 --path godot -s res://tools/full_run.gd -- <segment> <out.json>
+# Segments: start raid1 home day raid2 raid3 after finale (in that order). Never touches a real save (REEL_HOME).
+extends SceneTree
+
+const Log := preload("res://tools/full_run_log.gd")
+const Drive := preload("res://tools/full_run_drive.gd")
+
+var d: Drive
+var log: Log
+var gs: Node
+var captions: Dictionary
+var out_path := ""
+
+func _initialize() -> void:
+	var home := OS.get_environment("REEL_HOME")
+	if home == "" or not OS.get_user_data_dir().begins_with(home):
+		printerr("RUN: needs an isolated user folder (REEL_HOME), got %s" % OS.get_user_data_dir())
+		quit(2)
+		return
+	_run()
+
+func _run() -> void:
+	var a := OS.get_cmdline_user_args()
+	var segment := a[0]
+	out_path = a[1]
+	Input.use_accumulated_input = false
+	Engine.set_meta("move_profile", "classic")
+	captions = JSON.parse_string(FileAccess.get_file_as_string("res://tools/full_run.json"))["captions"]
+	log = Log.new(self)
+	d = Drive.new(self, log)
+	gs = root.get_node("GameState")
+	await process_frame
+	if segment != "start":
+		for i in 20:
+			await process_frame
+		var menu := root.get_node("Menu")
+		if str(menu.get("_mode")) != "":
+			menu.call("_close")
+		await d.attach()
+	d.cut_start()
+	await call("_seg_" + segment)
+	d.release_all()
+	d.cut_end()
+	gs.save_game()
+	log.save(out_path)
+	_state("end of " + segment)
+	await process_frame
+	print("RUN OK " + segment)
+	quit(0)
+
+func _step(id: String) -> void:
+	log.step_begin(id, captions[id])
+	d.caption(captions[id])
+
+func _done(ok: bool = true) -> void:
+	d.release_all()
+	log.step_end(ok)
+
+func _mark(text: String) -> void:   # a problem, on the picture too
+	log.note(text)
+	d.caption("!! " + text.left(110))
+	await d.wait(2.0)
+	d.caption(captions[log.steps.back()["id"]])
+
+func _state(when: String) -> void:
+	var s: Dictionary = gs.state
+	print("RUN health %s: %s" % [when, s["health"]])
+	print("RUN state %s: day=%d min=%.0f money=%s bag=%s kg=%.1f metals=%s tools=%s stash=%s place=%s" % [when, int(s["day"]), float(s["minutes"]),
+		s["money"], s["bag"], gs.bag_weight(), s["metals"], s["tools"], s["inventory"], s["place"]])
+
+func _n(path: String) -> Node:
+	return d.place.get_node_or_null(path)
+
+func _it(path: String) -> Area3D:
+	return d.find_it(_n(path))
+
+# Walk to a station, press E, and say whether its screen came up.
+func _open(path: String, dist: float = 1.4) -> bool:
+	var it := _it(path)
+	if it == null:
+		await _mark("nie ma rzeczy do użycia: " + path)
+		return false
+	if not await d.use(it, dist):
+		await _mark("brak podpowiedzi [E] przy: " + path)
+		return false
+	return true
+
+# The sack or a thing on the wardrobe's shelves: walk to it with the arrows, press E.
+func _wardrobe(ids: Array) -> void:
+	if not await _open("Stash", 1.6):
+		return
+	await d.wait(2.0)
+	var view: Node = _n("Stash").get("view")
+	for id: String in ids:
+		for i in 40:
+			if String(view.get("walk").get("focused")) == id:
+				break
+			await d.press(KEY_RIGHT)
+			await d.wait(0.1)
+		log.note("wardrobe: the light is on '%s'" % view.get("walk").get("focused"))
+		await d.press(KEY_E)
+		await d.wait(2.0)
+	await _leave_screen("szafa")
+
+# Press Esc once; the screen should be gone and the game running again.
+func _leave_screen(what: String) -> void:
+	await d.esc()
+	await d.wait(0.8)
+	var cam := root.get_camera_3d()
+	if paused or cam != d.player.get_node("Head/Camera3D"):
+		await _mark("Esc nie wyszedł z ekranu: %s (pauza=%s)" % [what, paused])
+		await d.esc()
+	var menu := root.get_node("Menu")
+	if str(menu.get("_mode")) != "":
+		await _mark("Esc otworzył pauzę zamiast/po zamknięciu: " + what)
+		menu.call("_close")
+
+# ---- 1. the title and the allotments ----
+
+func _seg_start() -> void:
+	var menu := root.get_node("Menu")
+	_step("title")
+	for i in 30:
+		await process_frame
+	var fresh := false
+	if str(menu.get("_mode")) == "title":
+		await d.wait(4.0)
+		await d.press(KEY_DOWN)
+		await d.wait(1.0)
+		await d.press(KEY_ENTER)
+		await d.wait(1.5)
+		fresh = str(menu.get("_mode")) == ""
+		if not fresh:
+			await _mark("Strzałka w dół + Enter nie zaczęły nowej gry (tryb %s)" % menu.get("_mode"))
+			menu.call("_on_thing", "newGame")
+	else:
+		log.note("headless: no title screen, a new game from the same call the title makes")
+		menu.call("_start_new")
+	await d.attach(1.0)
+	_done(str(menu.get("_mode")) == "")
+
+	_step("wake")
+	_state("wake")
+	await d.sweep(120.0, 6.0, -0.15)
+	await d.press(KEY_TAB)
+	await d.wait(2.0)
+	await d.press(KEY_TAB)
+	await d.wait(0.5)
+	await d.press(KEY_F)
+	await d.wait(1.0)
+	await d.press(KEY_F)
+	await d.hold([KEY_V], 2.0)
+	_done()
+
+	_step("tour")
+	for row: Array in [["Stash", 1.6], ["Bed", 1.4], ["Radio", 1.3], ["ChalkBoard", 1.6], ["Stove", 1.4], ["ScrapStation", 1.4], ["StripBench", 1.4], ["Phone", 1.4], ["CartWreck", 1.8], ["Build", 2.2], ["ElevatorSite", 3.0]]:
+		var path: String = row[0]
+		var it := _it(path)
+		if it == null:
+			log.note("tour: %s has no [E]" % path)
+			var node := _n(path) as Node3D
+			if node != null:
+				await d.go(node.global_position, 2.0)
+				await d.aim(node.global_position + Vector3.UP)
+		elif not await d.approach(it, row[1]):
+			await _mark("brak podpowiedzi przy " + path)
+		else:
+			log.note("tour: %s says '%s'" % [path, it.get("prompt_text")])
+		await d.wait(1.2)
+	var board := _n("MapBoard") as Node3D
+	await d.go(board.global_position + board.global_basis.z * 1.0, 0.4)
+	await d.aim(board.global_position)
+	await d.wait(1.5)
+	_done()
+
+# ---- 2. the depot ----
+
+# The map in the watchman's hut, then a click on the place.
+func _travel(id: String) -> bool:
+	var board: Node3D = _n("MapBoard")
+	# well inside the hut: its stations wake only there
+	var at: Vector3 = board.global_position + board.global_basis.z * 0.9
+	at.y = d.player.global_position.y
+	if not await d.go(at, 0.3):
+		await d.jump_to(at, "could not walk to the map")
+	await d.aim(board.global_position)
+	await d.wait(0.5)
+	var eye: Vector3 = d.player.get_node("Head/Camera3D").global_position
+	log.note("at the map: %.2f m from the eye, the line '[E] Mapa' %s" % [eye.distance_to(board.global_position), "shows" if board.call("can_use") else "does NOT show"])
+	var cam := root.get_camera_3d()
+	log.note("map at %s, eye %s, off the crosshair by %.0f deg" % [board.global_position, cam.global_position, rad_to_deg((-cam.global_basis.z).angle_to(board.global_position - cam.global_position))])
+	await d.press(KEY_E)
+	await d.wait(2.0)
+	var view: Node = board.get("_view")
+	if view == null or not view.call("is_open"):
+		await _mark("E przy mapie nie otworzyło mapy")
+		return false
+	var screen: Node = view.get("screen")
+	if not await d.click_control(screen, id):
+		return false
+	await d.wait(0.5)
+	var scene := current_scene
+	for i in 900:
+		if current_scene != scene and current_scene != null:
+			break
+		await physics_frame
+	if current_scene == scene:
+		await _mark("mapa nie przeniosła do '%s': %s" % [id, board.call("_block", board.call("_place", id))])
+		await d.esc()
+		return false
+	log.skip(20)
+	await d.attach(2.0)
+	_state("arrived " + id)
+	return true
+
+func _no_path_guards() -> Array:
+	var node := _n("Guards")
+	if node == null:
+		return []
+	for i in 900:
+		if node.get("done") != false:
+			break
+		await physics_frame
+	return node.get("guards")
+
+# Guards stand still and unseen while a step is not about them (else the run ends in cuffs at a random moment).
+func _guards_off(off: bool) -> void:
+	for g in get_nodes_in_group("guard"):
+		g.process_mode = Node.PROCESS_MODE_DISABLED if off else Node.PROCESS_MODE_INHERIT
+		(g as Node3D).visible = not off
+
+func _pickups(most: int, floor_y: float = 0.0, max_far: float = 60.0) -> int:
+	var got := 0
+	var skipped: Array = []
+	for n in most * 2:
+		if got >= most:
+			break
+		var list := d.place.find_children("*", "Area3D", true, false).filter(func(a: Node) -> bool:
+			return a.has_signal("used") and a.get("enabled") and String(a.get("prompt_text")).begins_with("Podnieś") and not skipped.has(a) and absf((a as Node3D).global_position.y - floor_y) < 1.2 and (a as Node3D).global_position.distance_to(d.player.global_position) < max_far)
+		if list.is_empty():
+			break
+		list.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(d.player.global_position) < b.global_position.distance_squared_to(d.player.global_position))
+		var it: Area3D = list[0]
+		var text := String(it.get("prompt_text"))
+		var before: int = (gs.state["bag"] as Array).size()
+		if await d.use(it, 1.3):
+			await d.wait(0.4)
+		if (gs.state["bag"] as Array).size() > before or not is_instance_valid(it):
+			got += 1
+			log.note("picked: %s (bag %.1f kg)" % [text, gs.bag_weight()])
+		else:
+			skipped.append(it)
+			log.note("could not pick up: %s" % text)
+			if gs.bag_weight() > 14.0:
+				break
+	return got
+
+# The nearest `count` things whose "[E]" line has this in it, anywhere on the ground floor.
+func _named(part: String, count: int) -> int:
+	var got := 0
+	var skipped: Array = []
+	while got < count and skipped.size() < 2:
+		var list := d.place.find_children("*", "Area3D", true, false).filter(func(a: Node) -> bool:
+			return a.has_signal("used") and a.get("enabled") and String(a.get("prompt_text")).contains(part) and (a as Node3D).global_position.y < 1.5 and not skipped.has(a))
+		if list.is_empty():
+			break
+		list.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_squared_to(d.player.global_position) < b.global_position.distance_squared_to(d.player.global_position))
+		var it: Area3D = list[0]
+		var text := String(it.get("prompt_text"))
+		var before: float = gs.bag_weight()
+		if await d.use(it, 1.2, 0.1 if it.get("hold_seconds") == 0.0 else float(it.get("hold_seconds")) + 0.3):
+			await d.wait(1.0)
+		if gs.bag_weight() > before:
+			got += 1
+			log.note("picked: %s (bag %.1f kg)" % [text, gs.bag_weight()])
+		else:
+			skipped.append(it if is_instance_valid(it) else null)
+			log.note("did not get: %s (bag %.1f kg)" % [text, gs.bag_weight()])
+	return got
+
+func _seg_raid1() -> void:
+	_step("trip1")
+	var ok := await _travel("depot")
+	_done(ok)
+	if not ok:
+		_step("depot_in")
+		await _mark("BLOCKED: nie da się dojechać mapą; przenoszę do zajezdni")
+		root.get_node("Places").set("current", "depot")
+		change_scene_to_file("res://scenes/places/depot6.tscn")
+		await d.attach(2.0)
+		_done(false)
+	await _no_path_guards()
+	_guards_off(true)
+
+	_step("depot_in")
+	await d.wait(1.0)
+	await d.sweep(100.0, 4.0)
+	await d.press(KEY_F)
+	await d.wait(1.5)
+	await d.press(KEY_F)
+	await d.wait(0.8)
+	await d.press(KEY_C)
+	await d.wait(0.6)
+	await d.hold([KEY_W], 1.5)
+	await d.press(KEY_C)
+	await d.hold([KEY_ALT, KEY_A], 1.2)
+	await d.wait(0.4)
+	await d.hold([KEY_ALT, KEY_D], 1.2)
+	await d.wait(0.4)
+	await d.hold([KEY_ALT, KEY_W], 1.0)
+	await d.hold([KEY_X], 1.5)
+	await d.hold([KEY_V], 2.0)
+	_done()
+
+	_step("loot")
+	var got := await _pickups(5)
+	for want: Array in [["Zerwij: Przedłużacz", 3], ["Zerwij: Kabel antenowy", 2], ["Zerwij: Gruby", 1], ["Płyta z układami", 2], ["Pręt", 1], ["radio", 1], ["Przekaźnik", 1]]:
+		got += await _named(want[0], want[1])
+		if gs.bag_weight() > 14.0:
+			break
+	log.note("picked %d things, %.1f of 20 kg" % [got, gs.bag_weight()])
+	await d.press(KEY_TAB)
+	await d.wait(3.0)
+	await d.press(KEY_TAB)
+	await d.wait(0.5)
+	_done(got > 0)
+
+	_step("climb")
+	await _climb_tour()
+	_state("after the climbing")
+	_done()
+
+	await _guard_play()
+
+func _climb_tour() -> void:
+	var here := d.player.global_position
+	var stairs: Array = d.place.get("levels")["stairs"]
+	var list := stairs.filter(func(s: Dictionary) -> bool: return (s["lo"] as Vector3).y > -0.1 and (s["hi"] as Vector3).y > 0.5)
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["lo"] as Vector3).distance_to(here) < (b["lo"] as Vector3).distance_to(here))
+	for st: Dictionary in list.slice(0, 2):
+		var lo: Vector3 = st["lo"]
+		var hi: Vector3 = st["hi"]
+		var u := Vector3(hi.x - lo.x, 0, hi.z - lo.z).normalized()
+		var from := lo - u * 0.7
+		if not await d.go(from, 0.25):
+			await d.jump_to(from + Vector3.UP * 0.05, "could not walk to stairs " + str(st["id"]))
+		for leg: Array in [[lo - u * 0.7, hi + u * 0.5, "up"], [hi + u * 0.5, lo - u * 0.7, "down"]]:
+			var to: Vector3 = leg[1]
+			await d.aim(Vector3(to.x, d.player.global_position.y + 1.6, to.z))
+			log.tracing = true
+			var first := log.trace.size()
+			await d.walk_to(to, 0.35, 10.0)
+			log.tracing = false
+			_stairs_report(str(st["id"]) + " " + str(leg[2]), first)
+			await d.wait(0.5)
+	# a ladder
+	var spots := d.place.find_children("ClimbSpot", "Area3D", true, false)
+	spots = spots.filter(func(s: Node3D) -> bool: return s.global_position.y < 0.5)
+	spots.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(d.player.global_position) < b.global_position.distance_to(d.player.global_position))
+	if not spots.is_empty():
+		if await d.use(spots[0], 1.0):
+			var y0 := d.player.global_position.y
+			await d.hold([KEY_W], 8.0)
+			await d.wait(1.0)
+			log.note("ladder: climbed %.1f m, still on it: %s" % [d.player.global_position.y - y0, d.player.get("ladder_active")])
+			await d.turn(d.player.rotation_degrees.y + 90, -20, 1.0)
+			await d.turn(d.player.rotation_degrees.y - 90, -20, 1.0)
+			if d.player.get("ladder_active"):
+				await d.hold([KEY_S], 8.0)
+			else:
+				var back: Area3D = spots[0]
+				# the ladder's rails stand a little above the floor you came out on: look at them
+				var rails := Vector3(back.global_position.x, d.player.global_position.y + 0.5, back.global_position.z)
+				await d.aim(rails)
+				await d.wait(0.3)
+				log.note("at the top, looking down at the ladder: [E] = %s" % ("nothing" if d.player.aimed == null else String(d.player.aimed.prompt_text)))
+				if d.player.aimed == back:
+					await d.press(KEY_E)
+					await d.wait(0.5)
+					await d.hold([KEY_S], 8.0)
+				else:
+					await _mark("na górze drabiny nie ma [E] żeby zejść")
+					await d.jump_to(Vector3(back.global_position.x, 0.05, back.global_position.z), "down from the ladder")
+			await d.wait(1.0)
+		else:
+			await _mark("drabina: brak podpowiedzi")
+	# a wagon: walk to the nearest rolling stock and try to get on
+	await _wagon()
+	# a door
+	var doors := d.place.find_children("Interactable", "Area3D", true, false).filter(func(n: Node3D) -> bool:
+		return String(n.get_parent().get_path()).contains("Doors") and n.global_position.y < 2.0)
+	doors.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(d.player.global_position) < b.global_position.distance_to(d.player.global_position))
+	var opened := 0
+	for door: Area3D in doors.slice(0, 4):
+		if opened >= 2:
+			break
+		var text := String(door.get("prompt_text"))
+		if await d.use(door, 1.2):
+			await d.wait(1.5)
+			log.note("door '%s' -> '%s'" % [text, door.get("prompt_text")])
+			opened += 1
+			var through: Vector3 = door.global_position * 2.0 - d.player.global_position
+			await d.walk_to(Vector3(through.x, d.player.global_position.y, through.z), 0.3, 2.5)
+			await d.sweep(80.0, 2.0)
+	# a fuse box
+	var boxes := d.place.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("FuseBox"))
+	boxes.sort_custom(func(a: Node3D, b: Node3D) -> bool: return d.find_it(a).global_position.distance_to(d.player.global_position) < d.find_it(b).global_position.distance_to(d.player.global_position))
+	if not boxes.is_empty():
+		var it := d.find_it(boxes[0])
+		if await d.use(it, 1.1, 1.6):
+			await d.wait(3.0)
+			log.note("fuse box: paused=%s camera=%s" % [paused, root.get_camera_3d().name])
+			await _leave_screen("skrzynka")
+		else:
+			await _mark("skrzynka z bezpiecznikami: brak podpowiedzi")
+
+func _stairs_report(what: String, first: int) -> void:
+	var rows: Array = log.trace.slice(first)
+	if rows.size() < 5:
+		return
+	var biggest := 0.0
+	var back := 0.0
+	var up: bool = rows.back()[2] > rows[0][2]
+	for i in range(1, rows.size()):
+		var dy: float = rows[i][1] - rows[i - 1][1]
+		biggest = maxf(biggest, absf(dy))
+		if (up and dy < 0) or (not up and dy > 0):
+			back += absf(dy)
+	log.note("stairs %s: rose %.2f m in %d frames, biggest camera step %.3f m/frame, against the slope %.3f m, body %.2f m" % [what, rows.back()[1] - rows[0][1], rows.size(), biggest, back, rows.back()[2] - rows[0][2]])
+
+func _wagon() -> void:
+	var rolling := _n("rolling")
+	var wagon: MeshInstance3D = null
+	for n in rolling.get_children():
+		if n is MeshInstance3D and String(n.name).begins_with("BoxWagon") and (wagon == null or (n as Node3D).global_position.distance_to(d.player.global_position) < wagon.global_position.distance_to(d.player.global_position)):
+			wagon = n
+	if wagon == null:
+		log.note("wagon: none found")
+		return
+	var box := wagon.global_transform * wagon.get_aabb()
+	var c := box.get_center()
+	var along_x := box.size.x > box.size.z
+	var side := Vector3(0, 0, box.size.z * 0.5) if along_x else Vector3(box.size.x * 0.5, 0, 0)
+	for s: float in [1.0, -1.0]:
+		var at := Vector3(c.x, 0.0, c.z) + side * s + side.normalized() * s * 0.55
+		if not await d.go(at, 0.3):
+			continue
+		await d.aim(Vector3(c.x, 1.3, c.z))
+		var y0 := d.player.global_position.y
+		await d.press(KEY_SPACE)
+		await d.wait(1.5)
+		log.note("wagon %s: Space at its side %s: rose %.2f m" % [wagon.name, d.player.global_position.snapped(Vector3.ONE * 0.1), d.player.global_position.y - y0])
+		await d.sweep(120.0, 3.0)
+		await d.walk_to(d.player.global_position - side.normalized() * s * 1.5, 0.3, 2.0)
+		await d.wait(1.0)
+		log.note("inside / on the wagon: eye at %.2f m over the rail floor" % d.player.get_node("Head/Camera3D").global_position.y)
+		await d.walk_to(at + side.normalized() * s * 1.0, 0.3, 4.0)
+		await d.wait(0.8)
+		return
+	log.note("wagon %s: could not walk up to it" % wagon.name)
+
+func _bars() -> String:
+	return "widoczność %.2f, hałas %.2f, światło %.2f" % [d.player.get("stealth_visibility"), d.player.get("stealth_noise"), d.player.get("stealth_light")]
+
+func _guard_play() -> void:
+	_step("guard")
+	_guards_off(false)
+	var guards: Array = await _no_path_guards()
+	if guards.is_empty():
+		await _mark("brak strażników")
+		_done(false)
+		return
+	var g := guards[0] as Node3D
+	var brain: Node = _n("Guards").get("brains")[0]
+	var a := g.global_position
+	await d.wait(1.0)
+	var way := g.global_position - a
+	way.y = 0.0
+	way = way.normalized() if way.length() > 0.2 else -g.global_basis.z
+	await d.jump_to(g.global_position - way * 12.0 + Vector3.UP * 0.05, "start of the sneak, behind the first guard (the walk there is not the test)")
+	if (d.player.get_node("Head/Camera3D/Flashlight") as Node3D).visible:
+		await d.press(KEY_F)
+	await d.press(KEY_C)
+	var seen_max := 0.0
+	for i in 600:
+		if float(brain.get("spot")) > 0.6:
+			log.note("he began to see me after %.1f s: stopped and froze" % (i / 60.0))
+			break
+		var target := g.global_position + Vector3.UP * 1.2
+		var ang := d._angles_to(target)
+		d.steer(ang.x, ang.y, 0.04)
+		d.key(KEY_W, g.global_position.distance_to(d.player.global_position) > 9.0)
+		seen_max = maxf(seen_max, float(brain.get("spot")))
+		await physics_frame
+	d.key(KEY_W, false)
+	log.note("sneak behind, crouched, 10 s: guard's sureness max %.2f, state %s, %s, distance %.1f" % [seen_max, brain.get("state"), _bars(), g.global_position.distance_to(d.player.global_position)])
+	var moon: Variant = load("res://scripts/depot6/depot6_moon_patches.gd")
+	var here := d.player.global_position
+	var best := Vector3.INF
+	for ix in range(-30, 31):
+		for iz in range(-30, 31):
+			var p := here + Vector3(ix * 0.5, 0.0, iz * 0.5)
+			if moon.at(p + Vector3.UP * 0.2) > 0.6 and (best == Vector3.INF or p.distance_to(here) < best.distance_to(here)) and d._fits(p):
+				best = p
+	if best != Vector3.INF:
+		await d.go(best, 0.3)
+		await d.aim(g.global_position + Vector3.UP * 1.2)
+		await d.wait(1.0)
+		log.note("in a moon patch, crouched: %s" % _bars())
+	await d.press(KEY_C)
+	await d.wait(0.3)
+	# let him notice: stand up, torch on, in front of him
+	way = -g.global_basis.z
+	var front := g.global_position + way * 7.0
+	await d.jump_to(front + Vector3.UP * 0.05, "in front of the guard, to be noticed")
+	await d.press(KEY_F)
+	var t := 0
+	while String(brain.get("state")) != "chase" and t < 600:
+		var ang2 := d._angles_to(g.global_position + Vector3.UP * 1.3)
+		d.steer(ang2.x, ang2.y)
+		await physics_frame
+		t += 1
+	log.note("noticed: state %s after %.1f s standing in front with the torch, %s" % [brain.get("state"), t / 60.0, _bars()])
+	# run for it
+	await d.turn(d.player.rotation_degrees.y + 180, -5, 0.5)
+	var p0 := d.player.global_position
+	await d.hold([KEY_W, KEY_SHIFT], 3.0)
+	log.note("ran 3 s: %.1f m, guard %.1f m behind, %s" % [p0.distance_to(d.player.global_position), g.global_position.distance_to(d.player.global_position), _bars()])
+	var cuffs: Node = d.player.get_node("Cuffs")
+	for i in 2400:
+		if cuffs.get("cuffed"):
+			break
+		var ang3 := d._angles_to(g.global_position + Vector3.UP * 1.4)
+		d.steer(ang3.x, ang3.y)
+		if i == 1500:
+			log.note("he has not come for 25 s: walking up to him")
+		d.key(KEY_W, i > 1500 and g.global_position.distance_to(d.player.global_position) > 1.0)
+		await physics_frame
+	d.key(KEY_W, false)
+	if not cuffs.get("cuffed"):
+		await _mark("strażnik nie zakuł w 40 s (stan %s)" % brain.get("state"))
+		cuffs.call("put_on")
+	await d.wait(7.0)
+	_state("cuffed")
+	_done(cuffs.get("cuffed"))
+
+	_step("cuffs")
+	_guards_off(true)
+	var edge: Node3D = null
+	var crate: Area3D = null
+	for props in get_nodes_in_group("cuff_props"):
+		var n: int = (props.get("data") as Dictionary).get("edges", []).size()
+		for i in n:
+			var e: Node3D = props.call("edge_node", i)
+			if edge == null or e.global_position.distance_to(d.player.global_position) < edge.global_position.distance_to(d.player.global_position):
+				edge = e
+	var spot := d.find_it(edge)
+	if spot == null and edge != null:
+		for s in d.place.find_children("Spot", "Area3D", true, false):
+			if (s as Node3D).global_position.distance_to(edge.global_position) < 1.0:
+				spot = s
+	log.note("nearest sharp edge is %.0f m away" % edge.global_position.distance_to(d.player.global_position))
+	if spot != null and await d.approach(spot, 1.1):
+		log.note("edge prompt: '%s'" % spot.get("prompt_text"))
+		await d.press(KEY_E)
+		await d.wait(1.0)
+		if cuffs.get("rubbing") == null:
+			await _mark("E przy pniaku nie zaczęło przecierania")
+			cuffs.call("start_rub", edge)
+		var strokes := 0
+		while cuffs.get("cuffed") and strokes < 80:
+			# press as the link drops into the groove, as the bar tells the player to
+			var rub: Node = cuffs.get("rubbing")
+			if rub == null:
+				break
+			while cuffs.get("rubbing") != null and not (rub.call("on_beat") and int(floor(rub.get("time") / rub.call("beat"))) != int(rub.get("_used_beat"))):
+				await physics_frame
+			await d.press(KEY_A if strokes % 2 == 0 else KEY_D)
+			strokes += 1
+		log.note("cuffs off after %d strokes: %s" % [strokes, not cuffs.get("cuffed")])
+	else:
+		await _mark("nie doszedłem do ostrej krawędzi")
+	if cuffs.get("cuffed"):
+		cuffs.call("take_off") if cuffs.has_method("take_off") else null
+	await d.wait(1.0)
+	for s in d.place.find_children("Spot", "Area3D", true, false):
+		if s.get("enabled") and String(s.get("prompt_text")).begins_with("Zabierz"):
+			crate = s
+	if crate == null:
+		await _mark("skrzynia z rzeczami: nie ma [E] Zabierz swoje rzeczy")
+	elif await d.use(crate, 1.2):
+		await d.wait(1.0)
+	_state("after crate")
+	await _go_home("cuffs")
+	_done(d.place.scene_file_path.ends_with("plots.tscn"))
+
+func _go_home(from: String) -> void:
+	var bike := _n("BikeDoor/Interactable") as Area3D
+	if await d.approach(bike, 1.6):
+		log.note("way out says '%s'" % bike.get("prompt_text"))
+		await d.press(KEY_E)
+	else:
+		await _mark("brak [E] przy rowerze; wracam na skróty")
+		bike.emit_signal("used")
+	var scene := current_scene
+	for i in 600:
+		if current_scene != scene and current_scene != null:
+			break
+		await physics_frame
+	log.skip(20)
+	await d.attach(3.0)
+	_state("home after " + from)
+	log.note("note on arrival: " + String(root.get_node("Places").get("last_note")))
+
+# ---- 3. at home ----
+
+# The arrow keys walk the shelves; on the sack, E empties it.
+func _stash_bag(view: Node) -> void:
+	for i in 30:
+		if String(view.get("walk").get("focused")) == "bag":
+			break
+		await d.press(KEY_RIGHT)
+		await d.wait(0.1)
+	log.note("stash: the light is on '%s'" % view.get("walk").get("focused"))
+	await d.press(KEY_E)
+	await d.wait(3.0)
+
+func _seg_home() -> void:
+	_step("unload")
+	if await _open("Stash", 1.6):
+		var stash := _n("Stash")
+		await d.wait(2.5)
+		var view: Node = stash.get("view")
+		var before: int = (gs.state["bag"] as Array).size()
+		if view != null:
+			await _stash_bag(view)
+		if before > 0 and (gs.state["bag"] as Array).size() == before:
+			await _mark("kliknięcie w torbę nie rozpakowało jej")
+			stash.call("unload")
+		await d.wait(2.0)
+		await _leave_screen("szafa")
+	_state("unloaded")
+	_done()
+
+	_step("process")
+	await _strip()
+	await _stove()
+	await _anvil()
+	_state("processed")
+	_done()
+
+	_step("sleep")
+	if await _open("Bed", 1.4):
+		var bed := _n("Bed")
+		await d.wait(2.0)
+		var view2: Node = bed.get("_view")
+		var day0: int = gs.state["day"]
+		var min0: float = gs.state["minutes"]
+		await d.click_control(view2.get("screen"), "morning")
+		await d.wait(6.0)
+		log.note("slept: day %d %.0f -> day %d %.0f min" % [day0, min0, gs.state["day"], gs.state["minutes"]])
+		if paused:
+			await _leave_screen("łóżko")
+	_state("slept")
+	_done()
+
+func _strip() -> void:
+	if not await _open("StripBench"):
+		return
+	var bench := _n("StripBench")
+	await d.wait(2.0)
+	var done := 0
+	for cable in 2:
+		var g: Node = bench.get("_game")
+		if g == null or not is_instance_valid(g):
+			break
+		# The knife is the mouse pointer on a drawn bench; here its own function is fed (the hand is not the test).
+		g.set_process_input(false)
+		g.held = true
+		for i in 900:
+			if not is_instance_valid(g) or g.ended:
+				break
+			var along: float = (g.knife_x - g.X0) / (g.X1 - g.X0)
+			var depth: float = clampf(g.centre(along) + 0.04 * sin(i * 0.11), 0.0, 1.0)
+			g.set_pointer(g.X0 + (g.X1 - g.X0) * minf(1.0, along + 0.15), g.Y_MIN + depth * (g.Y_MAX - g.Y_MIN))
+			await physics_frame
+		done += 1
+		await d.wait(2.0)
+	if done == 0:
+		log.note("strip bench: no cable to strip (message on screen)")
+	await d.wait(1.0)
+	if paused:
+		await _leave_screen("stół do izolacji")
+
+func _stove() -> void:
+	if not await _open("Stove"):
+		return
+	var stove := _n("Stove")
+	var t := 0.0
+	await d.wait(2.0)
+	while stove.get("burning") and t < 60.0:
+		await d.wait(1.0)
+		t += 1.0
+	log.note("stove: burned %.0f s, no screen, you stand and wait or walk off" % (t + 2.0))
+	await d.wait(2.0)
+
+func _anvil() -> void:
+	if not await _open("ScrapStation"):
+		return
+	var station := _n("ScrapStation")
+	await d.wait(1.5)
+	for round_n in 3:
+		var g: Node = station.get("_game")
+		if g == null or not is_instance_valid(g) or (g.options as Array).is_empty():
+			break
+		var view: Control = g.get("_view")
+		var at := _option_point(view)
+		if at == Vector2.INF:
+			log.note("anvil: could not find the first pile on screen; pressed by call")
+			g.press(0)
+		else:
+			d.mouse(at)
+			await d.tick(10)
+			d.mouse(at, 1)
+		for i in 1200:
+			await physics_frame
+			if not is_instance_valid(g) or g.phase != "pick":
+				break
+		if at != Vector2.INF:
+			d.mouse(at, 0)
+		if not is_instance_valid(g) or g.phase == "pick":
+			break
+		for i in 1800:
+			await physics_frame
+			if not is_instance_valid(g) or g.phase == "pick":
+				break
+		await d.wait(1.0)
+	if station.get("_game") == null:
+		log.note("anvil: no scrap to work")
+	elif station.get("_game") != null:
+		await _leave_screen("kowadło")
+	await d.wait(1.0)
+
+# Where on the screen the anvil's first choice lies, found by asking the view what is under each point.
+func _option_point(view: Control) -> Vector2:
+	if view == null:
+		return Vector2.INF
+	for y in range(20, 100, 3):
+		for x in range(2, 100, 3):
+			var p := Vector2(x / 100.0, y / 100.0)
+			if view.option_at(p) == 0:
+				return view.get_global_transform() * (p * view.size)
+	return Vector2.INF
+
+# ---- 4. buying and selling ----
+
+func _phone(digit: int, what: String) -> Node:
+	if not await _open("Phone"):
+		return null
+	var phone := _n("Phone")
+	await d.wait(2.0)
+	await d.press(KEY_1 + digit)
+	for i in 900:
+		var s: Node = phone.get(what) if what != "" else null
+		if s != null and s.get("is_open"):
+			await d.wait(1.5)
+			return s
+		await physics_frame
+		if what == "" and i > 360:
+			break
+	if what != "":
+		await _mark("telefon: numer %d nie otworzył %s" % [digit + 1, what])
+		return null
+	return phone.get("view")
+
+func _seg_day() -> void:
+	_step("market")
+	_state("before the market")
+	var yard: Node = await _phone(0, "scrapyard")
+	if yard != null:
+		var money: int = gs.state["money"]
+		await d.click_bench(yard.get("view"), "all")
+		await d.wait(3.0)
+		if int(gs.state["money"]) == money and not (gs.state["metals"] as Dictionary).is_empty():
+			await _mark("skup: klik w 'wszystko' nie sprzedał")
+			yard.call("sell_everything")
+		log.note("scrapyard paid %d rub" % (int(gs.state["money"]) - money))
+		await _leave_screen("skup")
+	var lomb: Node = await _phone(1, "lombard")
+	if lomb != null:
+		var money2: int = gs.state["money"]
+		for e: Dictionary in load("res://scripts/lombard_logic.gd").valuables(gs):
+			lomb.call("sell", String(e["item"]))
+			await d.wait(1.5)
+		log.note("pawnshop paid %d rub for valuables" % (int(gs.state["money"]) - money2))
+		await _leave_screen("lombard")
+	var shop: Node = await _phone(4, "shop")
+	if shop != null:
+		for id: String in ["bandage", "sausage", "hacksaw"]:
+			var money3: int = gs.state["money"]
+			var why: String = shop.call("buy", id)
+			log.note("kiosk: %s -> %s (%d rub)" % [id, "bought" if why == "" else "refused: " + why, money3 - int(gs.state["money"])])
+			await d.wait(2.0)
+		await _leave_screen("kiosk")
+	var talk: Node = await _phone(5, "")
+	if talk != null:
+		await d.wait(5.0)
+		var money4: int = gs.state["money"]
+		await d.press(KEY_E)
+		await d.wait(4.0)
+		log.note("Kuźmicz: first offer taken for %d rub (money left %s)" % [money4 - int(gs.state["money"]), gs.state["money"]])
+		await _leave_screen("Kuźmicz")
+	_state("after the market")
+	_done()
+
+	_step("shed")
+	var it := _it("Build")
+	if await d.approach(it, 2.2):
+		log.note("shed says '%s'" % it.get("prompt_text"))
+		var money5: int = gs.state["money"]
+		await d.press(KEY_E)
+		await d.wait(3.0)
+		log.note("shed: paid %d rub" % (money5 - int(gs.state["money"])))
+		if paused:
+			await _leave_screen("tablica szopy")
+		await d.wait(2.0)
+	_done()
+
+# ---- 5. the PGR ----
+
+func _seg_raid2() -> void:
+	_step("pgr")
+	await _wardrobe(["bandage", "sausage"])
+	_state("before PGR")
+	if not await _travel("kolkhoz"):
+		await _mark("BLOCKED: PGR niedostępny z mapy; przenoszę (przygotowany stan)")
+		root.get_node("Places").set("current", "kolkhoz")
+		change_scene_to_file("res://scenes/places/pgr.tscn")
+		await d.attach(2.0)
+		log.steps.back()["ok"] = false
+	var watch := _n("Guards")
+	for i in 900:
+		if watch == null or not (watch.get("dogs") as Array).is_empty():
+			break
+		await physics_frame
+	await d.press(KEY_F)
+	await d.sweep(100.0, 4.0)
+	_guards_off(true)
+	for spot: Array in [["B_cowshed_a", "obora"], ["B_workshop", "warsztat z kanałem"]]:
+		var b := _n(spot[0]) as Node3D
+		var aimed := b.global_position
+		if not await d.go(aimed, 4.0):
+			log.note("could not walk into %s (%s)" % [spot[1], aimed.snapped(Vector3.ONE * 0.1)])
+		await d.sweep(150.0, 5.0)
+		await _pickups(2, 0.0, 14.0)
+	# a throw to distract: hold G with what the bag has (a stone or a sausage)
+	_guards_off(false)
+	var bag: Array = gs.state["bag"]
+	log.note("bag before the throw: %s" % [bag])
+	if not bag.has("sausage") and not bag.has("stone"):
+		var stones := d.place.find_children("*", "Area3D", true, false).filter(func(a: Node) -> bool: return String(a.get("prompt_text")).containsn("kamie"))
+		if stones.is_empty():
+			log.note("no stone to pick up on the PGR and no sausage bought")
+		else:
+			await d.use(stones[0], 1.2)
+	await d.hold([KEY_G], 1.2)
+	await d.wait(2.5)
+	# a bite, then the bandage
+	var dogs: Array = [] if watch == null else watch.get("dogs")
+	if not dogs.is_empty():
+		var body: Node3D = dogs[0].get("model")
+		if body != null:
+			var at := body.global_position
+			log.note("dog at %.0f m" % at.distance_to(d.player.global_position))
+			await d.go(at, 2.5, false, -0.2, 1)
+			var hurt0: Dictionary = (gs.state.get("health", {}) as Dictionary).duplicate()
+			for i in 900:
+				var ang := d._angles_to(body.global_position + Vector3.UP * 0.3)
+				d.steer(ang.x, ang.y)
+				await physics_frame
+			log.note("15 s by the dog: health %s -> %s" % [hurt0, gs.state.get("health")])
+	else:
+		log.note("no dog came to the PGR this night")
+	_guards_off(true)
+	var health: Dictionary = gs.state.get("health", {})
+	if float(health.get("legs", 100.0)) >= 100.0 and float(health.get("arms", 100.0)) >= 100.0:
+		log.note("not bitten: wound set by hand to show the bandage (prepared state)")
+		d.player.get("health").call("hurt", "legs", 40.0) if d.player.get("health").has_method("hurt") else null
+	if not (gs.state["bag"] as Array).has("bandage"):
+		log.note("no bandage in the bag (bought ones lie in the stash, not in the bag)")
+	await d.press(KEY_H)
+	await d.wait(6.0)
+	await _go_home("pgr")
+	_done()
+
+# ---- 6. the car park ----
+
+func _seg_raid3() -> void:
+	_step("carpark")
+	if (gs.state["bag"] as Array).size() > 0:
+		await _wardrobe(["bag"])
+	if (gs.state["tools"] as Array).is_empty():
+		log.note("PREPARED: the run could not pay for a tool; a hacksaw is put into the save")
+		gs.state["tools"] = ["hacksaw"]
+		gs.save_game()
+	_state("before the car park")
+	if not await _travel("carpark"):
+		await _mark("BLOCKED: parking niedostępny z mapy; przenoszę")
+		root.get_node("Places").set("current", "carpark")
+		change_scene_to_file("res://scenes/places/carpark.tscn")
+		await d.attach(2.0)
+		log.steps.back()["ok"] = false
+	await d.press(KEY_F)
+	await d.sweep(100.0, 4.0)
+	_guards_off(false)
+	var watch := _n("Guards")
+	for i in 120:
+		await physics_frame
+	await d.sweep(120.0, 3.0)
+	log.note("watchman: %s" % ("none" if watch == null else "present"))
+	_guards_off(true)
+	var cars := d.place.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Cat_"))
+	cars.sort_custom(func(a: Node3D, b: Node3D) -> bool: return d.find_it(a).global_position.distance_to(d.player.global_position) < d.find_it(b).global_position.distance_to(d.player.global_position))
+	for n in 2:
+		var car: Node3D = cars[n]
+		var it := d.find_it(car)
+		if await d.approach(it, 1.0):
+			log.note("car %d says '%s'" % [n + 1, it.get("prompt_text")])
+			await d.press(KEY_E)
+			await d.wait(2.5)
+			log.note("under the car: state %s" % car.get("state"))
+			d.key(KEY_E, true)
+			var t := 0.0
+			while t < 40.0 and not car.get("cut_done"):
+				await d.wait(1.0)
+				t += 1.0
+			d.key(KEY_E, false)
+			await d.wait(2.0)
+			log.note("cut done: %s after %.0f s of holding E, state %s, bag %.1f kg" % [car.get("cut_done"), t, car.get("state"), gs.bag_weight()])
+			if String(car.get("state")) != "idle":
+				await d.esc()
+				await d.wait(1.5)
+			if n == 0:   # crouch and try to get under a car on foot
+				await d.press(KEY_C)
+				var p0 := d.player.global_position
+				var toward: Vector3 = car.global_position - p0
+				await d.walk_to(Vector3(p0.x + toward.x * 1.2, p0.y, p0.z + toward.z * 1.2), 0.2, 2.5)
+				log.note("crouch-walk at the car: moved %.2f m of %.2f m to its middle (no crawl)" % [d.player.global_position.distance_to(p0), Vector2(toward.x, toward.z).length()])
+				await d.press(KEY_C)
+		else:
+			await _mark("auto: brak podpowiedzi")
+	_state("after the cut")
+	await _go_home("carpark")
+	_done()
+
+# ---- after: the anvil, the pawnshop ----
+
+func _seg_after() -> void:
+	_step("after")
+	if (gs.state["bag"] as Array).size() > 0:
+		if await _open("Stash", 1.6):
+			await d.wait(2.0)
+			await _stash_bag(_n("Stash").get("view"))
+			await _leave_screen("szafa")
+	_state("converter at home")
+	var lomb: Node = await _phone(1, "lombard")
+	if lomb != null:
+		var money: int = gs.state["money"]
+		if gs.count_item("catalytic_converter") >= 2:
+			lomb.call("sell", "catalytic_converter")
+			await d.wait(2.0)
+		log.note("pawnshop: a converter for %d rub" % (int(gs.state["money"]) - money))
+		await _leave_screen("lombard")
+	await _anvil()
+	_state("after anvil")
+	_done()
+
+# ---- 7. the elevator and the ending ----
+
+func _board() -> Node:
+	if not await _open("ElevatorSite", 3.0):
+		return null
+	await d.wait(3.0)
+	return _n("ElevatorSite").get("panel")
+
+func _seg_finale() -> void:
+	_step("elevator")
+	_state("before the elevator")
+	if float((gs.state["metals"] as Dictionary).get("steel", 0.0)) < 50.0:
+		log.note("PREPARED: steel raised to 50 kg for the stage-1 delivery (the run had %.1f)" % float((gs.state["metals"] as Dictionary).get("steel", 0.0)))
+		gs.state["metals"]["steel"] = 50.0
+	var panel: Node = await _board()
+	if panel != null:
+		await d.click_bench(panel.get("view"), "steel")
+		await d.wait(5.0)
+		if paused:
+			await _leave_screen("tablica windy")
+		await d.sweep(40.0, 6.0, 0.2)
+	_state("stage 1 given")
+	_done()
+
+	_step("ending")
+	log.note("PREPARED: stages 1-5 done and everything for the last stage put into the save")
+	var stages: Array = load("res://scripts/elevator_logic.gd").stages()
+	gs.state["elevator"] = {"stage": stages.size() - 1, "donated": {}}
+	for k: String in (stages.back()["needs"] as Dictionary):
+		if k == "money":
+			gs.state["money"] = int(stages.back()["needs"][k])
+		else:
+			gs.state["metals"][k] = float(stages.back()["needs"][k])
+	gs.save_game()
+	_n("ElevatorSite").call("set_stage", stages.size() - 1)
+	await d.wait(2.0)
+	panel = await _board()
+	if panel != null:
+		for k: String in (stages.back()["needs"] as Dictionary):
+			if panel.get("view") != null:
+				await d.click_bench(panel.get("view"), k)
+				await d.wait(1.5)
+		await d.wait(5.0)
+		if paused:
+			await _leave_screen("tablica windy")
+		await d.wait(8.0)
+	_state("tower built")
+	var lever: Area3D = null
+	for n in d.place.find_children("*", "Area3D", true, false):
+		if n.has_signal("used") and n.get("enabled") and (String(n.get_path()).containsn("lever") or String(n.get("prompt_text")).containsn("dźwig")):
+			lever = n
+	if lever == null:
+		await _mark("nie ma dźwigni po ukończeniu wieży")
+		_done(false)
+		return
+	if await d.use(lever, 1.5, 3.0):
+		log.note("lever pulled: '%s'" % lever.get("prompt_text") if is_instance_valid(lever) else "lever pulled")
+		log.skip(60)
+		for i in 90:
+			await d.wait(1.0)
+			var menu := root.get_node("Menu")
+			if str(menu.get("_mode")) == "title":
+				break
+		_state("after the ending")
+		await d.attach(2.0)
+		await d.sweep(120.0, 6.0)
+	_done()
