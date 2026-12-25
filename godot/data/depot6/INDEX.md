@@ -453,6 +453,11 @@ _gatehousesComment@175 "Rooms outside t…" · gatehouses@176 L3 · _barriersCom
 - gatePortiernia · L179 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
 - warsztatLok · L180 · x 58.4…67.6 · z -27.6…-22.5 · in lokomotywownia
 
+## poplars.json (25 lines)
+_@1 "Planted Lombard…" · rows@2 L2 · pitch@6 L2 · bare@7 0 · jitter@8 0.7 · height@9 L2 · crown@10 L2 · foot@11 L2 · lean@12 4 · missing@13 0.1
+topped@14 0.1 · stumpHeight@15 L2 · toppedHeight@16 L2 · shoots@17 L2 · limbs@18 D6 · footShoots@19 0.5 · litter@20 L2 · chunk@21 45 · shader@22 D8
+colors@23 D3
+
 ## props_annex.json (22 lines)
 _comment@1 "Written by tool…" · meshes@1 L20
 
@@ -507,7 +512,7 @@ containerH@209 2.6 · dystrH@210 1.8 · trafo@211 D5 · skip@213 L6 · props@214
 cellFloor@244 D5 · _hallFloorComment@245 "Hall floors by …" · hallFloor@246 D3 · _cellsComment@251 "hale = one cell…" · openWalls@252 L3
 _openWallsComment@257 "Shared walls re…" · columns@258 D6 · openRange@259 12 · _cellRange@260 "openRange of si…" · cellRange@261 D1 · cellOpenings@262 D1
 cellCheckSeconds@263 0.3 · floorH@264 0.1 · _floorHComment@265 "The JS floor wa…" · streaming@267 D10 · ground@280 D5 · fence@288 D23 · tracks@296 D22
-table@311 D12 · levels@322 D10 · bounds@332 D3 · nav@333 D12 · graveyardGrowth@339 D9 · oldParts@357 D4
+table@311 D12 · levels@322 D11 · bounds@332 D3 · nav@333 D12 · graveyardGrowth@339 D9 · oldParts@357 D4
 
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8

@@ -73,6 +73,7 @@ func _run() -> void:
 	var lv: Dictionary = _builder.levels
 	_check(lv.get("slabs", []).size() >= 18, "too few walkways")
 	_check(lv.get("ladders", []).size() >= 10, "ladders missing: %d" % lv.get("ladders", []).size())
+	_test_off_facade(lv)
 	_test_arrivals(lv)
 	_test_pits_and_tunnel(lv)
 	_test_sight(lv)
@@ -236,3 +237,23 @@ func _process(_delta: float) -> bool:
 		print("DEPOT6 LEVELS FAIL: timed out")
 		quit(1)
 	return false
+
+# No deck may end level with the outer face of a wall: its edge flickers through the bricks.
+func _test_off_facade(lv: Dictionary) -> void:
+	for s in lv["slabs"]:
+		if not s.has("drawn"):
+			continue
+		var r: Rect2 = s["drawn"]
+		for w in Depot6Facade.records:
+			if float(s["h"]) <= float(w["base"]) or float(s["h"]) - 0.2 >= float(w["h"]):
+				continue
+			var along_z: bool = w["axis"] == "z"
+			var from := r.position.y if along_z else r.position.x
+			var to := r.end.y if along_z else r.end.x
+			if minf(to, w["a1"]) - maxf(from, w["a0"]) < 0.05:
+				continue
+			var mid := r.get_center().x if along_z else r.get_center().y
+			if (float(w["c"]) - mid) * float(w["out"]) < 0.0:
+				continue  # a deck outside that butts against the wall: the two faces look at each other, nobody sees them
+			for edge: float in ([r.position.x, r.end.x] if along_z else [r.position.y, r.end.y]):
+				_check(absf(edge - float(w["c"])) > 0.01, "deck %s ends in the outer face of %s %s" % [s["id"], w["id"], w["side"]])

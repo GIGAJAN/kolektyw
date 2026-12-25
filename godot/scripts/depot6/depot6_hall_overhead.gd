@@ -38,9 +38,9 @@ static func crane(zone: Depot6Zone, c: Dictionary) -> void:
 			b(zone, hx - 0.06, hx + 0.06, y + 0.3, roof, zr - 0.06, zr + 0.06, STEEL)
 			hx += float(c["hang"])
 	b(zone, x - 0.9, x + 0.9, y, y + 0.55, z0 - 0.1, z0 + 0.5, "RUST")  # end carriages
-	b(zone, x - 0.9, x + 0.9, y, y + 0.55, z1 - 0.5, z1 + 0.1, "RUST")
+	b(zone, x - 0.9, x + 0.9, y, y + 0.55, z1 - 0.5, z1 + 0.12, "RUST")  # clear of the runway's face and the girder clear of its underside: level they flicker
 	b(zone, x - 0.3, x + 0.3, y + 0.5, y + 0.58, z0, z1, STEEL)  # girder: flanges and web
-	b(zone, x - 0.3, x + 0.3, y, y + 0.08, z0, z1, STEEL)
+	b(zone, x - 0.3, x + 0.3, y - 0.02, y + 0.08, z0, z1, STEEL)
 	b(zone, x - 0.04, x + 0.04, y + 0.08, y + 0.5, z0, z1, "OXIDE_RED")
 	var tz := float(c["trolley_z"])
 	b(zone, x - 0.45, x + 0.45, y + 0.58, y + 0.95, tz - 0.6, tz + 0.6, "RUST")  # trolley with its drum

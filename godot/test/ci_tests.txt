@@ -45,6 +45,7 @@ res://test/move_smooth_test.gd --fixed-fps 144 | MOVE SMOOTH OK | all+exit
 res://test/move_smooth_test.gd --fixed-fps 60 -- move=classic | MOVE SMOOTH OK | all+exit
 res://test/stairs_test.gd --fixed-fps 60 -- synthetic | STAIRS OK | all
 res://test/stairs_test.gd --fixed-fps 60 -- real | STAIRS OK | all
+res://test/stairs_test.gd --fixed-fps 60 -- rails | STAIRS OK | all
 res://test/controls_feel_test.gd --fixed-fps 60 | CONTROLS FEEL OK | all
 res://test/fall_health_test.gd --fixed-fps 60 | FALL HEALTH OK | all
 res://test/bandage_test.gd --fixed-fps 60 | BANDAGE OK | all
@@ -133,6 +134,7 @@ res://test/depot6_steel_windows_test.gd | DEPOT6STEELWINDOWS OK | all
 res://test/depot6_wall_details_test.gd | DEPOT6WALLDETAILS OK | all
 res://test/depot6_tracks_test.gd | TRACKS6 OK | all
 res://test/depot6_trees_test.gd | TREES6 OK | all
+res://test/depot6_poplars_test.gd | DEPOT6_POPLARS OK | all
 res://test/depot6_perf.gd -- depot6 | PERF OK | none | alone depot 6 is over its draw / triangle / build-time budget
 res://test/keys_test.gd --fixed-fps 60 | KEYS OK | all
 res://test/overlap_audit_test.gd | OVERLAP_AUDIT OK | all

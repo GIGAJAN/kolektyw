@@ -18,8 +18,10 @@ const ALLOWED := {
 # Less the landing at +10 that the roof ladder replaced (7 boxes, 8 m).
 # And 3 boxes, 11.6 m more round the cellar stairs of the annex (#945: 5.1 + 5.1 + 1.4).
 # Plus the two landings under the open skylights (#612): three sides each (9.2 m), less the 2 m gap each opens in its crane walkway.
+# Less 0.55 m: 11 railing ends now stop 5 cm inside an outer wall, with their deck (Depot6Levels.off_facade).
+# And 3 boxes, 9.2 m round the cellar stairs of the old heat node (#1103).
 const RAIL_BOXES := 87
-const RAIL_METRES := 1040.4
+const RAIL_METRES := 1039.85
 
 var _fails: Array[String] = []
 
