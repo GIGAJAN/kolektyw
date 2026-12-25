@@ -20,6 +20,7 @@ func _ready() -> void:
 	_cfg = GameData.load_data("bar/sample")
 	_bulb()
 	_lamp()
+	_wash()
 	_neon()
 	_colliders()
 	_spawn()
@@ -61,6 +62,20 @@ func _lamp() -> void:
 	light.shadow_enabled = false
 	add_child(light)
 	light.add_child(_glowing(colour.darkened(0.12)))
+
+# The bulbs' light come back off the walls at the window end, without a lamp of its own: without it the net curtains drown in the dark.
+func _wash() -> void:
+	var b: Dictionary = _cfg["wash"]
+	var light := OmniLight3D.new()
+	light.name = "Wash"
+	light.position = Vector3(b["at"][0], b["at"][1], b["at"][2])
+	light.light_color = (Pal.new().get_script() as GDScript).get_script_constant_map()[String(b["color"])] as Color
+	light.light_energy = float(b["energy"])
+	light.light_specular = 0.0
+	light.omni_range = float(b["range"])
+	light.omni_attenuation = float(b["attenuation"])
+	light.shadow_enabled = false
+	add_child(light)
 
 func _glowing(colour: Color) -> MeshInstance3D:
 	var ball := SphereMesh.new()
