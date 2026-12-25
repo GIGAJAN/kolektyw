@@ -55,7 +55,7 @@ func _run() -> void:
 		elif n is PickupScript:
 			loose.append(n)
 	_check(cables.size() >= 16 and cables.size() <= 20, "%d cables (want 16-20)" % cables.size())
-	_check(loose.size() >= 8 and loose.size() <= 60, "%d loose pieces (want 8-60)" % loose.size())
+	_check(loose.size() >= 8 and loose.size() <= 90, "%d loose pieces (want 8-90)" % loose.size())
 	_check(GameData.load_data("depot6/loot")["depot"].size() == cables.size() + loose.size(), "a spot of loot.json was not spawned")
 	var kg := 0.0
 	var bag: float = gs.bag_capacity()

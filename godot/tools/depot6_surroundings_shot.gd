@@ -1,6 +1,6 @@
 # What lies beyond the fence of depot 6 (#746): the same cameras before and after, with the cost of each view (needs a real window):
-#   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/depot6_surroundings_shot.gd -- out=<folder>/<prefix> [only=a_fence,...] [hide] [bright] [void]
-# hide = the surroundings are switched off: the "before" picture and numbers of the same build. bright = fog off and much light, to look
+#   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/depot6_surroundings_shot.gd -- out=<folder>/<prefix> [only=a_fence,...] [hide] [nopoplars] [bright[=30]] [void]
+# nopoplars = without the planted row (#1098). hide = the surroundings are switched off: the "before" picture and numbers of the same build. bright = fog off and much light, to look
 # for seams and repeats the night hides. void = the sky is painted pink and every pink pixel under the horizon is counted: a hole in the
 # world. Prints draw calls and triangles per camera (Godot's own monitors).
 extends SceneTree
@@ -37,6 +37,13 @@ const VIEWS := {
 	"high_gallery_south": [Vector3(2.0, 8.7, 75.0), 8.0, -3.0, false],
 	"yard_north": [Vector3(4.0, 1.7, 107.0), 178.0, 6.0, false],
 	"station_south": [Vector3(-2.0, 2.8, -3.0), 40.0, 4.0, false],
+	# the planted poplars (#1098): along each row, from the works, close with the torch
+	"poplars_south": [Vector3(-99.0, 1.7, 7.6), -97.0, 8.0, false],
+	"poplars_south_torch": [Vector3(-70.0, 1.7, 7.4), -120.0, 4.0, true],
+	"poplars_station": [Vector3(-30.0, 1.7, -8.5), 118.0, 6.0, false],
+	"poplars_road": [Vector3(31.5, 1.7, 36.0), -172.0, 8.0, false],
+	"poplars_road_south": [Vector3(31.5, 1.7, 100.0), -8.0, 8.0, false],
+	"poplars_yard": [Vector3(14.0, 1.7, 56.0), -100.0, 8.0, false],
 }
 
 func _initialize() -> void:
@@ -47,6 +54,7 @@ func _run() -> void:
 	var only: PackedStringArray = []
 	var hide := false
 	var bright := false
+	var light := 3.0
 	var bare := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
@@ -54,7 +62,9 @@ func _run() -> void:
 		elif a.begins_with("only="):
 			only = a.substr(5).split(",")
 		hide = hide or a == "hide"
-		bright = bright or a == "bright"
+		bright = bright or a.begins_with("bright")
+		if a.begins_with("bright="):
+			light = float(a.substr(7))
 		bare = bare or a == "void"
 	root.get_node("Places").set("autostart", false)
 	root.get_node("Menu").queue_free()
@@ -71,10 +81,12 @@ func _run() -> void:
 	var ours := map.get_node_or_null("Surroundings") as Node3D
 	if ours != null:
 		ours.visible = not hide
+	if "nopoplars" in OS.get_cmdline_user_args():
+		(map.get_node("Poplars") as Node3D).visible = false
 	if bright:
 		var env := (map.get_node("WorldEnvironment") as WorldEnvironment).environment
 		env.fog_enabled = false
-		env.ambient_light_energy = 3.0
+		env.ambient_light_energy = light
 	if bare:
 		var env := (map.get_node("WorldEnvironment") as WorldEnvironment).environment
 		env.background_mode = Environment.BG_COLOR
@@ -97,7 +109,11 @@ func _run() -> void:
 		map.call("update_cells")
 		for f in 20:
 			await process_frame
-		print("COST %-14s draws %5d  triangles %8d" % [id, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+		var t0 := Time.get_ticks_usec()
+		for f in 10:
+			await process_frame
+		var ms := (Time.get_ticks_usec() - t0) / 10000.0
+		print("COST %-18s frame %7.1f ms  draws %5d  triangles %8d" % [id, ms, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
 		if bare:
 			_void(id, head.get_node("Camera3D") as Camera3D)
 		if out != "":

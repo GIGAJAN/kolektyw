@@ -300,8 +300,8 @@ ELEVATED@1 L6 · LADDERS@107 L1 · STAIRS_UP@130 L5
 - stWar2 · L158 · x -74…-69 · z 91.8…93.3 · to 7 · in warsztaty
 - stWarB · L133 · x -50…-44 · z 85.4…87.2 · to 3.5 · in warsztaty
 
-## halls/warsztaty/loot.json (295 lines)
-depot@1 L31
+## halls/warsztaty/loot.json (268 lines)
+depot@1 L28
 
 ## interiors.json (620 lines)
 _comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 · keepOut@17 D7 · defs@26 D29 · mercury@176 D8 · halls@220 D5 · _parts@612 L5
@@ -350,8 +350,8 @@ ELEVATED@1 L21 · FIRE_WALLS@172 L1 · LADDERS@187 L11 · STAIRS_UP@281 L10 · U
 - zejWar · L385 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
 - zejZap · L373 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
-## loot.json (353 lines)
-depot@1 L60 · _parts@345 L5
+## loot.json (668 lines)
+depot@1 L95 · _parts@660 L5
 
 ## material_allowlist.json (22 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L9 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D14
@@ -445,6 +445,11 @@ _gatehousesComment@175 "Rooms outside t…" · gatehouses@176 L3 · _barriersCom
 - gateOffice · L178 · x -67…-63.9 · z 143.9…151.6 · in biuro
 - gatePortiernia · L179 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
 - warsztatLok · L180 · x 58.4…67.6 · z -27.6…-22.5 · in lokomotywownia
+
+## poplars.json (25 lines)
+_@1 "Planted Lombard…" · rows@2 L2 · pitch@6 L2 · bare@7 0 · jitter@8 0.7 · height@9 L2 · crown@10 L2 · foot@11 L2 · lean@12 4 · missing@13 0.1
+topped@14 0.1 · stumpHeight@15 L2 · toppedHeight@16 L2 · shoots@17 L2 · limbs@18 D6 · footShoots@19 0.5 · litter@20 L2 · chunk@21 45 · shader@22 D8
+colors@23 D3
 
 ## props_annex.json (22 lines)
 _comment@1 "Written by tool…" · meshes@1 L20

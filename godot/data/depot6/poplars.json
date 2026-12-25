@@ -1,0 +1,25 @@
+{
+  "_": "Planted Lombardy poplars round the works (#1098), scripts/depot6/depot6_poplars.gd. Only on the sides that face the rest of the map (south: between the fence and the tracks, east: across the outer road); none along the map edge (north, west), decided by a person. A row runs along x or z (axis) on its line; from, to, gaps and clear are metres along that axis. No trunk inside gaps, no crown inside clear. pitch = from-to metres from one tree to the next, dead = dead trees in the row, jitter = how far a trunk may stand off the line, bare = share of places where a tree went without a trace. East gaps: garage alley, footpath, the old grove with the end of an old track and the hole in the fence, the parked lorries.",
+  "rows": [
+    { "id": "south", "axis": "x", "line": 10.2, "from": -96.0, "to": -46.5, "seed": 1098, "dead": 0, "gaps": [], "clear": [] },
+    { "id": "east", "axis": "z", "line": 35.8, "from": 37.5, "to": 148.0, "seed": 1101, "dead": 0, "gaps": [[61.5, 73.0], [87.4, 106.5], [108.5, 130.5]], "clear": [] }
+  ],
+  "pitch": [5.5, 10.5],
+  "bare": 0.0,
+  "jitter": 0.65,
+  "height": [16.0, 27.0],
+  "crown": [2.6, 4.7],
+  "foot": [0.45, 0.9],
+  "lean": 4.0,
+  "missing": 0.111,
+  "topped": 0.125,
+  "stumpHeight": [0.25, 0.7],
+  "toppedHeight": [9.0, 13.0],
+  "shoots": [3.6, 5.2],
+  "limbs": { "from": [2.2, 3.6], "to": 13.0, "count": 22, "rise": [3.5, 7.0], "out": [0.35, 0.8], "r": [0.05, 0.1] },
+  "footShoots": 0.45,
+  "litter": [2.4, 4.2],
+  "chunk": 45.0,
+  "shader": { "cut": 0.4, "fog_most": 0.9, "tone_spread": 0.25, "bark_light": 1.6, "wash_m": 1.2, "wash_left": 0.5, "peel": 0.5, "fallback_light": 0.8 },
+  "colors": { "wash": "PLASTER", "wash_old": "WHITEWASH_DARK", "bare_wood": "GUARD_MOUSTACHE" }
+}

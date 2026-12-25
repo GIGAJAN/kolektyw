@@ -133,6 +133,7 @@ res://test/depot6_steel_windows_test.gd | DEPOT6STEELWINDOWS OK | all
 res://test/depot6_wall_details_test.gd | DEPOT6WALLDETAILS OK | all
 res://test/depot6_tracks_test.gd | TRACKS6 OK | all
 res://test/depot6_trees_test.gd | TREES6 OK | all
+res://test/depot6_poplars_test.gd | DEPOT6_POPLARS OK | all
 res://test/depot6_perf.gd -- depot6 | PERF OK | none | alone depot 6 is over its draw / triangle / build-time budget
 res://test/keys_test.gd --fixed-fps 60 | KEYS OK | all
 res://test/overlap_audit_test.gd | OVERLAP_AUDIT OK | all
@@ -157,6 +158,7 @@ res://test/guard_merge.gd | GUARD MERGE OK | all
 res://test/guard_draw_range_test.gd | GUARD DRAW RANGE OK | all
 res://test/depot6_loot_test.gd | DEPOT6 LOOT OK | all
 res://test/loot_daily_test.gd | LOOT DAILY OK | all
+res://test/depot6_loot_balance_test.gd | DEPOT6 LOOT BALANCE OK | all
 res://test/exit_markers_test.gd | EXIT MARKERS OK | all
 res://test/stealth_test.gd | STEALTH OK | all
 res://test/moonlight_visibility_test.gd --fixed-fps 60 | MOONLIGHT_VISIBILITY OK | all

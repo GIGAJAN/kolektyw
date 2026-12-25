@@ -35,7 +35,7 @@
     },
     {
       "id": "f6",
-      "item": "old_radio",
+      "item": "scrap_beam",
       "pos": [
         -79.6,
         0.0,
@@ -80,7 +80,7 @@
     },
     {
       "id": "s4",
-      "item": "circuit_board",
+      "item": "scrap_rim",
       "pos": [
         -56.0,
         0.0,
@@ -98,7 +98,7 @@
     },
     {
       "id": "s6",
-      "item": "relay_silver",
+      "item": "scrap_radiator",
       "pos": [
         -44.0,
         0.0,
@@ -106,26 +106,8 @@
       ]
     },
     {
-      "id": "s7",
-      "item": "wristwatch",
-      "pos": [
-        -46.0,
-        3.5,
-        92.6
-      ]
-    },
-    {
-      "id": "s8",
-      "item": "medal",
-      "pos": [
-        -49.5,
-        3.5,
-        91.5
-      ]
-    },
-    {
       "id": "s9",
-      "item": "old_coins",
+      "item": "scrap_rod",
       "pos": [
         -55.5,
         3.5,
@@ -134,7 +116,7 @@
     },
     {
       "id": "s10",
-      "item": "silver_spoons",
+      "item": "scrap_radiator",
       "pos": [
         -63.5,
         3.5,
@@ -143,20 +125,11 @@
     },
     {
       "id": "s11",
-      "item": "silver_spoons",
+      "item": "scrap_rim",
       "pos": [
         -80.0,
         7.0,
         92.5
-      ]
-    },
-    {
-      "id": "s12",
-      "item": "military_board",
-      "pos": [
-        -83.0,
-        7.0,
-        92.8
       ]
     },
     {
@@ -263,7 +236,7 @@
     },
     {
       "id": "ws4",
-      "item": "motor_winding",
+      "item": "scrap_rim",
       "pos": [
         -53.2,
         0.0,
@@ -272,7 +245,7 @@
     },
     {
       "id": "ws5",
-      "item": "relay_silver",
+      "item": "scrap_rod",
       "pos": [
         -57.1,
         0.0,
