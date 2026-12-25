@@ -95,6 +95,7 @@ func _ready() -> void:
 	agent.path_desired_distance = float(tuning.get("pathDesired", 0.35))
 	agent.target_desired_distance = float(tuning.get("arriveRadius", 0.5))
 	agent.avoidance_enabled = false
+	agent.path_search_max_polygons = 0  # no limit, as Depot6Nav.path(): the default stops short on a long way
 	add_child(agent)
 	agent.link_reached.connect(_on_link)
 	model = GUARD_SCENE.instantiate() as RailwayGuard

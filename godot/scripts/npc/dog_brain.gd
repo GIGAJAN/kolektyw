@@ -797,7 +797,7 @@ func _path(from: Vector3, to: Vector3) -> PackedVector3Array:
 	if not map.is_valid():
 		return PackedVector3Array()
 	path_queries += 1
-	return NavigationServer3D.map_get_path(map, from, to, true)
+	return Depot6Nav.path_on(map, from, to)
 
 # The feet stay on whatever floor is under them.
 func _on_floor(here: Vector3, dt: float) -> Vector3:
