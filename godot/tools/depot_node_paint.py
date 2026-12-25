@@ -41,7 +41,7 @@ def cell(c, what="wall", size=(4.0, 2.2, 4.3), swept=(1.6, 0.8, 1.5), **_):
         wet = 0.42 + 0.75 * c.n(0.75, 15, 2) - 0.55 * dry          # how high the black water has stood, place by place
         black = (y + 0.16 * (c.n(0.07, 16, 3) - 0.5) < wet).astype(float)
         rgb = mix(rgb, ramp(0.35 + 0.8 * (c.n(0.14, 17, 2) - 0.5) + 0.3 * (c.fine - 0.5), ["COAL", "TAR", "CINDER"]), black * 0.72)
-        for up, wide, k2 in ((0.03, 0.035, 0.9), (0.19, 0.018, 0.55)):   # white salt left where it dried, in two tides
+        for up, wide, k2 in ((0.03, 0.026, 0.62), (0.19, 0.016, 0.42)):   # white salt left where it dried, in two tides
             e = np.abs(y + 0.16 * (c.n(0.07, 16, 3) - 0.5) - wet - up)
             rgb = mix(rgb, ramp(c.fine, ["SILICATE_LIGHT", "WHITEWASH_LIGHT"]), (e < wide * (0.4 + c.n(0.10, 18))) * (c.n(0.05, 19, 2) > 0.42) * k2)
         run = c.n((0.07, 6.0, 0.07), 20)                           # water coming down from the ceiling joint
@@ -106,7 +106,7 @@ def lid(c, rgb):
     return mix(rgb, "MOSS", ss(0.60, 0.72, c.n(0.09, 62, 2)) * ~block * 0.8)
 
 
-def tally(c, rgb, u, v, rows, own=5, h=0.10, step=0.032):
+def tally(c, rgb, u, v, rows, own=5, h=0.13, step=0.042):
     """Days or kilos in fives, in chalk: four strokes and one across."""
     r = np.random.default_rng(own)
     lines = []
@@ -121,7 +121,7 @@ def tally(c, rgb, u, v, rows, own=5, h=0.10, step=0.032):
                 q = r.normal(0, 0.005, 3)
                 lines.append([(x + q[0], y + q[1]), (x + q[2] + 0.004, y + h + q[1])])
                 x += step
-    m = c.strokes(lines, 0.010)
+    m = c.strokes(lines, 0.013)
     return mix(rgb, "WHITEWASH_LIGHT", m * (0.6 * c.n(0.02, 63) + 0.4 * c.fine > 0.32) * 0.9)
 
 

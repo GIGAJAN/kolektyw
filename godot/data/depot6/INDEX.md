@@ -304,6 +304,11 @@ ELEVATED@1 L6 · LADDERS@107 L1 · STAIRS_UP@130 L5
 ## halls/warsztaty/loot.json (238 lines)
 depot@1 L25
 
+## heat_node.json (85 lines)
+_comment@1 "The old heat no…" · _pieces@2 "piece, at = [x,…" · outside@3 L6 · inside@11 L15 · _solids@28 "Plain boxes [x0…" · solids_outside@29 L4
+solids_inside@35 L9 · _shadow@46 "The meshes of t…" · shadow@47 L3 · _growth@52 "Bushes (the pho…" · growth@53 D9 · _steam@79 "A thin wisp out…"
+steam@80 D9
+
 ## interiors.json (605 lines)
 _comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 · keepOut@17 D7 · defs@26 D26 · mercury@161 D8 · halls@205 D5 · _parts@597 L5
 ### halls (2)
@@ -475,6 +480,9 @@ _comment@1 "Written by tool…" · meshes@1 L9
 ## props_machines.json (12 lines)
 _comment@1 "Written by tool…" · meshes@1 L10
 
+## props_node.json (26 lines)
+_comment@1 "Written by tool…" · meshes@1 L24
+
 ## props_stops.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
 
@@ -487,7 +495,7 @@ _comment@1 "Depot 6 roofs (…" · shader@2 D16
 ## sheds.json (14 lines)
 _comment@1 "Depot 6 garages…" · shader@2 D11 · fencePhoto@7 D12
 
-## shells.json (367 lines)
+## shells.json (371 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D62 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D22 · heightDefault@22 3.2
 _flushStepsComment@23 "The wall of the…" · flushSteps@24 D1 · partHeight@25 D6 · wallColor@34 D16 · wallColorDefault@40 "brick" · roofColor@41 D3
 roofColorDefault@42 "tar" · roof@44 D6 · roofGroups@48 L1 · foundry@56 D20 · roofFlatT@85 0.3 · roofWalk@86 L3 · roofKerb@87 D5
@@ -497,9 +505,9 @@ doorOverride@182 D0 · _windowsComment@183 "Real see-throug…" · windows@184 D
 patchColor@199 D2 · patchKinds@200 L2 · patchH@201 0.1 · dockH@203 1.2 · bund@204 D3 · tankVH@205 10 · tankHR@206 1.5 · chimneyH@207 L2 · wiata@208 D5
 containerH@209 2.6 · dystrH@210 1.8 · trafo@211 D5 · skip@213 L6 · props@214 L8 · wallKinds@215 L4 · oldModels@216 D9 · zones@228 D9 · cells@240 D6
 cellFloor@244 D5 · _hallFloorComment@245 "Hall floors by …" · hallFloor@246 D3 · _cellsComment@251 "hale = one cell…" · openWalls@252 L3
-_openWallsComment@257 "Shared walls re…" · columns@258 D6 · openRange@259 12 · cellCheckSeconds@260 0.3 · floorH@261 0.1
-_floorHComment@262 "The JS floor wa…" · streaming@264 D9 · ground@276 D5 · fence@284 D23 · tracks@292 D22 · table@307 D12 · levels@318 D10
-bounds@328 D3 · nav@329 D12 · graveyardGrowth@335 D9 · oldParts@353 D4
+_openWallsComment@257 "Shared walls re…" · columns@258 D6 · openRange@259 12 · _cellRange@260 "openRange of si…" · cellRange@261 D1 · cellOpenings@262 D1
+cellCheckSeconds@263 0.3 · floorH@264 0.1 · _floorHComment@265 "The JS floor wa…" · streaming@267 D10 · ground@280 D5 · fence@288 D23 · tracks@296 D22
+table@311 D12 · levels@322 D10 · bounds@332 D3 · nav@333 D12 · graveyardGrowth@339 D9 · oldParts@357 D4
 
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8

@@ -115,6 +115,7 @@ func _test_floors() -> void:
 				continue
 			var y := _ground(x, z, 0.4)
 			_check(y > -0.05 and y < 0.41, "no floor over the cellar at %.2f %.2f: %.2f" % [x, z, y])
+			_check(_builder.cells.is_on(_builder.cells.get_cell("wezel"), x, z), "the cellar is not drawn for a player at %.2f %.2f" % [x, z])
 	_check(absf(_ground(97.6, 82.0, -0.6) + 2.5) < 0.06, "the cellar floor is at %.2f" % _ground(97.6, 82.0, -0.6))
 
 func _test_outside(d: Dictionary) -> void:

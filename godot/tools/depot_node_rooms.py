@@ -6,12 +6,11 @@ import numpy as np
 import depot_heat_paint as paint
 import depot_node_paint as own
 from cellar_props_kit import mix, ramp, ss, turn
-from cellar_props_shapes import beam, carton, jar, newspaper, on_face, rag, ticking
+from cellar_props_shapes import beam, carton, jar, on_face, ticking
 from depot_annex_shapes import full_sack
 from depot_heat_shapes import A, bent, lagged_bit, ring_at, sleeve, valve
-from depot_node_shapes import OLDBRICK, iron
-from plots_shapes import BLUE, GREEN, OLD
-from plots_shelter_shapes import pallet
+from depot_node_shapes import iron
+from plots_shapes import OLD
 
 RUBBER = "COAL TAR FELT_GREY"
 COPPER = "BRICK_SOOT RUST OXIDE_RED RUST_BRIGHT VARNISH_LIGHT"
@@ -97,12 +96,12 @@ def hatch(S):
             return rgb
         u, v = c.u * 0.707 + c.v * 0.707, c.u * 0.707 - c.v * 0.707
         tear = ((u % 0.075) < 0.042) & ((v % 0.075) < 0.014) | ((v % 0.075) > 0.040) & ((u % 0.075) > 0.055)     # chequer plate
-        rgb = np.clip(rgb * np.where(tear, 1.25, 0.86)[..., None], 0, 1)
+        rgb = np.clip(rgb * np.where(tear, 1.10, 0.92)[..., None], 0, 1)
         rgb = mix(rgb, "DIRT", ss(0.5, 0.15, np.abs(c.u / c.w - 0.5) + 0.3 * (c.n(0.15, 6, 3) - 0.5)) * 0.35)
         return mix(rgb, "TAR", (c.edge < 0.02) * 0.5)
     for i, (x, w, t) in enumerate(((0.98, 1.90, 5.0), (2.93, 1.88, 3.8))):
         S.frame((x, 0.01, 0.125), (-t, 0, 0.5 * (-1) ** i))
-        S.box((0, 0.57, 0), (w, 1.14, 0.010), "metal", paint=("LEAD_GREY", "GLASS_DIRTY") if i else None, amount=0.7, decal=plate, j=0.004, dens=0.95)
+        S.box((0, 0.57, 0), (w, 1.14, 0.010), "metal", paint=("LEAD_GREY", "GLASS_DIRTY"), amount=0.42 + 0.12 * i, decal=plate, j=0.004, dens=0.95)
         for xx in (-w / 2 + 0.2, w / 2 - 0.2):
             iron(S, [(xx - 0.06, 0.02, 0.0), (xx + 0.06, 0.02, 0.0)], 0.016, 5, caps=True)
         iron(S, [(-0.07, 1.02, 0.005), (-0.07, 1.02, 0.045), (0.07, 1.02, 0.045), (0.07, 1.02, 0.005)], 0.008, 4)
@@ -327,8 +326,8 @@ def bench(S):
     tin(S, (0.60, t, 0.50), 0.05, 0.11, "OIL_GREEN_DARK MOSS PAINT_GREEN_FADED", True)
 
     # above: a board with the tools hung in order of size, and a painted outline where one is missing
-    S.box((0.10, 1.40, 0.016), (1.30, 0.40, 0.022), "wood", tone="brown", skip="-z", dens=1.1, damp=0,
-          decal=on_face("+z", lambda c, rgb: mix(mix(rgb, "TAR", (np.abs(c.v - 0.20) < 0.004) * 0.9), "WHITEWASH_DARK", c.strokes([[(1.12, 0.10), (1.12, 0.30), (1.16, 0.30), (1.16, 0.10), (1.20, 0.06), (1.08, 0.06), (1.12, 0.10)]], 0.008) * 0.8)))
+    S.box((0.10, 1.40, 0.016), (1.30, 0.40, 0.022), "wood", tone="grey", paint=("WHITEWASH_DARK", "SILICATE_DARK"), peel=0.30, skip="-z", dens=1.1, damp=0,
+          decal=on_face("+z", lambda c, rgb: mix(mix(rgb, "TAR", (np.abs(c.v - 0.20) < 0.004) * 0.9), "TAR", c.strokes([[(1.12, 0.10), (1.12, 0.30), (1.16, 0.30), (1.16, 0.10), (1.20, 0.06), (1.08, 0.06), (1.12, 0.10)]], 0.008) * 0.8)))
     for i, L in enumerate((0.34, 0.29, 0.25, 0.21, 0.17)):         # spanners
         x = -0.44 + 0.105 * i
         S.box((x, 1.54 - L / 2, 0.036), (0.020, L, 0.008), "heat_steel", rot=(0, 0, r.normal(0, 1.5)), tones=None, dens=2)
@@ -342,7 +341,7 @@ def bench(S):
     S.tube([(0.345, 1.36, 0.04), (0.335, 1.26, 0.04)], [0.013, 0.016], 5, "wood", tone="dark", dens=1.8)
     # the tally: chalk straight on the concrete, over the board
     S.quad((-0.95, 2.02, 0.022), (0.55, 2.02, 0.022), (0.55, 1.64, 0.022), (-0.95, 1.64, 0.022), "stuff", layer="cut", names="WHITEWASH_LIGHT", dens=1.3, damp=0, dust=0, dirt=0.2, hard="",
-           decal=lambda c, rgb: (rgb, (own.tally(c, rgb * 0, 0.05, 0.03, (22, 17, 8)).max(-1) > 0.33).astype(float)))
+           decal=lambda c, rgb: (rgb, (own.tally(c, rgb * 0, 0.05, 0.03, (22, 14)).max(-1) > 0.33).astype(float)))
 
 
 def shelf(S):
@@ -388,10 +387,10 @@ def mat(S):
 
     def worn(c, rgb):
         rgb = carton(c, rgb) if c.face == "+y" else rgb
-        rgb = mix(rgb, "MUD", ss(0.55, 0.2, np.hypot(c.u / c.w - 0.5, c.v / c.h - 0.5) + 0.5 * (c.n(0.12, 6, 3) - 0.5)) * 0.65)
+        rgb = mix(rgb, "MUD", ss(0.55, 0.2, np.hypot(c.u / c.w - 0.5, c.v / c.h - 0.5) + 0.5 * (c.n(0.12, 6, 3) - 0.5)) * 0.35)
         return mix(rgb, "TAR", ((np.abs(c.u - c.w * 0.33) < 0.004) | (np.abs(c.u - c.w * 0.67) < 0.004)) * 0.6)
-    S.box((0, 0.018, 0), (1.25, 0.010, 0.62), "stuff", names=BOX, rot=(0, 4, 0), j=0.006, skip="-y", decal=worn, dens=1.0)
-    S.box((-0.36, 0.027, 0.12), (0.62, 0.010, 0.50), "stuff", names=BOX, rot=(0, -9, 0), j=0.006, skip="-y", decal=worn, dens=1.0)
+    S.box((0, 0.018, 0), (1.25, 0.010, 0.62), "stuff", names=BOX, big=0.25, k=0.2, bias=0.72, rot=(0, 4, 0), j=0.006, skip="-y", decal=worn, dens=1.0)
+    S.box((-0.36, 0.027, 0.12), (0.62, 0.010, 0.50), "stuff", names=BOX, big=0.25, k=0.2, bias=0.72, rot=(0, -9, 0), j=0.006, skip="-y", decal=worn, dens=1.0)
 
 
 def cellar(S):

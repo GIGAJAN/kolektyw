@@ -13,7 +13,7 @@ from plots_shapes import BLUE, OLD, rust_run
 
 CRACK = [(1.42, 3.42), (1.36, 3.58), (1.45, 3.72), (1.33, 3.86), (1.40, 4.02)]        # x, z on the cover slab: the steam's way out
 LID = (1.1, 3.1)
-OLDBRICK = "BRICK_SOOT BRICK_DARK OXIDE_RED BRICK_RED"
+OLDBRICK = "GUARD_BOOTS SOOT WOOD_DARK VARNISH DIRT"     # dull as the wall under the torch; the clean brick red would glow
 
 
 def iron(S, path, r, n=4, tones=None, **k):
@@ -94,8 +94,8 @@ def window(S):
         fold = c.n((0.06, 0.4, 0.06), 331, 2)
         rgb = ramp(0.2 + 0.9 * (fold - 0.3) + 0.2 * (c.fine - 0.5), ["CINDER", "ETERNIT_DARK", "TILE_GREEN_GREY", "ETERNIT_LIGHT"])
         rgb = mix(rgb, "MUD", ss(0.45, 0.75, c.n(0.15, 332, 3)) * 0.7)
-        return rgb, 1.0 - c.poly([(c.w * 0.12, c.h * 0.42), (c.w * 0.30, c.h * 0.50), (c.w * 0.16, c.h * 0.66)])
-    S.grid([[(1.24 - 1.28 * k / 5, 2.03 - 0.86 * i / 3, 0.06 + 0.015 * np.sin(2 * k + i)) for k in range(6)] for i in range(4)], "stuff", layer="cut", names="TILE_GREEN_GREY", decal=foil)
+        return mix(rgb, "NEAR_BLACK", c.poly([(c.w * 0.12, c.h * 0.42), (c.w * 0.30, c.h * 0.50), (c.w * 0.16, c.h * 0.66)]))      # torn: dark behind it
+    S.grid([[(1.24 - 1.28 * k / 5, 2.03 - 0.86 * i / 3, 0.06 + 0.015 * np.sin(2 * k + i)) for k in range(6)] for i in range(4)], "stuff", names="TILE_GREEN_GREY", decal=foil)
     for y, w, a, b, t in ((1.97, 0.16, -0.12, 1.31, 0.02), (1.81, 0.14, -0.08, 1.36, -0.015), (1.545, 0.19, -0.15, 1.28, 0.03), (1.365, 0.15, -0.10, 1.33, 0.0), (1.22, 0.13, -0.05, 1.29, -0.02)):
         beam(S, (a, y - t, -0.022 - 0.01 * (y > 1.9)), (b, y + t, -0.022), (0.024, w), tone=OLD[int(S.rng.integers(len(OLD)))], nails=((a + 0.1, y, -0.036), (b - 0.1, y, -0.036)), j=0.004)
     beam(S, (0.86, 1.12, -0.045), (0.80, 2.08, -0.050), (0.022, 0.10), tone="grey", nails=((0.85, 1.25, -0.06), (0.81, 1.95, -0.06)))
@@ -106,21 +106,21 @@ def hole_edge(S):
     laid aside, in a row. x 0 = the wall's outer face, z 0 = the middle of the gap."""
     S.piece("hole_edge")
     r = S.rng
-    sooty = lambda c, rgb: mix(mix(rgb, "BRICK_SOOT", ss(0.45, 0.75, c.n(0.10, 81, 2)) * 0.6), "MORTAR_GREY", ((c.P[..., 1] % 0.075) < 0.010) * 0.7)
+    sooty = lambda c, rgb: mix(mix(rgb, "BRICK_SOOT", ss(0.45, 0.75, c.n(0.10, 81, 2)) * 0.6), "MORTAR_DARK", ((c.P[..., 1] % 0.075) < 0.010) * (c.n(0.05, 82) > 0.35) * 0.8)
     for side in (-1, 1):
         y = 0.0
         while y < 1.34:
             h = 0.075 * int(r.integers(1, 3))
             out = r.choice([0.02, 0.05, 0.09, 0.13]) + 0.05 * (y > 1.05)
-            S.box((-0.2 + r.normal(0, 0.012), y + h / 2, side * (0.5 - out / 2 + 0.02)), (0.40 - r.uniform(0, 0.06), h - 0.008, out + 0.04), "brick", j=0.008, skip="-z" if side < 0 else "+z", decal=sooty, dens=1.1, solid=False)
+            S.box((-0.2 + r.normal(0, 0.012), y + h / 2, side * (0.5 - out / 2 + 0.02)), (0.40 - r.uniform(0, 0.06), h - 0.008, out + 0.04), "stuff", names=OLDBRICK, big=0.8, cell=0.09, j=0.008, skip="-z" if side < 0 else "+z", decal=sooty, dens=1.1, solid=False)
             y += h
     z = -0.40
     while z < 0.40:
         w, d = r.uniform(0.11, 0.24), r.choice([0.03, 0.075, 0.11, 0.05])
-        S.box((-0.2, 1.36 - d / 2, z + w / 2), (0.38, d + 0.03, w - 0.01), "brick", j=0.008, skip="+y", decal=sooty, dens=1.1, solid=False)
+        S.box((-0.2, 1.36 - d / 2, z + w / 2), (0.38, d + 0.03, w - 0.01), "stuff", names=OLDBRICK, big=0.8, cell=0.09, j=0.008, skip="+y", decal=sooty, dens=1.1, solid=False)
         z += w
     for x, y, q, t in ((0.16, 0.06, 0.66, 4), (0.17, 0.06, 0.81, -6), (0.16, 0.13, 0.735, 9), (0.42, 0.06, 0.72, 70), (0.55, 0.05, 0.40, 25)):
-        S.box((x, y, q), (0.25, 0.066, 0.12), "brick", rot=(0, t, 0), j=0.006, skip="-y")
+        S.box((x, y, q), (0.25, 0.066, 0.12), "stuff", names=OLDBRICK, big=0.8, cell=0.09, rot=(0, t, 0), j=0.006, skip="-y")
 
 
 def wheel(S, x, r, spokes, tyre, tones, thin):
