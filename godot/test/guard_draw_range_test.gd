@@ -76,7 +76,8 @@ func _run() -> void:
 	while not b.guards.done and Time.get_ticks_msec() - t0 < TIMEOUT_MS:
 		await physics_frame
 	var guards: Array = b.guards.guards
-	_check(not guards.is_empty() and b.guards.dogs.size() == guards.size(), "%d guards, %d dogs spawned" % [guards.size(), b.guards.dogs.size()])
+	var with_dog: int = (GameData.load_data("depot6/guards")["guards"] as Array).filter(func(d: Dictionary) -> bool: return d.get("dog", true)).size()
+	_check(not guards.is_empty() and b.guards.dogs.size() == with_dog, "%d guards, %d dogs spawned" % [guards.size(), b.guards.dogs.size()])
 	if guards.is_empty():
 		_finish()
 		return

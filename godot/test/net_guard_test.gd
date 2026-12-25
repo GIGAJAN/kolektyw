@@ -118,8 +118,8 @@ func _run() -> void:
 	var cg := _guards(c)
 	Depot6Guards.dog_chance_override = -1.0
 	Depot6Guards.dog_seed = -1
-	_check(hg.done and cg.done and hg.guards.size() == 2 and cg.guards.size() == 2, "guards not spawned: %d / %d" % [hg.guards.size(), cg.guards.size()])
-	_check(hg.brains.size() == 2 and cg.brains.is_empty(), "brains: host %d, guest %d" % [hg.brains.size(), cg.brains.size()])
+	_check(hg.done and cg.done and hg.guards.size() == 4 and cg.guards.size() == 4, "guards not spawned: %d / %d" % [hg.guards.size(), cg.guards.size()])
+	_check(hg.brains.size() == 4 and hg.duos.size() == 1 and cg.brains.is_empty() and cg.duos.is_empty(), "brains: host %d, guest %d" % [hg.brains.size(), cg.brains.size()])
 	_check(hg.dogs.size() == 2, "host dogs: %d" % hg.dogs.size())
 	_check(await _wait(func(): return cg.dogs.size() == hg.dogs.size(), 60) >= 0, "dog count: host %d, guest %d" % [hg.dogs.size(), cg.dogs.size()])
 	for d in cg.dogs:
@@ -129,6 +129,7 @@ func _run() -> void:
 	if _fails.is_empty():
 		await _follow(h, hg, cg)
 		await _events(hg, cg)
+		await _pair(hg, cg)
 		await _bag(hg, cg)
 	for n in [c, h]:
 		n.leave()
@@ -158,10 +159,11 @@ func _follow(h: Node, hg: Depot6Guards, cg: Depot6Guards) -> void:
 				var f0: Vector3 = g.forward()
 				g.go_to(g.global_position + Vector3(-f0.z, 0.0, f0.x) * 12.0)
 		await physics_frame
-		for i in 2:
+		for i in 4:
 			var a := _off(hg.guards[i], cg.guards[i])
-			var b := _off(hg.dogs[i], cg.dogs[i])
 			worst["guard"] = Vector2(maxf(worst["guard"].x, a.x), maxf(worst["guard"].y, a.y))
+		for i in 2:   # the two with dogs
+			var b := _off(hg.dogs[i], cg.dogs[i])
 			worst["dog"] = Vector2(maxf(worst["dog"].x, b.x), maxf(worst["dog"].y, b.y))
 			moved[i] += hg.guards[i].global_position.distance_to(was[i])
 			was[i] = hg.guards[i].global_position
@@ -215,6 +217,34 @@ func _events(hg: Depot6Guards, cg: Depot6Guards) -> void:
 	hg.guards[1].global_position += Vector3(10.0, 0.0, 0.0)
 	n = await _wait(func(): return _off(hg.guards[1], cg.guards[1]).x < MAX_APART, FPS)
 	_check(n >= 0 and n <= int(0.2 * FPS), "a 10 m jump did not arrive at once")
+
+# The second pair (#1105): the old one's smoke and his "join" reach the guest, each with its own line.
+func _pair(hg: Depot6Guards, cg: Depot6Guards) -> void:
+	var duo := hg.duos[0]
+	for br in hg.brains:
+		br.age = 100.0
+	duo.old.set_state("patrol")
+	duo.young.set_state("patrol")
+	var copy := cg.guards[3]
+	duo.start_smoke()
+	var pose := "smoke" if GuardPose.STATE_WEIGHTS.has("smoke") else "idle"
+	var n := await _wait(func(): return copy.model.get_state() == pose and _bubble_is(copy, "smoke"), FPS)
+	_check(n >= 0 and n <= int(0.3 * FPS), "the smoke (%s, its line) not on the guest: pose %s" % [pose, copy.model.get_state()])
+	duo.young.send_to_check(duo.young.guard.global_position + Vector3(0.0, 0.0, 30.0))
+	n = await _wait(func(): return duo.old.state == "join", 4 * FPS)
+	_check(n >= 0, "the host's old one did not join (%s / %s)" % [duo.old.state, duo.young.state])
+	n = await _wait(func(): return copy.get_meta("brain_state") == "join" and _bubble_is(copy, "join"), FPS)
+	_check(n >= 0 and n <= int(0.3 * FPS), "join (state %s and its line) not on the guest" % copy.get_meta("brain_state"))
+	print("the pair on the guest: smoke pose '%s', join, lines '%s'" % [pose, (copy.get_node("Says") as Label3D).text])
+
+# Whether the guest's copy shows one of Musor's lines of this kind, Russian over Polish.
+func _bubble_is(g: GuardPatrol, key: String) -> bool:
+	var say := g.get_node_or_null("Says") as Label3D
+	if say == null or not say.visible:
+		return false
+	var sub := say.get_node_or_null("Pl") as Label3D
+	return sub != null and (GameData.load_data("guards")["DUO_LINES"]["musor"][key] as Array).any(
+			func(l: Dictionary) -> bool: return l["ru"] == say.text and l["pl"] == sub.text)
 
 # 3. The bag: a room open = the game goes on and our player is held; alone it pauses.
 func _bag(hg: Depot6Guards, cg: Depot6Guards) -> void:

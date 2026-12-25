@@ -116,7 +116,7 @@ func _trail(dt: float) -> void:
 	var far := near + float(_old_cfg["followSlack"])
 	if old.state == "return" and gap <= far:
 		old.set_state("patrol")   # back at his side: his "return" ends here, he has no route point to reach
-	if gap > far:
+	if gap > far or (waiting and gap > near):   # waited for: he comes right up, or both would stand
 		if not _trailing:
 			_repath = 0.0
 		_trailing = true
