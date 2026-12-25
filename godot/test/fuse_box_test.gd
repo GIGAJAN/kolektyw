@@ -19,6 +19,7 @@ var _gs: Node
 var _spawn := Vector3.ZERO   # where the raid puts the player (the walk to each box starts there)
 
 func _initialize() -> void:
+	load("res://scripts/depot6/depot6_guards.gd").set("roll_places", false)  # walks laid out with the guards on their own beats (#1117)
 	DirAccess.remove_absolute("user://save.json")
 	Depot6Doors.start_open = true   # the player opens them with E; the walk to each box goes through
 	var places := root.get_node_or_null("Places")
