@@ -7,6 +7,7 @@ extends RefCounted
 const GameData := preload("res://scripts/game_data.gd")
 const Proc := preload("res://scripts/cellar_processing.gd")
 const News := preload("res://scripts/news_logic.gd")
+const Karma := preload("res://scripts/karma_logic.gd")
 
 # The same numbers as hard-coded in prices.js (they are not in src/data/market.js).
 const FLOOR_FACTOR := 0.2  # a price never drops below a fifth of the base price...
@@ -40,6 +41,10 @@ static func price_of(gs: Node, metal_id: String) -> float:
 static func is_precious(metal_id: String) -> bool:
 	return metal_id in (_precious()["metals"] as Array)
 
+# The price per kg as the buyer pays it to you: today's price less what the talk about lids takes off (#1128).
+static func paid_price_of(gs: Node, metal_id: String) -> float:
+	return price_of(gs, metal_id) * Karma.price_mult(gs)
+
 # What a buyer pays for `kg` sold in one go, and the price afterwards.
 # Precious metals have limited demand: a big batch slides the price down (PRECIOUS in data/market.json).
 static func quote_sale(gs: Node, metal_id: String, kg: float) -> Dictionary:
@@ -71,9 +76,9 @@ static func change_percent(gs: Node, metal_id: String) -> float:
 	var before := yesterday_of(gs, metal_id)
 	return (price_of(gs, metal_id) - before) / before * 100.0 if before > 0.0 else 0.0
 
-# Whole roubles (the buyer rounds).
+# Whole roubles (the buyer rounds). Karma cuts only what is paid here, never the stored price (it would pile up sale by sale).
 static func value_of(gs: Node, metal_id: String, kg: float) -> int:
-	return roundi(float(quote_sale(gs, metal_id, kg)["pay"]))
+	return roundi(float(quote_sale(gs, metal_id, kg)["pay"]) * Karma.price_mult(gs))
 
 # Sells `kg` (default: all you have). Returns the roubles paid. Does not save: the caller does.
 static func sell_metal(gs: Node, metal_id: String, kg := -1.0) -> int:

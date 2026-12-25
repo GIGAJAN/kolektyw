@@ -581,6 +581,7 @@ A guarded lot behind a housing estate where people pay by the night because at h
 - The railway worker (`src/raid/sounds/workerSounds.js`): all quiet, so you hear him from 15-20 m before you see him. Boots on gravel in step with his walk, a tuneless little whistle now and then while he works at the wagons, an occasional cough, throat-clear or sigh, a knuckle tapping the axle box (a dull knock, never a hammer). At his pee break a zip, a soft quiet trickle on leaves, a contented sigh and a zip again (warm humour, nothing shown). When he sees a theft: a startled "Hej!" and a hurried "Ochrona!", each man with his own pitch (90-130 Hz).
 - Smoke break: a match struck (dry scratch, a flare, then a long tired exhale) when a guard lights up (`src/raid/sounds/raidSounds.js`, 'match').
 - Militia raid (`src/cellar/policeRaid.js`): three dull knuckle knocks on wood, a heavy low thud and splintering when the door goes, boots on concrete, and a muffled radio murmur nobody can understand. No shouting voices, only the caption text.
+- The radio's accident news (manhole lids, #1128, `godot/data/karma.json`): text in the radio's dry, warm voice. Nobody ever dies, the victim is never mocked; the worse the karma, the more serious, with neighbours helping.
 
 ## 7. Inspirations (games, films, photos)
 

@@ -155,6 +155,12 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 
 - Repairing the wreck costs **250 rub. + 8 kg steel**, once (#852; `godot/data/cart.json` `WRECK`). **Provisional**, set by the conductor on 23.12, to be corrected after playing. Saves from before the wreck keep their cart.
 
+## Karma: stolen manhole lids (#1128)
+
+- One lid = karma -10 (floor -100); a morning with no theft gives 5 back. Numbers in `godot/data/karma.json`, starting values, to be corrected after playing.
+- After a night with thefts the radio tells of an accident and Heat rises: karma above -20: +10; -20 and below: +20; -50 and below: +30.
+- The scrapyard pays 100% at karma 0, down to 85% at -60 and below (100 kg of steel: 200 -> 185 at -30 -> 170 rub.). Stored prices do not change.
+
 ## The kiosk (#760, #772)
 
 **Agreed 23.12 (Maciej, for the team); starting values, to be corrected after play.** All in `godot/data/shop.json` (it wins over any `priceRub` elsewhere). The shelf is full again every game day; in a room it is shared.
