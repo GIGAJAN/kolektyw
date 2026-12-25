@@ -510,6 +510,9 @@ _comment@1 "Written by tool…" · meshes@1 L48
 ## props_stops.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
 
+## props_water.json (20 lines)
+_comment@1 "Written by tool…" · meshes@1 L18
+
 ## rolling.json (33 lines)
 _comment@1 "Wagons and the …" · kinds@2 D8 · placements@12 L18
 
@@ -634,9 +637,10 @@ siding@13879 L181 · sidingAtFence@14967 D4
 ## vl10.json (41 lines)
 _comment@1 "The VL10 electr…" · track@2 "t6" · s@3 28 · sec@4 D27 · bogie@19 D7 · roof@22 D5 · repair@29 D16 · look@37 D3 · gearLook@38 D5 · colour@39 D1
 
-## water_station.json (32 lines)
+## water_station.json (55 lines)
 _comment@1 "The old water w…" · _basins@2 "Three open sett…" · basins@3 D7 · _valve@14 "The big valve o…" · mains@15 L2 · partition@16 D4 · filters@17 D5
-tank@18 D3 · _pieces@19 "piece of prop s…" · outside@20 L0 · inside@21 L0 · solids_outside@22 L3 · solids_inside@27 L5
+tank@18 D3 · _surface@19 "Look of the wat…" · surface@20 D6 · _pieces@22 "piece of prop s…" · outside@23 L8 · inside@33 L10 · solids_outside@45 L3
+solids_inside@50 L5
 
 ## wrecks.json (32 lines)
 _comment@1 "The wrecks of d…" · wagons@2 L12 · loco@16 D12 · stacks@30 D4

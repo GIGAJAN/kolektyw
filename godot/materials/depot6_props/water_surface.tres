@@ -1,0 +1,16 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/cellar_water.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://materials/depot6_props/water_surface.png" id="2_tex"]
+
+; The water of the settling basins (#1125). Written by tools/depot_water_surface.py from data/depot6/water_station.json, never by hand.
+[resource]
+shader = ExtResource("1_sh")
+shader_parameter/tex = ExtResource("2_tex")
+shader_parameter/plan = Vector4(40.5, 143.5, 19, 8.5)
+shader_parameter/strength = 0.22
+shader_parameter/across = 0.1
+shader_parameter/along = 1.5
+shader_parameter/wobble = 1.1
+shader_parameter/steps = 4.0
+shader_parameter/texels = 40.0

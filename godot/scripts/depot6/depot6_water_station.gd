@@ -71,10 +71,6 @@ static func dress(parent: Node3D) -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "BasinWater"
 	mi.mesh = st.commit()
-	var mat := StandardMaterial3D.new()  # plain dark water until its own picture is accepted
-	mat.albedo_color = Palette.DITCH_WATER
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.roughness = 0.35
-	mi.material_override = mat
+	mi.material_override = load("res://materials/depot6_props/water_surface.tres")  # painted by tools/depot_water_surface.py
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	parent.add_child(mi)
