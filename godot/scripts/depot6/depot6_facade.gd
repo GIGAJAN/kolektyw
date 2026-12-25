@@ -90,6 +90,8 @@ static func emit(zone: Depot6Zone, s: Dictionary, ops: Array, cfg: Dictionary) -
 		_b(zone, s, a0, a1, h - float(F["corniceH"]), h, 0.0, float(F["corniceOut"]), dark)
 	# lintels over every door / gate
 	for o in ops:
+		if o.get("broken", false):  # a hole knocked through (#1103): nobody laid a lintel over it
+			continue
 		var ext := float(F["lintelExtra"])
 		_b(zone, s, maxf(a0, o["a"] - ext), minf(a1, o["b"] + ext), o["top"], o["top"] + float(F["lintelH"]), 0.0, float(F["lintelOut"]), dark)
 		if col == "brick" and not s.has("photo") and float(F["gateSootH"]) > float(F["lintelH"]):  # soot above the gate (off at 0: no flat box on the brick, #501)
@@ -163,6 +165,11 @@ static func _windows(s: Dictionary, ops: Array, F: Dictionary, cfg: Dictionary, 
 	var rows: Dictionary = (cfg.get("windowRows", {}) as Dictionary).get(String(s["r"]["id"]), {})
 	if not rows.is_empty():
 		return _row_windows(s, rows)  # hand-placed rows, one window per floor (#618)
+	var placed: Dictionary = (cfg.get("blockWindows", {}) as Dictionary).get(String(s["r"]["id"]), {})
+	if not placed.is_empty():  # glass-block windows put by hand (#1103)
+		for w: Array in placed.get(String(s["side"]), []):
+			res.append({"a0": float(w[0]), "a1": float(w[1]), "y0": float(w[2]), "y1": float(w[3]), "kind": "luksfer"})
+		return res
 	var col: String = s["color"]
 	var h: float = s["h"]
 	var a0: float = s["a0"]

@@ -286,6 +286,7 @@ func _build() -> void:
 	bz.collider(x0 - t, x0, 0.0, wh, z0, z1)
 	bz.collider(x1, x1 + t, 0.0, wh, z0, z1)
 
+	Depot6HeatNode.build(zones["heatNode"], cells.zone_of("wezel") as Depot6Zone, cfg)  # the rival scrap collector's old heat node (#1103)
 	Depot6CastSkin.build(zones.values() + cells.cells.map(func(c: Dictionary) -> Depot6Zone: return c["zone"]))  # photo concrete on whatever is still painted (#1020)
 
 	# 6. nodes: meshes (switched by distance) and colliders
@@ -299,6 +300,7 @@ func _build() -> void:
 	for p: Array in office_lamps["bulbs"]:
 		Depot6GatehouseLight.build(zone_nodes[zone_cache["biuro"].zone_name], office_lamps, p, "office")
 	cells.finish(self)
+	Depot6HeatNode.dress(zone_nodes["heatNode"])
 	for c in cells.cells:  # the loco's number plates go into its hall's interior node, so they show only when the hall does
 		if c["zone"] == Depot6VL10.label_zone:
 			Depot6VL10.attach_labels(c["interior"])

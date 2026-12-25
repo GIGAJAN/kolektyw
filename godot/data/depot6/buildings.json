@@ -785,6 +785,17 @@
       "label": ""
     },
     {
+      "id": "wezel",
+      "kind": "new",
+      "rect": {
+        "x0": 90.5,
+        "x1": 97.5,
+        "z0": 80,
+        "z1": 85.4
+      },
+      "label": "węzeł ciepłowniczy"
+    },
+    {
       "id": "garMur",
       "kind": "oldObj",
       "rect": {
