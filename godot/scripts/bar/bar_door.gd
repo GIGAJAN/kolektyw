@@ -10,14 +10,20 @@ func _leaf_mesh(_w: float, _h: float, _t: float, _mat: Material) -> ArrayMesh:
 func _frame_mesh(_fw: float, _d: float, _mat: Material) -> ArrayMesh:
 	return ArrayMesh.new()
 
-func hang() -> void:
+## The bar's look on the hinge: no frame of its own, the baked leaf. `bar` = where the bar stands, seen from the door's parent
+## (the mesh is drawn in the bar's axes, where the door stands shut in it). Depot 6 uses only this and free_sides.
+func dress(bar := Transform3D.IDENTITY) -> void:
 	free_sides = {1: true, -1: false}
 	get_node("Frame").free()
 	var leaf := get_node("Pivot/Leaf") as MeshInstance3D
 	leaf.material_override = look.material_override
 	leaf.layers = look.layers
-	leaf.position = -(position + _pivot.position)  # the mesh is drawn where the door stands in the bar
+	leaf.transform = (transform * Transform3D(Basis.IDENTITY, _pivot.position)).affine_inverse() * bar
 	look.free()
+
+## In the sample: the door's own handling on top of the look.
+func hang() -> void:
+	dress()
 	occupied_fn = _somebody
 	asked.connect(func(_d: SwingDoor) -> void: use(get_tree().get_first_node_in_group("player") as Node3D))
 

@@ -1,0 +1,9 @@
+{
+  "_comment": "The station bar «ПРОМИЛЬЧИК» in depot 6 (#1123, scripts/depot6/depot6_bar.gd). The house itself is the accepted one of the two look samples (data/bar/sample.json, outside.json); here only where it stands and how far it is drawn. at = where the samples' origin goes, y = lift so the room's floor clears the ground; ry = half turn (0 or 180 only: the colliders stay upright boxes), 180 = the shop window looks at the station road, so depot x = at.x - x, depot z = at.z - z. Its footprint is also in buildings.json (item bar) for trees and the ground. interiorDraw = metres at which what stands in the room stops being drawn (walls, ceiling, window, curtain and sign stay as long as the house, or one would see through it), margin = that switch's slack; fadeBegin, fadeLength = distance fade of its lamps, as at the gatehouse.",
+  "at": [-19.2, 0.02, -13.2],
+  "ry": 180,
+  "interiorDraw": 30,
+  "margin": 3,
+  "fadeBegin": 45,
+  "fadeLength": 10
+}

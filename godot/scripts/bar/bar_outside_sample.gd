@@ -47,6 +47,11 @@ func _hang_door() -> void:
 
 # The room keeps the ambient light the person accepted: a probe that sees nothing (cull mask 0), only gives its own ambient inside its box. The fog follows the player.
 func _airs() -> void:
+	_probe()
+	_env = ($WorldEnvironment as WorldEnvironment).environment
+	_night = {"colour": _env.fog_light_color, "from": _env.fog_depth_begin, "to": _env.fog_depth_end}
+
+func _probe() -> ReflectionProbe:
 	var a: Dictionary = _out["air"]
 	var r: Dictionary = _cfg["room"]
 	var colours := (Pal.new().get_script() as GDScript).get_script_constant_map()
@@ -65,8 +70,7 @@ func _airs() -> void:
 	probe.ambient_color = colours[String(a["ambient"])]
 	probe.ambient_color_energy = float(a["ambient_energy"])
 	add_child(probe)
-	_env = ($WorldEnvironment as WorldEnvironment).environment
-	_night = {"colour": _env.fog_light_color, "from": _env.fog_depth_begin, "to": _env.fog_depth_end}
+	return probe
 
 func _process(_delta: float) -> void:
 	var k := _indoors(($Player as Node3D).global_position)
