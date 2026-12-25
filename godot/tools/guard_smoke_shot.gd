@@ -1,5 +1,5 @@
 # The guard's smoke break (#1105) in one picture; needs a real window, NOT --headless:
-#   python godot/tools/quiet.py --fixed-fps 60 --resolution 960x720 -s res://tools/guard_smoke_shot.gd -- <out.png>
+#   python godot/tools/quiet.py --fixed-fps 60 --resolution 960x720 -s res://tools/guard_smoke_shot.gd -- <out.png> [side.png]
 # Left to right: musor full figure (viewer), his face on the drag (viewer), and depot 6 at night from 12 m, on the drag.
 # Prints one PERF line per state: what one guard costs idle and smoking.
 extends SceneTree
@@ -38,6 +38,8 @@ func _run() -> void:
 	var viewer := (load("res://scenes/npc/guard_viewer.tscn") as PackedScene).instantiate()
 	root.add_child(viewer)
 	var g := viewer.guards["smoke"] as RailwayGuard
+	for l in g.find_children("*", "Label3D", true, false):
+		(l as Label3D).visible = false
 	viewer.view("smoke")
 	await _frames(200)
 	await _until(g, 2.0)
@@ -45,11 +47,16 @@ func _run() -> void:
 	viewer.view("smoke_face")
 	await _until(g, 0.7)
 	_grab()
+	viewer.view("smoke")
 	for state in ["idle", "smoke"]:
 		g.play(state)
 		await _frames(200)
 		print("PERF %s draw_calls=%d primitives=%d" % [state, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
 			Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+	if OS.get_cmdline_user_args().size() > 1:   # a side view as well, to check the pose
+		viewer.view("side:smoke")
+		await _until(g, 2.2)
+		root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[1])
 	viewer.free()
 
 	var place := (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
@@ -68,6 +75,8 @@ func _run() -> void:
 	man.process_mode = Node.PROCESS_MODE_ALWAYS
 	man.build("musor")
 	man.play("smoke")
+	guard.rotation.y += 1.6   # away from the lit guardhouse door
+	(player.get_node("Head/Camera3D/Flashlight") as Light3D).visible = false
 	player.global_position = guard.global_position - guard.global_basis.z.rotated(Vector3.UP, 0.25) * FAR
 	player.look_at(guard.global_position)
 	(player.get_node("Head") as Node3D).rotation.x = 0.0

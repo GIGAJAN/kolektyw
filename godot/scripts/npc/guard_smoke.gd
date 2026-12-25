@@ -65,7 +65,7 @@ func _init(model: Node3D, head: Node3D, v: Dictionary, numbers: Dictionary) -> v
 	mm.instance_count = int(_n.pool)
 	mm.visible_instance_count = 0
 	smoke.multimesh = mm
-	smoke.material_override = _smoke_mat()
+	smoke.material_override = _smoke_mat(float(_n.smoke_glow))
 	smoke.custom_aabb = AABB(Vector3(-1.5, -1.0, -1.5), Vector3(3.0, 3.0, 3.0))
 	smoke.visible = false
 	model.add_child(smoke)
@@ -151,11 +151,14 @@ func _drift(dt: float, cam: Camera3D) -> void:
 	mm.visible_instance_count = alive.size()
 	smoke.visible = not alive.is_empty()
 
-# Lit like everything else: in the dark the smoke is dark, and it shows up in the beam of a torch.
-static func _smoke_mat() -> StandardMaterial3D:
+# Lit like everything else, so it is dark at night and shows up in the beam of a torch; `glow` keeps a trace of it in the shade.
+static func _smoke_mat(glow: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = Palette.GUARD_SMOKE
 	m.albedo_texture = _smoke_tex()
+	m.emission_enabled = true
+	m.emission = Palette.GUARD_SMOKE
+	m.emission_energy_multiplier = glow
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	m.vertex_color_use_as_albedo = true
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA

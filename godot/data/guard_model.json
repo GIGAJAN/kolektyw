@@ -24,6 +24,7 @@
     "wisp_every": 0.35,
     "wisp": { "size": 0.04, "grow": 0.12, "life": 2.2, "alpha": 0.35 },
     "puff": { "size": 0.06, "grow": 0.35, "life": 1.8, "alpha": 0.5 },
+    "smoke_glow": 0.25,
     "far_size": 0.006,
     "far_size_max": 0.2
   }

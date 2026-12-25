@@ -44,10 +44,13 @@ const SCAN_SPEED := 0.9        # radians per second of the sweep
 const STAGGER_ARM := -0.12     # torch arm hanging, beam on the ground near his feet
 const STAGGER_TILT := 0.9
 const STAGGER_KNEE := 0.35     # soft knees
-const SMOKE_ARM := 0.04        # torch arm straight down his side
+const SMOKE_ARM := -0.14       # torch arm hanging straight down from the rounded shoulders
 const SMOKE_TILT := 1.35       # the dark torch points at the ground
-const SMOKE_HIP := -0.26       # the resting leg, eased a little ahead
-const SMOKE_KNEE := 0.34
+const SMOKE_HIP := -0.32       # the resting leg, eased a little ahead
+const SMOKE_KNEE := 0.36
+const SMOKE_SLUMP := 0.13      # rounded back; the head stays up
+const SMOKE_TURN := -0.16      # one shoulder ahead of the other: he does not stand to attention
+const SMOKE_SINK := 0.01       # half of what the bent knee lifts that boot
 
 static func target_weights(state: String) -> Dictionary:
 	var out := {}
@@ -102,12 +105,12 @@ static func compute(w: Dictionary, phase: float, t: float, v: Dictionary) -> Dic
 	# The dip is deeper on the bad leg, so the limp reads from a distance and in footsteps.
 	var dip := maxf(0.0, -s) * 0.030 + maxf(0.0, s) * 0.012
 	var breath := sin(t * 1.7)
-	o["body_y"] = -gait * dip * lerpf(1.0, 1.8, run) - crouch * crouch_drop(v) + breath * 0.004
+	o["body_y"] = -gait * dip * lerpf(1.0, 1.8, run) - crouch * crouch_drop(v) - smoke * SMOKE_SINK + breath * 0.004
 	o["body_z"] = sin(t * 1.25) * 0.038 + stagger * sin(t * 3.4) * 0.11   # the drunk sway, always; much worse after a blow
 	o["body_x"] = sin(t * 0.7) * 0.016 + run * 0.05 + stagger * sin(t * 2.3) * 0.08
-	o["upper_x"] = crouch * CROUCH_UPPER + run * 0.14 + cuff * 0.12 + stagger * 0.3 + smoke * 0.07 + breath * 0.012
+	o["upper_x"] = crouch * CROUCH_UPPER + run * 0.14 + cuff * 0.12 + stagger * 0.3 + smoke * SMOKE_SLUMP + breath * 0.012
 	var sweep := sin(t * SCAN_SPEED)
-	o["upper_y"] = scan * 0.45 * sweep
+	o["upper_y"] = scan * 0.45 * sweep + smoke * SMOKE_TURN
 
 	# Arms: the torch arm stays out in front; the baton arm swings against the left leg.
 	var raise_x := raise_arm(v)
@@ -116,7 +119,7 @@ static func compute(w: Dictionary, phase: float, t: float, v: Dictionary) -> Dic
 		+ cuff * (CUFF_ARM_L - GuardBody.TORCH_ARM) + stagger * (STAGGER_ARM - GuardBody.TORCH_ARM) \
 		+ smoke * (SMOKE_ARM - GuardBody.TORCH_ARM)
 	var clutch := clutch_arm(v)
-	o["armR_x"] = gait * s * lerpf(0.30, 0.85, run) + cuff * CUFF_ARM_R + raise * -0.1 + stagger * float(clutch.x)
+	o["armR_x"] = gait * s * lerpf(0.30, 0.85, run) + cuff * CUFF_ARM_R + raise * -0.1 + smoke * -0.10 + stagger * float(clutch.x)
 	o["armL_z"] = cuff * 0.30
 	o["armR_z"] = cuff * -0.30 + stagger * float(clutch.z)
 	o["armR_len"] = lerpf(1.0, float(clutch.len), stagger)
@@ -126,7 +129,7 @@ static func compute(w: Dictionary, phase: float, t: float, v: Dictionary) -> Dic
 		+ stagger * (STAGGER_TILT - GuardBody.TORCH_TILT) + smoke * (SMOKE_TILT - GuardBody.TORCH_TILT)
 
 	# Head: carried forward, lolling a beat behind the body; sweeping when he looks around.
-	o["head_x"] = 0.16 - crouch * 0.5 - raise * 0.06 + stagger * 0.2 + sin(t * 0.9) * 0.015 * (1.0 - crouch)
+	o["head_x"] = 0.16 - crouch * 0.5 - raise * 0.06 + stagger * 0.2 - smoke * SMOKE_SLUMP * 0.8 + sin(t * 0.9) * 0.015 * (1.0 - crouch)
 	o["head_z"] = sin(t * 1.25 - 0.7) * 0.055
 	o["head_y"] = sin(t * 0.55) * 0.10 * (1.0 - scan) * (1.0 - stagger) + scan * 0.60 * sin(t * SCAN_SPEED - 0.5)
 	return o
