@@ -51,6 +51,7 @@ func _run() -> void:
 	_test_fit()
 	_test_wagons()
 	_test_pit()
+	_test_coping()
 	_test_deck()
 	_test_stops()
 	_test_bushes()
@@ -198,6 +199,33 @@ func _test_pit() -> void:
 			last = y
 			z += 0.2
 		_check(absf(last) < 0.02, "ramp x=%.1f ends at y %.2f, not at the ground" % [xc, last])
+
+# The coping may not end flush with the hole: there its face shares a plane with the cut edges of the ground and the two flicker.
+func _test_coping() -> void:
+	var r := Rect2()
+	for it in GameData.load_data("depot6/buildings")["ITEMS"]:
+		if it.get("id", "") == "table":
+			r = Depot6Table.hole(it)
+	var faces := 0
+	var flush := 0
+	for m: MeshInstance3D in _b.find_children("*", "MeshInstance3D", true, false):
+		for s in (m.mesh.get_surface_count() if m.mesh != null else 0):
+			var mat := m.get_active_material(s)
+			if mat == null or mat.resource_name != Depot6CastSkin.TABLE:
+				continue
+			var v: PackedVector3Array = m.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			for i in range(0, v.size() - 2, 3):  # merged meshes have no index
+				var lo := m.global_transform * v[i].min(v[i + 1]).min(v[i + 2])
+				var hi := m.global_transform * v[i].max(v[i + 1]).max(v[i + 2])
+				if lo.y < -0.001 or hi.y < 0.05:
+					continue
+				faces += 1
+				for x in [r.position.x, r.end.x]:
+					flush += int(absf(lo.x - x) < 0.005 and absf(hi.x - x) < 0.005)
+				for z in [r.position.y, r.end.y]:
+					flush += int(absf(lo.z - z) < 0.005 and absf(hi.z - z) < 0.005)
+	_check(faces > 0, "no coping found round the pit")
+	_check(flush == 0, "%d triangles of the coping lie flush with the hole in the ground: they flicker" % flush)
 
 func _capsule_hits(x: float, z: float, feet: float, height: float) -> bool:
 	var cap := CapsuleShape3D.new()
