@@ -38,6 +38,7 @@ import depot_stops_shapes                                         # noqa: E402
 import depot_machines_shapes                                      # noqa: E402
 import depot_heat_shapes                                          # noqa: E402
 import depot_annex_shapes                                         # noqa: E402
+import depot_node_shapes                                          # noqa: E402
 
 DATA, MATS = os.path.join(HERE, "..", "data", "depot6"), os.path.join(HERE, "..", "materials", "depot6_props")
 #        shapes, atlas width, brightness
@@ -47,6 +48,7 @@ SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1), "canteen": (depot_canteen_s
         "foundry_east": (depot_foundry_sides.east, 2048, 1.0),
         "heat": (depot_heat_shapes.heat, 1024, 1.0),
         "annex": (depot_annex_shapes.annex, 1024, 1.0),
+        "node": (depot_node_shapes.node, 1024, 1.0),
         "machines": (depot_machines_shapes.machines, 1024, 1.0)}
 
 

@@ -1,13 +1,19 @@
-# Headless test of the depot 6 loot (#404, data/depot6/loot.json, pickup_spawner.gd, cable_run.gd).
+# Headless test of the depot 6 loot (#404, data/depot6/loot.json + loot_roll.json, loot_roll.gd, pickup_spawner.gd, cable_run.gd).
 #   godot --headless --path godot -s res://test/depot6_loot_test.gd
-# Checks: enough cables and loose pieces under place "depot"; every cable snapped to a wall; every spot is inside a building
-# and clear of the hall props; every loose piece rests on the floor under it (#666); the cables together weigh more than twice a bag; tearing one puts it in the bag and a new
-# visit no longer shows it. Prints "DEPOT6 LOOT OK" (exit 0) or "DEPOT6 LOOT FAIL: <reason>" (exit 1).
+# Checks: today's roll (#1101) is what lies under place "depot", enough cables and loose pieces; EVERY candidate spot of the
+# roll, not only today's, is put into the built place: a cable snaps to a wall, the spot is inside a building, clear of the
+# hall props, the piece rests on the floor under it (#666) and a player can get there (the walkable mesh from the gate; on
+# the upper floors a walk from today's fixed spots); the new ones are not under wagons, machines or furniture. Tearing a
+# cable puts it in the bag and a new visit no longer shows it. Prints "DEPOT6 LOOT OK" (exit 0) or "DEPOT6 LOOT FAIL: <reason>" (exit 1).
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const CableScript := preload("res://scripts/cable_run.gd")
 const PickupScript := preload("res://scripts/pickup_item.gd")
+const SpawnerScript := preload("res://scripts/pickup_spawner.gd")
+const LootRoll := preload("res://scripts/loot_roll.gd")
+const GATE := Vector3(31.5, 0, 33)
+const CELL := 0.25   # m, the walk over the upper floors
 
 var _fails: Array[String] = []
 
@@ -28,19 +34,192 @@ func _load() -> Node3D:
 func _spots(b: Node3D) -> Array:
 	return b.get_node("Loot").get_children()
 
-func _floor_below(meshes: Array, from: Vector3) -> float:
-	var best := -INF
+# Puts a piece on every candidate spot (the longest cable on walls, the biggest thing the spot may hold elsewhere) and
+# checks each, so no night can roll a bad place.
+func _every_candidate(b: Node3D, runs: Dictionary) -> void:
+	var data := LootRoll.data()
+	var spots := LootRoll.candidates(data)
+	var fixed := {}
+	for e in data["spots"]:
+		fixed[e["id"]] = true
+	var entries := []
+	var seen := {}
+	for c: Dictionary in spots:
+		_check(not seen.has(c["id"]), "two candidate spots with the id " + str(c["id"]))
+		seen[c["id"]] = true
+		var item := "telephone_cable"
+		if not c["wall"]:
+			item = "traction_motor" if c["cart"] else ("scrap_beam" if c["heavy"] else ("bandage" if c["table"] else "telephone_cable"))
+		var e: Dictionary = (c["src"] as Dictionary).duplicate()
+		e["item"] = item
+		e["id"] = "cand_" + str(c["id"])
+		entries.append(e)
+	var walls := []
+	for z in b.zones.values():
+		for bx in z.boxes:
+			if absf(float(bx[2])) < 0.001 and absf(float(bx[3])) < 0.001:
+				walls.append([bx[0], bx[1]])
+	for n in b.get_node("Loot").get_children() + b.get_node("Stones").get_children():
+		n.free()
+	var sp := SpawnerScript.new()
+	sp.place_id = "depot"
+	sp.spots = entries
+	sp.wall_boxes = walls
+	sp.rest_on_floor = true
+	sp.name = "Candidates"
+	b.add_child(sp)
+	if not b.nav.ready_ok:
+		await b.nav.nav_ready
+	await physics_frame
+
+	var rects := []  # the hall / building rectangles the loot must be in
+	for it in data["buildings"]:
+		var r: Dictionary = it["rect"]
+		rects.append(Rect2(r["x0"], r["z0"], r["x1"] - r["x0"], r["z1"] - r["z0"]))
+	var prop_boxes := []
+	for id in b.halls["boxes"]:
+		prop_boxes.append_array(b.halls["boxes"][id])
+	var meshes := []
+	for m in b.find_children("*", "MeshInstance3D", true, false):
+		var path := String(b.get_path_to(m))
+		if m.mesh != null and not sp.is_ancestor_of(m) and not path.begins_with("Nav"):
+			meshes.append([m.global_transform, m.global_transform * m.mesh.get_aabb(), m.mesh])
+	var pits := Depot6Levels.machine_pits(GameData.load_data("depot6/levels"))
+	var upper := _upper_walk(b, spots, fixed)
+	var kinds := {}
+	for i in spots.size():
+		var c: Dictionary = spots[i]
+		var n: Node3D = sp.get_child(i)
+		var at := n.position
+		var tag := "spot %s at (%.1f, %.1f, %.1f)" % [c["id"], at.x, at.y, at.z]
+		var fresh: bool = not fixed.has(c["id"])
+		kinds["wall" if c["wall"] else "floor"] = int(kinds.get("wall" if c["wall"] else "floor", 0)) + 1
+		var stand := at
+		if c["wall"]:
+			_check(n.snapped, tag + " did not snap to a wall")
+			_check(n.position.y == 0.0 and absf(n.normal.length() - 1.0) < 0.01, tag + " bad placement")
+			var inside := false
+			for r: Rect2 in rects:
+				inside = inside or r.grow(0.4).has_point(Vector2(at.x, at.z))
+			_check(inside, tag + " is outside every building")
+			# footprint of the run along the wall, 0.5 m into the room
+			var along := Vector2(-n.normal.z, n.normal.x)
+			var half := float(runs.get(n.item_id, 1.7)) * 0.5
+			var ctr := Vector2(at.x, at.z) + Vector2(n.normal.x, n.normal.z) * 0.25
+			var reach_x := absf(along.x) * half + absf(n.normal.x) * 0.25
+			var reach_z := absf(along.y) * half + absf(n.normal.z) * 0.25
+			var fp := Rect2(ctr - Vector2(reach_x, reach_z), Vector2(reach_x, reach_z) * 2.0)
+			for bx in prop_boxes:
+				var s: Vector3 = bx[1]
+				var p: Vector3 = bx[0]
+				if p.y - s.y * 0.5 < 2.0 and p.y + s.y * 0.5 > 0.3 and Rect2(p.x - s.x * 0.5, p.z - s.z * 0.5, s.x, s.z).intersects(fp):
+					_fails.append(tag + " is covered by a prop at (%.1f, %.1f)" % [p.x, p.z])
+					break
+			if fresh:  # seen from the room: the wall itself, no machine or rack before it
+				var h: float = float(c["src"]["h"])
+				for a: float in [-0.9, 0.0, 0.9]:
+					var from: Vector3 = Vector3(at.x, h, at.z) + Vector3(-n.normal.z, 0, n.normal.x) * a + n.normal * 0.8
+					var far := _hit(meshes, from, -n.normal, 1.2)
+					_check(far > 0.65 and far < 0.9, tag + " has %.2f m of clear wall before it, want 0.8" % far)
+			stand = at + n.normal * 0.7
+		else:
+			var inside := false
+			for r: Rect2 in rects:
+				inside = inside or r.grow(-0.5).has_point(Vector2(at.x, at.z))
+			_check(inside, tag + " is not inside a building")
+			for bx in prop_boxes:
+				var s: Vector3 = bx[1]
+				var p: Vector3 = bx[0]
+				if absf(p.y - at.y) < s.y * 0.5 + 0.5 and p.y - s.y * 0.5 < at.y + 0.5 and Rect2(p.x - s.x * 0.5 - 0.4, p.z - s.z * 0.5 - 0.4, s.x + 0.8, s.z + 0.8).has_point(Vector2(at.x, at.z)):
+					_fails.append(tag + " is inside a prop at (%.1f, %.1f)" % [p.x, p.z])
+					break
+			# it lies on what is drawn under it (#666): not sunk more than 1 cm, not floating more than 3 cm
+			var own: MeshInstance3D = n.find_children("*", "MeshInstance3D", false, false)[0]
+			var bottom: float = (own.global_transform * own.mesh.get_aabb()).position.y
+			var floor_y := bottom + 0.3 - _hit(meshes, Vector3(at.x, bottom + 0.3, at.z), Vector3.DOWN, 2.5)
+			var gap := bottom - floor_y
+			_check(gap > -0.01 and gap < 0.03, "%s: bottom %.3f, floor %.3f" % [tag, bottom, floor_y])
+			if fresh:  # nothing over it: not under a wagon, a machine or a table
+				for off: Vector2 in [Vector2.ZERO, Vector2(0.2, 0.2), Vector2(-0.2, 0.2), Vector2(0.2, -0.2), Vector2(-0.2, -0.2)]:
+					var down := _hit(meshes, Vector3(at.x + off.x, at.y + 2.2, at.z + off.y), Vector3.DOWN, 3.0)
+					_check(down >= INF or at.y + 2.2 - down < floor_y + 0.04, "%s has something %.2f m over the floor above it" % [tag, at.y + 2.2 - down - floor_y])
+		if stand.y > 2.0:
+			var ok := false
+			for p: Vector2 in upper.get(snappedf(float(c["pos"][1]), 0.1), []):
+				ok = ok or p.distance_to(Vector2(stand.x, stand.z)) < 0.8
+			_check(ok, tag + " cannot be walked to on its floor")
+		else:
+			for r: Rect2 in pits:  # the guards' mesh leaves pits out: ask for the way to the top of the ramp, depot6_levels_test walks the rest
+				if stand.y < -1.0 and r.has_point(Vector2(stand.x, stand.z)):
+					stand = Vector3(r.position.x - 0.6, 0.0, stand.z)
+			var way: PackedVector3Array = b.nav.path(GATE, stand)
+			var end: Vector3 = way[way.size() - 1] if not way.is_empty() else Vector3(999, 0, 999)
+			_check(Vector2(end.x - stand.x, end.z - stand.z).length() < 1.2 and absf(end.y - stand.y) < 1.3, "%s: the way from the gate ends at %s" % [tag, end])
+	print("DEPOT6 LOOT candidates: %d checked %s" % [spots.size(), kinds])
+	sp.free()
+
+# Distance to the nearest drawn surface along `dir`, INF if none within `far`.
+var _tris := {}
+func _hit(meshes: Array, from: Vector3, dir: Vector3, far: float) -> float:
+	var best := INF
+	var end := from + dir * far
 	for e in meshes:
-		var box: AABB = e[1]
-		if from.x < box.position.x or from.x > box.end.x or from.z < box.position.z or from.z > box.end.z or box.position.y > from.y:
+		if (e[1] as AABB).intersects_segment(from, end) == null and not (e[1] as AABB).has_point(from):
+			continue
+		var mesh: Mesh = e[2]
+		if not _tris.has(mesh):
+			_tris[mesh] = mesh.generate_triangle_mesh()
+		if _tris[mesh] == null:
 			continue
 		var xf: Transform3D = e[0]
-		var f: PackedVector3Array = (e[2] as Mesh).get_faces()
-		for i in range(0, f.size(), 3):
-			var hit: Variant = Geometry3D.ray_intersects_triangle(from, Vector3.DOWN, xf * f[i], xf * f[i + 1], xf * f[i + 2])
-			if hit != null:
-				best = maxf(best, (hit as Vector3).y)
+		var inv := xf.affine_inverse()
+		var hit: Dictionary = _tris[mesh].intersect_ray(inv * from, inv.basis * dir)
+		if not hit.is_empty():
+			var d := from.distance_to(xf * (hit["position"] as Vector3))
+			if d <= far:
+				best = minf(best, d)
 	return best
+
+# The walkable mesh has no upper floors: flood each of them with a player-sized capsule from the fixed loot spots that
+# were there before (depot6_office_test and depot6_workshop_strip_test walk to those rooms). floor y -> cells.
+func _upper_walk(b: Node3D, spots: Array, fixed: Dictionary) -> Dictionary:
+	var space := b.get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.25
+	cap.height = 1.5
+	var starts := {}
+	for c: Dictionary in spots:
+		var y := snappedf(float(c["pos"][1]), 0.1)
+		if y > 2.0 and fixed.has(c["id"]) and not c["wall"]:
+			if not starts.has(y):
+				starts[y] = []
+			starts[y].append(Vector2i(roundi(float(c["pos"][0]) / CELL), roundi(float(c["pos"][2]) / CELL)))
+	var out := {}
+	for y: float in starts:
+		var queue: Array = (starts[y] as Array).duplicate()
+		var seen := {}
+		for k: Vector2i in queue:
+			seen[k] = true
+		var cells := []
+		while not queue.is_empty():
+			var k: Vector2i = queue.pop_back()
+			cells.append(Vector2(k) * CELL)
+			for d: Vector2i in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var n := k + d
+				if seen.has(n):
+					continue
+				seen[n] = true
+				var q := PhysicsShapeQueryParameters3D.new()
+				q.shape = cap
+				q.transform = Transform3D(Basis(), Vector3(n.x * CELL, y + 1.0, n.y * CELL))
+				q.collision_mask = 1
+				if not space.intersect_shape(q, 1).is_empty():
+					continue
+				var r := PhysicsRayQueryParameters3D.create(Vector3(n.x * CELL, y + 0.5, n.y * CELL), Vector3(n.x * CELL, y - 0.3, n.y * CELL), 1)
+				if not space.intersect_ray(r).is_empty():
+					queue.append(n)
+		out[y] = cells
+	return out
 
 func _run() -> void:
 	var gs := root.get_node("GameState")
@@ -54,67 +233,15 @@ func _run() -> void:
 			cables.append(n)
 		elif n is PickupScript:
 			loose.append(n)
-	_check(cables.size() >= 16 and cables.size() <= 20, "%d cables (want 16-20)" % cables.size())
-	_check(loose.size() >= 8 and loose.size() <= 90, "%d loose pieces (want 8-90)" % loose.size())
-	_check(GameData.load_data("depot6/loot")["depot"].size() == cables.size() + loose.size(), "a spot of loot.json was not spawned")
+	_check(cables.size() >= 20 and cables.size() <= 26, "%d cables (want 20-26)" % cables.size())
+	_check(loose.size() >= 80 and loose.size() <= 115, "%d loose pieces (want 80-115)" % loose.size())
+	_check(LootRoll.floor_list().size() == cables.size() + loose.size(), "a piece of the roll was not spawned")
 	var kg := 0.0
 	var bag: float = gs.bag_capacity()
 	for c in cables:
 		kg += float(items[c.item_id]["weightKg"])
-	_check(kg > 2.0 * bag and kg < 3.6 * bag, "cables weigh %.1f kg (bag %.1f): want 2-3.6 bags" % [kg, bag])
+	_check(kg > 2.0 * bag and kg < 5.0 * bag, "cables weigh %.1f kg (bag %.1f): want 2-5 bags" % [kg, bag])
 	print("DEPOT6 LOOT: %d cables (%.1f kg = %.1f bags), %d loose" % [cables.size(), kg, kg / bag, loose.size()])
-
-	var rects := []  # the hall / building rectangles the loot must be in
-	for it in GameData.load_data("depot6/buildings")["ITEMS"]:
-		var r: Dictionary = it["rect"]
-		rects.append([String(it["id"]), Rect2(r["x0"], r["z0"], r["x1"] - r["x0"], r["z1"] - r["z0"])])
-	var prop_boxes := []
-	for id in b.halls["boxes"]:
-		prop_boxes.append_array(b.halls["boxes"][id])
-	for c in cables:
-		var tag := "cable %s at (%.1f, %.1f)" % [c.spot_id, c.position.x, c.position.z]
-		_check(c.snapped, tag + " did not snap to a wall")
-		_check(c.position.y == 0.0 and absf(c.normal.length() - 1.0) < 0.01, tag + " bad placement")
-		var inside := false
-		for r in rects:
-			inside = inside or (r[1] as Rect2).grow(0.4).has_point(Vector2(c.position.x, c.position.z))
-		_check(inside, tag + " is outside every building")
-		# footprint of the run along the wall, 0.5 m into the room
-		var along := Vector2(-c.normal.z, c.normal.x)
-		var half := float(runs.get(c.item_id, 1.7)) * 0.5
-		var ctr := Vector2(c.position.x, c.position.z) + Vector2(c.normal.x, c.normal.z) * 0.25
-		var fp := Rect2(ctr - Vector2(absf(along.x) * half + absf(c.normal.x) * 0.25, absf(along.y) * half + absf(c.normal.z) * 0.25), Vector2(absf(along.x) * half * 2.0 + absf(c.normal.x) * 0.5, absf(along.y) * half * 2.0 + absf(c.normal.z) * 0.5))
-		for bx in prop_boxes:
-			var s: Vector3 = bx[1]
-			var p: Vector3 = bx[0]
-			if p.y - s.y * 0.5 < 2.0 and p.y + s.y * 0.5 > 0.3 and Rect2(p.x - s.x * 0.5, p.z - s.z * 0.5, s.x, s.z).intersects(fp):
-				_fails.append(tag + " is covered by a prop at (%.1f, %.1f)" % [p.x, p.z])
-				break
-	for l in loose:
-		var tag := "piece %s at (%.1f, %.1f)" % [l.spot_id, l.position.x, l.position.z]
-		var inside := false
-		for r in rects:
-			inside = inside or (r[1] as Rect2).grow(-0.5).has_point(Vector2(l.position.x, l.position.z))
-		_check(inside, tag + " is not inside a building")
-		for bx in prop_boxes:
-			var s: Vector3 = bx[1]
-			var p: Vector3 = bx[0]
-			if p.y - s.y * 0.5 < 0.5 and Rect2(p.x - s.x * 0.5 - 0.4, p.z - s.z * 0.5 - 0.4, s.x + 0.8, s.z + 0.8).has_point(Vector2(l.position.x, l.position.z)):
-				_fails.append(tag + " is inside a prop at (%.1f, %.1f)" % [p.x, p.z])
-				break
-
-	# every loose piece lies on what is drawn under it (#666): not sunk more than 1 cm, not floating more than 3 cm
-	var meshes := []
-	for m in b.find_children("*", "MeshInstance3D", true, false):
-		if m.mesh != null and not b.get_node("Loot").is_ancestor_of(m) and not String(b.get_path_to(m)).begins_with("Nav"):
-			meshes.append([m.global_transform, m.global_transform * m.mesh.get_aabb(), m.mesh])
-	for l in loose:
-		var own: MeshInstance3D = l.find_children("*", "MeshInstance3D", false, false)[0]
-		var bottom: float = (own.global_transform * own.mesh.get_aabb()).position.y
-		var floor_y := _floor_below(meshes, Vector3(l.position.x, bottom + 0.3, l.position.z))
-		var gap := bottom - floor_y
-		print("DEPOT6 LOOT floor: %s bottom %.3f floor %.3f" % [l.spot_id, bottom, floor_y])
-		_check(gap > -0.01 and gap < 0.03, "piece %s: bottom %.3f, floor %.3f" % [l.spot_id, bottom, floor_y])
 
 	# tearing one cable: into the bag, gone after a new visit
 	var pick = cables[0]
@@ -134,13 +261,17 @@ func _run() -> void:
 			n2 += 1
 	_check(n2 == 0, "a torn cable came back")
 	_check(_spots(b2).size() == cables.size() + loose.size() - 1, "wrong number of spots on the second visit")
-	# picking a stone must not take a workshop's piece with it (#890: both lists used s1..s8)
+	# picking a stone must not take a rolled piece with it (#890: both lists used s1..s8)
 	b2.get_node("Stones").get_child(2)._on_used()
 	b2.queue_free()
 	await process_frame
 	var b3 := await _load()
-	_check(_spots(b3).any(func(n: Node) -> bool: return n.get("spot_id") == "s3"), "picking stone 3 took the workshop piece s3 with it")
+	_check(_spots(b3).size() == cables.size() + loose.size() - 1, "picking a stone took a rolled piece with it")
 	b3.queue_free()
+	await process_frame
+	gs.reset_state()
+	Depot6Doors.start_open = true   # the player opens them with E; the walks go through
+	await _every_candidate(await _load(), runs)
 	DirAccess.remove_absolute("user://save.json")
 	if _fails.is_empty():
 		print("DEPOT6 LOOT OK")

@@ -4,6 +4,7 @@
 # Coordinates are the plan's: world position = (x, height, z), exactly as the JS game and the baked depot.glb.
 extends Node3D
 
+const LootRoll := preload("res://scripts/loot_roll.gd")
 const GameData := preload("res://scripts/game_data.gd")
 const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
 const CuffPropsScript := preload("res://scripts/cuff_props.gd")
@@ -73,7 +74,7 @@ func _ready() -> void:
 		update_cells()
 	_add_loot()
 
-# Floor items and wall cables of data/depot6/loot.json (#404). After the build, because the cables snap to the wall
+# Floor items and wall cables: today's roll over the spots of data/depot6/loot.json + loot_roll.json (#404, #1101). After the build, because the cables snap to the wall
 # colliders made in _build() (the flat boxes of the zones, not the hall props).
 func _add_loot() -> void:
 	var boxes := []
@@ -83,7 +84,8 @@ func _add_loot() -> void:
 				boxes.append([bx[0], bx[1]])
 	var sp := PickupSpawnerScript.new()
 	sp.place_id = "depot"  # the travel id (net_loot.gd compares it with the raid's place), not the scene name
-	sp.data_name = "depot6/loot"
+	var day := LootRoll.build_day(self)  # fixed here: midnight in the raid changes nothing on the floor
+	sp.spots = LootRoll.floor_list(day)
 	sp.wall_boxes = boxes
 	sp.rest_on_floor = true
 	sp.name = "Loot"
@@ -95,7 +97,7 @@ func _add_loot() -> void:
 	stones.data_name = "depot6/stones"
 	stones.name = "Stones"
 	add_child(stones)
-	preload("res://scripts/fuse_box.gd").add_all(self, boxes)  # electrical boxes on the walls (#846, data/depot6/boxes.json)
+	preload("res://scripts/fuse_box.gd").add_all(self, boxes, LootRoll.box_cfg(day))  # electrical boxes on the walls (#846, data/depot6/boxes.json)
 	add_child(preload("res://scripts/live_wire.gd").new())  # the low live wire over the siding (#768)
 	var cuff_props := CuffPropsScript.new()   # the bits of wire and the sharp edges (#241, data/cuffing.json)
 	cuff_props.place_id = "depot6"
@@ -284,6 +286,7 @@ func _build() -> void:
 	bz.collider(x0 - t, x0, 0.0, wh, z0, z1)
 	bz.collider(x1, x1 + t, 0.0, wh, z0, z1)
 
+	Depot6HeatNode.build(zones["heatNode"], cells.zone_of("wezel") as Depot6Zone, cfg)  # the rival scrap collector's old heat node (#1103)
 	Depot6CastSkin.build(zones.values() + cells.cells.map(func(c: Dictionary) -> Depot6Zone: return c["zone"]))  # photo concrete on whatever is still painted (#1020)
 
 	# 6. nodes: meshes (switched by distance) and colliders
@@ -297,6 +300,7 @@ func _build() -> void:
 	for p: Array in office_lamps["bulbs"]:
 		Depot6GatehouseLight.build(zone_nodes[zone_cache["biuro"].zone_name], office_lamps, p, "office")
 	cells.finish(self)
+	Depot6HeatNode.dress(zone_nodes["heatNode"])
 	for c in cells.cells:  # the loco's number plates go into its hall's interior node, so they show only when the hall does
 		if c["zone"] == Depot6VL10.label_zone:
 			Depot6VL10.attach_labels(c["interior"])

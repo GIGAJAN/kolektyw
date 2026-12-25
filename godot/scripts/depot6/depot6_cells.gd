@@ -177,14 +177,18 @@ func build_zones(rects_by_id: Dictionary, doors: Array, back: Dictionary, cfg: D
 			if not seen.has(k):
 				seen[k] = true
 				openings.append(Vector2(d["x"], d["z"]))
+		for o: Array in (cfg["cellOpenings"] as Dictionary).get(id, []):
+			openings.append(Vector2(o[0], o[1]))
 		for m: String in cfg["cells"][id]:
 			openings.append_array(Depot6FoundryGlass.openings(m))  # you look into the hall through these windows
-		cells.append({"id": id, "rect": Rect2(x0, z0, x1 - x0, z1 - z0), "interior": null, "openings": openings, "zone": zone, "members": cfg["cells"][id]})
+		cells.append({"id": id, "rect": Rect2(x0, z0, x1 - x0, z1 - z0), "interior": null, "openings": openings, "zone": zone, "members": cfg["cells"][id],
+			"range": float((cfg["cellRange"] as Dictionary).get(id, open_range))})
 
 # Step 2: meshes and colliders become nodes under `parent`, hidden at first (update() shows them).
 func finish(parent: Node3D) -> void:
 	for c in cells:
-		var node := (c["zone"] as Depot6Zone).finish(parent, 0.0, 0.0)
+		var zone: Depot6Zone = c["zone"]
+		var node := zone.finish(parent, 0.0, 0.0, not (zone.cfg["streaming"]["noShadow"] as Array).has(zone.zone_name))
 		node.visible = false
 		c["interior"] = node
 	Depot6WarehouseWalls.dress(parent)  # photo brick on the finished goods shed (#714); here because the walls' table is complete now
@@ -194,7 +198,7 @@ func is_on(c: Dictionary, px: float, pz: float) -> bool:
 	if (c["rect"] as Rect2).has_point(Vector2(px, pz)):
 		return true
 	for o in c["openings"]:
-		if Vector2(px, pz).distance_to(o) < open_range:
+		if Vector2(px, pz).distance_to(o) < float(c["range"]):
 			return true
 	return false
 

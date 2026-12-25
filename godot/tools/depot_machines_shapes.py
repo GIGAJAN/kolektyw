@@ -977,7 +977,8 @@ def machines(S):
     lathe(S)
     press(S)
     S.remesh = lambda meshes: remesh(S, meshes)
-    S.later = [more, big, bench_drill]                                  # append only: each keeps its corner of the picture
+    from depot_wheelshop_shapes import LATER                            # here, for that file is built on this one
+    S.later = [more, big, bench_drill] + LATER                          # append only: each keeps its corner of the picture
 
 
 def big(S):

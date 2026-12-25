@@ -9,8 +9,13 @@
 # Stage 3 (#848): b1 worked with no tool / screwdriver / pliers / both takes T, T/2, T, T/2 and gives Y, Y, 1.5Y, 1.5Y; a live
 # part bites bare hands and not gloved ones; every other box hangs on a wall clear of everything, the player can walk to it
 # from the spawn (his own collider, cell by cell), a room's take empties it and it is full again the next day.
+# What lies in the slots is rolled (#1101, loot_roll.gd): the test takes the first seed whose day-1 roll puts in b1 the
+# things it had before (two relays, a board, a telephone cable).
 # Prints "FUSE BOX OK" (exit 0) or "FUSE BOX FAIL: <reason>" (exit 1).
 extends SceneTree
+
+const LootRoll := preload("res://scripts/loot_roll.gd")
+const B1 := ["relay_silver", "relay_silver", "circuit_board", "telephone_cable"]
 
 var _place: Node3D
 var _player: CharacterBody3D
@@ -28,10 +33,21 @@ func _initialize() -> void:
 		places.current = "depot"
 	_gs = root.get_node("GameState")
 	_gs.reset_state()
+	_gs.state["worldSeed"] = _seed_of_b1()
 	_place = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
 	root.add_child(_place)
 	current_scene = _place
 	_run.call_deferred()
+
+func _seed_of_b1() -> int:
+	var data := LootRoll.data()
+	for world_seed in 20000:
+		var got := {}
+		for e: Dictionary in LootRoll.roll(data, world_seed, 1):
+			got[e["id"]] = e["item"]
+		if range(4).all(func(i: int) -> bool: return got["b1_k%d@1" % (i + 1)] == B1[i]):
+			return world_seed
+	return -1
 
 func _fail(why: String) -> void:
 	print("FUSE BOX FAIL: ", why)
@@ -168,7 +184,7 @@ func _run() -> void:
 	await _wait(2.0)
 	if _gs.state["bag"] != ["relay_silver"] or absf(_gs.bag_weight() - kg - 0.3) > 0.001:
 		return _fail("bag after Enter: %s %.2f kg" % [_gs.state["bag"], _gs.bag_weight()])
-	if _box.parts.has("b1_k1") or not _gs.is_picked("depot", "b1_k1"):
+	if _box.parts.has("b1_k1@1") or not _gs.is_picked("depot", "b1_k1@1"):
 		return _fail("spot b1_k1 not emptied")
 	if paused:
 		return _fail("the tree is paused after a pull")
@@ -180,10 +196,10 @@ func _run() -> void:
 	while _gs.bag_fits("relay_silver"):
 		fill.append("relay_silver")
 	var n := fill.size()
-	_box.pick("b1_k4")   # the cable, 3 kg
+	_box.pick("b1_k4@1")   # the cable, 3 kg
 	await _wait(2.0)
-	if not _box.parts.has("b1_k4") or (_gs.state["bag"] as Array).size() != n or _box.line == "":
-		return _fail("a heavy part: kept %s, line '%s'" % [_box.parts.has("b1_k4"), _box.line])
+	if not _box.parts.has("b1_k4@1") or (_gs.state["bag"] as Array).size() != n or _box.line == "":
+		return _fail("a heavy part: kept %s, line '%s'" % [_box.parts.has("b1_k4@1"), _box.line])
 	_gs.state["bag"] = []
 
 	# caught or hurt: out of the box
@@ -207,22 +223,23 @@ func _run() -> void:
 		for bx in z.boxes:
 			walls.append([bx[0], bx[1]])
 	var cfg: Dictionary = load("res://scripts/game_data.gd").load_data("depot6/boxes")
+	cfg = LootRoll.box_cfg()
 	var again: Node3D = load("res://scripts/fuse_box.gd").new()
 	again.setup(cfg, cfg["BOXES"][0], walls)
 	_place.add_child(again)
-	if again.parts.has("b1_k1") or again.parts.size() != 3:
+	if again.parts.has("b1_k1@1") or again.parts.size() != 3:
 		return _fail("after load the box holds %s" % str(again.parts.keys()))
 
 	# a room: the host's take reaches a guest's box as "gone"
-	if NetLoot._spot_item("depot", "b1_k3") != "circuit_board":
+	if NetLoot._spot_item("depot", "b1_k3@1") != "circuit_board":
 		return _fail("net_loot does not know the box's spots")
 	var loot := NetLoot.new()
 	root.add_child(loot)
-	var guest_part: Node3D = again.parts["b1_k3"]
+	var guest_part: Node3D = again.parts["b1_k3@1"]
 	loot.register(guest_part)
-	loot._on_answer("depot", "b1_k3", false, false)
+	loot._on_answer("depot", "b1_k3@1", false, false)
 	await _wait(0.2)
-	if again.parts.has("b1_k3") or not _gs.is_picked("depot", "b1_k3") or (_gs.state["bag"] as Array).has("circuit_board"):
+	if again.parts.has("b1_k3@1") or not _gs.is_picked("depot", "b1_k3@1") or (_gs.state["bag"] as Array).has("circuit_board"):
 		return _fail("the guest still sees what the host took")
 	again.queue_free()
 	if not await _power_case():
@@ -292,7 +309,7 @@ func _restock() -> void:
 	_gs.state["picked"] = {}
 	_gs.state["bag"] = []
 	for i in 4:
-		_box.respawn_spot("b1_k%d" % (i + 1))
+		_box.respawn_spot("b1_k%d@1" % (i + 1))
 
 func _arms(hp: float, legs := 60.0) -> void:
 	_gs.state["health"] = {"arms": hp, "legs": legs}
@@ -341,7 +358,7 @@ func _guard_hears(what: String, dist: float, want: bool) -> bool:
 		return _no("no clear %.1f m line from the box" % dist)
 	var guard := await _listener(dist, dir)
 	_box.rng.seed = _seed_for(true)
-	await _click("b1_k2" if what == "crack" else "main_switch")
+	await _click("b1_k2@1" if what == "crack" else "main_switch")
 	var brain: GuardBrain = guard[1]
 	var heard := 0.0
 	for i in 45:
@@ -382,18 +399,18 @@ func _power_case() -> bool:
 
 	if not await _open_by_e():
 		return _no("open for stage 2")
-	await _point("b1_k2")
+	await _point("b1_k2@1")
 	var head: String = _box._view.caption.lines[0].text.replace("\n", " ")
 	if not head.contains("pod napięciem"):
 		return _no("a live part is not named as live: '%s'" % head)
-	await _point("b1_k1")
+	await _point("b1_k1@1")
 	if _box._view.caption.lines[0].text.replace("\n", " ").contains("pod napięciem"):
 		return _no("a dead part is named as live")
 
 	# a click on a live part: shock
 	await _wait(1.2)
 	_box.rng.seed = _seed_for(true)
-	await _point("b1_k2")
+	await _point("b1_k2@1")
 	_button(true)
 	await _wait(0.1)
 	_button(false)
@@ -414,14 +431,14 @@ func _power_case() -> bool:
 		return _no("shock: arms %.1f noise %.2f" % [_player.health.hp("arms"), noise])
 	if flash != int(power["flashFrames"]) or jolt < 0.05 or _box._view.position != Vector3.ZERO:
 		return _no("spark %d frames, jolt %.2f, camera left at %s" % [flash, jolt, _box._view.position])
-	if not _box.parts.has("b1_k2") or not (_gs.state["bag"] as Array).is_empty() or not _box.is_open():
+	if not _box.parts.has("b1_k2@1") or not (_gs.state["bag"] as Array).is_empty() or not _box.is_open():
 		return _no("after a shock the part must stay, the box open")
 
 	# the steady hand: held for the whole time
 	await _wait(1.2)
 	_box.rng.seed = _seed_for(true)
-	var secs := await _hold_until_taken("b1_k2", 6.0)
-	if _box.parts.has("b1_k2") or _gs.state["bag"] != ["relay_silver"]:
+	var secs := await _hold_until_taken("b1_k2@1", 6.0)
+	if _box.parts.has("b1_k2@1") or _gs.state["bag"] != ["relay_silver"]:
 		return _no("a full hold did not take the part")
 	if absf(secs - float(power["carefulSeconds"])) > 0.25 or absf(_player.health.hp("arms") - 28.0) > 0.01:
 		return _no("careful pull took %.2f s, arms %.1f" % [secs, _player.health.hp("arms")])
@@ -434,7 +451,7 @@ func _power_case() -> bool:
 	for how: String in ["moved off", "let go"]:
 		_restock()
 		await _wait(1.5)
-		await _point("b1_k2")
+		await _point("b1_k2@1")
 		_button(true)
 		await _wait(float(power["carefulSeconds"]) * 0.5)
 		if how == "moved off":
@@ -442,16 +459,16 @@ func _power_case() -> bool:
 			await _wait(2.0)
 		_button(false)
 		await _wait(2.0)
-		if not _box.parts.has("b1_k2") or not (_gs.state["bag"] as Array).is_empty() or _player.stealth.noise > 0.001 \
-				or absf(_player.health.hp("arms") - 28.0) > 0.01 or absf(_box.parts["b1_k2"].position.z - 0.01) > 0.001:
+		if not _box.parts.has("b1_k2@1") or not (_gs.state["bag"] as Array).is_empty() or _player.stealth.noise > 0.001 \
+				or absf(_player.health.hp("arms") - 28.0) > 0.01 or absf(_box.parts["b1_k2@1"].position.z - 0.01) > 0.001:
 			return _no("%s half way did something" % how)
 
 	# a lucky click: it comes out like any other
 	_restock()
 	_box.rng.seed = _seed_for(false)
-	await _click("b1_k2")
+	await _click("b1_k2@1")
 	await _wait(2.0)
-	if _box.parts.has("b1_k2") or absf(_player.health.hp("arms") - 28.0) > 0.01:
+	if _box.parts.has("b1_k2@1") or absf(_player.health.hp("arms") - 28.0) > 0.01:
 		return _no("a lucky click did not simply pull")
 
 	# the main switch: a clunk, the buzz stops, a click on a live part is safe
@@ -463,9 +480,9 @@ func _power_case() -> bool:
 	if _box.live or _box.hum_on or absf(_player.stealth.noise - float(power["leverNoise"]["level"])) > 0.001:
 		return _no("the switch: live %s hum %s noise %.2f" % [_box.live, _box.hum_on, _player.stealth.noise])
 	_box.rng.seed = _seed_for(true)
-	await _click("b1_k2")
+	await _click("b1_k2@1")
 	await _wait(2.0)
-	if _box.parts.has("b1_k2") or absf(_player.health.hp("arms") - 28.0) > 0.01:
+	if _box.parts.has("b1_k2@1") or absf(_player.health.hp("arms") - 28.0) > 0.01:
 		return _no("with the switch down a click still bit")
 	_box.close(true)
 
@@ -478,7 +495,7 @@ func _power_case() -> bool:
 		if not await _open_by_e():
 			return _no("open with hurt arms")
 		var want := float(power["carefulSeconds"]) * float(power["armsSlow"][c[1]])
-		var took := await _hold_until_taken("b1_k4", 8.0)
+		var took := await _hold_until_taken("b1_k4@1", 8.0)
 		print("careful pull, arms %.0f of 40 (level %d): %.2f s" % [c[0], _player.health.level("arms"), took])
 		if absf(took - want) > 0.3:
 			return _no("arms %.0f: %.2f s, wanted %.2f" % [c[0], took, want])
@@ -491,7 +508,7 @@ func _power_case() -> bool:
 	if not await _open_by_e():
 		return _no("open with no arms")
 	_box.rng.seed = _seed_for(true)
-	await _click("b1_k2")
+	await _click("b1_k2@1")
 	await _wait(0.5)
 	if absf(_player.health.hp("legs") - 48.0) > 0.01 or _player.health.hp("arms") != 0.0 or not _box.is_open():
 		return _no("arms at 0: legs %.1f arms %.1f" % [_player.health.hp("legs"), _player.health.hp("arms")])
@@ -529,9 +546,9 @@ func _work_once() -> Array:
 	var held := frames / 60.0
 	await _wait(0.8)
 	var count: int = _box.parts.size()
-	_box.pick("b1_k1")   # a dead part
+	_box.pick("b1_k1@1")   # a dead part
 	var pull := 0
-	while _box.parts.has("b1_k1") and pull < 600:
+	while _box.parts.has("b1_k1@1") and pull < 600:
 		await physics_frame
 		await process_frame
 		pull += 1
@@ -549,8 +566,8 @@ func _tool_case() -> bool:
 		if absf(got[0] - t * c[1]) > 0.15 or got[1] != roundi(y * c[2]):
 			return _no("tools %s: %.2f s, %d things" % [c[0], got[0], got[1]])
 	var words: Dictionary = cfg["words"]
-	for c: Array in [[[], "b1_k2", words["needGloves"]], [[], "b1_k1", words["needScrewdriver"]], [["screwdriver"], "b1_k1", words["needPliers"]],
-			[["screwdriver", "pliers", "insulated_gloves"], "b1_k2", ""], [["insulated_gloves"], "b1_k2", words["needScrewdriver"]]]:
+	for c: Array in [[[], "b1_k2@1", words["needGloves"]], [[], "b1_k1@1", words["needScrewdriver"]], [["screwdriver"], "b1_k1@1", words["needPliers"]],
+			[["screwdriver", "pliers", "insulated_gloves"], "b1_k2@1", ""], [["insulated_gloves"], "b1_k2@1", words["needScrewdriver"]]]:
 		_tools(c[0].duplicate())
 		await _wait(0.3)
 		if not await _open_by_e():
@@ -569,12 +586,12 @@ func _tool_case() -> bool:
 		if not await _open_by_e():
 			return _no("open for the gloves")
 		_box.rng.seed = _seed_for(true)
-		await _click("b1_k2")
+		await _click("b1_k2@1")
 		await _wait(2.0)
 		var safe: bool = c[1]
-		print("tools %s, click on a live part: arms %.0f of 40, taken %s" % [c[0], _player.health.hp("arms"), not _box.parts.has("b1_k2")])
-		if safe == _box.parts.has("b1_k2") or (_player.health.hp("arms") == 40.0) != safe:
-			return _no("gloves %s: arms %.0f, part left %s" % [safe, _player.health.hp("arms"), _box.parts.has("b1_k2")])
+		print("tools %s, click on a live part: arms %.0f of 40, taken %s" % [c[0], _player.health.hp("arms"), not _box.parts.has("b1_k2@1")])
+		if safe == _box.parts.has("b1_k2@1") or (_player.health.hp("arms") == 40.0) != safe:
+			return _no("gloves %s: arms %.0f, part left %s" % [safe, _player.health.hp("arms"), _box.parts.has("b1_k2@1")])
 		_box.close(true)
 	_tools([])
 	return true
@@ -678,7 +695,9 @@ func _boxes_case() -> bool:
 		guest.free()
 		_gs.state["day"] = int(_gs.state["day"]) + 1
 		var fresh: Node3D = load("res://scripts/fuse_box.gd").new()
-		fresh.setup(cfg, spec, walls)
+		var next := LootRoll.box_cfg(int(_gs.state["day"]))   # the next day's roll, as a new visit builds it
+		var next_spec: Dictionary = (next["BOXES"] as Array).filter(func(x: Dictionary) -> bool: return x["id"] == spec["id"])[0]
+		fresh.setup(next, next_spec, walls)
 		_place.add_child(fresh)
 		if fresh.parts.size() != full:
 			return _no("%s: %d things the next day" % [spec["id"], fresh.parts.size()])

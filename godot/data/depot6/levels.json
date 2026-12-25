@@ -404,6 +404,18 @@
         "host": "przybudowka",
         "tunnel": "piwnica",
         "up": "+x"
+      },
+      {
+        "id": "zejWez",
+        "rect": {
+          "x0": 91.9,
+          "x1": 95.9,
+          "z0": 83.8,
+          "z1": 85
+        },
+        "host": "wezel",
+        "tunnel": "piwWezel",
+        "up": "-x"
       }
     ],
     "cellars": [
@@ -417,6 +429,30 @@
         },
         "depth": 2.5,
         "label": "zejście do piwnicy (drzwi zablokowane)"
+      },
+      {
+        "id": "piwWezel",
+        "rect": {
+          "x0": 95.3,
+          "x1": 99.6,
+          "z0": 80.4,
+          "z1": 85
+        },
+        "depth": 2.5,
+        "label": "piwnica węzła"
+      }
+    ],
+    "pits": [
+      {
+        "id": "kanTok",
+        "rect": {
+          "x0": -86,
+          "x1": -78,
+          "z0": 75.9,
+          "z1": 78.5
+        },
+        "host": "warsztaty",
+        "label": "kanał tokarki kołowej"
       }
     ]
   },

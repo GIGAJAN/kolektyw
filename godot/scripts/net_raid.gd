@@ -214,11 +214,14 @@ func _check_vote() -> void:
 	for id in _net.players:
 		states[id] = "inside"
 	_raid = {"place": place, "states": states}
-	_go.rpc(place, states)
+	var gs: Node = _net.state_sync.gs
+	gs.state["lootDay"] = int(gs.state["day"])   # one roll day for the whole room, even if it turns midnight on the way (#1101)
+	_go.rpc(place, states, int(gs.state["lootDay"]))
 
 @rpc("authority", "call_local", "reliable")
-func _go(place_id: String, states: Dictionary) -> void:
+func _go(place_id: String, states: Dictionary, loot_day: int) -> void:
 	_close_vote()
+	_net.state_sync.gs.state["lootDay"] = loot_day
 	raid_place = place_id
 	raid_states = states.duplicate()
 	waiting = false

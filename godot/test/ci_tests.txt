@@ -33,6 +33,7 @@ res://test/depot6_wrecks_test.gd | DEPOT6 WRECKS OK | all
 res://test/depot6_old_concrete_test.gd | DEPOT6 OLD CONCRETE OK | all
 res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
 res://test/depot6_annex_test.gd --fixed-fps 60 | DEPOT6 ANNEX OK | all
+res://test/depot6_heat_node_test.gd --fixed-fps 60 | DEPOT6 HEAT NODE OK | all
 res://test/depot6_roof_walk_test.gd --fixed-fps 60 | DEPOT6 ROOF WALK OK | all
 res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
 res://test/move_profile_test.gd --fixed-fps 60 | MOVE PROFILE OK | all+exit
@@ -161,7 +162,6 @@ res://test/guard_merge.gd | GUARD MERGE OK | all
 res://test/guard_draw_range_test.gd | GUARD DRAW RANGE OK | all
 res://test/depot6_loot_test.gd | DEPOT6 LOOT OK | all
 res://test/loot_daily_test.gd | LOOT DAILY OK | all
-res://test/depot6_loot_balance_test.gd | DEPOT6 LOOT BALANCE OK | all
 res://test/exit_markers_test.gd | EXIT MARKERS OK | all
 res://test/stealth_test.gd | STEALTH OK | all
 res://test/moonlight_visibility_test.gd --fixed-fps 60 | MOONLIGHT_VISIBILITY OK | all
@@ -247,4 +247,6 @@ res://test/pgr_buildings_test.gd --fixed-fps 60 | PGR BUILDINGS OK | all
 res://test/pgr_loot_test.gd --fixed-fps 60 | PGR LOOT OK | all | lock=net
 res://test/pgr_watch_test.gd --fixed-fps 60 | PGR WATCH OK | all
 res://test/perf_places_test.gd --fixed-fps 60 | PERF PLACES OK | script+exit
+res://test/loot_roll_test.gd | LOOT ROLL OK | all
+res://test/net_loot_roll_test.gd | NET LOOT ROLL OK | all | lock=net
 res://test/export_data_test.gd | EXPORT DATA OK | all | a raw data file type is missing from include_filter in export_presets.cfg: the downloaded game would not have it

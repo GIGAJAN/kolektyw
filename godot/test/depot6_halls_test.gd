@@ -10,7 +10,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const MIN_PROPS := {"halaWag": 40, "halaLok": 35, "lakiernia": 30}
 const HALL_RECT := {"halaWag": Rect2(-88, 31.5, 54, 20.8), "halaLok": Rect2(-88, 57.2, 54, 16), "lakiernia": Rect2(-88, 23, 54, 8.5)}
 
-# The workshops hall (#609), in the order of its data: centre x, centre z, size of the box. ON_BENCH = boxes standing on a bench of the list, after it:
+# The workshops hall (#609), in the order of its data: centre x, centre z, size of the box (and the height of its foot over the floor, if not 0). ON_BENCH = boxes standing on a bench of the list, after it:
 # centre x, centre z, size, height of their foot over the floor.
 const LATHE := Vector3(3.0, 1.25, 1.2)
 const PRESS := Vector3(1.6, 2.9, 1.8)
@@ -19,6 +19,9 @@ const WORKSHOP := [
 	[-57.6, 77.2, PRESS], [-53.2, 77.2, PRESS], [-61.6, 77.2, PRESS], [-52.4, 83.5, PRESS],
 	[-57.1, 83.85, Vector3(3.6, 4.8, 2.5)],
 	[-55.4, 76.9, Vector3(1.0, 0.6, 2.0)], [-61.2, 83.5, Vector3(1.0, 0.6, 2.0)], [-48.6, 82.9, Vector3(2.0, 0.6, 1.0)],
+	[-80.55, 76.8, Vector3(4.6, 2.6, 1.3), -1.5],  # the wheel lathe, on the floor of its pit
+	[-84.7, 84.5, Vector3(4.6, 2.1, 1.3)],  # the wheel press
+	[-81.1, 83.2, Vector3(0.96, 0.96, 2.2)], [-79.84, 83.35, Vector3(0.96, 0.96, 2.2)],  # wheelsets
 	[-77.5, 83.5, Vector3(2.2, 0.9, 0.8)],
 ]
 const ON_BENCH := [[-77.18, 83.5, Vector3(0.4, 1.0, 0.6), 0.9]]  # the bench drill

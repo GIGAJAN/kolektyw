@@ -39,6 +39,7 @@ func _fresh_state() -> Dictionary:
 		"throwKind": "stone",  # what G throws: the last choice (throwing.gd, #754)
 		"bag": [],  # the raid bag: item ids in pickup order (separate from the cellar stash above)
 		"picked": {},  # world pickups already taken: { "depot": ["it1"] }
+		"lootDay": 0,  # the day of depot 6's standing loot roll (loot_roll.gd, #1101); the seed is worldSeed
 		"dropped": {},  # pieces thrown out of the bag, per place: { "depot": [{ "uid": "d1", "item": "medal", "pos": [x, y, z] }] }
 		"confiscated": {},  # what guards took and locked in their crate, per place (cuff_props.gd): { "depot6": ["medal"] }
 		"cart": {},  # the scrap cart mid-raid, per place (scrap_cart.gd): { "depot": { "pos": [x, y, z], "yaw": 0.0, "load": ["medal"] } }
@@ -286,6 +287,7 @@ func is_picked(place_id: String, spot_id: String) -> bool:
 	return spot_id in (state["picked"] as Dictionary).get(place_id, [])
 
 # A list from an earlier day (or from before the mark) is dropped. Older only: a guest's day can lag behind the host's.
+# Ids that carry their roll's day ("w1@3", loot_roll.gd) stay one day longer: a raid runs over midnight.
 func _expire_picked(place_id: String) -> void:
 	var picked: Dictionary = state["picked"]
 	if not picked.has(place_id):
@@ -293,7 +295,12 @@ func _expire_picked(place_id: String) -> void:
 	for id: String in picked[place_id]:
 		if id.begins_with("day:") and int(id.trim_prefix("day:")) >= int(state["day"]):
 			return
-	picked.erase(place_id)
+	var day := int(state["day"])
+	var kept := (picked[place_id] as Array).filter(func(id: String) -> bool: return id.contains("@") and int(id.get_slice("@", 1)) >= day - 1)
+	if kept.is_empty():
+		picked.erase(place_id)
+	else:
+		picked[place_id] = ["day:%d" % day] + kept
 
 func mark_picked(place_id: String, spot_id: String) -> void:
 	_expire_picked(place_id)

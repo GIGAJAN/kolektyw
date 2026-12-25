@@ -88,7 +88,7 @@ func _run() -> void:
 			grey += 1
 			var a := numbers.get_pixel(0, w["row"])
 			var b := numbers.get_pixel(1, w["row"])
-			_check(is_equal_approx(a.a, w["h"]) and is_equal_approx(a.b, w["from"]) and is_equal_approx(b.r, w["turn"]) and b.g == WallPhoto.KINDS[w["color"]] and int(b.a) == (w["holes"] as Array).size(),
+			_check(is_equal_approx(a.a, w["h"]) and is_equal_approx(a.b, w["from"]) and is_equal_approx(b.r, w["turn"]) and b.g == WallPhoto.KINDS.get(w["color"], WallPhoto.RED) and int(b.a) == (w["holes"] as Array).size(),
 				"%s %s: wrong numbers in the table" % [w["id"], w["side"]])
 	# a building named in "tidy" is cleaner on all its walls, every other one keeps the usual dirt
 	var tidy: Dictionary = GameData.load_data("wall_photo")["tidy"]

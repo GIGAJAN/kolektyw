@@ -94,6 +94,32 @@
           "z": 82.9
         },
         {
+          "k": "wheel_lathe",
+          "x": -80.55,
+          "z": 76.8,
+          "inPit": true
+        },
+        {
+          "k": "wheel_press",
+          "x": -84.7,
+          "z": 84.5,
+          "flip": true
+        },
+        {
+          "k": "hall_wheelset",
+          "x": -81.1,
+          "z": 83.2,
+          "ax": "z",
+          "piece": "wheelset_a"
+        },
+        {
+          "k": "hall_wheelset",
+          "x": -79.84,
+          "z": 83.35,
+          "ax": "z",
+          "piece": "wheelset_b"
+        },
+        {
           "k": "drill_bench",
           "x": -77.5,
           "z": 83.5,

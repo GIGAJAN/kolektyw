@@ -57,6 +57,8 @@ func _gaps(builder: Node3D, segs: Array) -> Array:
 				continue
 			if not Depot6Walls.open_wall(s, shells).is_empty():
 				continue
+			if (shells.get("noLeaf", []) as Array).has(s["owner"]["id"]):  # its door is torn off (#1103)
+				break
 			var t := float(s["T"])
 			var c0: float = d["c"] - t / 2.0
 			if s["kind"] == "outer":
