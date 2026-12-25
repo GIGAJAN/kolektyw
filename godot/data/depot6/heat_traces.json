@@ -20,8 +20,8 @@
     "boots_bed": {"piece": "boots", "at": [97.55, -2.47, 81.6], "face": "N", "inside": true},
     "boots_fire": {"piece": "boots", "at": [86.95, 0.085, 81.3], "face": "N"}
   },
-  "_tally": "His strokes on the cellar wall, one for each day he was home: groups of five (pieces tally_1..tally_5) in a row of `groups` places, `step` metres apart, from `at` to the reader's right. A full row is wiped and starts again.",
-  "tally": {"at": [95.482, -0.9, 82.7], "face": "E", "step": 0.22, "groups": 7},
+  "_tally": "His strokes on the cellar wall, one for each day he was home: groups of five (pieces tally_1..tally_5; full ones also as tally_5b and 5c, another hand) in a row of `groups` places, `step` metres apart, from `at` to the reader's right. A full row is wiped and starts again.",
+  "tally": {"at": [95.482, -0.835, 82.7], "face": "E", "step": 0.2058, "groups": 7},
   "_smoke": "Over fresh ash: thin, slow, sparse, gone below 1.6 m, off beyond `range` m so it never shows from the footpath. Same puffs as the steam (heat_node.json).",
   "smoke": {
     "at": [86.3, 0.2, 82.4], "seed": 1120, "puffs": 7, "seconds": 3.5, "size": [0.04, 0.26], "rise": 0.3, "wind": [0.05, 0.03],

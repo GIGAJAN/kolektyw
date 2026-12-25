@@ -11,7 +11,7 @@
   },
   "_radio": "In the cellar, only on a day he left it on. It falls silent when any player is in one of `boxes` [x0, x1, y0, y1, z0, z1] (the stair zejWez and the cellar piwWezel; feet), and comes back only when nobody has been within `near` m for `quiet` seconds.",
   "radio": {
-    "at": [95.7, -1.7, 81.8], "max": 6.5, "volume": 0.3, "unit": 1.5, "fade": 0.4, "clickVolume": 0.2, "near": 10, "quiet": 60,
+    "at": [95.6, -1.65, 81.53], "max": 6.3, "volume": 0.3, "unit": 1.5, "fade": 0.4, "clickVolume": 0.2, "near": 10, "quiet": 60,
     "boxes": [[91.9, 95.9, -2.7, 0.4, 83.8, 85.0], [95.3, 99.6, -2.7, -0.3, 80.4, 85.0]]
   }
 }

@@ -32,6 +32,7 @@
     {"piece": "table", "at": [97.0, -2.5, 80.85], "face": "N"},
     {"piece": "bench", "at": [95.46, -2.5, 81.8], "face": "E"},
     {"piece": "shelf", "at": [98.35, -2.5, 84.84], "face": "S"},
+    {"piece": "radio", "at": [95.555, -1.741, 81.53], "face": "E"},
     {"piece": "mat", "at": [98.1, -2.5, 81.75], "face": "N"}
   ],
   "_solids": "Plain boxes [x0, x1, y0, y1, z0, z1]. The bed's is low enough to step on.",

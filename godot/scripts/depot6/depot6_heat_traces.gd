@@ -31,7 +31,7 @@ static func of(data: Dictionary, world_seed: int, day: int) -> Dictionary:
 	var along := Vector3(face.y, 0.0, -face.x) * float(t["step"])  # to the right of who reads it
 	for g in ceili(marks / 5.0):
 		var at := Vector3(t["at"][0], t["at"][1], t["at"][2]) + along * g
-		out["pieces"].append({"piece": "tally_%d" % mini(5, marks - 5 * g), "at": [at.x, at.y, at.z], "face": t["face"], "inside": true})
+		out["pieces"].append({"piece": "tally_%d" % (marks - 5 * g) if marks < 5 * g + 5 else ["tally_5", "tally_5b", "tally_5c"][g % 3], "at": [at.x, at.y, at.z], "face": t["face"], "inside": true})
 	return out
 
 static func _weighted(rng: RandomNumberGenerator, weights: Dictionary) -> String:
