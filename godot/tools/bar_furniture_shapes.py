@@ -193,12 +193,13 @@ def litter(S, cfg):
     S.box((.002, .005, 0), (.202, .009, .284), "stuff", names="WALLPAPER_DARK WALLPAPER WALLPAPER_LIGHT WHITEWASH_LIGHT", skip="-y+y", solid=False, dirt=.2, dust=0, damp=0, decal=paint.pages)
     leaf(S, (0, .012, 0), (1, 0, 0), (0, 0, 1), .206, .288, paint.news, .012, 0, 4, dens=1.5)
     # the cap of a taxi driver who went out for a minute
-    on_table(S, cfg, NEWS, .175, -.130, -128)
+    on_table(S, cfg, NEWS, .185, -.150, -28)
     tw = dict(names="GUARD_CAP_CROWN BUM_CAP GUARD_FUR_DARK GUARD_FUR", dirt=.25, dust=.4, damp=0, solid=False)
-    S.lathe((0, 0, 0), [(.088, .000), (.093, .024), (.124, .036), (.133, .052), (.118, .073), (.064, .086), (.010, .088)], 12, "stuff", axis=(.05, 1, -.07), bump=.006, decal=paint.tweed, **tw)
+    S.lathe((0, 0, 0), [(.088, .000), (.093, .024), (.112, .034), (.120, .050), (.108, .070), (.060, .084), (.010, .087)], 12, "stuff", axis=(.05, 1, -.07), bump=.006, decal=paint.tweed, **tw)
     S.lathe((-.006, .088, .006), [(.010, 0), (.007, .006)], 6, "stuff", **tw)
     q = np.radians(np.linspace(-62, 62, 7))
-    g = [[A(e * np.sin(a) * (1.0 if e < .1 else .92), y + (.012 - .018 * np.cos(a) ** 2) * (e > .1), e * np.cos(a)) for a in q] for e, y in ((.086, .014), (.142, .010))]
+    g = [[A(e * np.sin(a) * (1.0 if e < .1 else .92), y + (.012 - .020 * np.cos(a) ** 2) * (e > .1), e * np.cos(a)) for a in q] for e, y in ((.086, .016), (.178, .012))]
+    tw["names"] = "NEAR_BLACK GUARD_PATCH COAL SOOT"
     S.grid(g, "stuff", decal=paint.peak, **tw)
     S.grid([[p - A(0, .003, 0) for p in row[::-1]] for row in g], "stuff", decal=paint.peak, dens=.6, **tw)
     S.frame()

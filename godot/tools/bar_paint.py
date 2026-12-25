@@ -59,8 +59,8 @@ def spot(a, b, a0, b0, ra, rb):
 def grease(c, rgb, fat, mid):
     """Where heads, hands and wet coats touch the whitewash: no round blot but many rubs on top of each other, with a ragged rim."""
     f = fat ** 0.7 + 0.9 * (mid - 0.5) + 0.35 * (c.n((0.05, 0.02, 0.05), 28, 2) - 0.5)
-    rgb = mix(rgb, "WALLPAPER_DARK", (f > 0.38) * 0.35)
-    return mix(rgb, "WOOD", (f > 0.62) * 0.40)
+    rgb = mix(rgb, "WALLPAPER_DARK", ss(0.25, 0.60, f) * 0.35)
+    return mix(rgb, "WOOD", ss(0.50, 0.85, f + 0.2 * (c.fine - 0.5)) * 0.40)
 
 
 def wall(c, side="north", line=1.20, span=(0, 4), **_):

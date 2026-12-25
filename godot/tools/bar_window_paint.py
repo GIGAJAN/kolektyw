@@ -73,7 +73,7 @@ def night(c, **_):
     rgb = ramp(.35 + .8 * (big - .5) + .10 * (c.fine - .5) + .10 * (y - 1.2), ["NEAR_BLACK", "GUARD_TIDY_BELT", "NIGHT_SKY", "NIGHT_SKY"])
     lx, ly = 0.95, 1.48
     d = np.hypot(x - lx, (y - ly) * 1.1) + .10 * (mid - .5) + .05 * (c.fine - .5)
-    for q, name, k in ((.80, "MUD", .55), (.48, "SOOT", .75), (.26, "WOOD_DARK", .75), (.14, "WOOD", .9), (.075, "VARNISH_LIGHT", .9)):
+    for q, name, k in ((.42, "MUD", .40), (.25, "MUD", .75), (.15, "SOOT", .85), (.095, "WOOD_DARK", .9), (.060, "VARNISH", .9)):
         rgb = mix(rgb, name, (d < q) * k)
     roof = 1.02 + .20 * ((x > 2.9) & (x < 5.2)) + .10 * ((x < .5) & (x > -1.0)) + .26 * ((x < -1.7) & (x > -3.1)) + .015 * np.sin(x * 9)
     land = (y < roof) | (np.abs(x - lx - .06) < .011) & (y < ly + .02) | (np.abs(x - 2.75 - .02 * y) < .012) & (y < 2.5)

@@ -46,7 +46,7 @@ def door(S, cfg):
         S.box((.10, y, -.005), (.20, .036, .006), "metal", skip="+z", **IRON)
         S.tube([(.004, y - .045, -.010), (.004, y + .045, -.010)], .010, 6, "metal", **IRON)
     S.frame()
-    leaf(S, (-2.62, 1.265, z - .006), (-1, 0, 0), (0, -1, 0), .25, .15, bar_paint.card((("НЕ ХЛОПАТЬ", .016, .026, .0165), ("ВИТЯ СПИТ", .028, .084, .0150)), "GUARD_RIBBON", "WALLPAPER WALLPAPER_LIGHT PAPER"), .012, -4)
+    leaf(S, (-2.62, 1.265, z - .006), (-1, 0, 0), (0, -1, 0), .25, .15, bar_paint.card((("НЕ ХЛОПАТЬ", .016, .026, .0165), ("ВИТЯ СПИТ", .028, .084, .0150)), "GUARD_ARMBAND", "WALLPAPER WALLPAPER_LIGHT PAPER"), .012, -4)
     # the mat: a bit of ribbed rubber, one corner always turned up
     x, zz, mw, md, ry = d["mat"]
     S.piece("mat")
@@ -69,8 +69,8 @@ def leaf_wear(c, rgb):
     u, y = c.w - c.u, c.h - c.v                                          # u from the hinges
     mid = c.n(.10, 601, 3)
     hand = np.maximum(bar_paint.spot(u, y, c.w - .10, 1.02, .22, .34), .8 * bar_paint.spot(u, y, .45, 1.30, .45, .16))
-    rgb = mix(rgb, "MUD", ss(.05, .7, hand + .4 * (mid - .5)) * .72)
-    rgb = mix(rgb, "DIRT", (hand + .8 * (mid - .5) > .60) * .45)
+    rgb = mix(rgb, "MUD", ss(.05, .7, hand + .4 * (mid - .5)) * .50)
+    rgb = mix(rgb, "DIRT", (hand + .8 * (mid - .5) > .60) * .25)
     r = np.random.default_rng(17)
     ln = [[(c.w - a, c.h - b), (c.w - a - L, c.h - b + q)] for a, b, L, q in zip(r.uniform(.1, .8, 26), r.uniform(.92, 1.9, 26), r.uniform(.03, .14, 26), r.normal(0, .03, 26))]
     rgb = mix(rgb, "SOOT", c.strokes(ln, .005) * .7)

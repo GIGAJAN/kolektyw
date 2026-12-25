@@ -29,11 +29,11 @@ MUST = {"papers": "GUARD_ARMBAND GUARD_RIBBON SAFETY_YELLOW_FADED BLUEPRINT LAMP
         "top": "ALUMINIUM_LIGHT ALUMINIUM RUST_BRIGHT COAL", "bottles": "CIRCUIT_GREEN OIL_GREEN_DARK VARNISH_LIGHT GUARD_RIBBON WALLPAPER_LIGHT", "north": "BRICK_RED BRICK_DARK BRICK_SOOT",
         "east": "BRICK_RED BRICK_DARK BRICK_SOOT", "phone": "TEXT_PAPER GUARD_RIBBON COAL MORTAR_GREY WALLPAPER_DARK FENCE_GREY SILICATE ALUMINIUM LEAD_GREY CINDER SOOT WOOD_DARK WOOD", "glass": "WHITEWASH_LIGHT GUARD_ARMBAND",
         "night": "SAFETY_YELLOW_FADED STRAW VARNISH_LIGHT RUST NIGHT_SKY NEAR_BLACK", "radiator": "OXIDE_RED RUST_BRIGHT RUST COAL", "panes": "WHITEWASH_LIGHT WALLPAPER_LIGHT", "neon": "WARNING_RED BRICK_RED BRICK_DARK BRICK_SOOT GLASS_DIRTY SILICATE_DARK GUARD_RIBBON",
-        "door": "GUARD_OLD_CAP_TOP BUM_BEANIE_B GUARD_RIBBON NEAR_BLACK", "tables": "OXIDE_RED BUM_BEANIE_B COAL WHITEWASH_LIGHT RUST_BRIGHT", "chairs": "OXIDE_RED BUM_SCARF WOOL WALLPAPER_LIGHT GUARD_OLD_COAT BLUEPRINT RUST_BRIGHT",
+        "door": "GUARD_OLD_CAP_TOP BUM_BEANIE_B GUARD_ARMBAND NEAR_BLACK", "tables": "OXIDE_RED BUM_BEANIE_B COAL WHITEWASH_LIGHT RUST_BRIGHT", "chairs": "OXIDE_RED BUM_SCARF WOOL WALLPAPER_LIGHT GUARD_OLD_COAT BLUEPRINT RUST_BRIGHT",
         "litter": "TEXT_PAPER GUARD_ARMBAND NEAR_BLACK STRAW GUARD_FUR", "hall": "GUARD_OLD_COAT GUARD_OLD_CAP_CROWN GUARD_OLD_CAP_TOP GUARD_ARMBAND PAPER WHITEWASH_LIGHT RUST_BRIGHT"}
 FRESH = "CIRCUIT_GREEN GUARD_COCKADE LOCO_GREEN LAMPERIA_LINE GUARD_BOTTLE OIL_GREEN_DARK OIL_GREEN_LIGHT LAMPERIA_GREEN PAINT_GREEN_FADED TILE_GREEN_GREY MOSS MOSS_LIGHT LICHEN".split()     # no green in this room but bottles and crayons
 NEVER = {"north": FRESH, "east": FRESH, "south": FRESH, "west": FRESH, "floor": ["BRICK_RED", "BRICK_LIGHT", "BRICK_DARK"], "things": ["BRICK_RED", "BRICK_LIGHT"],
-         **{k: FRESH for k in ("panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "curtain", "radiator", "neon", "door", "tables", "chairs", "litter", "hall")}}
+         **{k: FRESH for k in ("panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "curtain", "radiator", "neon", "tables", "chairs", "litter", "hall")}, "door": FRESH + pgr.REDS}
 LIFT = 1.12
 SEEN_THROUGH = ("panes", "curtain")
 HALVED = ("floor", "ceiling")                                           # one surface in two pictures: painted and cut to 24 colours as one, then cut in two

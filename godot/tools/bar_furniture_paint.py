@@ -61,13 +61,13 @@ def tabletop(c, kind="laminate", own=0, edge=False, **_):
         rgb = mix(rgb, "STRAW", np.roll(cut, 2, 0) * .5)
         rgb = mix(rgb, "COAL", cut * .85)
         return burns(c, rings(c, rgb, r, 6), r, 3)
-    # laminate: T1 a grey one with a scribble pattern, T4 one that was cream, stained by tea
-    names = "SILICATE_DARK WHITEWASH_DARK SILICATE_LIGHT CONCRETE_LIGHT" if own == 0 else "WALLPAPER_DARK WALLPAPER WALLPAPER_LIGHT WHITEWASH_LIGHT"
+    # laminate: T1 one that was cream, T4 a grey-blue one, stained by tea
+    names = "WALLPAPER_DARK WALLPAPER WALLPAPER_LIGHT WHITEWASH_LIGHT" if own == 0 else "LEAD_GREY SILICATE GLASS_BLOCK SILICATE_LIGHT"
     if edge:                                                           # a metal strip once; sawdust now
         return np.where((mid > .55)[..., None], ramp(.4 + .4 * c.fine, ["LEAD_GREY", "SILICATE"]), chip * .8)
     rgb = ramp(.62 + .6 * (big - .5) + .3 * (mid - .5) + .1 * (c.fine - .5), names.split())
     fleck = kit.n3(np.dstack([c.u, c.v, c.u * 0]), (.010, .005, 1), 706, 1)
-    rgb = mix(rgb, names.split()[0], (fleck > .72) * .35)
+    rgb = mix(rgb, names.split()[0], (fleck > .78) * .22)
     r = np.random.default_rng(710 + own)
     rub = np.maximum(spot(c.u, c.v, c.w * .16, c.h * .5, .22, .34), spot(c.u, c.v, c.w * .84, c.h * .5, .22, .34))          # forearms: the pattern is gone, dirt went in
     rgb = mix(rgb, "WOOD", ss(.15, .75, rub + .8 * (mid - .5)) * (.55 if own else .35))
@@ -76,7 +76,7 @@ def tabletop(c, kind="laminate", own=0, edge=False, **_):
     rgb = burns(c, rgb, r, 6 if own else 3)
     e = np.minimum(np.minimum(c.u, c.w - c.u), np.minimum(c.v, c.h - c.v))
     corner = np.hypot(np.minimum(c.u, c.w - c.u), np.minimum(c.v, c.h - c.v))
-    gone = (e + .05 * (mid - .5) + .02 * (small - .5) < .005) | (corner + .10 * (mid - .5) < (.050 if own else .035))
+    gone = (e + .022 * (mid - .5) + .012 * (small - .5) < -.001) | (corner + .07 * (mid - .5) < (.040 if own else .028))
     if own:                                                            # a whole piece snapped off, at the side where nobody sits
         gone = gone | (np.hypot((c.u - .43) / 1.9, c.v) + .03 * (mid - .5) < .046)
     rgb = np.where(gone[..., None], chip, rgb)
@@ -141,6 +141,9 @@ def plyseat(c, own=0, side="seat", edge=False, **_):
     """Bent plywood under old varnish: worn pale where people sit and lean, veneer chipped off the rim."""
     names = PLY[own * 3 % 4].split()
     big, mid, small = loc(c, .16, .16, 751, own), loc(c, .05, .05, 752, own), loc(c, .014, .014, 753, own, 2)
+    if edge and c.face != "sheet":                                      # its under side: never varnished, only thumbed; plain to see on the chairs put up
+        g = loc(c, .012, .30, 754, own)
+        return mix(ramp(.40 + .7 * (g - .5) + .5 * (big - .5) + .1 * (c.fine - .5), "WOOD_DARK WOOD DIRT WHITEWASH_DARK".split()), "MUD", ss(.55, .75, mid) * .4)
     if edge or side == "edge":                                          # the glued layers
         t = .35 + .5 * (np.sin(c.v * 1700) > 0) + .4 * (mid - .5)
         return mix(ramp(t, "MUD WOOD_DARK WOOD STRAW".split()), "COAL", (small > .7) * .5)
@@ -278,7 +281,7 @@ def pages(c, rgb):
 
 def news(c, _):
     """A local paper folded to its small ads. The name and every ad are invented."""
-    rgb = bar.sheet("WALLPAPER_DARK WALLPAPER WALLPAPER_LIGHT WHITEWASH_LIGHT", .35)(c)
+    rgb = bar.sheet("SILICATE_DARK WHITEWASH_DARK SILICATE_LIGHT SILICATE_LIGHT", .35)(c)
     r = np.random.default_rng(841)
     ink = np.maximum(write(c, "ВЕСТИ С ПЕРРОНА", .012, .012, .0088, .0032, 1, .01), c.strokes([[(.008, .031), (.198, .031)], [(.008, .034), (.198, .034)], [(.071, .040), (.071, .280)], [(.138, .040), (.138, .280)]], .0014))
     ads = (("КУПЛЮ", "ГАРАЖ"), ("ПРОДАМ", "ПАЛЬТО"), ("ПРОПАЛ", "КОТ"), ("СДАМ", "УГОЛ"), ("ИЩУ", "МУЖА"), ("МЕНЯЮ", "ДИВАН"), ("ОТДАМ", "БАЯН"), ("НУЖЕН", "ШОФЕР"), ("КУПЛЮ", "ШИНЫ"))
@@ -305,7 +308,7 @@ def tweed(c, rgb):
     """Herringbone gone greasy; round the band the little squares taxi drivers sewed on."""
     if c.face == "skin":
         w = .5 + .5 * np.sin((c.v + .5 * np.abs(c.u % .022 - .011)) * 900)
-        rgb = mix(rgb, "GUARD_FUR", w * .28)
+        rgb = mix(rgb, "GUARD_FUR", w * .55)
         k = np.floor(c.u / (c.w / 34)) + np.floor((c.v - .004) / .0085)
         band = (c.v > .004) & (c.v < .021)
         rgb = np.where(band[..., None], np.where((k % 2 == 0)[..., None], kit.col("SILICATE_DARK"), kit.col("COAL")), rgb)
@@ -315,7 +318,7 @@ def tweed(c, rgb):
 
 def peak(c, rgb):
     e = np.minimum(np.minimum(c.u, c.w - c.u), c.h - c.v)
-    return mix(rgb, "WHITEWASH_DARK", ss(.006, .001, e + .006 * (c.n(.012, 852, 2) - .5)) * .5)
+    return mix(rgb, "WHITEWASH_DARK", ss(.009, .002, e + .006 * (c.n(.012, 852, 2) - .5)) * .75)
 
 
 # ================================================================ by the walls
@@ -384,7 +387,7 @@ def jacket(c, sleeve=False, **_):
         t = t + .16 * np.sin(c.u / c.w * 12.6 + 3 * mid)
         rgb = ramp(t, names)
         patch = (np.abs(a - .52) < .11) & (np.abs(c.u / c.w - .30 + .02 * (small - .5)) < .19)        # an elbow patch in another cloth
-        rgb = np.where(patch[..., None], ramp(.4 + .6 * (mid - .5) + .2 * (c.fine - .5), ["MUD", "WOOD_DARK", "BUM_PATCH_A"]), rgb)
+        rgb = np.where(patch[..., None], ramp(.4 + .6 * (mid - .5) + .2 * (c.fine - .5), ["COAL", "MUD", "GUARD_FUR_DARK"]), rgb)
         return mix(rgb, "MUD", ss(.80, 1.0, a + .15 * (mid - .5)) * .7)
     x = c.u - c.w / 2
     fold = np.abs(np.sin(x * 34 + 2.5 * big + c.v * 1.5))

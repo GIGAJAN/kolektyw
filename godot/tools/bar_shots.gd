@@ -9,7 +9,7 @@ const VIEWS := {
 	"hall_from_counter": [Vector3(3.3, 1.7, 1.95), 128.0, -10.0, false],
 	"table_1m": [Vector3(-1.15, 1.62, 5.25), -2.0, -46.0, true],
 	"table_news_1m": [Vector3(1.85, 1.62, 5.65), 0.0, -44.0, true],
-	"west_side": [Vector3(-2.6, 1.7, 5.0), 64.0, -14.0, true],
+	"west_side": [Vector3(-2.35, 1.7, 4.45), 101.0, -8.0, true],
 	"west_corner": [Vector3(-1.9, 1.7, 3.0), 50.0, -14.0, true],
 	"door": [Vector3(-2.2, 1.7, 3.9), 168.0, -14.0, false],
 	"door_torch": [Vector3(-2.4, 1.6, 4.6), 175.0, -16.0, true],
