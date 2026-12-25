@@ -6,7 +6,7 @@ extends SceneTree
 # name -> eye position, yaw, pitch, torch on
 const VIEWS := {
 	"hall_from_spawn": [Vector3(-2.55, 1.7, 5.6), -43.0, -7.0, false],
-	"hall_from_counter": [Vector3(3.3, 1.7, 1.95), 128.0, -10.0, false],
+	"hall_from_counter": [Vector3(3.3, 1.7, 1.95), 134.0, -2.0, false],
 	"table_1m": [Vector3(-1.15, 1.62, 5.25), -2.0, -46.0, true],
 	"table_news_1m": [Vector3(1.85, 1.62, 5.65), 0.0, -44.0, true],
 	"west_side": [Vector3(-2.35, 1.7, 4.45), 101.0, -8.0, true],
@@ -22,8 +22,8 @@ const VIEWS := {
 	"letter": [Vector3(1.22, 1.62, 1.72), 0.0, -50.0, false],
 	"drawing": [Vector3(1.0, 1.5, 0.75), 0.0, -14.0, true],
 	"behind": [Vector3(3.55, 1.7, 0.45), 100.0, -30.0, true],
-	"front_window": [Vector3(1.15, 1.7, 3.0), 180.0, -8.0, false],
-	"front_window_torch": [Vector3(1.15, 1.7, 3.0), 180.0, -8.0, true],
+	"front_window": [Vector3(1.15, 1.7, 2.3), 180.0, 4.0, false],
+	"front_window_torch": [Vector3(1.15, 1.7, 2.3), 180.0, 4.0, true],
 	"neon_street": [Vector3(1.15, 1.62, 9.6), 0.0, 0.0, false],
 	"neon_1m": [Vector3(2.55, 1.75, 5.25), 180.0, 8.0, false],
 	"radiator_1m": [Vector3(2.75, 1.45, 5.45), 176.0, -42.0, true],

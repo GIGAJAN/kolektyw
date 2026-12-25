@@ -13,13 +13,20 @@ from cellar_props_kit import A, turn
 DARK = dict(tone="dark", dirt=0.6, damp=0.4)
 
 
+def ceiling_at(cfg, z):
+    """The ceiling rises with the roof, from the back wall (z 0) to the street."""
+    return cfg["room"]["h"] + cfg["room"]["rise"] * z
+
+
 def solids(cfg):
     """Everything big, as boxes: it darkens the corners of whatever stands or hangs beside it."""
-    (V, W), (_, D), H = cfg["room"]["x"], cfg["room"]["z"], cfg["room"]["h"]
+    (V, W), (_, D) = cfg["room"]["x"], cfg["room"]["z"]
+    H, tilt = ceiling_at(cfg, D), np.degrees(np.arctan(cfg["room"]["rise"]))
+    lid = (A((V + W) / 2, ceiling_at(cfg, D / 2) + .15 / np.cos(np.radians(tilt)), D / 2), turn(-tilt, 0, 0), A(W - V, .3, D * 1.06) / 2)
     c, s, q, w, d = cfg["counter"], cfg["shelf"], cfg["stool"], cfg["window"], cfg["door"]
     I = np.eye(3)
     box = lambda x0, x1, y0, y1, z0, z1: (A((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), I, A(x1 - x0, y1 - y0, z1 - z0) / 2)
-    return [box(V - .3, V, 0, H, 0, D), box(W, W + .3, 0, H, 0, D), box(V, W, 0, H, -.3, 0), box(V, W, H, H + .3, 0, D),
+    return [box(V - .3, V, 0, H, 0, D), box(W, W + .3, 0, H, 0, D), box(V, W, 0, H, -.3, 0), lid,
             box(V, d["x"][0], 0, H, D, D + .2), box(*d["x"], d["h"], H, D, D + .2), box(d["x"][1], w["x"][0], 0, H, D, D + .2), box(w["x"][1], W, 0, H, D, D + .2), box(*w["x"], 0, w["y"][0], D, D + .2), box(*w["x"], w["y"][1], H, D, D + .2),
             box(*cfg["fridge"]["x"], 0, cfg["fridge"]["h"] - .04, *cfg["fridge"]["z"]), box(*cfg["partition"]["x"], 0, cfg["partition"]["h"], *cfg["partition"]["z"]),
             box(*cfg["radiator"]["x"], *cfg["radiator"]["y"], cfg["radiator"]["z"][0] + .02, cfg["radiator"]["z"][1]),
@@ -51,20 +58,20 @@ def north(S, cfg):                                                   # the white
 
 def east(S, cfg):
     S.piece("east")
-    y, H, W, D = cfg["panelling"]["h"], cfg["room"]["h"], cfg["room"]["x"][1], cfg["room"]["z"][1]
-    sheets(S, ((0, 3.25), (3.25, D)), (H, y), lambda a, v: (W, v, a), "wall", side="east", line=y, span=cfg["room"]["z"])
+    y, W, D = cfg["panelling"]["h"], cfg["room"]["x"][1], cfg["room"]["z"][1]
+    sheets(S, ((0, 3.25), (3.25, D)), (None, y), lambda a, v: (W, v or ceiling_at(cfg, a), a), "wall", side="east", line=y, span=cfg["room"]["z"], rise=cfg["room"]["rise"])
 
 
 def south(S, cfg):                                                   # front.opening() takes the window and the door out
     S.piece("south")
-    y, H, D, (V, W), w, d = cfg["panelling"]["h"], cfg["room"]["h"], cfg["room"]["z"][1], cfg["room"]["x"], cfg["window"], cfg["door"]
-    sheets(S, ((W, w["x"][1], 1), (1, w["x"][0], -2), (-2, d["x"][1], d["x"][0], V)), (H, w["y"][1], d["h"], y), lambda a, v: (a, v, D), "wall", side="south", line=y, span=cfg["room"]["x"])
+    y, H, D, (V, W), w, d = cfg["panelling"]["h"], ceiling_at(cfg, cfg["room"]["z"][1]), cfg["room"]["z"][1], cfg["room"]["x"], cfg["window"], cfg["door"]
+    sheets(S, ((W, w["x"][1], 1), (1, w["x"][0], -2), (-2, d["x"][1], d["x"][0], V)), (H, w["y"][1], d["h"], y), lambda a, v: (a, v, D), "wall", side="south", line=y, span=cfg["room"]["x"], top=H)
 
 
 def west(S, cfg):
     S.piece("west")
-    y, H, V, D = cfg["panelling"]["h"], cfg["room"]["h"], cfg["room"]["x"][0], cfg["room"]["z"][1]
-    sheets(S, ((D, 3.25), (3.25, 0)), (H, y), lambda a, v: (V, v, a), "wall", side="west", line=y, span=cfg["room"]["z"])
+    y, V, D = cfg["panelling"]["h"], cfg["room"]["x"][0], cfg["room"]["z"][1]
+    sheets(S, ((D, 3.25), (3.25, 0)), (None, y), lambda a, v: (V, v or ceiling_at(cfg, a), a), "wall", side="west", line=y, span=cfg["room"]["z"], rise=cfg["room"]["rise"])
 
 
 HALVES = dict(strips=((-5, -.5), (-.5, 4)), layers=("west", "east"))        # two pictures of one surface, painted together
@@ -77,8 +84,8 @@ def floor(S, cfg):
 
 def ceiling(S, cfg):
     S.piece("ceiling")
-    H, z = cfg["room"]["h"], cfg["room"]["z"]
-    sheets(S, rows=z[::-1], put=lambda a, v: (a, H, v), mat="ceiling", lamps=[cfg[k]["at"][::2] for k in ("bulb", "lamp")], **HALVES)
+    z = cfg["room"]["z"]
+    sheets(S, rows=z[::-1], put=lambda a, v: (a, ceiling_at(cfg, v), v), mat="ceiling", lamps=[cfg[k]["at"][::2] for k in ("bulb", "lamp")], **HALVES)
 
 
 # ================================================================ the counter
@@ -257,7 +264,7 @@ def things(S, cfg):
            .0018, 3, "stuff", names="WOOD_DARK STRAW WALLPAPER_LIGHT", caps=False, dirt=.2, damp=0, solid=False)
     # bulb holder on its cloth-covered wire; the wire goes along the ceiling to the wall
     x, by, z = cfg["bulb"]["at"]
-    H = cfg["room"]["h"]
+    H = ceiling_at(cfg, z)
     S.piece("lamp")
     S.tube([(x + .012, H, z - .01), (x + .004, H - .2, z), (x, by + .10, z)], .0045, 4, "stuff", names="COAL SOOT WOOD_DARK", caps=False, dirt=.2, damp=0, solid=False)
     S.lathe((x, by + .035, z), [(.019, 0), (.021, .012), (.021, .045), (.013, .062), (.006, .07)], 8, "stuff", names="COAL SOOT CINDER", dirt=.2, damp=0, solid=False)
@@ -308,7 +315,7 @@ def phone(S, cfg):
     F()
     path = [(-.133 + .15 * k - .02 * np.sin(k * 3.1), -.125 - .26 * np.sin(np.pi * k ** .8) + .012 * k, .045 + .012 * np.sin(k * 9)) for k in np.linspace(0, 1, 13)]
     S.tube(path, .0062, 5, "stuff", caps=False, decal=paint.coil, solid=False, **bk)
-    H = cfg["room"]["h"] - q["y"]
+    H = ceiling_at(cfg, q["z"]) - q["y"]
     S.tube([(.05, .15, .010), (.055, .30, .008), (.040, .55, .009), (.046, .80, .007), (.043, H, .008)], .0042, 4, "stuff", names="WALLPAPER_DARK WALLPAPER WALLPAPER_LIGHT", caps=False, dirt=.5, damp=0, solid=False, dens=.5)
     for y in (.42, .86):
         S.box((.045, y, .008), (.022, .007, .012), "metal", rot=(0, 0, 14), amount=.8, damp=0, skip="-z")

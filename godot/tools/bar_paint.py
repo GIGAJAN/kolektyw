@@ -26,6 +26,17 @@ def write(c, s, u, v, size, width, seed=0, wob=0.05, tilt=0.0, narrow=1.0, up=Fa
     return c.strokes(lines, width)
 
 
+def lean(c, a, y, line, rise, back=None):
+    """Like hang(), for a wall whose upper edge climbs along it: the picture is squeezed, the strokes are squeezed with it. back = the far end, when the wall is seen from its end."""
+    du, h, draw = ((a if back is None else back - a) - c.u)[0, 0], c.h, c.strokes
+    c.u, c.v = c.u + du, 2.6 - y
+
+    def put(u, v):
+        top = 2.6 + rise * (u if back is None else back - u)
+        return u - du, (top - 2.6 + v) / (top - line) * h
+    c.strokes = lambda lines, width: draw([[put(p, q) for p, q in ln] for ln in lines], width)
+
+
 def hang(c, u, v):
     """From here on u and v mean the place on the whole surface, not in this one strip of it."""
     du, dv, draw = (u - c.u)[0, 0], (v - c.v)[0, 0], c.strokes
@@ -63,17 +74,23 @@ def grease(c, rgb, fat, mid):
     return mix(rgb, "WOOD", ss(0.50, 0.85, f + 0.2 * (c.fine - 0.5)) * 0.40)
 
 
-def wall(c, side="north", line=1.20, span=(0, 4), **_):
-    """Whitewash over the panelling, turned yellow by thirty years of cigarettes, darker towards the ceiling. line = where the panelling ends."""
+def wall(c, side="north", line=1.20, span=(0, 4), rise=0.0, top=2.6, **_):
+    """Whitewash over the panelling, turned yellow by thirty years of cigarettes, darker towards the ceiling. line = where the panelling ends.
+    rise = how fast the ceiling climbs along a side wall, top = how high it is at a wall as wide as the room. v counts down from 2.6 m, the lowest ceiling."""
     y, a = c.P[..., 1], c.P[..., 0] if side in ("north", "south") else c.P[..., 2]
-    hang(c, a if side in ("north", "east") else 4 - a if side == "south" else span[1] - a, 2.6 - y)
+    if rise:
+        lean(c, a, y, line, rise, span[1] if side == "west" else None)
+    else:
+        hang(c, a if side in ("north", "east") else 4 - a if side == "south" else span[1] - a, 2.6 - y)
+    over = top - 2.6 + (rise * a if rise else 0.0)                       # how much higher than 2.6 the ceiling is here
+    ys = line + (y - line) * (2.6 - line) / (2.6 + over - line)
     big, mid, ph = c.n(0.75, 11, 3), c.n(0.16, 12, 3), np.clip(c.photo("worn_plaster_wall", 1.7, along=False), -1.4, 1.4)
     k = {"north": 0, "east": 1, "south": 2, "west": 3}[side]
     # whitewash: smoke gathers under the ceiling
-    smoke = ss(line, 2.6, y + 0.30 * (big - 0.5))
+    smoke = ss(line, 2.6, ys + 0.30 * (big - 0.5))
     t = 0.86 + 0.50 * (big - 0.5) + 0.20 * (mid - 0.5) + 0.07 * ph + 0.09 * (c.fine - 0.5) - 0.62 * smoke
     up = ramp(t, "MORTAR_DARK WOOD WALLPAPER_DARK WHITEWASH_DARK SILICATE_LIGHT WHITEWASH_LIGHT".split())
-    runs = ss(0.60, 0.80, c.n((0.05, 1.3, 0.05), 13, 2)) * ss(line + 0.1, 2.5, y)            # tar that ran down when the steam came
+    runs = ss(0.60, 0.80, c.n((0.05, 1.3, 0.05), 13, 2)) * ss(line + 0.1, 2.5, ys)           # tar that ran down when the steam came
     up = mix(up, "WOOD", runs * 0.55)
     # where it was knocked and rubbed
     rgb = up
@@ -110,6 +127,8 @@ def wall(c, side="north", line=1.20, span=(0, 4), **_):
     # cracks and what hung here once
     cr = {"north": [(3.35, 0.0, 95, 1.0), (0.0, 0.62, 20, 0.7), (2.9, 1.25, 160, 0.5), (-1.9, 0.0, 80, 0.7), (-4.2, 0.35, 15, 1.1)], "east": [(3.3, 0.0, 100, 1.2), (0.9, 0.0, 70, 0.8), (5.3, 0.0, 110, 0.9), (4.6, 1.1, 10, 0.8)],
           "south": [(1.1, 0.0, 80, 1.3), (2.9, 1.3, 40, 0.8), (6.1, 0.55, -50, 0.7), (7.0, 0.55, 200, 0.5), (8.4, 0.0, 85, 0.9)], "west": [(5.1, 0.0, 95, 1.1), (2.9, 0.9, 20, 0.9), (1.7, 0.0, 70, 0.8)]}[side]
+    up = lambda u: top - 2.6 + rise * (span[1] - u if side == "west" else u)
+    cr = [(u, v - up(u), q, L + up(u)) if v == 0.0 else (u, v, q, L) for u, v, q, L in cr]      # those that begin at the ceiling
     ln = cracks(c, cr, 0.0055)
     rgb = mix(rgb, "WHITEWASH_LIGHT", np.roll(ln, (2, 2), (0, 1)) * 0.25)
     rgb = mix(rgb, "TAR", ln * 0.85)
@@ -131,7 +150,7 @@ def wall(c, side="north", line=1.20, span=(0, 4), **_):
         fat = np.maximum(spot(a, y, -1.92, 1.42, 0.32, 0.45), 0.8 * spot(a, y, -3.2, 1.5, 0.30, 0.45))
         rgb = grease(c, rgb, fat, mid)
     if side == "west":                                             # a pipe leaks upstairs
-        d = np.hypot((a - 0.9) / 0.8, (y - 2.6) / 0.75) + 0.35 * (big - 0.5)
+        d = np.hypot((a - 0.9) / 0.8, (y - 2.6 - over) / 0.75) + 0.35 * (big - 0.5)
         rgb = mix(rgb, "WOOD", ss(0.95, 0.5, d) * 0.4)
         rgb = mix(rgb, "WOOD_DARK", (np.abs(d - 0.93) < 0.022) * 0.7)
         rgb = mix(rgb, "WOOD_DARK", (np.abs(d - 0.66) < 0.016) * 0.5)

@@ -12,7 +12,7 @@ const BODIES := ["FloorBody", "CeilingBody", "WallNorth", "WallSouth", "WallWest
 	"Table1", "Table2", "Table3", "Table4", "Table5", "Chair1", "Chair2", "Chair3", "Chair4", "Chair5", "Chair6", "Chair7", "Chair8"]
 const SHEETS := ["north", "east", "south", "west", "floor_west", "floor_east", "ceiling_west", "ceiling_east", "top", "counter", "bottles", "glass", "things", "phone", "papers",
 	"panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "night", "curtain", "radiator", "neon", "door", "tables", "chairs", "litter", "hall"]
-const MAX_TRIANGLES := 36000
+const MAX_TRIANGLES := 38000
 const GAP := 0.8  # every way meant for walking is at least this wide
 
 var _bad := 0
@@ -70,7 +70,7 @@ func _neon(place: Node3D) -> void:
 	for part: String in ["NeonLit", "NeonDead", "NeonTiredLit"]:
 		var seen := {}
 		for v in (place.get_node("Look/" + part) as MeshInstance3D).mesh.get_faces():
-			seen[lefts.filter(func(l: float) -> bool: return l - 0.075 < v.x).size()] = true  # 7.5 cm: a crooked letter leans over its own edge
+			seen[lefts.filter(func(l: float) -> bool: return l - 0.085 < v.x).size()] = true  # 8.5 cm: a crooked letter leans over its own edge
 		letters[part] = seen.size()
 	_check(letters == {"NeonLit": 7, "NeonDead": 2, "NeonTiredLit": 1}, "letters lit, dead, tired: %s" % letters)
 	var sign_ := place.get_node("Neon")

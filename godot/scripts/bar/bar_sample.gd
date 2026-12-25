@@ -100,18 +100,24 @@ func _neon() -> void:
 	sign_.setup(_cfg["neon"], $Look/NeonTiredLit as MeshInstance3D)
 
 func _colliders() -> void:
+	_shell()
+	_furniture()
+
+func _shell() -> void:
 	var r: Dictionary = _cfg["room"]
 	var t := float(r["wall"])
 	var x := [float(r["x"][0]), float(r["x"][1])]
 	var z := [float(r["z"][0]), float(r["z"][1])]
-	var h := [0.0, float(r["h"])]
+	var h := [0.0, float(r["body_h"])]
 	var wide := [x[0] - t, x[1] + t]
 	_span("FloorBody", wide, [-t, 0.0], [z[0] - t, z[1] + t])
-	_span("CeilingBody", wide, [h[1], h[1] + t], [z[0] - t, z[1] + t])
+	_slab("CeilingBody", wide, [z[0] - t, z[1] + t], float(r["h"]) - t * float(r["rise"]), float(r["rise"]), t)
 	_span("WallNorth", wide, h, [z[0] - t, z[0]])
 	_span("WallSouth", wide, h, [z[1], z[1] + t])  # the window and the closed door are part of it
 	_span("WallWest", [x[0] - t, x[0]], h, z)
 	_span("WallEast", [x[1], x[1] + t], h, z)
+
+func _furniture() -> void:
 	var c: Dictionary = _cfg["counter"]
 	_span("Counter", c["x"], [0.0, c["h"]], c["z"])
 	_span("Radiator", _cfg["radiator"]["body"]["x"], _cfg["radiator"]["body"]["y"], _cfg["radiator"]["body"]["z"])
@@ -129,6 +135,14 @@ func _colliders() -> void:
 		if q.has("x"):  # not the ones put up on a table
 			n += 1
 			_stand("Chair%d" % n, [q["x"], q["z"]], float(body["chair"][0]), float(body["chair"][1]))
+
+# One box tilted like the roof: its underside is at `low` where z begins and climbs by `rise` per metre.
+func _slab(title: String, x: Array, z: Array, low: float, rise: float, thick: float) -> void:
+	var tilt := atan(rise)
+	var deep := float(z[1]) - float(z[0])
+	var under := Vector3((x[0] + x[1]) * 0.5, low + rise * deep * 0.5, (z[0] + z[1]) * 0.5)
+	_box(title, under + Vector3(0, cos(tilt), -sin(tilt)) * thick * 0.5, Vector3(x[1] - x[0], thick, deep / cos(tilt)))
+	(get_node(title) as Node3D).rotation.x = -tilt
 
 func _span(title: String, x: Array, y: Array, z: Array) -> void:
 	var lo := Vector3(x[0], y[0], z[0])

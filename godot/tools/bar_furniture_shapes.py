@@ -276,7 +276,7 @@ def coats(S, cfg):
 def shade(S, cfg):
     """An enamel shade from some workshop, hung over the tables. Its inside glows by itself: the light starts below it."""
     x, y, z = cfg["lamp"]["at"]
-    H, b = cfg["room"]["h"], cfg["bulb"]["at"]
+    H, b = lambda q: cfg["room"]["h"] + cfg["room"]["rise"] * q, cfg["bulb"]["at"]
     S.piece("shade")
     S.frame((x, y, z), (3.0, 0, -2.0))
     S.lathe((0, 0, 0), [(.192, -.034), (.194, -.028), (.180, -.010), (.104, .078), (.050, .110), (.044, .150), (.020, .168)], 14, "enamel", part="shade", caps=False, dirt=.5, dust=.9, damp=0, solid=False)
@@ -284,8 +284,8 @@ def shade(S, cfg):
     S.grid([[p for p in ring(q, v)] for q, v in ((.030, .100), (.100, .072), (.186, -.030))], "enamel", part="inside", layer="lit", dirt=0, dust=0, damp=0)
     S.frame()
     cord = dict(names="COAL SOOT WOOD_DARK", caps=False, dirt=.2, damp=0, solid=False, dens=.35)
-    S.tube([(x, y + .16, z), (x + .005, H - .10, z + .004), (x + .02, H - .004, z)], .0048, 4, "stuff", **cord)
-    way = [(x + .02 + (b[0] - .02 - x) * k, H - .010 - .034 * abs(np.sin(k * np.pi * 4)), z + (b[2] - z) * k + .02 * np.sin(k * 11)) for k in np.linspace(0, 1, 17)]
+    S.tube([(x, y + .16, z), (x + .005, H(z) - .10, z + .004), (x + .02, H(z) - .004, z)], .0048, 4, "stuff", **cord)
+    way = [(x + .02 + (b[0] - .02 - x) * k, H(z + (b[2] - z) * k) - .014 - .034 * abs(np.sin(k * np.pi * 4)), z + (b[2] - z) * k + .02 * np.sin(k * 11)) for k in np.linspace(0, 1, 17)]
     S.tube(way, .0048, 3, "stuff", **cord)
 
 

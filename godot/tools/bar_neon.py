@@ -72,7 +72,8 @@ def neon(S, cfg):
     S.box((bx, by, z - .020), (.125, .105, .066), "metal", rot=(0, 0, -4), paint=("LEAD_GREY", "CINDER"), amount=.42, dirt=.6, dust=1.0, damp=0, solid=False, decal=box)
     cable = dict(names="NEAR_BLACK COAL SOOT CINDER", dirt=.3, dust=.6, damp=0, solid=False, caps=False, dens=.5)
     S.tube([(bx - .055, by - .030, z - .02), (bx - .080, by - .042, z - .022), joins[-1][-1] + A(.034, -.075, -.018), joins[-1][-1] + A(.006, -.004, -.010), joins[-1][-1]], .0052, 4, "stuff", **cable)
-    S.tube([(bx + .040, by - .050, z - .02), (bx + .066, by - .20, z - .022), (bx + .030, by - .52, z - .018), (bx + .055, by - .86, z - .03), (bx + .030, by - 1.33, z - .045),
+    k = (by - w["y"][0]) / 1.42                                       # as long as it is down to the sill
+    S.tube([(bx + .040, by - .050, z - .02), (bx + .066, by - .20 * k, z - .022), (bx + .030, by - .52 * k, z - .018), (bx + .055, by - .86 * k, z - .03), (bx + .030, by - 1.33 * k, z - .045),
             (bx - .03, w["y"][0] + .013, z - .055), (bx + .09, w["y"][0] + .012, z - .03)], .0060, 5, "stuff", **cable)
 
 

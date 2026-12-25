@@ -1,3 +1,3 @@
 {"_comment": "Written by tools/bake_bar_sample.py, never by hand (#1123).", "meshes": [
-  {"piece": "night", "layer": "solid", "at": 0, "vertices": 26, "corners": 72}
+  {"piece": "night", "layer": "solid", "at": 0, "vertices": 39, "corners": 144}
 ]}

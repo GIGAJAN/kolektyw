@@ -1,3 +1,3 @@
 {"_comment": "Written by tools/bake_bar_sample.py, never by hand (#1123).", "meshes": [
-  {"piece": "window", "layer": "solid", "at": 0, "vertices": 699, "corners": 1908}
+  {"piece": "window", "layer": "solid", "at": 0, "vertices": 715, "corners": 1932}
 ]}

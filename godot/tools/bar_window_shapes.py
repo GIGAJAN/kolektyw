@@ -36,6 +36,8 @@ def window(S, cfg):
         S.box((x, mid, g), (f, y1 - y0 - .01, d), "wood", rot=(0, 0, lean), skip="-y+y", **old)
     for y in (y0 + f / 2 + .01, y1 - f / 2):
         S.box((cx, y, g), (x1 - x0 - .01, f, d), "wood", skip="-x+x" + ("-y" if y < 1 else "+y"), **old)
+    t = w["transom"]                                                    # one bar across: tall panes under it, a row of small ones over it
+    S.box((cx, t[0], g), (x1 - x0 - .01, t[1], d * .96), "wood", rot=(0, 0, .12), skip="-x+x", **old)
     # the sill board: worn, a corner broken off by a crate
     xs, sill = np.linspace(x1 - .004, x0 + .004, 22), w["sill"]
     lip = [sill[1] + (.018 if i in (2, 3) else 0) + S.rng.normal(0, .0015) for i in range(22)]
@@ -65,10 +67,13 @@ def window(S, cfg):
 
 def panes(S, cfg):
     w = cfg["window"]
-    (x0, x1), (y0, y1), m, h = w["x"], w["y"], w["mullions"], FRAME / 2
+    (x0, x1), (y0, y1), m, h, (ty, th) = w["x"], w["y"], w["mullions"], FRAME / 2, w["transom"]
     S.piece("panes")
     for i, (a, b) in enumerate(((x0 + FRAME, m[0] - h), (m[0] + h, m[1] - h), (m[1] + h, x1 - FRAME))):
-        S.quad((b, y1 - FRAME, w["glass"]), (a, y1 - FRAME, w["glass"]), (a, y0 + FRAME, w["glass"]), (b, y0 + FRAME, w["glass"]), "pane", hard="", pane=i, dirt=0, dust=0, damp=0)
+        S.quad((b, ty - th / 2, w["glass"]), (a, ty - th / 2, w["glass"]), (a, y0 + FRAME, w["glass"]), (b, y0 + FRAME, w["glass"]), "pane", hard="", pane=i, dirt=0, dust=0, damp=0)
+    edges = [x0 + FRAME] + [q for x in m for q in (x - h, x + h)] + [x1 - FRAME]
+    for i, (a, b) in enumerate(zip(edges[::2], edges[1::2])):          # the upper row: bare, nobody has reached up there with a cloth
+        S.quad((b, y1 - FRAME, w["glass"]), (a, y1 - FRAME, w["glass"]), (a, ty + th / 2, w["glass"]), (b, ty + th / 2, w["glass"]), "pane", hard="", pane=3 + i, dirt=0, dust=0, damp=0)
 
 
 def night(S, cfg):
@@ -76,7 +81,8 @@ def night(S, cfg):
     S.piece("night")
     t = np.linspace(np.pi / 2, -np.pi / 2, 13)
     g, (x0, x1) = cfg["window"]["glass"] + .06, cfg["window"]["x"]
-    S.grid([[((x0 + x1) / 2 + ((x1 - x0) / 2 + 2.85) * np.sin(q), y, g + (cfg["window"]["night"] - .06) * np.cos(q)) for q in t] for y in (3.6, -.6)], "night", dirt=0, dust=0, damp=0)
+    top = cfg["window"]["y"][1]                                        # and a lid of the same black, for whoever looks up from under the window
+    S.grid([[((x0 + x1) / 2 + ((x1 - x0) / 2 + 2.85) * np.sin(q), y, g + k * (cfg["window"]["night"] - .06) * np.cos(q)) for q in t] for y, k in ((top + .95, .0), (top + .75, 1), (-.6, 1))], "night", dirt=0, dust=0, damp=0)
 
 
 # ================================================================ net curtains
@@ -152,7 +158,7 @@ def radiator(S, cfg):
     X, Z = q["riser"]
     S.tube([(x1 + .05, hi, z), (X - .03, hi + .004, z), (X, hi + .012, Z)], .0135, 6, "iron", caps=False, own=92, **pipe)
     S.tube([(x1 + .05, lo, z), (X - .03, lo - .004, z), (X, lo - .010, Z)], .0135, 6, "iron", caps=False, own=93, **pipe)
-    H = cfg["room"]["h"]
+    H = cfg["room"]["h"] + cfg["room"]["rise"] * Z
     S.tube([(X + .004, 0, Z), (X, .7, Z), (X - .004, 1.5, Z), (X + .003, H, Z)], .0165, 7, "iron", caps=False, own=94, dirt=.5, dust=0, damp=.3, solid=False, dens=.55)
     # the valve: a fat brass nut, a stem and a little iron wheel somebody bent
     vx = x1 + .085

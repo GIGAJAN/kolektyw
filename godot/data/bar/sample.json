@@ -1,15 +1,15 @@
 {
   "_comment": "Look sample of the seedy station bar (#1123): the whole bar hall, empty. Metres; x = left to right as you look at the back wall, y up, z = from the back wall towards you. Read by tools/bake_bar_sample.py (shapes and pictures; after a change bake, --import, build again) and scripts/bar/bar_sample.gd (light, colliders, spawn: a change shows at once).",
   "seed": 1123,
-  "room": { "x": [-5.0, 4.0], "z": [0.0, 6.5], "h": 2.6, "wall": 0.2 },
+  "room": { "_comment": "h = ceiling at the back wall (z 0), rise = how much it climbs per metre towards the street (parallel to the roof), body_h = how high the wall colliders go", "x": [-5.0, 4.0], "z": [0.0, 6.5], "h": 2.6, "rise": 0.1739, "wall": 0.2, "body_h": 3.9 },
   "spawn": { "_comment": "just inside the front door, looking at the counter. ry in degrees: 0 looks at the back wall, 90 to the left, -90 to the right, 180 at the street", "at": [-2.55, 0.0, 5.6], "ry": -43.0 },
   "counter": { "x": [0.2, 3.1], "z": [0.9, 1.45], "h": 1.05 },
   "shelf": { "x": [0.4, 2.8], "depth": 0.25, "y": 1.55, "sag": 0.035 },
   "phone": { "z": 2.4, "y": 1.45 },
   "neon": {
-    "_comment": "the name of the bar inside the window, read from the street. word: 0 = first letter; dead = grey for good, tired = the one that flickers, crooked = hangs askew by tilt degrees. letters = where each begins (clear of the window's posts), wide = one letter, tube = radius, box = x, y of the transformer. After a change bake neon again",
-    "word": "ПРОМИЛЬЧИК", "x": [-0.89, 3.12], "y": [1.96, 2.34], "z": 6.55, "letters": [-0.87, -0.455, -0.015, 0.39, 0.795, 1.21, 1.615, 2.02, 2.435, 2.85], "wide": 0.25, "tube": 0.012, "dead": [2, 8], "tired": 5, "crooked": 9, "tilt": 8, "box": [3.42, 2.12],
-    "light": { "_comment": "weak, without a shadow: a little red on the curtain folds, the sill and the radiator", "at": [1.15, 1.45, 6.0], "energy": 0.3, "range": 3.0, "attenuation": 1.0, "color": "WARNING_RED" },
+    "_comment": "the name of the bar in the bare upper row of the window, read from the street. word: 0 = first letter; dead = grey for good, tired = the one that flickers, crooked = hangs askew by tilt degrees. letters = where each begins (clear of the window's posts), wide = one letter, tube = radius, box = x, y of the transformer. After a change bake neon again",
+    "word": "ПРОМИЛЬЧИК", "x": [-0.87, 3.15], "y": [2.80, 3.28], "z": 6.55, "letters": [-0.84, -0.43, 0.0, 0.405, 0.81, 1.225, 1.63, 2.035, 2.44, 2.85], "wide": 0.29, "tube": 0.012, "dead": [2, 8], "tired": 5, "crooked": 9, "tilt": 8, "box": [3.40, 3.00],
+    "light": { "_comment": "weak, without a shadow: a little red on the curtain folds, the ceiling and the frame", "at": [1.15, 2.6, 5.9], "energy": 0.3, "range": 3.5, "attenuation": 1.0, "color": "WARNING_RED" },
     "flicker": { "_comment": "seconds [from, to]: steady between fits, a sag down to low, out; out_share = how many fits are out for good a while, again = how often the next fit follows at once; ease = change of brightness per second at most (no strobing); breath = how much the whole sign swells", "steady": [2.5, 8.0], "sag": [0.3, 0.9], "out": [1.2, 3.5], "low": [0.25, 0.6], "out_share": 0.3, "again": 0.35, "ease": 4.0, "breath": 0.12, "seed": 97 }
   },
   "stool": { "at": [1.0, 1.95], "h": 0.75, "r": 0.18 },
@@ -49,10 +49,10 @@
   ],
   "coats": { "_comment": "coat rack on the west wall: z of its middle, height, length; hooks from its left end, the jacket hangs on one of them", "z": 5.6, "y": 1.70, "long": 0.90, "hooks": [0.10, 0.27, 0.45, 0.80], "jacket": 1 },
   "panelling": { "_comment": "wooden boards on all four walls: height, top of the rail, how far they stand out of the wall, width of one board (their places: tools/bar_panelling.py)", "h": 1.20, "rail": 1.24, "out": 0.015, "board": 0.09 },
-  "window": { "_comment": "the shop window in the front wall z = 6.5: the hole, middle posts, z of the glass, sill board from-to in z, how far off the painted night hangs", "x": [-1.30, 3.60], "y": [0.70, 2.42], "mullions": [-0.075, 1.15, 2.375], "glass": 6.60, "sill": [6.60, 6.46], "night": 1.5 },
+  "window": { "_comment": "the shop window in the front wall z = 6.5: the hole, middle posts, the bar across (y, how high), z of the glass, sill board from-to in z, how far off the painted night hangs", "x": [-1.30, 3.60], "y": [0.70, 3.50], "mullions": [-0.075, 1.15, 2.375], "transom": [2.60, 0.07], "glass": 6.60, "sill": [6.60, 6.46], "night": 1.5 },
   "curtain": {
-    "_comment": "net curtains: hem and wire height, z, how deep the folds go; wire = its two nails, sag = how far it hangs through. sheets: from-to in x, which net (0 flowers, 1 lattice, 2 flowers gone yellow), hem above or below the common one, folds, hooks lost, the edge people pull (right as you look at the window = low x), how far it is pulled in, how much the last corner is lifted",
-    "y": [0.68, 2.50], "z": 6.425, "fold": 0.030, "wire": [-1.47, 3.77], "sag": 0.034,
+    "_comment": "net curtains, on the lower row of panes only: hem and wire height, z, how deep the folds go; wire = its two nails, sag = how far it hangs through. sheets: from-to in x, which net (0 flowers, 1 lattice, 2 flowers gone yellow), hem above or below the common one, folds, hooks lost, the edge people pull (right as you look at the window = low x), how far it is pulled in, how much the last corner is lifted",
+    "y": [0.68, 2.56], "z": 6.425, "fold": 0.030, "wire": [-1.47, 3.77], "sag": 0.034,
     "sheets": [
       { "x": [2.52, 3.71], "net": 0, "hem": 0.0, "folds": 10, "lost": [3, 4, 9], "edge": "right", "pull": 0.03, "lift": 0.0 },
       { "x": [1.60, 2.50], "net": 2, "hem": 0.015, "folds": 8, "lost": [5], "edge": "right", "pull": 0.11, "lift": 0.03 },
@@ -63,6 +63,6 @@
   "radiator": { "_comment": "cast iron, under the window; section = width of one rib, riser = x, z of the pipe to the ceiling, rag = from-to in x. body = its collider", "x": [-1.20, 3.50], "y": [0.10, 0.58], "z": [6.30, 6.44], "section": 0.097, "riser": [3.87, 6.42], "rag": [2.42, 2.78], "body": { "x": [-1.25, 3.55], "y": [0.0, 0.60], "z": [6.28, 6.50] } },
   "door": { "_comment": "the front door, closed: the hole in the front wall, how far the leaf stands back in it, its glass (x, y), the mat: middle x, z, width, depth, turned", "x": [-3.0, -2.1], "h": 2.05, "back": 0.06, "pane": [-2.80, -2.30, 1.40, 1.84], "mat": [-2.55, 6.13, 0.78, 0.46, -4.0] },
   "lamp": { "_comment": "the second lamp, over the tables: no shadow, and dimmer to the eye than the bulb (its light has further to go, hence the higher number); a cone (angle = half of it) under an enamel shade, so the ceiling stays dark. at = the bulb", "at": [-2.6, 2.15, 3.0], "energy": 1.7, "range": 4.0, "attenuation": 0.8, "angle": 80.0, "edge": 1.8, "color": "TORCH_BULB" },
-  "wash": { "_comment": "a faint glow at the window end, no lamp to see and no shadow: the bulbs' light off the walls, so the net curtains and the radiator read without the torch", "at": [1.15, 1.7, 4.5], "energy": 0.75, "range": 4.2, "attenuation": 0.8, "color": "TORCH_BULB" },
+  "wash": { "_comment": "a faint glow at the window end, no lamp to see and no shadow: the bulbs' light off the walls, so the net curtains and the radiator read without the torch", "at": [1.15, 2.1, 4.5], "energy": 0.92, "range": 4.6, "attenuation": 0.8, "color": "TORCH_BULB" },
   "bulb": { "_comment": "the bare bulb over the counter: weak, warm, the only light that casts shadows", "at": [1.7, 2.1, 1.5], "energy": 1.0, "range": 4.6, "attenuation": 1.35, "color": "TORCH_BULB" }
 }
