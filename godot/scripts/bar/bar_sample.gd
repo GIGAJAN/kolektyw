@@ -1,7 +1,7 @@
 # The look sample of the seedy station bar (#1123): the whole bar hall, closed for the night and empty. Only to judge the look; guests and the barman come later (their places: data/bar/sample.json "seats").
-# Open it: F9 in the cellar until "Bar (próbka)", or F6 on res://scenes/places/bar_sample.tscn in the editor. No map leads here, nothing is saved here.
+# Open it: F6 on res://scenes/places/bar_sample.tscn in the editor (the real bar stands in depot 6, scripts/depot6/depot6_bar.gd). Nothing is saved here.
 # Numbers: data/bar/sample.json. What you see is baked (tools/bake_bar_sample.py, tools/build_bar_sample.gd); this script adds what the data places:
-# the two lamps, the neon sign's light and flicker, colliders, spawn, and depot 6's fat pixels (the bar will stand there).
+# the two lamps, the neon sign's light and flicker, colliders, spawn, and depot 6's fat pixels (the bar stands there).
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")

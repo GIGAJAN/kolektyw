@@ -1,5 +1,5 @@
 # The second look sample of the seedy station bar (#1123): the whole house at night, to walk round and into. Only to judge the look.
-# Open it: F9 in the cellar until "Bar z zewnątrz (próbka)", or F6 on res://scenes/places/bar_outside_sample.tscn in the editor. Nothing is saved here.
+# Open it: F6 on res://scenes/places/bar_outside_sample.tscn in the editor. Nothing is saved here. Depot 6 builds its bar from these functions (depot6_bar.gd).
 # The room is the first sample's (bar_sample.gd, data/bar/sample.json) without its painted night and its shut door; the outside is a set of its own
 # (places/bar/outside_look.scn, data/bar/outside.json, same axes and origin). This script adds the lamp under the canopy, the door that opens, colliders and the two airs.
 extends "res://scripts/bar/bar_sample.gd"
