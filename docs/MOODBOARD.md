@@ -407,6 +407,17 @@ A guarded lot behind a housing estate where people pay by the night because at h
 - **The watchman and his dog (#863):** while he sits in the booth its dark window is lit warm from inside: the bulb's glow (`#ffd98a` to `#ffb86a`) on old wallpaper, a brown rag for a curtain, a shelf, grime on the glass; it goes dark when he steps out. The depot's dog lies on a long dark chain pegged beside the booth.
 - No new colours.
 
+### Seedy bar by the station (#1123; look sample, waits for a person's OK)
+
+Where taxi drivers wait for a fare and fathers behind with their child support nurse one drink. Night, just closed, nobody inside. Shabby, smoky, sad and a little funny, always warm: never mocking the people. Sample: `godot/scenes/places/bar_sample.tscn` (F9), numbers `godot/data/bar/sample.json`.
+
+- **The room:** faded green oil paint (`#4f6b4c`, `#6a7466`) to 1.36 m under a brown line drawn in a hurry (`#4f2f26`); above it whitewash turned yellow and then brown by smoke (`#aaa690` to `#5a4632`), blackest under the ceiling and over the bulb. Paint and plaster are gone where people rub: chairs, crates, shoulders at the telephone. Patterned lino (`#4f2f26` and `#8a7f5a`) worn through to the boards along the counter. Each wall, the floor and the ceiling are ONE picture.
+- **The counter:** old boards, two sheets of dented tin nailed over them, dull grey (`#55585a`) with the edge rubbed bright by elbows (`#a7adaf`), broken rings from glasses, cigarette burns, a chipped kick board with butts swept against it. Faceted glasses, a tin can for an ashtray, a debt notebook with a pencil stub on a string.
+- **Traces of the guests, small, for those who look:** a child's crayon drawing "ПАПЕ" behind the counter, a letter about child support ("АЛИМЕНТЫ") used as a coaster, taxi cards and pencilled numbers round a black wall telephone, a price card with "В ДОЛГ НЕ ДАЮ". All names, numbers and brands are invented; handwriting in capitals, crooked but spelled right.
+- **Light:** one weak bare bulb (`#ffd98a`) over the counter, the only shadow light; the front of the counter and the corners stay dark.
+- **Clear glass** (bottles, faceted glasses) is see-through in its dark parts and solid where the light catches it, dusty, never shiny.
+- No new colours.
+
 ## 4. Light and weather
 
 - **Moonlight through the depot 6 sawtooth glazing** (#578): the moon shines from the north-west straight into the north panes, so at night the halls get pale stripes on the floor with the bar shadows in them (within the shadow distance, 60 m since #648). The glass is its own mesh and casts no shadow; the steel bars, sheet patches and tar skin do. Lamps stay fake glows; the moon is not made stronger for this.
