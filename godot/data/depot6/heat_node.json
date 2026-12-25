@@ -1,5 +1,5 @@
 {
-  "_comment": "The old heat node in the bushes (#1103): what stands outside, upstairs and in the cellar. The house is buildings.json 'wezel', the cellar and its stair levels.json 'piwWezel' and 'zejWez'. Placed by scripts/depot6/depot6_heat_node.gd; shapes: tools/bake_depot_props.py, set 'node'. Map metres, y up.",
+  "_comment": "The old heat node in the bushes (#1103): what stands outside, upstairs and in the cellar. The house is buildings.json 'wezel', the cellar and its stair levels.json 'piwWezel' and 'zejWez'. Placed by scripts/depot6/depot6_heat_node.gd; shapes: tools/bake_depot_props.py, set 'node'. Map metres, y up. What changes from day to day (fire place, cart, boots, washing line, strokes on the wall): heat_traces.json.",
   "_pieces": "piece, at = [x, floor height, z], face = the way it looks (N, S, E, W; N keeps the map's axes).",
   "outside": [
     {"piece": "mains", "at": [97.5, 0, 82.5], "face": "N"},
@@ -9,15 +9,13 @@
     {"piece": "north_pipe", "at": [90.5, 0, 85.4], "face": "N"},
     {"piece": "west_side", "at": [90.5, 0, 82.0], "face": "N"},
     {"piece": "rag", "at": [95.1, 2.0, 85.23], "face": "N"},
-    {"piece": "fire", "at": [86.3, 0.085, 82.4], "face": "N"},
     {"piece": "benches", "at": [86.3, 0.085, 82.4], "face": "N"},
     {"piece": "firewood", "at": [87.75, 0.07, 80.75], "face": "N"},
     {"piece": "hint", "at": [85.3, 0.05, 88.5], "face": "N"},
     {"piece": "cover", "at": [97.5, 0, 80.4], "face": "N"},
     {"piece": "door_leaf", "at": [90.5, 0, 83.75], "face": "N"},
     {"piece": "window", "at": [93.2, 0, 80.0], "face": "N"},
-    {"piece": "hole_edge", "at": [97.5, 0, 84.4], "face": "N"},
-    {"piece": "cart", "at": [89.45, 0, 80.55], "face": "S"}
+    {"piece": "hole_edge", "at": [97.5, 0, 84.4], "face": "N"}
   ],
   "inside": [
     {"piece": "manifold", "at": [97.1, 0.1, 82.4], "face": "W"},
@@ -40,7 +38,6 @@
   "solids_outside": [
     [97.5, 100, 0, 0.96, 81.99, 83.01],
     [90.1, 90.5, 0, 2.06, 83.25, 84.25],
-    [88.95, 89.95, 0, 0.55, 79.5, 81.15],
     [93.2, 94.4, 1.2, 2.0, 80.0, 80.1],
     [89.8, 90.5, 2.33, 2.46, 81.75, 83.25],
     [90.07, 90.5, 0, 0.1, 81.92, 83.08],

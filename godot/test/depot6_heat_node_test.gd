@@ -1,4 +1,5 @@
 # Headless test of the old heat node in the bushes (#1103, scripts/depot6/depot6_heat_node.gd, data/depot6/heat_node.json):
+#  (what changes with the game day is in depot6_heat_traces_test.gd)
 #  - the way in through the thicket (a gap at x 84.5, z 88, a bend, the clearing) is 0.9 m wide as far as the door, the cart and round the
 #    fire place; no trunk or bench stands in it; the nav mesh leads from the gate to the door and the cellar;
 #  - glass-block windows sit in the north and west wall, with holes and cracks; canopy, benches, barrel and pipe are solid;
@@ -12,7 +13,7 @@
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
-const TRIS := 19000        # everything but the bushes
+const TRIS := 20500        # everything but the bushes
 const BUSH_TRIS := 14000  # the thicket
 const STAND := 1.82        # the player's body (data/player.json): standing, crouching with the spare over his head
 const CROUCH := 1.17

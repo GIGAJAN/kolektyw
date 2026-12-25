@@ -304,10 +304,14 @@ ELEVATED@1 L6 · LADDERS@107 L1 · STAIRS_UP@130 L5
 ## halls/warsztaty/loot.json (268 lines)
 depot@1 L28
 
-## heat_node.json (121 lines)
-_comment@1 "The old heat no…" · _pieces@2 "piece, at = [x,…" · outside@3 L16 · inside@21 L15 · _solids@38 "Plain boxes [x0…" · solids_outside@39 L15
-solids_inside@56 L9 · _shadow@67 "The meshes of t…" · shadow@68 L8 · _growth@78 "The thicket tha…" · growth@79 D13 · _steam@115 "A thin wisp out…"
-steam@116 D9
+## heat_node.json (118 lines)
+_comment@1 "The old heat no…" · _pieces@2 "piece, at = [x,…" · outside@3 L14 · inside@19 L15 · _solids@36 "Plain boxes [x0…" · solids_outside@37 L14
+solids_inside@53 L9 · _shadow@64 "The meshes of t…" · shadow@65 L8 · _growth@75 "The thicket tha…" · growth@76 D13 · _steam@112 "A thin wisp out…"
+steam@113 D9
+
+## heat_traces.json (30 lines)
+_comment@1 "What the scrap …" · first@2 D4 · sets@3 D5 · _traces@10 "piece (tools/ba…" · traces@11 D9 · _tally@22 "His strokes on …" · tally@23 D4
+_smoke@24 "Over fresh ash:…" · smoke@25 D9
 
 ## interiors.json (620 lines)
 _comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 · keepOut@17 D7 · defs@26 D29 · mercury@176 D8 · halls@220 D5 · _parts@612 L5
