@@ -8,7 +8,7 @@ const GameData := preload("res://scripts/game_data.gd")
 # (hall_roof); the back wall of the workshops stands in the cell zone, the other walls in the hall zone (war_wall: 2 meshes).
 const MIN_M2 := {"hall_floor": 850.0, "hall_wall": 700.0, "hall_column": 80.0, "hall_pit": 250.0, "hall_roof": 2500.0,
 	"lok_floor": 850.0, "lok_wall": 670.0, "lok_column": 325.0, "lok_pit": 600.0,
-	"war_floor": 700.0, "war_wall": 830.0, "war_roof": 1160.0}
+	"war_floor": 680.0, "war_wall": 830.0, "war_roof": 1160.0, "war_pit": 850.0}  # the pit of the wheel lathe takes 20.8 m2 out of war_floor (#609)
 const MESHES := {"war_wall": 2}
 const ROOM_MIN := {"wall": 25.0, "floor": 14.0}  # m2 in the smallest room of the service strip (3 m wide)
 const ROOM_OLD := ["js_silicate", "js_brick_red", "js_brick_dark", "js_concrete", "js_concrete_wall", "js_concrete_dark"]
