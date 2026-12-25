@@ -254,7 +254,7 @@ def rubble(c, **_):
 
 def barrel(c, **_):
     y = c.P[..., 1]
-    rgb = kit.rust(c, .02)
+    rgb = mix(kit.rust(c, -.16), "SOOT", .25 + .3 * c.n(.25, 560, 3))
     skin = ramp(.5 + .7 * (c.n(.2, 561, 3) - .5) + .2 * (c.fine - .5), ["GUARD_OLD_COAT", "BUM_BEANIE_B", "GUARD_OLD_CAP_TOP"])
     hold = .55 * c.n(.30, 562, 3) + .5 * c.n(.06, 563, 3) + .15 * ss(.35, .0, y)
     rgb = np.where((hold < .47)[..., None], skin, rgb)

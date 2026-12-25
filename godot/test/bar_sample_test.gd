@@ -70,8 +70,9 @@ func _neon(place: Node3D) -> void:
 	for part: String in ["NeonLit", "NeonDead", "NeonTiredLit"]:
 		var seen := {}
 		for v in (place.get_node("Look/" + part) as MeshInstance3D).mesh.get_faces():
-			seen[lefts.filter(func(l: float) -> bool: return l - 0.085 < v.x).size()] = true  # 8.5 cm: a crooked letter leans over its own edge
-		letters[part] = seen.size()
+			var n := lefts.filter(func(l: float) -> bool: return l - 0.05 < v.x).size()
+			seen[n] = int(seen.get(n, 0)) + 1
+		letters[part] = seen.values().filter(func(n: int) -> bool: return n >= 100).size()  # the tip of a crooked letter leans over its neighbour's place
 	_check(letters == {"NeonLit": 7, "NeonDead": 2, "NeonTiredLit": 1}, "letters lit, dead, tired: %s" % letters)
 	var sign_ := place.get_node("Neon")
 	var light := place.get_node("Neon/Light") as OmniLight3D

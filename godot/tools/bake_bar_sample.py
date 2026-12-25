@@ -32,13 +32,13 @@ MUST = {"papers": "GUARD_ARMBAND GUARD_RIBBON SAFETY_YELLOW_FADED BLUEPRINT LAMP
         "night": "SAFETY_YELLOW_FADED STRAW VARNISH_LIGHT RUST NIGHT_SKY NEAR_BLACK", "radiator": "OXIDE_RED RUST_BRIGHT RUST COAL", "panes": "WHITEWASH_LIGHT WALLPAPER_LIGHT", "neon": "WARNING_RED BRICK_RED BRICK_DARK BRICK_SOOT GLASS_DIRTY SILICATE_DARK GUARD_RIBBON",
         "door": "GUARD_OLD_CAP_TOP BUM_BEANIE_B GUARD_ARMBAND NEAR_BLACK", "tables": "OXIDE_RED BUM_BEANIE_B COAL WHITEWASH_LIGHT RUST_BRIGHT", "chairs": "OXIDE_RED BUM_SCARF WOOL WALLPAPER_LIGHT GUARD_OLD_COAT BLUEPRINT RUST_BRIGHT",
         "litter": "TEXT_PAPER GUARD_ARMBAND NEAR_BLACK STRAW GUARD_FUR", "out_door": "GUARD_OLD_CAP_TOP BUM_BEANIE_B GUARD_ARMBAND NEAR_BLACK", "out_canopy": "GUARD_OLD_COAT_DARK WHITEWASH_LIGHT RUST_BRIGHT PAPER", "out_roof": "MOSS RUST_BRIGHT ETERNIT_LIGHT ETERNIT", "out_bench": "WALLPAPER_LIGHT BUM_BEANIE_B",
-        "out_yard": "CIRCUIT_GREEN OIL_GREEN_DARK VARNISH_LIGHT BUM_BEANIE_B", **{"out_" + k: "GUARD_OLD_CAP_TOP BUM_BEANIE_B GUARD_OLD_COAT MOSS" for k in ("front", "back", "west", "east")},
+        "out_yard": "CIRCUIT_GREEN OIL_GREEN_DARK VARNISH_LIGHT BUM_BEANIE_B RUST_BRIGHT RUST", **{"out_" + k: "GUARD_OLD_CAP_TOP BUM_BEANIE_B GUARD_OLD_COAT MOSS" for k in ("front", "back", "west", "east")},
         "hall": "GUARD_OLD_COAT GUARD_OLD_CAP_CROWN GUARD_OLD_CAP_TOP GUARD_ARMBAND PAPER WHITEWASH_LIGHT RUST_BRIGHT"}
 FRESH = "CIRCUIT_GREEN GUARD_COCKADE LOCO_GREEN LAMPERIA_LINE GUARD_BOTTLE OIL_GREEN_DARK OIL_GREEN_LIGHT LAMPERIA_GREEN PAINT_GREEN_FADED TILE_GREEN_GREY MOSS MOSS_LIGHT LICHEN".split()     # no green in this room but bottles and crayons
 WALLS = ("out_front", "out_back", "out_east", "out_west", "out_canopy")   # the red line over the band, and under the opening hours; anywhere else rust stays brown
 NEVER = {"north": FRESH, "east": FRESH, "south": FRESH, "west": FRESH, "floor": ["BRICK_RED", "BRICK_LIGHT", "BRICK_DARK"], "things": ["BRICK_RED", "BRICK_LIGHT"],
          **{k: FRESH for k in ("panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "curtain", "radiator", "neon", "tables", "chairs", "litter", "hall")}, "door": FRESH + pgr.REDS,
-         **{k: FRESH + [q for q in pgr.REDS if q != "OXIDE_RED" or k not in WALLS] for k in outside.SETS}, "out_yard": pgr.REDS + ["BRICK_RED"]}
+         **{k: FRESH + [q for q in pgr.REDS if q != "OXIDE_RED" or k not in WALLS] for k in outside.SETS}, "out_yard": pgr.REDS + ["BRICK_RED", "BRICK_DARK"]}
 LIFT = 1.12
 SETS = dict(bar_shapes.SETS, **outside.SETS)
 SEEN_THROUGH = ("panes", "curtain")
