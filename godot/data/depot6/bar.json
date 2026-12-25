@@ -6,5 +6,9 @@
   "interiorDraw": 30,
   "margin": 3,
   "fadeBegin": 45,
-  "fadeLength": 10
+  "fadeLength": 10,
+  "_canopyLamp": "overrules the lamp of data/bar/outside.json here: the depot's night is much darker than the look sample's, so the front would sink into black",
+  "canopyLamp": { "energy": 4.0, "range": 7.0, "angle": 80.0 },
+  "_canopyGlow": "the lamp's light back up from the ground onto the canopy and its brackets, which its own cone misses; no shadow; at = in the bar's axes",
+  "canopyGlow": { "at": [-2.55, 2.0, 7.75], "energy": 0.7, "range": 2.4, "color": "TORCH_BULB" }
 }

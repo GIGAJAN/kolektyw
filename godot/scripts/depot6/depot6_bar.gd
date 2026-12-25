@@ -89,7 +89,19 @@ func _lamps() -> void:
 	_lamp()
 	_wash()
 	_neon()
-	_cone("CanopyLamp", _out["lamp"], true).shadow_bias = 0.03
+	var over_door := _out["lamp"].duplicate() as Dictionary
+	over_door.merge(_place_cfg["canopyLamp"], true)  # the depot's night is darker than the sample's: the same lamp has to do more here
+	_cone("CanopyLamp", over_door, true).shadow_bias = 0.03
+	var g: Dictionary = _place_cfg["canopyGlow"]
+	var glow := OmniLight3D.new()
+	glow.name = "CanopyGlow"
+	glow.position = Vector3(g["at"][0], g["at"][1], g["at"][2])
+	glow.light_color = (Pal.new().get_script() as GDScript).get_script_constant_map()[String(g["color"])] as Color
+	glow.light_energy = float(g["energy"])
+	glow.light_specular = 0.0
+	glow.omni_range = float(g["range"])
+	glow.shadow_enabled = false
+	add_child(glow)
 	for n in find_children("*", "Light3D", true, false):
 		var light := n as Light3D
 		light.distance_fade_enabled = true
