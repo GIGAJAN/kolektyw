@@ -1,5 +1,6 @@
 """The clearing before the old heat node (#1103, round 2): his fire place, long cold, the seats round it, firewood, and the one bent
 branch that marks the way in. Part of the set "node" (depot_node_shapes.py). 0 = the middle of the clearing, x east, z north."""
+import copy
 import numpy as np
 import depot_heat_paint as paint
 from cellar_props_kit import mix, ramp, ss
@@ -24,8 +25,11 @@ def stick(S, a, b, r, char=0.0, n=5, **k):
     S.tube([a, mid, b], [r, r * 0.85, r * 0.5], n, "stuff", names=BARK, bump=0.003, dens=1.0, damp=0, **{"solid": False, "decal": burnt if char else None, **k})
 
 
-def fire(S):
-    S.piece("fire")
+def fire(S, fresh=False):
+    """fresh: burnt last night (#1120): the same ring and tin, a high pale heap in it, black sticks, a log burnt half through. Never a glow."""
+    if not fresh:
+        S.dice["fire"] = copy.deepcopy(S.rng)
+    S.piece("fire_fresh" if fresh else "fire")
     r = S.rng
 
     def ash(c, rgb):
@@ -34,7 +38,22 @@ def fire(S):
         rgb = mix(rgb, ramp(c.fine, ["NEAR_BLACK", "COAL", "SOOT"]), ss(0.24, 0.36, d))
         rgb = mix(rgb, "COAL", (c.n(0.022, 63) > 0.68) * 0.9)
         return mix(rgb, ramp(c.fine, ["MUD", "DIRT"]), ss(0.50, 0.60, d))
-    S.lathe((0, 0, 0), [(0.66, 0.004), (0.44, 0.022), (0.25, 0.050), (0.02, 0.062)], 12, "stuff", names="COAL SOOT", caps=False, decal=ash, damp=0, dens=1.2)
+
+    def soft(c, rgb):
+        """Fluff: pale clots with grey hollows between them, black only in a thin rim and where a coal lies."""
+        d = np.hypot(c.P[..., 0], c.P[..., 2]) + 0.24 * (c.n(0.10, 66, 3) - 0.5)
+        clot = c.n(0.045, 67, 2)
+        rgb = ramp(0.52 + 1.2 * (clot - 0.5) + 0.8 * (c.n(0.15, 68, 2) - 0.5) + 0.25 * (c.fine - 0.5), ["CINDER", "LEAD_GREY", "SILICATE_DARK", "FENCE_GREY", "WHITEWASH_DARK", "CONCRETE_LIGHT"])
+        rgb = mix(rgb, ramp(c.fine, ["COAL", "SOOT", "CINDER"]), ss(0.38, 0.45, d))
+        rgb = mix(rgb, "COAL", (c.n(0.024, 63) > 0.76) * 0.9)
+        return mix(rgb, ramp(c.fine, ["MUD", "DIRT"]), ss(0.53, 0.62, d))
+    heap = [(0.66, 0.004), (0.46, 0.028), (0.37, 0.075), (0.25, 0.112), (0.12, 0.128), (0.02, 0.120)] if fresh else [(0.66, 0.004), (0.44, 0.022), (0.25, 0.050), (0.02, 0.062)]
+    dice = copy.deepcopy(r)                                        # the heap must not move the bricks that come after it
+    S.lathe((0, 0, 0), heap, 12, "stuff", names="COAL SOOT", caps=False, decal=soft if fresh else ash, damp=0, dens=1.2, bump=0.012 if fresh else 0.0)
+    if fresh:
+        r = S.rng = dice
+        r.integers(1 << 30)
+        r.uniform(0, 0, (4, 13))
     sooty = lambda c, rgb: mix(rgb, ramp(c.fine, ["NEAR_BLACK", "COAL"]), ss(0.55, 0.36, np.hypot(c.P[..., 0], c.P[..., 2]) + 0.2 * (c.n(0.08, 64, 2) - 0.5)) * 0.9)
     for k in range(11):
         if k == 4:                                                 # one kicked out of the ring
@@ -46,7 +65,11 @@ def fire(S):
     for x, z, s in ((0.62, 0.30, 0.10), (-0.58, -0.36, 0.12), (0.15, -0.66, 0.09)):
         S.box((x, 0.035, z), (s * 1.3, s * 0.8, s), "concrete", rot=(12, 40 * x, 8), j=0.02, skip="-y", damp=0)
     for a, q0, q1, w, ch in ((0.4, 0.10, 0.62, 0.030, 0.45), (1.5, 0.06, 0.44, 0.024, 0.7), (2.7, 0.12, 0.72, 0.027, 0.35), (3.9, 0.05, 0.38, 0.032, 0.9), (5.3, 0.10, 0.52, 0.022, 0.5)):
-        stick(S, (q0 * np.cos(a), 0.085, q0 * np.sin(a)), (q1 * np.cos(a + 0.15), 0.075 + 0.05 * (q1 > 0.45), q1 * np.sin(a + 0.15)), w, ch, caps=True)
+        stick(S, (q0 * np.cos(a), 0.085, q0 * np.sin(a)), (q1 * np.cos(a + 0.15), 0.075 + 0.05 * (q1 > 0.45), q1 * np.sin(a + 0.15)), w * (0.8 if fresh else 1), 1.3 if fresh else ch, caps=True)
+    if fresh:
+        half_log(S)
+    else:
+        leaves(S)
     for z in (-0.13, 0.15):                                        # two bricks on edge, a bit of grating, his tin on it
         S.box((-0.10, 0.105, z), (0.25, 0.12, 0.066), "stuff", rot=(0, 5 - 40 * z, 0), j=0.006, decal=sooty, damp=0, **BRICK)
     for k in range(6):
@@ -57,6 +80,30 @@ def fire(S):
     black = lambda c, rgb: mix(rgb, ramp(c.fine, ["NEAR_BLACK", "COAL"]), ss(0.85, 0.35, c.P[..., 1] / 0.5 + 0.35 * (c.n(0.05, 65, 2) - 0.5)) * 0.9)
     S.lathe((0, 0, 0), [(0.068, 0), (0.070, 0.13), (0.066, 0.13), (0.064, 0.02), (0.01, 0.018)], 10, "metal", caps=False, decal=black, damp=0, dens=1.8)
     S.frame()
+
+
+def half_log(S):
+    """Laid across the ring and burnt from the middle on: bark and a pale sawn end on one side, a thin cracked black stump on the other."""
+    def burnt(c, rgb):
+        k = ss(0.40, 0.56, c.v / c.h + 0.25 * (c.n(0.05, 75) - 0.5))
+        crack = (((c.v + 0.010 * np.sin(c.u * 40)) % 0.045) < 0.007) | (((c.u + 0.008 * np.sin(c.v * 30)) % 0.038) < 0.006)
+        black = mix(ramp(c.fine, ["NEAR_BLACK", "COAL", "TAR"]), ramp(c.fine, ["CINDER", "WHITEWASH_DARK"]), crack * (c.n(0.04, 76) > 0.35) * 0.8)
+        return mix(rgb, black, k)
+    keep, S.rng = S.rng, np.random.default_rng(1120)
+    S.tube([(0.40, 0.118, -0.62), (0.36, 0.135, -0.30), (0.31, 0.142, 0.00), (0.25, 0.138, 0.26), (0.22, 0.128, 0.44)], [0.058, 0.056, 0.050, 0.036, 0.018], 7, "stuff", names=BARK, bump=0.006, dens=1.2, damp=0,
+           decal=burnt, capmat=("wood", dict(tone="brown")))
+    S.rng = keep
+
+
+def leaves(S):
+    """Nobody lit it lately: a few dead leaves have blown on to the ash."""
+    keep, S.rng = S.rng, np.random.default_rng(1103)
+    for x, z, s, t in ((0.20, 0.17, 0.040, 20), (0.31, -0.10, 0.034, 80), (0.12, -0.24, 0.042, 140), (0.24, 0.02, 0.030, 200), (-0.33, 0.24, 0.038, 300), (0.05, 0.33, 0.034, 45)):
+        y = 0.075 - 0.10 * np.hypot(x, z)
+        c, q = s * np.cos(np.radians(t)), s * np.sin(np.radians(t))
+        S.quad((x - c, y, z - q), (x + q * 0.6, y + 0.014, z - c * 0.6), (x + c, y + 0.004, z + q), (x - q * 0.6, y + 0.010, z + c * 0.6), "stuff", names="WOOD_DARK VARNISH DIRT WALLPAPER_DARK", hard="", dens=1.6, damp=0, dust=0,
+               decal=lambda c, rgb: mix(rgb, "MUD", (np.abs(c.u / c.w - c.v / c.h) < 0.10) * 0.8))
+    S.rng = keep
 
 
 def benches(S):

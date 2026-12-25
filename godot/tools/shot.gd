@@ -2,6 +2,8 @@
 #   godot --path godot -s res://tools/shot.gd -- <scene id> <out.png> [frames] [x y z yaw_deg pitch_deg] [stage=N]
 # stage=N (plots): the elevator build site at stage 0..6 (it can stand anywhere in the argument list).
 # open=map (cellar): standing at the wall map, with the torch on place <id> (e.g. open=map:building).
+# day=N, seed=N: that game day and world seed, set before the place is built (e.g. the traces at depot 6's heat node,
+# #1120; tools/heat_traces_days.gd says which day shows what). The person's save is not written.
 # clock=M: the world clock at M minutes after midnight (e.g. clock=1260: 21:00, the depot can be reached).
 # torch=off: the hand torch is switched off (for moonlight and window checks, #579).
 # burn=F (cellar): the barrel stove frozen at work fraction F (0..1), burn=done: just finished (#682).
@@ -36,6 +38,12 @@ func _initialize() -> void:
 	for arg in a.duplicate():
 		if String(arg) == "torch=off":
 			torch_off = true
+			a.erase(arg)
+			continue
+		if String(arg).begins_with("day=") or String(arg).begins_with("seed="):
+			var gs := root.get_node("GameState")
+			gs.save_path = "user://shot_save.json"
+			gs.state["day" if String(arg).begins_with("day=") else "worldSeed"] = int(String(arg).get_slice("=", 1))
 			a.erase(arg)
 			continue
 		if String(arg).begins_with("clock="):

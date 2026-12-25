@@ -1,0 +1,30 @@
+{
+  "_comment": "What the scrap collector of the old heat node (#1103) left behind today (#1120): one set of traces per game day, walked from day 1 by the 'next' weights, never the same twice running (scripts/depot6/depot6_heat_traces.gd, seed = worldSeed and the day of the loot roll). radio = the chance it is on. home = he slept there: one more stroke on the cellar wall. Map metres, y up.",
+  "first": {"at_home": 0.4, "out_with_cart": 0.25, "out_on_foot": 0.2, "back_loaded": 0.15},
+  "sets": {
+    "back_loaded": {"traces": ["fire_fresh", "cart", "boots_exchanger", "line_clothes"], "radio": 0.5, "home": true, "next": {"at_home": 0.7, "out_on_foot": 0.3}},
+    "at_home": {"traces": ["fire_fresh", "cart_empty", "boots_fire", "line_clothes"], "radio": 1, "home": true, "next": {"out_with_cart": 0.6, "out_on_foot": 0.4}},
+    "out_with_cart": {"traces": ["fire", "boots_exchanger", "line_clothes"], "radio": 0, "home": false, "next": {"back_loaded": 0.75, "long_gone": 0.25}},
+    "out_on_foot": {"traces": ["fire", "cart_empty", "boots_bed", "line_empty"], "radio": 0, "home": false, "next": {"at_home": 0.6, "out_with_cart": 0.4}},
+    "long_gone": {"traces": ["fire", "line_empty"], "radio": 0, "home": false, "next": {"back_loaded": 1}}
+  },
+  "_traces": "piece (tools/bake_depot_props.py set 'node'), at = [x, floor height, z], face = the way it looks, inside = drawn with the house's inside, solids [x0, x1, y0, y1, z0, z1] stand only while the trace does, smoke = smoke rises from it.",
+  "traces": {
+    "fire": {"piece": "fire", "at": [86.3, 0.085, 82.4], "face": "N"},
+    "fire_fresh": {"piece": "fire_fresh", "at": [86.3, 0.085, 82.4], "face": "N", "smoke": true},
+    "cart": {"piece": "cart", "at": [89.45, 0, 80.55], "face": "S", "solids": [[88.95, 89.95, 0, 0.55, 79.5, 81.15]]},
+    "cart_empty": {"piece": "cart_empty", "at": [89.45, 0, 80.55], "face": "S", "solids": [[88.95, 89.95, 0, 0.55, 79.5, 81.15]]},
+    "line_clothes": {"piece": "line_clothes", "at": [84.64, 0, 80.43], "face": "N"},
+    "line_empty": {"piece": "line_empty", "at": [84.64, 0, 80.43], "face": "N"},
+    "boots_exchanger": {"piece": "boots", "at": [99.08, -1.778, 83.5], "face": "W", "inside": true},
+    "boots_bed": {"piece": "boots", "at": [97.55, -2.47, 81.6], "face": "N", "inside": true},
+    "boots_fire": {"piece": "boots", "at": [86.95, 0.085, 81.3], "face": "N"}
+  },
+  "_tally": "His strokes on the cellar wall, one for each day he was home: groups of five (pieces tally_1..tally_5; full ones also as tally_5b and 5c, another hand) in a row of `groups` places, `step` metres apart, from `at` to the reader's right. A full row is wiped and starts again.",
+  "tally": {"at": [95.482, -0.835, 82.7], "face": "E", "step": 0.2058, "groups": 7},
+  "_smoke": "Over fresh ash: thin, slow, sparse, gone below 1.6 m, off beyond `range` m so it never shows from the footpath. Same puffs as the steam (heat_node.json).",
+  "smoke": {
+    "at": [86.3, 0.2, 82.4], "seed": 1120, "puffs": 7, "seconds": 3.5, "size": [0.04, 0.26], "rise": 0.3, "wind": [0.05, 0.03],
+    "color": "LEAD_GREY", "range": 5.5
+  }
+}

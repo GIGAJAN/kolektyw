@@ -37,6 +37,7 @@ var nav := Depot6Nav.new()  # walkable mesh for the guards, baked at runtime (#5
 var guards := Depot6Guards.new()  # patrolling guards, spawned when the mesh is ready (#538)
 var swing_doors := Depot6Doors.new()  # leaves in the door gaps, opened with E (data/doors.json)
 var _segs: Array = []  # wall pieces of the shells, for the doors
+var _loot_day := 0  # the day of this raid's loot roll and of the traces at the heat node
 var _acc := 0.0
 
 func _ready() -> void:
@@ -84,7 +85,7 @@ func _add_loot() -> void:
 				boxes.append([bx[0], bx[1]])
 	var sp := PickupSpawnerScript.new()
 	sp.place_id = "depot"  # the travel id (net_loot.gd compares it with the raid's place), not the scene name
-	var day := LootRoll.build_day(self)  # fixed here: midnight in the raid changes nothing on the floor
+	var day := _loot_day
 	sp.spots = LootRoll.floor_list(day)
 	sp.wall_boxes = boxes
 	sp.rest_on_floor = true
@@ -286,7 +287,9 @@ func _build() -> void:
 	bz.collider(x0 - t, x0, 0.0, wh, z0, z1)
 	bz.collider(x1, x1 + t, 0.0, wh, z0, z1)
 
-	Depot6HeatNode.build(zones["heatNode"], cells.zone_of("wezel") as Depot6Zone, cfg)  # the rival scrap collector's old heat node (#1103)
+	_loot_day = LootRoll.build_day(self)  # fixed here: midnight in the raid changes nothing on the floor or at the heat node
+	var world_seed := int(get_node("/root/GameState").state["worldSeed"])
+	var heat := Depot6HeatNode.build(zones["heatNode"], cells.zone_of("wezel") as Depot6Zone, cfg, world_seed, _loot_day)  # the rival scrap collector's old heat node (#1103)
 	Depot6CastSkin.build(zones.values() + cells.cells.map(func(c: Dictionary) -> Depot6Zone: return c["zone"]))  # photo concrete on whatever is still painted (#1020)
 
 	# 6. nodes: meshes (switched by distance) and colliders
@@ -300,7 +303,7 @@ func _build() -> void:
 	for p: Array in office_lamps["bulbs"]:
 		Depot6GatehouseLight.build(zone_nodes[zone_cache["biuro"].zone_name], office_lamps, p, "office")
 	cells.finish(self)
-	Depot6HeatNode.dress(zone_nodes["heatNode"])
+	Depot6HeatNode.dress(zone_nodes["heatNode"], heat["traces"])
 	for c in cells.cells:  # the loco's number plates go into its hall's interior node, so they show only when the hall does
 		if c["zone"] == Depot6VL10.label_zone:
 			Depot6VL10.attach_labels(c["interior"])
