@@ -62,6 +62,7 @@ station platform, locomotive shed (south). A PR that breaks a limit is not merge
 6. **Railings and gratings are textures, not bars:** one quad with a small alpha-tested railing texture per walkway
    side, gratings as a texture on the slab. Bars made of boxes would cost tens of thousands of triangles.
 7. **No new real lights.** Hall lamps, the cupola glow, gate lamps: fake glow + light pool, as `lamps.js`. Exception: the cobra sodium lamps outside get a real `SpotLight3D` each (team decision on #478; fades out past ~35 m), since #693 with hard shadows (at most 4 of them light any measured view; worst measured view under 850 draws), plus one weak warm bulb inside the gatehouse.
+   The station bar «ПРОМИЛЬЧИК» (#1123, `depot6_bar.gd`, spot in `data/depot6/bar.json`: a house with an open-able front door, accepted by a person) has its own five small lamps, two with shadows; the room's reach only the room while you are outside.
    Moonlight indoors (#581): `depot6_moon_patches.gd` draws the lit triangles once more, added on top, from a baked map per hall
    (`data/depot6/moon_patches.json`), plus one mesh of shafts a hall: all halls together at most +28 draws and +4.9 k triangles in a view, about 0.6 s at load.
    Halls: wagon hall, workshops, loco hall, back rooms, paint shop. Not the forge (its windows face away from the moon), the foundry

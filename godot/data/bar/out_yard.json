@@ -1,0 +1,6 @@
+{"_comment": "Written by tools/bake_bar_sample.py, never by hand (#1123).", "meshes": [
+  {"piece": "out_barrel", "layer": "solid", "at": 0, "vertices": 236, "corners": 1164},
+  {"piece": "out_crates", "layer": "solid", "at": 7960, "vertices": 1648, "corners": 4320},
+  {"piece": "out_bin", "layer": "solid", "at": 48312, "vertices": 249, "corners": 1182},
+  {"piece": "out_litter", "layer": "solid", "at": 56526, "vertices": 312, "corners": 468}
+]}

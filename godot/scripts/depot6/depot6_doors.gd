@@ -27,17 +27,20 @@ func build(builder: Node3D, segs: Array) -> void:
 	var boxes := _boxes(builder)
 	var outer_end := float(((builder.get("cfg") as Dictionary)["streaming"] as Dictionary)["range"])
 	for g in _gaps(builder, segs):
-		var fit := _fit(g, boxes)
+		var bar_door: bool = g["from"] == "bar"  # its own leaf, opens only inwards (#1123)
+		var fit := {"flip": g.get("flip", false), "free": {1: true, -1: false}} if bar_door else _fit(g, boxes)
 		if fit.is_empty():
 			skipped.append(g)
 			continue
-		var d := SwingDoor.new()
+		var d: SwingDoor = (builder.get("bar") as Depot6Bar).new_door() if bar_door else SwingDoor.new()
 		d.name = "Door%03d" % doors.size()
 		d.setup(g["axis"], g["a"], g["b"], (g["c0"] + g["c1"]) / 2.0, g["y"], g["top"], String(_cfg["kinds"][g["from"]]), fit["flip"],
-				outer_end if g["from"] == "outer" else float(_cfg["drawIndoor"]))
+				outer_end if g["from"] in ["outer", "bar"] else float(_cfg["drawIndoor"]))
 		d.free_sides = fit["free"]
 		add_child(d)
-		d.set_want(_start_of(d), true, true)
+		if bar_door:
+			(builder.get("bar") as Depot6Bar).dress_door()
+		d.set_want((1 if start_open else 0) if bar_door else _start_of(d), true, true)  # the closed bar starts shut
 		d.occupied_fn = _occupied.bind(d)
 		d.asked.connect(_on_asked)
 		doors.append(d)
@@ -80,6 +83,7 @@ func _gaps(builder: Node3D, segs: Array) -> Array:
 		_add_rect(out, r, r.size.x < r.size.y, float(ws["floors"][g["floor"]]["h0"]), float(ws["doorTop"]), "workshop")
 	for r: Rect2 in (builder.get("annex") as Dictionary)["gaps"]:
 		_add_rect(out, r, true, 0.0, float(GameData.load_data("depot6/buildings")["ANNEX"]["doorTop"]), "workshop")
+	out.append((builder.get("bar") as Depot6Bar).door_gap())  # LAST: a door's number is the same on every computer
 	return out
 
 func _add_rect(out: Array, r: Rect2, along_z: bool, y: float, top: float, from: String) -> void:
