@@ -462,6 +462,18 @@ between 8 m and 3 m from you); МУСОР no longer stands behind while КАПИ
 and stops at cuffing range. КАПИШОН now closes to 5 m before he aims. No drinking or smoking while a mate within 20 m
 is after you, for 45 s after any pursuit, or at all after the cap gun. Numbers: `CALL_TUNING` in `src/data/guards.js`.
 
+### In Godot (#1105)
+
+The pair walks the east side of depot 6 next to КАБАН and СУХАРЬ (no dogs). Code: `godot/scripts/npc/guard_duo.gd` (everything
+that needs both men, host only) on top of the usual `guard_brain.gd`, which got one new state, `join`. Men and route:
+`godot/data/depot6/guards.json` (`"brain"` = a man's own numbers, `"follows"` = whom he trails, `"dog": false`). Pair numbers and
+lines: `DUO_TUNING` / `DUO_LINES` in `godot/data/guards.json`. Test: `godot/test/guard_duo_test.gd`.
+
+- Ported: trailing and waiting, "Капишон, проверь!", join, smoke breaks (every 25-45 s, rarer than in the browser), idle and
+  chase lines, different eyes and ears, the same in a joint raid.
+- **Not ported:** bribes, baton blows, the revolver and the alarm shot, guards calling each other, flanking, drinking,
+  resting against something while the young one checks. Catching is the usual cuffing for both.
+
 ## Cuffed: left alone (Godot, #957)
 A player in handcuffs is left alone until he frees himself, alone and in a joint raid (per player):
 - No chase and no second cuffing. A guard who sees or hears him turns and looks for 4 s, says «Спадай» (`Spadaj.`) and goes back

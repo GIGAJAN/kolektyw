@@ -1009,7 +1009,7 @@ static func speech_bubble(g: GuardPatrol, line := {}) -> Label3D:
 			sub.modulate = Palette.TEXT_GREY
 			sub.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 			sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			sub.width = 720.0
+			sub.width = 520.0
 			sub.position = Vector3(0.0, -0.02, 0.0)
 			say.add_child(sub)
 		# Russian grows upwards from the join, Polish downwards: long lines wrap without covering each other.

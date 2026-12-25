@@ -1,19 +1,20 @@
-# Frame time and real draw calls of depot 6 with the guards on and off (#594). Needs a real window (NOT --headless), vsync off:
+# Frame time and real draw calls of depot 6 with four guards, two and none (#594, #1105). Needs a real window (NOT --headless), vsync off:
 #   godot --path godot --disable-vsync -s res://tools/guard_frame_time.gd
-# Two viewpoints: all guards farther than 65 m (past the fog) and one guard ~19 m away. "off" is the "enabled" switch of
-# data/depot6/guards.json, flipped in memory only. The guards stand still on fixed spots and have no brain (so they do not
-# react to the camera and both runs look the same); both get a dog.
+# Three viewpoints: all guards farther than 65 m (past the fog), guard A ~19 m away, and the second pair (C, D) ~19 m away.
+# The count is the "count" of data/depot6/guards.json, changed in memory only. The guards stand still on fixed spots and have
+# no brain (so they do not react to the camera and all runs look the same); A and B get a dog.
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const WARMUP := 120
 const FRAMES := 600
-const PASSES := 3   # on / off alternate, the figures are the mean: it evens out drift of the machine
-const SPOTS := [Vector3(12.0, 0.0, 32.0), Vector3(-91.0, 0.0, 64.0)]   # where guard A and B stand
+const COUNTS := [4, 2, 0]
+const PASSES := 3   # the counts alternate, the figures are the mean: it evens out drift of the machine
+const SPOTS := [Vector3(12.0, 0.0, 32.0), Vector3(-91.0, 0.0, 64.0), Vector3(67.0, 0.0, -34.0), Vector3(63.0, 0.0, -34.0)]   # guards A to D
 # name, camera x, z, yaw degrees (90 looks -x, west: both guards are in front)
-const VIEWS := [["all guards > 65 m", 81.0, 32.0, 90.0], ["guard at ~19 m", 31.0, 32.0, 90.0]]
+const VIEWS := [["all guards > 65 m", 81.0, 32.0, 90.0], ["guard at ~19 m", 31.0, 32.0, 90.0], ["pair at ~19 m", 86.0, -34.0, 90.0]]
 
-var _res := {}   # "view|on" -> [ms sum, draws]
+var _res := {}   # "view|count" -> [ms sum, draws, 3D draws]
 
 func _initialize() -> void:
 	root.get_node("Places").set("autostart", false)
@@ -24,18 +25,19 @@ func _initialize() -> void:
 
 func _run() -> void:
 	for p in PASSES:
-		for on in [true, false]:
-			await _measure(on)
+		for n in COUNTS:
+			await _measure(n)
 	print("%-20s | %-6s | %9s | %6s | %8s" % ["viewpoint", "guards", "frame ms", "draws", "3D draws"])
 	for v in VIEWS:
-		for on in [true, false]:
-			var r: Array = _res["%s|%s" % [v[0], on]]
-			print("%-20s | %-6s | %9.3f | %6d | %8d" % [v[0], "on" if on else "off", r[0] / PASSES, r[1], r[2]])
+		for n in COUNTS:
+			var r: Array = _res["%s|%s" % [v[0], n]]
+			print("%-20s | %-6d | %9.3f | %6d | %8d" % [v[0], n, r[0] / PASSES, r[1], r[2]])
 	quit()
 
-func _measure(on: bool) -> void:
+func _measure(count: int) -> void:
 	var cfg := GameData.load_data("depot6/guards")
-	cfg["enabled"] = on
+	cfg["enabled"] = count > 0
+	cfg["count"] = count
 	cfg["brain"] = false
 	Depot6Guards.dog_chance_override = 1.0
 	var scene := (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
@@ -79,7 +81,7 @@ func _measure(on: bool) -> void:
 		var draws_3d := 0
 		for t in [RenderingServer.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, RenderingServer.VIEWPORT_RENDER_INFO_TYPE_SHADOW]:
 			draws_3d += RenderingServer.viewport_get_render_info(root.get_viewport_rid(), t, RenderingServer.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
-		var key := "%s|%s" % [v[0], on]
+		var key := "%s|%s" % [v[0], count]
 		var old: Array = _res.get(key, [0.0, 0, 0])
 		_res[key] = [old[0] + ms, draws, draws_3d]
 	cam.queue_free()
