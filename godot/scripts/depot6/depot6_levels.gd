@@ -78,6 +78,8 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 		info["slabs"].append(slabs[e["id"]])
 		if (c["noSlab"] as Array).has(e["id"]):
 			continue
+		r = off_facade(r, h, buildings, float(c["wallInset"]))
+		slabs[e["id"]]["drawn"] = r
 		var cuts := []
 		var mid := r.get_center()
 		for b in buildings:
@@ -149,6 +151,21 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 		if not li.is_empty():
 			info["ladders"].append(li)
 	return info
+
+# A deck that ends exactly on the outer face of its building lies in the same plane as the bricks and flickers through them:
+# such an edge is pulled `inset` metres back, into the wall. Edges against another building (shared or open walls) stay.
+static func off_facade(r: Rect2, h: float, buildings: Array, inset: float) -> Rect2:
+	var mid := r.get_center()
+	var out := r
+	for b in buildings:
+		var br: Rect2 = b["rect"]
+		if not br.has_point(mid) or float(b["h"]) < h:
+			continue
+		for q: Array in [[SIDE_LEFT, r.position.x, br.position.x, Vector2(r.position.x - 0.2, mid.y)], [SIDE_RIGHT, r.end.x, br.end.x, Vector2(r.end.x + 0.2, mid.y)],
+				[SIDE_TOP, r.position.y, br.position.y, Vector2(mid.x, r.position.y - 0.2)], [SIDE_BOTTOM, r.end.y, br.end.y, Vector2(mid.x, r.end.y + 0.2)]]:
+			if absf(q[1] - q[2]) < 0.01 and not buildings.any(func(o: Dictionary) -> bool: return (o["rect"] as Rect2).has_point(q[3])):
+				out = out.grow_side(q[0], -inset)
+	return out
 
 static func _closest(r: Rect2, p: Vector2) -> Vector2:
 	return Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y))

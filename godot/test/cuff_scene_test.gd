@@ -96,6 +96,12 @@ func _run() -> void:
 		t2 += dt
 	_check(d2[0] == 1 and absf(t2 - total) < 0.05, "no-player scene should finish at %.2f s, did at %.2f" % [total, t2])
 
+	# The two rings cross each other: lying in one plane they would flicker there.
+	var built := CuffScene.build_hands(true)
+	var axes: Array = (built[1] as Node3D).get_children().filter(func(m: Node) -> bool: return (m as MeshInstance3D).mesh is TorusMesh).map(func(m: Node) -> Vector3: return (m as Node3D).basis.y)
+	_check(axes.size() == 2 and (axes[0] as Vector3).angle_to(axes[1]) > 0.2, "the cuff rings lie in one plane")
+	(built[0] as Node3D).free()
+
 	if _fails.is_empty():
 		print("CUFF SCENE OK (finished at %.2f s of %.1f)" % [t2, total])
 		quit(0)
