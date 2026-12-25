@@ -19,7 +19,7 @@
   "tank": {"at": [93.4, 151.3], "r": 2.1, "h": 5},
   "_surface": "Look of the water (tools/depot_water_surface.py paints one picture over all three basins, bake again after a change). drift = metres of scum in the north-east corner of each basin, scum = how much of it (0..1), leaves = how many. reflection = the dull smear a lamp or the moon leaves on open water (shaders/cellar_water.gdshader).",
   "surface": {"pxPerMetre": 40, "seed": 1125, "drift": 2.4, "scum": 0.42, "leaves": 900,
-    "reflection": {"strength": 0.22, "across": 0.10, "along": 1.5, "wobble": 1.1, "steps": 4, "texels": 40}},
+    "reflection": {"strength": 0.16, "across": 0.10, "along": 1.5, "wobble": 1.6, "steps": 4, "texels": 40}},
   "_pieces": "piece of prop set 'water' (tools/bake_depot_props.py), at = [x, floor height, z], face = the way it looks.",
   "outside": [
     {"piece": "valve", "at": [63.6, 0, 148], "face": "N"},

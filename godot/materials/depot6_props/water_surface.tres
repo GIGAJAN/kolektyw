@@ -8,9 +8,9 @@
 shader = ExtResource("1_sh")
 shader_parameter/tex = ExtResource("2_tex")
 shader_parameter/plan = Vector4(40.5, 143.5, 19, 8.5)
-shader_parameter/strength = 0.22
+shader_parameter/strength = 0.16
 shader_parameter/across = 0.1
 shader_parameter/along = 1.5
-shader_parameter/wobble = 1.1
+shader_parameter/wobble = 1.6
 shader_parameter/steps = 4.0
 shader_parameter/texels = 40.0

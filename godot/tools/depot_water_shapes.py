@@ -241,7 +241,7 @@ def lab_table(S):
         rgb = mix(rgb, "TAR", (np.abs(c.edge - 0.05) < 0.005) * 0.6)
         return mix(rgb, "TAR", ss(0.12, 0.03, np.hypot(c.u - c.w * 0.86, c.v - 0.18) + 0.06 * (c.n(0.03, 266) - 0.5)) * 0.6)
     for x, w, a in ((-1.225, 0.46, 0), (-0.76, 0.45, 2.5), (-0.155, 0.45, 0), (0.30, 0.45, 0)):
-        S.box((x, 0.40, 0.575 + 0.01 * a), (w, 0.62, 0.022), "metal", paint=("SILICATE_LIGHT", "WHITEWASH_DARK"), amount=0.33, rot=(0, -a, 0.5 * a), skip="-z", decal=door, dens=1.4)
+        S.box((x, 0.40, 0.575 + 0.01 * a), (w, 0.62, 0.022), "metal", paint=("WHITEWASH_DARK", "SILICATE_DARK"), amount=0.33, rot=(0, -a, 0.5 * a), skip="-z", decal=door, dens=1.4)
         pipe(S, [(x + w * 0.36, 0.55, 0.585), (x + w * 0.36, 0.56, 0.615), (x + w * 0.36, 0.64, 0.615), (x + w * 0.36, 0.65, 0.585)], 0.006, 3, GREY, dens=2)
     # the open bay under the sink: its drain, a canister
     pipe(S, bent([(1.08, 0.72, 0.30), (1.08, 0.42, 0.30), (1.08, 0.42, 0.10), (1.08, 0.0, 0.10)], 0.05), 0.026, 6)
@@ -299,7 +299,7 @@ def lab_cabinet(S):
     """A white steel cabinet, 2 m: left two doors with dusty panes; on the right the glass is out and the shelves can be seen."""
     S.piece("lab_cabinet")
     W, H, D = 1.96, 1.76, 0.40
-    white = dict(paint=("SILICATE_LIGHT", "WHITEWASH_DARK"), amount=0.33)
+    white = dict(paint=("WHITEWASH_DARK", "SILICATE_DARK"), amount=0.33)
     S.box((0, H / 2 + 0.04, 0.01), (W, H - 0.04, 0.02), "metal", skip="-z", dens=0.8, **white)
     for x in (-W / 2, W / 2):
         S.box((x, H / 2 + 0.04, D / 2), (0.025, H - 0.06, D), "metal", skip="-z", **white)
