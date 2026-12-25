@@ -84,6 +84,7 @@ func _every_candidate(b: Node3D, runs: Dictionary) -> void:
 		var path := String(b.get_path_to(m))
 		if m.mesh != null and not sp.is_ancestor_of(m) and not path.begins_with("Nav"):
 			meshes.append([m.global_transform, m.global_transform * m.mesh.get_aabb(), m.mesh])
+	var pits := Depot6Levels.machine_pits(GameData.load_data("depot6/levels"))
 	var upper := _upper_walk(b, spots, fixed)
 	var kinds := {}
 	for i in spots.size():
@@ -148,6 +149,9 @@ func _every_candidate(b: Node3D, runs: Dictionary) -> void:
 				ok = ok or p.distance_to(Vector2(stand.x, stand.z)) < 0.8
 			_check(ok, tag + " cannot be walked to on its floor")
 		else:
+			for r: Rect2 in pits:  # the guards' mesh leaves pits out: ask for the way to the top of the ramp, depot6_levels_test walks the rest
+				if stand.y < -1.0 and r.has_point(Vector2(stand.x, stand.z)):
+					stand = Vector3(r.position.x - 0.6, 0.0, stand.z)
 			var way: PackedVector3Array = b.nav.path(GATE, stand)
 			var end: Vector3 = way[way.size() - 1] if not way.is_empty() else Vector3(999, 0, 999)
 			_check(Vector2(end.x - stand.x, end.z - stand.z).length() < 1.2 and absf(end.y - stand.y) < 1.3, "%s: the way from the gate ends at %s" % [tag, end])
