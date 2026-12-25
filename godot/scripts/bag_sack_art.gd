@@ -16,7 +16,7 @@ const PARTS := {
 	"wire_lead": [512, 28], "wire_copper": [512, 14], "winding": [512, 40], "pipe": [512, 36], "string": [128, 8],
 	"cut_copper": [24, 24], "cut_alu": [24, 24], "cut_lead": [32, 32], "cut_steel": [32, 32], "pairs": [64, 16], "tape": [48, 24],
 	"plug": [40, 32], "socket": [96, 40], "stone": [128, 80], "laminate": [256, 48],
-	"rad_front": [96, 256], "rad_side": [48, 256], "rim_face": [176, 176], "rim_barrel": [320, 56],
+	"rad_front": [96, 256], "rad_side": [48, 256], "rim_face": [176, 176], "manhole_lid": [192, 192], "manhole_edge": [256, 16], "rim_barrel": [320, 56],
 	"rail_side": [208, 88], "rail_top": [208, 40], "rail_end": [88, 88],
 	"motor_body": [320, 128], "motor_end": [128, 128], "motor_box": [64, 48],
 	"medal": [48, 48], "ribbon": [40, 40], "watch": [48, 48], "strap": [96, 24], "coin_a": [32, 32], "coin_b": [32, 32], "coin_edge": [64, 6],
@@ -503,6 +503,18 @@ func _p_rim_face(s: Sheet) -> void:
 	s.dirt(Palette.RUST, 0.85, 34, 8, 0.6, func(x: float, y: float) -> float: return 0.72 + absf(Vector2(x - 0.5, y - 0.5).length() - 0.2) * 1.0)
 	s.dirt(Palette.RUST_BRIGHT, 0.6, 16, 9, 0.7, func(_x: float, _y: float) -> float: return 0.93)
 	s.grain(0.09)
+# The manhole lid (#1128): the same painter as the one on the street, at this sheet's scale
+func _p_manhole_lid(s: Sheet) -> void:
+	var m := Sheet.new((s.w + 0.01) * 0.62 / s.w, (s.h + 0.01) * 0.62 / s.w, s.w / 0.62, 1128)
+	m.p.fill(Palette.SOOT)
+	(load("res://scripts/manhole_paint.gd") as GDScript).call("lid_on", m, Vector2(0.31, 0.31), 0.312)
+	s.p = m.p
+
+func _p_manhole_edge(s: Sheet) -> void:
+	_rusty(s, 30)
+	s.rect(0, 0, s.w, 3, Palette.LEAD_GREY, 0.7)
+	s.rect(0, 13, s.w, 3, Palette.SOOT, 0.6)
+
 func _p_rim_barrel(s: Sheet) -> void:
 	_rusty(s, 30)
 	s.dirt(Palette.GUARD_CUFF_STEEL, 0.75, 44, 18, 0.55, func(_x: float, _y: float) -> float: return 0.95)

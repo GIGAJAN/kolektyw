@@ -1,0 +1,10 @@
+{
+  "_comment": "The cast-iron manhole (#1128): manhole_art.gd builds it, manhole_paint.gd paints it, shaders/manhole_shaft.gdshader draws the open hole. Metres. The ground is solid, so the shaft is a picture seen through a flat disc: nothing is really dug. lid.r / thick = the lid; frame.in / out = the iron ring; collar = the rough concrete round it (its edge wanders between edgeMin and edgeMax); top = how high lid and frame stand over the ground.",
+  "MANHOLE": {
+    "top": 0.018,
+    "lid": {"r": 0.31, "thick": 0.04, "sunk": 0.004, "rim": 0.026, "sides": 28},
+    "frame": {"in": 0.318, "out": 0.38},
+    "collar": {"high": 0.011, "edgeMin": 0.445, "edgeMax": 0.482, "seed": 1128},
+    "shaft": {"y": 0.005, "ledge": 0.03, "neck": 0.283, "deep": 1.2, "fadeFrom": 0.12, "fadeSteps": 12, "rungs": [0.3, 0.62], "rungHalf": 0.14, "rungOut": 0.12, "rungThick": 0.011}
+  }
+}
