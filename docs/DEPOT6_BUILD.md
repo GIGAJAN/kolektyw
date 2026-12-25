@@ -97,6 +97,11 @@ Parallel only where the files differ (column "Files").
 | **8** | **Switch**: `depot6` becomes `depot`, old unused files removed, new places in the moodboard | dev · medium | shared: `locations.js`, `MOODBOARD.md` | game starts in the new depot |
 | **9** | Optimisation only if a viewpoint is over budget after 6–7 (numbers in the PR) | dev · medium | whatever the numbers point at | all viewpoints in budget |
 
+**Footbridge (#724):** `levels.json` `kladka` (deck 7.2 m, one free span over all tracks), `stKladkaS` (from the platform), `stKladkaN`
+(towards the east gate); zone `footbridge` (metal floor). It carries the overhead wires (`TRACTION.md` §9). No patrol goes over it, only a
+guard who is after somebody. It made the platform walkable for guards, so `shells.json` `nav.platformHop` lets them hop on and off its
+edge. Test: `godot/test/depot6_footbridge_test.gd`.
+
 Order: 1 → 2 → 3 → 4 → 5 → (6a ‖ 6b ‖ 6c ‖ 6d) → 7 → 8. Stage 1 can run beside stage 2 (different files).
 Every stage ends with something you can walk through at `?debug&scene=depot6&at=x,z`.
 
