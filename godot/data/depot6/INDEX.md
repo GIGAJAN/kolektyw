@@ -279,7 +279,7 @@ ITEMS@1 L4 · ANNEX@86 D10 · STRIP@152 D14
 ### STRIP (1)
 - roofDoor · L170 · x -46.9…-42.4 · z 93.2…95 · in warsztaty
 
-## halls/warsztaty/interiors.json (105 lines)
+## halls/warsztaty/interiors.json (131 lines)
 halls@1 D1
 
 ## halls/warsztaty/levels.json (200 lines)
@@ -300,21 +300,21 @@ ELEVATED@1 L6 · LADDERS@107 L1 · STAIRS_UP@130 L5
 - stWar2 · L158 · x -74…-69 · z 91.8…93.3 · to 7 · in warsztaty
 - stWarB · L133 · x -50…-44 · z 85.4…87.2 · to 3.5 · in warsztaty
 
-## halls/warsztaty/loot.json (211 lines)
-depot@1 L22
+## halls/warsztaty/loot.json (268 lines)
+depot@1 L28
 
-## interiors.json (605 lines)
-_comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 · keepOut@17 D7 · defs@26 D26 · mercury@161 D8 · halls@205 D5 · _parts@597 L5
+## interiors.json (620 lines)
+_comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 · keepOut@17 D7 · defs@26 D29 · mercury@176 D8 · halls@220 D5 · _parts@612 L5
 ### halls (2)
-- odlewnia · L210 · x -46…-22 · z 109…140
-- sprez · L464 · x -54…-48 · z 112…118
+- odlewnia · L225 · x -46…-22 · z 109…140
+- sprez · L479 · x -54…-48 · z 112…118
 
 ## lamps.json (60 lines)
 _comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D12 · flicker@5 D5 · platform@6 D5 · office@19 D14 · gatehouse@27 D13 · moon@36 D9
 lamps@42 L15
 
-## levels.json (453 lines)
-ELEVATED@1 L21 · FIRE_WALLS@172 L1 · LADDERS@187 L11 · STAIRS_UP@281 L10 · UNDER@352 D3 · VERTICAL@422 L7 · WAGONS@431 L2 · _parts@445 L5
+## levels.json (466 lines)
+ELEVATED@1 L21 · FIRE_WALLS@172 L1 · LADDERS@187 L11 · STAIRS_UP@281 L10 · UNDER@352 D4 · VERTICAL@435 L7 · WAGONS@444 L2 · _parts@458 L5
 ### ELEVATED (12)
 - antMag · L120 · x 18.5…24.5 · z 80…88 · h 3 · in magMat
 - biuroP1 · L143 · x -92.6…-67.1 · z 140.9…152.1 · h 3.3 · in biuro
@@ -342,15 +342,16 @@ ELEVATED@1 L21 · FIRE_WALLS@172 L1 · LADDERS@187 L11 · STAIRS_UP@281 L10 · U
 - stBiuro2 · L339 · x -91.2…-86.2 · z 150.9…152.1 · to 6.6 · in biuro
 - stMag · L310 · x 18.5…20.3 · z 88…92 · to 3 · in magMat
 - stZasyp · L299 · x -23…-14.5 · z 137.2…139 · to 6
-### UNDER (5)
+### UNDER (6)
+- kanTok · L424 · kanał tokarki kołowej · x -86…-78 · z 75.9…78.5 · in warsztaty
 - piwnica · L411 · zejście do piwnicy (drzwi z… · x -49.8…-48.7 · z 98.4…99.8 · in przybudowka
 - tunel · L356 · tunel −2,5 m · x -43.6…-42 · z 34…77.2 · in zaplecze
 - zejPiw · L397 · x -49.8…-44.7 · z 98.4…99.8 · in przybudowka
 - zejWar · L385 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
 - zejZap · L373 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
-## loot.json (650 lines)
-depot@1 L89 · _parts@642 L5
+## loot.json (668 lines)
+depot@1 L95 · _parts@660 L5
 
 ## loot_roll.json (185 lines)
 _comment@1 "Random loot of …" · areas@2 D7 · heavyKg@11 10 · tableY@12 L2 · cartSpots@13 L1 · exceptional@14 D2 · rare@22 D2 · boxes@31 D2
@@ -478,8 +479,8 @@ _comment@1 "Written by tool…" · meshes@1 L1
 ## props_heat.json (11 lines)
 _comment@1 "Written by tool…" · meshes@1 L9
 
-## props_machines.json (12 lines)
-_comment@1 "Written by tool…" · meshes@1 L10
+## props_machines.json (16 lines)
+_comment@1 "Written by tool…" · meshes@1 L14
 
 ## props_stops.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3

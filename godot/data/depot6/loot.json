@@ -325,6 +325,24 @@
       "$part": "ax8"
     },
     {
+      "$part": "ws1"
+    },
+    {
+      "$part": "ws2"
+    },
+    {
+      "$part": "ws3"
+    },
+    {
+      "$part": "ws4"
+    },
+    {
+      "$part": "ws5"
+    },
+    {
+      "$part": "w18"
+    },
+    {
       "id": "gt1",
       "item": "telephone_cable",
       "pos": [

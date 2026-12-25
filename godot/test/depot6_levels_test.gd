@@ -9,6 +9,8 @@ extends SceneTree
 
 const TIMEOUT_MS := 240000
 
+const LATHE_PIT := Rect2(-86, 75.9, 8, 2.6)  # levels.json UNDER.pits
+
 var _fails: Array[String] = []
 var _builder: Node3D
 var _player: CharacterBody3D
@@ -80,6 +82,7 @@ func _run() -> void:
 	_test_support(lv)
 	await _test_stairs(lv)
 	await _test_tunnel_walk(lv)
+	await _test_lathe_pit(lv)
 	_finish()
 
 # Stairs or a ladder arrive on this walkway.
@@ -132,6 +135,8 @@ func _test_arrivals(lv: Dictionary) -> void:
 func _test_pits_and_tunnel(lv: Dictionary) -> void:
 	for p in lv["pits"]:
 		var r: Rect2 = p
+		if r.is_equal_approx(LATHE_PIT):
+			continue  # a machine stands in its middle: _test_lathe_pit
 		var fy := _floor_y(r.get_center().x, r.get_center().y, -0.2)  # from inside the pit: wagons stand over it
 		_check(absf(fy + 1.4) < 0.05, "pit at z %.1f: floor %.2f, wanted -1.4" % [r.get_center().y, fy])
 	for t in lv["tunnels"]:
@@ -222,6 +227,15 @@ func _test_tunnel_walk(lv: Dictionary) -> void:
 		var y := -float(t["depth"]) + 0.05
 		var end := await _walk(Vector3(x, y, 55.8), Vector3(x, y, r.end.y - 0.8), 12.0)
 		_check(end.z > r.end.y - 1.2 and absf(end.y + float(t["depth"])) < 0.15, "tunnel walk ended at %s" % end)
+
+# The pit of the wheel lathe (#609): down the ramp at its west end, past the front of the machine to the far end, and out again.
+func _test_lathe_pit(lv: Dictionary) -> void:
+	_check((lv["pits"] as Array).any(func(r: Rect2) -> bool: return r.is_equal_approx(LATHE_PIT)), "the wheel lathe has no pit")
+	var z := LATHE_PIT.end.y - 0.6
+	var down := await _walk(Vector3(-86.8, 0.15, z), Vector3(-79.0, 0.0, z), 8.0)
+	_check(absf(down.y + 1.4) < 0.1 and down.x > -79.3, "lathe pit: walked in, ended at %s" % down)
+	var up := await _walk(down, Vector3(-86.6, 0.0, z), 8.0)
+	_check(absf(up.y - 0.1) < 0.1 and up.x < -86.2, "lathe pit: walked out, ended at %s" % up)
 
 func _finish() -> void:
 	if _fails.is_empty():

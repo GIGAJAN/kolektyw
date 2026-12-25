@@ -35,6 +35,10 @@ const WORKSHOP := [
 	["sheetstack_b", -61.2, 83.5, STACK, Vector3.RIGHT, 300],
 	["sheetstack", -48.6, 82.9, STACK, Vector3.BACK, 300],
 	["drill_bench", -77.5, 83.5, Vector3(2.2, 1.9, 0.8), Vector3.FORWARD, MAX_TRIS],
+	["wheel_lathe", -80.55, 76.8, Vector3(4.6, 2.6, 1.3), Vector3.BACK, 2600],  # stands in its pit
+	["wheel_press", -84.7, 84.5, Vector3(4.6, 2.1, 1.3), Vector3.FORWARD, 2200],
+	["wheelset_a", -81.1, 83.2, Vector3(2.2, 0.96, 0.96), Vector3.RIGHT, 700],
+	["wheelset_b", -79.84, 83.35, Vector3(2.2, 0.96, 0.96), Vector3.RIGHT, 700],
 ]
 
 var _fails: Array[String] = []
