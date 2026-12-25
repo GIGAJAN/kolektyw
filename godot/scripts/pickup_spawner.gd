@@ -11,6 +11,7 @@ const CableScript := preload("res://scripts/cable_run.gd")
 var wall_boxes: Array = []  # set before add_child: boxes the cables snap to (see cable_run.gd)
 var net_loot: Node = null   # tests only: a NetLoot for this spawner and its pieces instead of the Net autoload's
 var rest_on_floor := false  # set before add_child: put loose pieces on the drawn floor under them (#666)
+var spots: Array = []  # set before add_child: these lie here instead of the data file (depot 6: loot_roll.gd)
 var _tris := {}             # Mesh -> its TriangleMesh, only while _ready runs
 var _meshes: Array = []     # the place's meshes, same lifetime
 
@@ -19,7 +20,9 @@ const DEPTH := 2.0   # and ends this far below it (the inspection pits are 1.4 d
 
 func _ready() -> void:
 	var gs := get_node("/root/GameState")
-	for p in GameData.load_data(data_name).get(place_id, []):
+	if spots.is_empty():
+		spots = GameData.load_data(data_name).get(place_id, [])
+	for p in spots:
 		if gs.is_picked(place_id, String(p["id"])):
 			continue
 		_make_spot(p)
@@ -86,7 +89,7 @@ func _floor_under(pos: Vector3) -> float:
 
 # A spot of this list lies there again (a piece that was given out but never reached a bag, net_loot.gd). False = not mine.
 func respawn_spot(spot_id: String) -> bool:
-	for p in GameData.load_data(data_name).get(place_id, []):
+	for p in spots:
 		if String(p["id"]) == spot_id:
 			_make_spot(p)
 			return true

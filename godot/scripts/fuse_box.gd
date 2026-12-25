@@ -72,8 +72,7 @@ var _spark_left := 0        # drawn frames
 var _jolt_t := 0.0
 
 # Every box of the data, snapped onto the wall colliders of the place.
-static func add_all(place: Node3D, walls: Array) -> void:
-	var cfg := GameData.load_data("depot6/boxes")
+static func add_all(place: Node3D, walls: Array, cfg: Dictionary) -> void:  # cfg: boxes.json with the day's roll (loot_roll.gd)
 	for spec: Dictionary in cfg["BOXES"]:
 		var b: Node3D = load("res://scripts/fuse_box.gd").new()
 		b.name = "FuseBox_" + String(spec["id"])
