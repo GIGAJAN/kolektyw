@@ -18,6 +18,7 @@ const REACH := 0.7           # how far ahead and behind the line of a step is fe
 const SIDE_ANGLES := [45.0, -45.0, 90.0, -90.0, 135.0, -135.0]  # beside the walking line only the round bottom counts
 const EDGE_JUMP := 0.03      # a rise this big within a few millimetres is a step edge (a ramp is not)
 const CLEARANCE := 0.005     # the feet ride this much above what the edges ask, so the capsule does not scrape them
+const FREE_LIFT := 0.02      # m: how far unstick() raises the body off the floor to feel what really blocks it
 const LIFT_FROM := 0.008     # less lift than this is plain ground: ordinary physics
 const DEFAULT_SLOPE := 0.65  # of the line over a single edge (kerb, first and last step)
 const MIN_SLOPE := 0.45
@@ -219,6 +220,31 @@ func step_up(body: CharacterBody3D, motion: Vector3) -> float:
 		cam_offset = clampf(cam_offset - rise, -CAM_MAX, CAM_MAX)
 		return rise
 	return 0.0
+
+# After move_and_slide that started at `from` and wanted `motion` (horizontal, this tick): Godot sometimes blocks a capsule that rubs
+# along a wall or railing at the foot or head of a ramp, but reports only the floor, so the body has nothing to slide along and stands
+# still. Then: a hair up, along (now the wall is felt, slide on it), and down again.
+func unstick(body: CharacterBody3D, from: Vector3, motion: Vector3) -> void:
+	motion.y = 0.0
+	var moved := body.global_position - from
+	moved.y = 0.0
+	if motion.length() < 0.005 or moved.length() > motion.length() * 0.05 or body.get_slide_collision_count() == 0:
+		return
+	for i in body.get_slide_collision_count():
+		if body.get_slide_collision(i).get_normal().y < _min_tread_y:
+			return  # a real wall was felt: standing still is right
+	# Headroom is asked from the raised place: a sweep up from here is blocked by the same false contact.
+	if body.test_move(body.global_transform.translated(Vector3.UP * FREE_LIFT), Vector3.UP * 0.001):
+		return
+	body.global_position.y += FREE_LIFT
+	for i in 3:
+		var hit := body.move_and_collide(motion)
+		if hit == null:
+			break
+		motion = hit.get_remainder().slide(hit.get_normal())
+		motion.y = maxf(motion.y, 0.0)  # a ramp may lift us, nothing pushes us into the floor
+	body.move_and_collide(Vector3.DOWN * FREE_LIFT)
+	body.apply_floor_snap()
 
 # After move_and_slide, when we were walking on flat ground and are now in the air: the capsule's round bottom slides off
 # a step edge and would fall (and Godot's floor snap fails on that edge's steep normal). If flat ground lies within one
