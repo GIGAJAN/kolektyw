@@ -7,6 +7,16 @@
   "shelf": { "x": [0.4, 2.8], "depth": 0.25, "y": 1.55, "sag": 0.035 },
   "phone": { "z": 2.4, "y": 1.45 },
   "stool": { "at": [1.0, 1.95], "h": 0.75, "r": 0.18 },
-  "lamperia": 1.36,
+  "panelling": { "_comment": "wooden boards on all four walls: height, top of the rail, how far they stand out of the wall, width of one board (their places: tools/bar_panelling.py)", "h": 1.20, "rail": 1.24, "out": 0.015, "board": 0.09 },
+  "window": { "_comment": "the shop window in the front wall z = 4: the hole, middle posts, z of the glass, sill board from-to in z, how far off the painted night hangs", "x": [0.45, 3.55], "y": [0.75, 2.30], "mullions": [1.48, 2.52], "glass": 4.10, "sill": [4.10, 3.96], "night": 1.5 },
+  "curtain": {
+    "_comment": "net curtains: hem and wire height, z, how deep the folds go; wire = its two nails, sag = how far it hangs through. sheets: from-to in x, folds, hooks lost, the edge people pull (right as you look at the window = low x), how far it is pulled in, how much the last corner is lifted",
+    "y": [0.70, 2.38], "z": 3.925, "fold": 0.030, "wire": [0.28, 3.68], "sag": 0.022,
+    "sheets": [
+      { "x": [2.22, 3.62], "folds": 12, "lost": [3, 4, 11], "edge": "right", "pull": 0.10, "lift": 0.03 },
+      { "x": [0.34, 1.12], "folds": 8, "lost": [2, 6], "edge": "left", "pull": 0.07, "lift": 0.0 }
+    ]
+  },
+  "radiator": { "_comment": "cast iron, under the window; section = width of one rib, riser = x, z of the pipe to the ceiling, rag = from-to in x. body = its collider", "x": [0.55, 3.45], "y": [0.12, 0.62], "z": [3.80, 3.94], "section": 0.097, "riser": [3.74, 3.92], "rag": [2.42, 2.78], "body": { "x": [0.50, 3.50], "y": [0.0, 0.64], "z": [3.78, 4.00] } },
   "bulb": { "_comment": "the one bare bulb: weak, warm, the only light that casts shadows", "at": [1.7, 2.1, 1.5], "energy": 1.0, "range": 4.6, "attenuation": 1.35, "color": "TORCH_BULB" }
 }

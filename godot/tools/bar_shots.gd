@@ -17,6 +17,13 @@ const VIEWS := {
 	"stool_floor": [Vector3(2.3, 1.7, 3.0), 38.0, -32.0, true],
 	"plain_corner": [Vector3(3.4, 1.7, 1.9), 145.0, 0.0, true],
 	"plain_corner_bulb": [Vector3(3.4, 1.7, 1.9), 145.0, 0.0, false],
+	"front_window": [Vector3(2.0, 1.7, 1.75), 180.0, -8.0, false],
+	"front_window_torch": [Vector3(2.0, 1.7, 1.75), 180.0, -8.0, true],
+	"radiator_1m": [Vector3(2.75, 1.45, 2.95), 176.0, -42.0, true],
+	"curtain_1m": [Vector3(2.5, 1.7, 3.0), 180.0, 2.0, false],
+	"window_side": [Vector3(0.75, 1.7, 3.35), -130.0, -5.0, false],
+	"west_wall": [Vector3(2.6, 1.6, 2.3), 85.0, -18.0, false],
+	"panel_1m": [Vector3(2.75, 1.5, 1.9), -88.0, -35.0, true],
 	"ceiling": [Vector3(2.0, 1.7, 3.3), 0.0, 32.0, false],
 }
 const BRIGHT := 7.0

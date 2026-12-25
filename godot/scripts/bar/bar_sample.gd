@@ -66,6 +66,10 @@ func _colliders() -> void:
 	var c: Dictionary = _cfg["counter"]
 	var h := float(c["h"])
 	_box("Counter", Vector3((float(c["x"][0]) + float(c["x"][1])) * 0.5, h * 0.5, (float(c["z"][0]) + float(c["z"][1])) * 0.5), Vector3(float(c["x"][1]) - float(c["x"][0]), h, float(c["z"][1]) - float(c["z"][0])))
+	var r2: Dictionary = _cfg["radiator"]["body"]
+	var lo := Vector3(r2["x"][0], r2["y"][0], r2["z"][0])
+	var hi := Vector3(r2["x"][1], r2["y"][1], r2["z"][1])
+	_box("Radiator", (lo + hi) * 0.5, hi - lo)
 	var q: Dictionary = _cfg["stool"]
 	_box("Stool", Vector3(q["at"][0], float(q["h"]) * 0.5, q["at"][1]), Vector3(float(q["r"]) * 2.0, q["h"], float(q["r"]) * 2.0))
 

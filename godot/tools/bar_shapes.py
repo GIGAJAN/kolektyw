@@ -3,6 +3,8 @@ Numbers: data/bar/sample.json. Triangles go to the outline (sagging shelf, dents
 """
 import numpy as np
 import bar_paint as paint
+import bar_panelling
+import bar_window_shapes as front
 from cellar_props_kit import A, turn
 
 DARK = dict(tone="dark", dirt=0.6, damp=0.4)
@@ -11,10 +13,11 @@ DARK = dict(tone="dark", dirt=0.6, damp=0.4)
 def solids(cfg):
     """Everything big, as boxes: it darkens the corners of whatever stands or hangs beside it."""
     W, H, D = cfg["room"]["size"]
-    c, s, q = cfg["counter"], cfg["shelf"], cfg["stool"]
+    c, s, q, w = cfg["counter"], cfg["shelf"], cfg["stool"], cfg["window"]
     I = np.eye(3)
     box = lambda x0, x1, y0, y1, z0, z1: (A((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), I, A(x1 - x0, y1 - y0, z1 - z0) / 2)
-    return [box(-.3, 0, 0, H, 0, D), box(W, W + .3, 0, H, 0, D), box(0, W, 0, H, -.3, 0), box(0, W, 0, H, D, D + .3), box(0, W, H, H + .3, 0, D),
+    return [box(-.3, 0, 0, H, 0, D), box(W, W + .3, 0, H, 0, D), box(0, W, 0, H, -.3, 0), box(0, w["x"][0], 0, H, D, D + .2), box(w["x"][1], W, 0, H, D, D + .2), box(0, W, 0, w["y"][0], D, D + .2), box(0, W, w["y"][1], H, D, D + .2), box(0, W, H, H + .3, 0, D),
+            box(*cfg["radiator"]["x"], *cfg["radiator"]["y"], cfg["radiator"]["z"][0] + .02, cfg["radiator"]["z"][1]),
             box(c["x"][0], c["x"][1], 0, 1.0, c["z"][0] + .03, c["z"][1] - .04), box(s["x"][0], s["x"][1], s["y"] - .03, s["y"] - .005, 0, s["depth"]),
             box(W - .08, W, cfg["phone"]["y"] - .13, cfg["phone"]["y"] + .13, cfg["phone"]["z"] - .10, cfg["phone"]["z"] + .10),
             box(q["at"][0] - .15, q["at"][0] + .15, q["h"] - .06, q["h"] - .04, q["at"][1] - .15, q["at"][1] + .15)]
@@ -25,23 +28,23 @@ def solids(cfg):
 ROOM = dict(dirt=0.25, dust=0.0, damp=0.0)
 
 
-def north(S, cfg):
-    W, H, D = cfg["room"]["size"]
+def north(S, cfg):                                                   # the whitewash goes down to just behind the rail
+    (W, H, D), y = cfg["room"]["size"], cfg["panelling"]["h"]
     S.piece("north")
-    S.quad((0, H, 0), (W, H, 0), (W, 0, 0), (0, 0, 0), "wall", side="north", line=cfg["lamperia"], **ROOM)
+    S.quad((0, H, 0), (W, H, 0), (W, y, 0), (0, y, 0), "wall", side="north", line=y, **ROOM)
 
 
 def east(S, cfg):
-    W, H, D = cfg["room"]["size"]
+    (W, H, D), y = cfg["room"]["size"], cfg["panelling"]["h"]
     S.piece("east")
-    S.quad((W, H, 0), (W, H, D), (W, 0, D), (W, 0, 0), "wall", side="east", line=cfg["lamperia"], **ROOM)
+    S.quad((W, H, 0), (W, H, D), (W, y, D), (W, y, 0), "wall", side="east", line=y, **ROOM)
 
 
 def plain(S, cfg):
-    W, H, D = cfg["room"]["size"]
+    (W, H, D), y, w = cfg["room"]["size"], cfg["panelling"]["h"], cfg["window"]
     S.piece("plain")
-    S.quad((W, H, D), (0, H, D), (0, 0, D), (W, 0, D), "wall", side="south", line=cfg["lamperia"], **ROOM)
-    S.quad((0, H, D), (0, H, 0), (0, 0, 0), (0, 0, D), "wall", side="west", line=cfg["lamperia"], **ROOM)
+    S.grid([[(x, v, D) for x in (W, w["x"][1], w["x"][0], 0)] for v in (H, w["y"][1], y)], "wall", side="south", line=y, **ROOM)     # front.opening() takes the window out
+    S.quad((0, H, D), (0, H, 0), (0, y, 0), (0, y, D), "wall", side="west", line=y, **ROOM)
 
 
 def floor(S, cfg):
@@ -310,7 +313,7 @@ def papers(S, cfg):
     S.piece("papers")
     X, Z, UP = (1, 0, 0), (0, 0, 1), (0, -1, 0)
     leaf(S, (3.27, 1.62, .006), X, UP, .40, .55, paint.prices, .030, 1.6)
-    leaf(S, (.98, 1.19, .005), X, UP, .29, .21, paint.drawing, .022, -3.5)
+    leaf(S, (.98, 1.19, .033), X, UP, .29, .21, paint.drawing, .022, -3.5)
     leaf(S, (1.24, h + .004, 1.215), X, Z, .21, .297, paint.letter, .010, -9.0)
     # the notebook of debts, open, turned to whoever wants to know
     t, w, d = 11.0, .42, .29
@@ -336,4 +339,5 @@ def papers(S, cfg):
     S.quad((W - .0025, y + .50, z - .75), (W - .0025, y + .50, z + .75), (W - .0025, y - .35, z + .75), (W - .0025, y - .35, z - .75), "stuff", hard="", decal=paint.pencil, layer="cut", dens=.45, dirt=0, dust=0, damp=0)
 
 
-SETS = dict(north=north, east=east, plain=plain, floor=floor, ceiling=ceiling, top=top, counter=counter, bottles=bottles, glass=glass, things=things, phone=phone, papers=papers)
+SETS = dict(north=north, east=east, plain=plain, floor=floor, ceiling=ceiling, top=top, counter=counter, bottles=bottles, glass=glass, things=things, phone=phone, papers=papers,
+            **{"panel_" + k: bar_panelling.shape(k) for k in bar_panelling.SIDES}, **front.SETS)

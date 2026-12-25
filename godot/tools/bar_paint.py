@@ -49,8 +49,8 @@ def spot(a, b, a0, b0, ra, rb):
 
 # ================================================================ the room
 
-def wall(c, side="north", line=1.36, **_):
-    """Green oil paint to chest height under whitewash that thirty years of cigarettes turned yellow, darker towards the ceiling."""
+def wall(c, side="north", line=1.20, **_):
+    """Whitewash over the panelling, turned yellow by thirty years of cigarettes, darker towards the ceiling. line = where the panelling ends."""
     y, a = c.P[..., 1], c.P[..., 0] if side in ("north", "south") else c.P[..., 2]
     big, mid, ph = c.n(0.75, 11, 3), c.n(0.16, 12, 3), np.clip(c.photo("worn_plaster_wall", 1.7, along=False), -1.4, 1.4)
     k = {"north": 0, "east": 1, "south": 2, "west": 3}[side]
@@ -60,26 +60,13 @@ def wall(c, side="north", line=1.36, **_):
     up = ramp(t, "MORTAR_DARK WOOD WALLPAPER_DARK WHITEWASH_DARK SILICATE_LIGHT WHITEWASH_LIGHT".split())
     runs = ss(0.60, 0.80, c.n((0.05, 1.3, 0.05), 13, 2)) * ss(line + 0.1, 2.5, y)            # tar that ran down when the steam came
     up = mix(up, "WOOD", runs * 0.55)
-    # oil paint
-    t = 0.50 + 0.55 * (big - 0.5) + 0.28 * (mid - 0.5) + 0.07 * ph + 0.10 * (c.fine - 0.5)
-    brush = c.n((0.5, 0.012, 0.5), 14, 1)
-    oil = ramp(t + 0.12 * (brush - 0.5), "GUARD_GREEN_DARK MOSS LAMPERIA_GREEN PAINT_GREEN_FADED TILE_GREEN_GREY".split())
-    drip = ss(0.60, 0.78, c.n((0.035, 0.55, 0.035), 17 + k, 2)) * ss(0.1, line, y)            # smoke and steam ran down the gloss too
-    oil = mix(oil, "WOOD_DARK", drip * 0.42 * ss(0.36, 0.60, c.n(0.9, 18 + k, 2)))
-    edge = line + 0.012 * (c.n(0.35, 15, 2) - 0.5) * 2
-    low = y < edge
-    rgb = np.where(low[..., None], oil, up)
     # where it was knocked and rubbed
-    worn = c.n(0.13, 21 + k, 3) * 0.62 + 0.30 * c.n(0.6, 31 + k, 2) + 0.16 * ss(0.45, 0.05, y)
+    rgb = up
+    worn = c.n(0.13, 21 + k, 3) * 0.62 + 0.30 * c.n(0.6, 31 + k, 2)
     if side == "east":
-        worn += 0.52 * spot(a, y, 2.50, 1.36, 0.62, 0.34) + 0.30 * spot(a, y, 0.75, 0.62, 0.7, 0.45)      # shoulders at the telephone; crates carried past the counter
+        worn += 0.52 * spot(a, y, 2.50, 1.36, 0.62, 0.34)                        # shoulders at the telephone
         scr = [[(u, v + 0.02 * np.sin(u * 9)), (u + L, v + 0.015)] for u, v, L in ((0.3, 1.95, .55), (0.5, 2.02, .8), (0.75, 1.88, .5), (1.2, 2.10, .5), (0.2, 2.16, .35))]
         worn = np.maximum(worn, 0.9 * c.strokes(scr, 0.012) * (c.fine > 0.2))
-    elif side == "north":
-        worn += 0.30 * spot(a, y, 3.45, 0.75, 0.40, 0.5) + 0.22 * spot(a, y, 1.6, 1.1, 0.5, 0.25)
-    else:
-        worn += 0.30 * spot(a, y, 1.9, 0.75, 1.3, 0.28)                                                  # backs of chairs
-    if side == "east":
         greasy = spot(a, y, 2.50, 1.38, 0.85, 0.52)
         rgb = mix(rgb, "WOOD_DARK", ss(0.05, 0.6, greasy + 0.25 * (mid - 0.5)) * 0.62)
     r = np.random.default_rng(300 + k)
@@ -92,7 +79,7 @@ def wall(c, side="north", line=1.36, **_):
     under = ramp(0.55 + 0.6 * (mid - 0.5) + 0.12 * ph + 0.2 * (c.fine - 0.5), "SILICATE_DARK WHITEWASH_DARK SILICATE_LIGHT PLASTER".split())
     rgb = np.where(bare[..., None], under, rgb)
     lip = bare & ~np.roll(bare, 3, 0)
-    rgb = mix(rgb, "FOG_RAID", lip * low * 0.9)
+    rgb = mix(rgb, "MORTAR_DARK", lip * 0.45)
     # plaster gone, bricks showing
     hole = worn + 0.10 * (c.n(0.05, 25, 2) - 0.5) > (0.93 if side == "east" else 0.90)
     row = np.floor(y / 0.078)
@@ -103,10 +90,6 @@ def wall(c, side="north", line=1.36, **_):
     br = np.where(joint[..., None], kit.col("MORTAR_DARK"), br)
     rgb = np.where(hole[..., None], br, rgb)
     rgb = mix(rgb, "SOOT", (hole & ~np.roll(hole, 5, 0)) * 0.8)
-    # the painted line on top of the oil paint, drawn by a hand that was in a hurry
-    wob = 0.006 * np.sin(a * 5.1 + k) + 0.004 * np.sin(a * 17)
-    band = np.abs(y - edge - 0.004 - wob) < 0.011 + 0.004 * np.sin(a * 3.3)
-    rgb = mix(rgb, "BRICK_SOOT", band * ~bare * (c.n(0.05, 16, 2) > 0.26) * 0.9)
     # cracks and what hung here once
     cr = {"north": [(3.35, 0.0, 95, 1.0), (0.0, 0.62, 20, 0.7), (2.9, 1.25, 160, 0.5)], "east": [(3.3, 0.0, 100, 1.2), (0.9, 0.0, 70, 0.8), (3.9, 1.6, 170, 0.7)],
           "south": [(1.1, 0.0, 80, 1.3), (2.9, 1.3, 40, 0.8)], "west": [(2.6, 0.0, 95, 1.1), (0.4, 0.9, 20, 0.9)]}[side]
@@ -126,14 +109,6 @@ def wall(c, side="north", line=1.36, **_):
         rgb = mix(rgb, "WOOD", ss(0.95, 0.5, d) * 0.4)
         rgb = mix(rgb, "WOOD_DARK", (np.abs(d - 0.93) < 0.022) * 0.7)
         rgb = mix(rgb, "WOOD_DARK", (np.abs(d - 0.66) < 0.016) * 0.5)
-    # skirting board: brown paint kicked off
-    sk = y < 0.095
-    s = ramp(0.45 + 0.6 * (mid - 0.5) + 0.12 * ph + 0.2 * (c.fine - 0.5), "SOOT BRICK_SOOT RUST VARNISH".split())
-    s = np.where((c.n((0.10, 0.03, 0.10), 28 + k, 2) > 0.66)[..., None], kit.col("WALLPAPER_DARK"), s)
-    rgb = np.where(sk[..., None], s, rgb)
-    rgb = mix(rgb, "COAL", ((y > 0.083) & (y < 0.100)) * 0.7)
-    foot = ss(0.75, 0.05, y + 0.35 * (mid - 0.5))                      # mop water and boots
-    rgb = mix(rgb, "MUD", foot * 0.55)
     corner = np.minimum(a, 4 - a)
     return mix(rgb, "MUD", ss(0.55, 0.0, corner + 0.25 * (big - 0.5)) * 0.42)
 

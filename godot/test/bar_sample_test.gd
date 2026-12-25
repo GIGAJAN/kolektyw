@@ -5,10 +5,11 @@ extends SceneTree
 
 const Pal := preload("res://scripts/palette.gd")
 const PARTS := ["Look/North", "Look/East", "Look/Plain", "Look/Floor", "Look/Ceiling", "Look/Top", "Look/Counter", "Look/Bottles", "Look/Glass", "Look/Things", "Look/Lamp", "Look/Stool", "Look/Phone", "Look/Papers",
-	"Look/PapersCut", "Bulb/Glass", "RetroPass"]
-const BODIES := ["FloorBody", "CeilingBody", "WallNorth", "WallSouth", "WallWest", "WallEast", "Counter", "Stool"]
-const SHEETS := ["north", "east", "plain", "floor", "ceiling", "top", "counter", "bottles", "glass", "things", "phone", "papers"]
-const MAX_TRIANGLES := 15000
+	"Look/PapersCut", "Look/PanelNorth", "Look/PanelEast", "Look/PanelSouth", "Look/PanelWest", "Look/Window", "Look/Panes", "Look/Night", "Look/Curtain", "Look/Radiator", "Bulb/Glass", "RetroPass"]
+const BODIES := ["FloorBody", "CeilingBody", "WallNorth", "WallSouth", "WallWest", "WallEast", "Counter", "Stool", "Radiator"]
+const SHEETS := ["north", "east", "plain", "floor", "ceiling", "top", "counter", "bottles", "glass", "things", "phone", "papers",
+	"panel_north", "panel_east", "panel_south", "panel_west", "window", "panes", "night", "curtain", "radiator"]
+const MAX_TRIANGLES := 22000
 
 var _bad := 0
 
@@ -89,5 +90,5 @@ func _walk(place: Node3D) -> void:
 		_check(not player.test_move(Transform3D(Basis.IDENTITY, way[i]), way[i + 1] - way[i]), "stopped on the way in, leg %d" % i)
 		_check(not player.test_move(Transform3D(Basis.IDENTITY, way[i + 1]), way[i] - way[i + 1]), "stopped on the way back, leg %d" % i)
 	for t: Array in [["the counter", 2.0, 2.2, 0, -1], ["the counter from behind", 2.0, 0.45, 0, 1], ["the stool", 1.0, 3.0, 0, -1], ["the back wall", 3.55, 0.6, 0, -1], ["the east wall", 3.4, 2.4, 1, 0],
-			["the west wall", 0.6, 3.0, -1, 0], ["the south wall", 2.0, 3.3, 0, 1]]:
+			["the west wall", 0.6, 3.0, -1, 0], ["the radiator under the window", 2.0, 3.3, 0, 1]]:
 		_check(player.test_move(Transform3D(Basis.IDENTITY, Vector3(t[1], 0.03, t[2])), Vector3(t[3], 0, t[4])), "walked through " + str(t[0]))
