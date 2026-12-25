@@ -41,9 +41,9 @@ def fire(S, fresh=False):
 
     def soft(c, rgb):
         """Fluff: pale clots with grey hollows between them, black only in a thin rim and where a coal lies."""
-        d = np.hypot(c.P[..., 0], c.P[..., 2]) + 0.10 * (c.n(0.09, 66, 3) - 0.5)
+        d = np.hypot(c.P[..., 0], c.P[..., 2]) + 0.24 * (c.n(0.10, 66, 3) - 0.5)
         clot = c.n(0.045, 67, 2)
-        rgb = ramp(0.60 + 1.1 * (clot - 0.5) + 0.3 * (c.n(0.16, 68, 2) - 0.5) + 0.25 * (c.fine - 0.5), ["SILICATE_DARK", "WHITEWASH_DARK", "SILICATE_LIGHT", "CONCRETE_LIGHT", "WHITEWASH_LIGHT"])
+        rgb = ramp(0.52 + 1.2 * (clot - 0.5) + 0.8 * (c.n(0.15, 68, 2) - 0.5) + 0.25 * (c.fine - 0.5), ["CINDER", "LEAD_GREY", "SILICATE_DARK", "FENCE_GREY", "WHITEWASH_DARK", "CONCRETE_LIGHT"])
         rgb = mix(rgb, ramp(c.fine, ["COAL", "SOOT", "CINDER"]), ss(0.38, 0.45, d))
         rgb = mix(rgb, "COAL", (c.n(0.024, 63) > 0.76) * 0.9)
         return mix(rgb, ramp(c.fine, ["MUD", "DIRT"]), ss(0.53, 0.62, d))

@@ -12,7 +12,7 @@ from cellar_props_kit import mix, ramp, ss
 from cellar_props_shapes import on_face
 from depot_heat_shapes import A, ring_at
 
-ROPE = "WOOD_DARK WOOD DIRT"
+ROPE = "MUD WOOD_DARK DIRT"
 STEEL = ["FENCE_GREY", "LEAD_GREY", "RUST"]
 # The middle of the two trunks at the rope's height, from the point the piece stands on (map 84.64, 80.43), and their half widths there.
 # Measured on the grown trees (Depot6HeatNode.grow): they lean, their feet are at (0, 0) and (-0.86, 4.10).
@@ -45,11 +45,11 @@ class Line:
 def rope(S, ln):
     for t, q in zip(TREES, BARK):                                  # the trunks darken the knots
         S.solids.append((A(t[0], HIGH, t[1]), np.eye(3), A(q, 0.5, q), S.name))
-    S.tube([ln.at(s) for s in np.linspace(-0.02, ln.L + 0.02, 11)], 0.0085, 4, "cloth", names=ROPE, caps=False, solid=False, dens=1.0, damp=0)
+    S.tube([ln.at(s) for s in np.linspace(-0.02, ln.L + 0.02, 11)], 0.0085, 4, "cloth", names=ROPE, caps=False, solid=False, dens=0.7, damp=0)
     for t, q, s, way in ((TREES[0], BARK[0], 0.0, 1), (TREES[1], BARK[1], ln.L, -1)):
         for k, h in enumerate((-0.012, 0.012)):                    # twice round the trunk, a knot, a loose end
             S.tube([(t[0] + (q + 0.012) * np.cos(w), HIGH + h + 0.012 * np.sin(w + 2 * k), t[1] + (q + 0.012) * np.sin(w)) for w in np.arange(7) * 2 * np.pi / 7],
-                   0.009, 3, "cloth", closed=True, names=ROPE, solid=False, dens=1.0, damp=0)
+                   0.009, 3, "cloth", closed=True, names=ROPE, solid=False, dens=0.7, damp=0)
         p = ln.at(s + 0.03 * way, HIGH - 0.004)
         S.tube([p - A(0, 0.022, 0), p, p + A(0, 0.020, 0)], [0.010, 0.022, 0.012], 5, "cloth", names=ROPE, solid=False, dens=1.4, damp=0)
         S.tube([p, p - ln.d * 0.01 + ln.n * 0.02 - A(0, 0.07, 0), p + ln.n * 0.012 - A(0, 0.16, 0)], [0.008, 0.007, 0.005], 3, "cloth", names=ROPE, caps=False, solid=False, dens=1.0, damp=0)
@@ -90,28 +90,29 @@ def torn(c, by=0.018):
 def shirt(S, ln, s):
     """A work shirt on two wires through its shoulders."""
     top = ln.y(s) - 0.066
-    names = "GUARD_OLD_COAT_DARK LEAD_GREY CONCRETE_DARK CINDER"
+    names = "CAB_GLASS GUARD_COAT GUARD_OLD_COAT_DARK GUARD_OLD_COAT_DARK LEAD_GREY"
 
     def body(c, rgb):
         u, x = c.u / c.w, c.u - c.w / 2
         rgb = wet(c, rgb)
         rgb = mix(rgb, "TAR", ((np.abs(x) < 0.005) | ((np.abs(np.abs(x) - 0.11) < 0.045) & (np.abs(c.v - 0.17) < 0.005))) * 0.75)      # the front edge, two pockets
         for v in (0.10, 0.21, 0.33, 0.55):                         # one button is missing
-            rgb = mix(rgb, "WHITEWASH_DARK", c.disc(c.w / 2 + 0.013, v, 0.008) * 0.8)
-        rgb = mix(rgb, ramp(c.fine, ["WOOL_DARK", "DIRT"]), c.rect(c.w * 0.68, 0.43, c.w * 0.68 + 0.10, 0.54, 0.006) * 0.8)            # a patch
+            rgb = mix(rgb, "SILICATE_DARK", c.disc(c.w / 2 + 0.013, v, 0.007) * 0.8)
+        rgb = mix(rgb, ramp(c.fine, ["WOOD_DARK", "CINDER"]), c.rect(c.w * 0.68, 0.43, c.w * 0.68 + 0.10, 0.54, 0.006) * 0.8)            # a patch
         neck = np.hypot(x, c.v * 1.25) < 0.062
         rgb = mix(rgb, "CINDER", (np.hypot(x, c.v * 1.25) < 0.088) * 0.7)
-        return rgb, (torn(c) & ~neck).astype(float)
-    limp(S, ln, [(top, s - 0.20, s + 0.20, 0.035), (top - 0.05, s - 0.235, s + 0.235, 0.02), (top - 0.20, s - 0.215, s + 0.215, 0.012), (top - 0.42, s - 0.22, s + 0.215, 0.0), (top - 0.66, s - 0.215, s + 0.225, -0.015)],
+        rgb = mix(rgb, "NEAR_BLACK", ss(0.030, 0.0, c.w / 2 - np.abs(x)) * ss(0.08, 0.16, c.v) * 0.6)                                  # under the arms
+        tail = c.v < c.h - 0.085 * (np.abs(x) / (c.w / 2)) ** 3
+        return rgb, (torn(c) & tail & ~neck).astype(float)
+    limp(S, ln, [(top, s - 0.165, s + 0.165, 0.035), (top - 0.045, s - 0.225, s + 0.225, 0.0), (top - 0.20, s - 0.200, s + 0.200, 0.0), (top - 0.42, s - 0.195, s + 0.19, 0.0), (top - 0.68, s - 0.20, s + 0.21, 0.0)],
          names, body, 4, 0.6)
 
     def arm(c, rgb):
         rgb = mix(wet(c, rgb), "TAR", (np.abs(c.v - c.h + 0.065) < 0.005) * 0.7)
         return rgb, torn(c, 0.012).astype(float)
     for side, drop, w in ((-1, 0.60, 0.058), (1, 0.55, 0.062)):    # the sleeves hang empty beside it
-        e = s + side * 0.225
-        limp(S, ln, [(top - 0.018, e - side * 0.03 - w * 0.7, e - side * 0.03 + w * 0.7, 0), (top - 0.09, e + side * 0.025 - w, e + side * 0.025 + w, 0), (top - 0.34, e + side * 0.045 - w * 0.9, e + side * 0.045 + w * 0.9, 0), (top - drop, e + side * 0.035 - w * 0.75, e + side * 0.035 + w * 0.75, 0)],
-             names, arm, 1.5, 2.0 + side, off=0.012 * side, thick=0.016, k=4)
+        rows = [(top - 0.03 - y, s + side * m - q, s + side * m + q, 0) for y, m, q in ((0, 0.205, w * 0.55), (0.08, 0.240, w), (0.32, 0.292, w * 0.88), (drop, 0.312, w * 0.72))]
+        limp(S, ln, rows, names, arm, 1.5, 2.0 + side, off=0.014 * side, thick=0.018, k=4)
     for x, t in ((-0.14, 1), (0.13, -1)):
         hook(S, ln, s + x, t)
 
@@ -132,7 +133,7 @@ def trousers(S, ln, s):
     def leg(c, rgb):
         rgb = wet(c, quilt(c, rgb))
         knee = c.rect(c.w * 0.18, 0.16, c.w * 0.82, 0.30, 0.008)
-        rgb = mix(rgb, ramp(c.fine, ["DIRT", "WOOL_DARK", "CINDER"]), knee * 0.75)
+        rgb = mix(rgb, ramp(c.fine, ["WOOD_DARK", "CINDER", "DIRT"]), knee * 0.6)
         return rgb, torn(c, 0.015).astype(float)
     limp(S, ln, [(top, s - 0.185, s + 0.185, 0.022), (top - 0.10, s - 0.20, s + 0.20, 0.008), (top - 0.25, s - 0.21, s + 0.21, 0)], names, seat, 3, 1.4, thick=0.020)
     for a, b, a2, b2, low, t in ((-0.21, -0.002, -0.200, -0.035, 0.775, 0.3), (0.002, 0.21, 0.020, 0.190, 0.790, 2.2)):
@@ -173,18 +174,18 @@ def lines(S):
     hook(S, ln, 2.66, -1)
     S.piece("line_clothes")
     rope(S, ln)
-    over(S, ln, 1.28, 0.34, 0.56, 0.44, "CINDER DIRT WOOL_DARK", rag("OXIDE_RED"), 0.4, 0.03)
+    over(S, ln, 1.28, 0.34, 0.56, 0.44, "SOOT CINDER CONCRETE_DARK", rag("WOOD_DARK"), 0.4, 0.03)
     shirt(S, ln, 1.92)
     trousers(S, ln, 2.58)
-    over(S, ln, 3.02, 0.24, 0.40, 0.33, "CINDER CONCRETE_DARK DIRT", rag(), 1.9, -0.03)
-    over(S, ln, 3.31, 0.22, 0.34, 0.42, "SOOT CINDER CONCRETE_DARK", rag(), 3.3, 0.04)
+    over(S, ln, 3.02, 0.24, 0.40, 0.33, "MUD SOOT CINDER", rag(), 1.9, -0.03)
+    over(S, ln, 3.31, 0.22, 0.34, 0.42, "SOOT WOOD_DARK CINDER", rag(), 3.3, 0.04)
 
 
 STEP = 0.042 * 4.9                                                 # one group of five with its gap, as own.tally() sets them
 
 
 def tallies(S):
-    """The days since the last full row, over the workbench. 0 = the lower left corner of a group, on the wall (the bench's own z)."""
+    """The days since the last full row, over the workbench. 0 = the lower left corner of a group, z 0 = the wall."""
     for name, n, seed in [("tally_%d" % n, n, 11) for n in range(1, 6)] + [("tally_5b", 5, 12), ("tally_5c", 5, 13)]:
         S.piece(name)
         S.solids.append((A(0, 0, -1), np.eye(3), A(0.1, 0.1, 0.1), name))      # the kit wants something solid in every piece; this shades nothing
@@ -192,7 +193,7 @@ def tallies(S):
 
 
 def chalk(S, x0, y1, x1, y0, rows, u, v, seed):
-    S.quad((x0, y1, 0.022), (x1, y1, 0.022), (x1, y0, 0.022), (x0, y0, 0.022), "stuff", layer="cut", names="WHITEWASH_LIGHT", dens=1.3, damp=0, dust=0, dirt=0.2, hard="",
+    S.quad((x0, y1, 0), (x1, y1, 0), (x1, y0, 0), (x0, y0, 0), "stuff", layer="cut", names="WHITEWASH_LIGHT", dens=1.3, damp=0, dust=0, dirt=0.2, hard="",
            decal=lambda c, rgb: (rgb, (own.tally(c, rgb * 0, u, v, rows, own=seed).max(-1) > 0.33).astype(float)))
 
 
@@ -204,7 +205,7 @@ def radio(S):
 
     def front(c, rgb):
         rgb = mix(rgb, "TAR", (np.abs(c.edge - 0.007) < 0.0022) * (((c.u + c.v) % 0.014) < 0.009) * 0.9)                                # the seam
-        dots = np.hypot((c.u % 0.0125) - 0.00625, (c.v % 0.0125) - 0.00625) < 0.0042
+        dots = np.hypot((c.u % 0.0171) - 0.0085, (c.v % 0.0171) - 0.0085) < 0.0062
         grille = c.rect(0.018, 0.028, 0.118, 0.116)
         rgb = mix(rgb, "NEAR_BLACK", grille * dots * 0.95)
         rgb = mix(rgb, "WALLPAPER_DARK", c.rect(0.128, 0.022, 0.200, 0.062) * 0.85)                                                      # a dull brass rim, the dial in it
@@ -219,7 +220,7 @@ def radio(S):
         P = c.P
         x, y = P[..., 0], P[..., 1]
         k = (x * 0.94 - y * 0.34 < -0.085 + 0.002 * np.sin(y * 300)) & (x * 0.94 - y * 0.34 > -0.114)
-        return mix(rgb, ramp(c.fine, ["COAL", "TAR", "FELT_GREY"]), k * 0.95)
+        return mix(rgb, ramp(c.fine, ["FELT_GREY", "CINDER", "LEAD_GREY"]), k * 0.95)
 
     def case(c, rgb):
         rgb = mix(rgb, "WOOD_DARK", ss(0.5, 0.75, c.n(0.04, 532, 2)) * 0.6)
@@ -230,7 +231,7 @@ def radio(S):
         return tape(c, mix(rgb, "VARNISH_LIGHT", ss(0.007, 0.0, c.edge) * (c.n(0.02, 533) > 0.45) * 0.6))
     lean = (-7, 6, 0)                                              # against the wall, not quite square to it
     S.frame((0, 0.001, 0), lean)
-    S.box((0, h / 2, 0), (w, h, d), "stuff", names="GUARD_BOOTS WOOD_DARK VARNISH", big=0.6, cell=0.05, j=0.002, dens=2.4, damp=0, dust=0.4, decal=case, taper=A(0.985, 0.90))
+    S.box((0, h / 2, 0), (w, h, d), "stuff", names="GUARD_BOOTS MUD WOOD_DARK WOOD", big=0.6, cell=0.05, j=0.002, dens=2.4, damp=0, dust=0.4, decal=case, taper=A(0.985, 0.90))
     for x, r in ((0.050, 0.013), (0.083, 0.010)):                  # volume and tuning, ribbed
         S.lathe((x, 0.036, d / 2 - 0.002), [(r, 0), (r, 0.010), (r * 0.7, 0.013)], 7, "stuff", axis=(0, 0, 1), names="COAL TAR FENCE_GREY", dens=2.4, damp=0, solid=False)
     S.tube([(-w / 2 + 0.004, h - 0.012, 0), (-0.085, h + 0.028, 0.012), (-0.01, h + 0.040, 0.026), (0.07, h + 0.020, 0.018), (w / 2 - 0.004, h - 0.014, 0)], 0.0065, 4, "stuff",

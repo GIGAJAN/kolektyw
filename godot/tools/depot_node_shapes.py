@@ -187,7 +187,7 @@ def cart(S, load=True):
 def folded_tarp(S):
     """Folded in eight, the rope coiled on it. In the cart's own tilted frame, over the pram wheel."""
     x, z, top = -0.145, -0.355, 0.134
-    tones = dict(names="OIL_GREEN_DARK GRASS_DARK LAMPERIA_LINE GUARD_GREEN", weave=0.03, damp=0, dens=1.3)
+    tones = dict(names="GRASS_DARK TAR OIL_GREEN_DARK GRASS_DARK GUARD_GREEN_DARK", weave=0.03, damp=0, dens=1.3)
 
     def layers(c, rgb):
         if c.face == "+y":
