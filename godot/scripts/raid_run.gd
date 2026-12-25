@@ -193,8 +193,8 @@ func _lose_cart() -> void:
 		cart.lose_load()
 		cart.finish_raid(vehicle_position, false)
 
-# A guard cuffed you (guard_brain.gd, #241): the raid goes on. Everything in the bag is taken into the guards' crate of this
-# place (cuff_props.gd; a place without one: it is just gone) and you stay cuffed until you pick the lock.
+# A guard cuffed you (guard_brain.gd, #241): the raid goes on. Everything in the bag is taken and gone for good (#1117; a
+# place with a crate, cuff_props.gd, would keep it there: none has one now) and you stay cuffed until you pick the lock.
 func cuffed(player: Node) -> void:
 	if _leaving:
 		return

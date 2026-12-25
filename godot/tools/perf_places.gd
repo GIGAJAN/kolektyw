@@ -58,6 +58,7 @@ func _initialize() -> void:
 	Engine.max_fps = 0
 	# Whether a depot guard has his dog is rolled anew each raid (9 meshes, about 20 draw calls): same dice every run.
 	load("res://scripts/depot6/depot6_guards.gd").set("dog_seed", int(_cfg["seed"]))
+	load("res://scripts/depot6/depot6_guards.gd").set("roll_places", false)  # the men at the same spots, comparable numbers
 	_run()
 
 func _reseed() -> void:

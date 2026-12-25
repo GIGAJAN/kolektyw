@@ -1,5 +1,5 @@
-# The things of the handcuffs (#241) that lie in a place: the guards' crate, where everything they take from you ends up (and
-# where you can steal it back), the bits of wire you can pick the lock with and the sharp edges to rub the cuffs on. Positions per place: data/cuffing.json PLACES.
+# The things of the handcuffs (#241) that lie in a place: a guards' crate for what they take from you (no place in the game has
+# one since #1117: it is gone for good; the code stays for old saves and a future place), the bits of wire you can pick the lock with and the sharp edges to rub the cuffs on. Positions per place: data/cuffing.json PLACES.
 # A place with no crate there has none: what is taken is gone. Added by depot6_builder.gd. Test: test/cuffed_state_test.gd.
 extends Node3D
 

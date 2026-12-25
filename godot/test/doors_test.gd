@@ -27,6 +27,7 @@ class FakeDoors extends Node:
 		heard += int(is_heard)
 
 func _initialize() -> void:
+	load("res://scripts/depot6/depot6_guards.gd").set("roll_places", false)  # walks laid out with the guards on their own beats (#1117)
 	DirAccess.remove_absolute("user://save.json")
 	create_timer(TIMEOUT_MS / 1000.0).timeout.connect(func() -> void:
 		print("DOORS FAIL: timed out")

@@ -24,6 +24,7 @@ func _check(ok: bool, why: String) -> void:
 		print("NET CART FAIL: ", why)
 
 func _initialize() -> void:
+	load("res://scripts/depot6/depot6_guards.gd").set("roll_places", false)  # walks laid out with the guards on their own beats (#1117)
 	_run()
 
 func _until(cond: Callable, ms := 4000) -> bool:

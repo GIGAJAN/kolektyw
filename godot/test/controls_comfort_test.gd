@@ -14,6 +14,7 @@ var p: CharacterBody3D
 var _used := {}
 
 func _initialize() -> void:
+	load("res://scripts/depot6/depot6_guards.gd").set("roll_places", false)  # walks laid out with the guards on their own beats (#1117)
 	_run()
 
 func _check(ok: bool, what: String) -> void:

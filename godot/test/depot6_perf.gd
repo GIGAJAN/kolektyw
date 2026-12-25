@@ -47,6 +47,7 @@ var _rows: Array[String] = []
 
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://save.json")
+	load("res://scripts/depot6/depot6_guards.gd").set("roll_places", false)  # the budget counts the same view every run (#1117)
 	root.get_node("Places").set("autostart", false)
 	root.get_node("Menu").queue_free()  # its title stairwell would be drawn behind the depot and counted
 	_run()

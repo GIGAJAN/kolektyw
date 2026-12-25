@@ -40,6 +40,7 @@ func _run() -> void:
 	_check(list.size() >= 1, "guards.json lists no guards")
 	for d in list:
 		_check(d.has("follows") or (d["route"] as Array).size() >= 3, "guard %s has fewer than 3 route points" % d["id"])
+	Depot6Guards.place_seed = 538   # the places are drawn every raid (#1117): the same draw every run
 	_b = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
 	root.add_child(_b)
 	var t0 := Time.get_ticks_msec()
@@ -53,7 +54,7 @@ func _run() -> void:
 	if guards.is_empty() or not _fails.is_empty():
 		_finish()
 		return
-	# 1. real physics frames: they walk by themselves (start = a point with no pause).
+	# 1. real physics frames: they walk by themselves (a drawn start may be a point with a pause of up to 5 s).
 	# A follower (#1105) has no loop to complete: test/guard_duo_test.gd walks him.
 	var walkers: Array = guards.filter(func(g: GuardPatrol) -> bool: return not g.follower)
 	var before: Array = []
@@ -61,11 +62,11 @@ func _run() -> void:
 		before.append(g.global_position)
 		_check(g.is_in_group("guard"), "%s is not in the group 'guard'" % g.guard_id)
 		_check(g.model.is_torch_on() == bool(cfg["night"]), "%s: torch is %s at night=%s" % [g.guard_id, g.model.is_torch_on(), cfg["night"]])
-	for i in 150:
+	for i in 420:
 		await physics_frame
 	for i in walkers.size():
 		var moved := _flat(walkers[i].global_position, before[i])
-		_check(moved > 0.5, "guard %s moved only %.2f m in 150 physics frames" % [walkers[i].guard_id, moved])
+		_check(moved > 0.5, "guard %s moved only %.2f m in 420 physics frames" % [walkers[i].guard_id, moved])
 	# 2. the whole loop by hand, fixed steps.
 	var dt := 1.0 / float(Engine.physics_ticks_per_second)
 	var nav: Depot6Nav = _b.nav

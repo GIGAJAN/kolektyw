@@ -171,8 +171,9 @@ _comment@2 "The open wagon …" · bogieAt@3 4.3 · bufferFace@4 7 · variants@5
 _comment@1 "Depot 6 ground …" · pxPerM@2 4 · margin@3 16 · bands@4 6 · track@5 D3 · road@6 D6 · path@7 D3 · areaSpill@8 D4 · door@9 D6 · apron@10 D10
 coal@11 D7 · oil@12 D9 · puddle@13 D9 · fenceGate@14 D2 · shader@15 D25
 
-## guards.json (134 lines)
-_comment@1 "Depot 6 patroll…" · enabled@2 true · count@3 4 · night@4 true · _night@5 "true = torch on…" · tuning@6 D18 · guards@26 L4
+## guards.json (269 lines)
+_comment@1 "Depot 6 patroll…" · enabled@2 true · count@3 4 · night@4 true · _night@5 "true = torch on…" · tuning@6 D18 · places@26 D4 · pois@32 L8
+bribe@148 D7 · guards@161 L4
 
 ## halls/halaLok/buildings.json (42 lines)
 ITEMS@1 L1

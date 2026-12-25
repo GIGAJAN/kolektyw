@@ -78,7 +78,7 @@ class Alarm extends RefCounted:
 			if not tick.is_empty() and float(st.get("visibility")) * 100.0 >= float(tick["vis"]):
 				return true
 		for g: Node3D in guards._here.guards:
-			if String(g.get_meta("brain_state", "")) == "chase" and g.global_position.distance_to(player.global_position) <= near:
+			if String(g.get_meta("brain_state", "")) in ["chase", "shakedown"] and g.global_position.distance_to(player.global_position) <= near:
 				return true
 			var dog := g.get_node_or_null("Dog") as Node3D
 			if dog != null and String(dog.get("state")) == "loose" and dog.global_position.distance_to(player.global_position) <= near:

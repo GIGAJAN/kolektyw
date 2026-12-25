@@ -11,6 +11,7 @@ const Controls := preload("res://scripts/controls.gd")
 var _fails: Array[String] = []
 
 func _initialize() -> void:
+	load("res://scripts/depot6/depot6_guards.gd").set("roll_places", false)  # walks laid out with the guards on their own beats (#1117)
 	DirAccess.remove_absolute("user://save.json")
 	_run()
 
