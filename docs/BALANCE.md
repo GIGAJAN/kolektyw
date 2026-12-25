@@ -158,6 +158,7 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 ## Karma: stolen manhole lids (#1128)
 
 - One lid = karma -10 (floor -100); a morning with no theft gives 5 back. Numbers in `godot/data/karma.json`, starting values, to be corrected after playing.
+- Prising one (car park 3, PGR 2): hold E 4 s with a crowbar (noise 0.9, heard 27 m in the open), 12 s bare hands (0.6, 18 m), one clang of 1.1 at the end (33 m). `godot/data/manhole_spots.json`.
 - After a night with thefts the radio tells of an accident and Heat rises: karma above -20: +10; -20 and below: +20; -50 and below: +30.
 - The scrapyard pays 100% at karma 0, down to 85% at -60 and below (100 kg of steel: 200 -> 185 at -30 -> 170 rub.). Stored prices do not change.
 
