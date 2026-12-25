@@ -449,6 +449,11 @@ _gatehousesComment@175 "Rooms outside t…" · gatehouses@176 L3 · _barriersCom
 - gatePortiernia · L179 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
 - warsztatLok · L180 · x 58.4…67.6 · z -27.6…-22.5 · in lokomotywownia
 
+## poplars.json (25 lines)
+_@1 "Planted Lombard…" · rows@2 L2 · pitch@6 L2 · bare@7 0 · jitter@8 0.7 · height@9 L2 · crown@10 L2 · foot@11 L2 · lean@12 4 · missing@13 0.1
+topped@14 0.1 · stumpHeight@15 L2 · toppedHeight@16 L2 · shoots@17 L2 · limbs@18 D6 · footShoots@19 0.5 · litter@20 L2 · chunk@21 45 · shader@22 D8
+colors@23 D3
+
 ## props_annex.json (22 lines)
 _comment@1 "Written by tool…" · meshes@1 L20
 

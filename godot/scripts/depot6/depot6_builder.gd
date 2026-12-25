@@ -53,6 +53,7 @@ func _ready() -> void:
 	Depot6Character.install()  # per-building dirt map for the wear shader (#492)
 	Depot6GroundMap.install()  # what ground lies where, read by the ground shader (#559)
 	Depot6Surroundings.build(self)  # the wood beyond the fence (#746)
+	Depot6Poplars.build(self)  # planted rows south and east of the works (#1098)
 	var meshes := 0
 	var tris := 0
 	var cols := 0
@@ -234,6 +235,7 @@ func _build() -> void:
 	for f in areas["FENCES"]:
 		Depot6Ground.fence(zones["fences"], f, cfg)
 	tree_info = Depot6Trees.build(zones["trees"], areas, trk, bld["ITEMS"], holes, GATE_SPAWN)  # groves of birches, locusts and shrubs (#490)
+	Depot6Poplars.colliders(zones["trees"])  # the planted poplars' trunks (#1098)
 	var tracks := Depot6Tracks.build(zones["tracks"], cells, rects_by_id, trk["TRACKS"], bld["ITEMS"], cfg)
 	Depot6Tracks.furniture(zones["tracks"], trk, cfg)
 	var rolling := GameData.load_data("depot6/rolling")

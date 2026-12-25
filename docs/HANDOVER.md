@@ -49,9 +49,13 @@ For the next session, a person or Claude Code, so nobody rediscovers what alread
 
 Every one of these cost real time. Do not pay for them twice.
 
+**Never use a tilted box as a railing or wall beside a ramp or stairs.** A player rubbing along it at the foot or head of the flight stood still: Godot blocks the move but reports only the floor, so there is nothing to slide on. Use upright boxes, flush with the next railing (1 cm of ledge already catches): `_stair_rail_colliders` in `depot6_levels.gd`; `unstick` in `player_stairs.gd` is the safety net, `stairs_test.gd -- rails` the test.
+
 **PNGs used in 3D must import with `mipmaps/generate=true`**, otherwise they shimmer at distance even with `texture_filter=2` (#497; project default now set in `[importer_defaults]`).
 
 **A number a shader feeds into `hash()` must be a `varying flat`.** Blended between corners, even a constant (the size of a face) gets rounding noise; the hash blows it up and the stains of long faces jump with every camera step (the transfer table's deck, `prop_photo.gdshader`). It looks like two surfaces fighting, but it is not.
+
+**Two drawn faces in one plane, looking the same way, flicker** when they are painted differently: the graphics card picks another one at every camera step. Paid for at the joints of the depot 6 sheet garages (side wall ends in the plane of the facade) and along the foot of every hall (floor edge in the plane of the outer wall). Let one of them stop 2 cm short, or stand 2 cm proud; keep the collider as it was. `depot6_garages_test.gd` checks both places.
 
 **A deck or floor that reaches a building's outer edge lies level with the bricks** and flickers through them as a band across the facade (the workshops' west wall, two storeys). `Depot6Levels.off_facade` pulls such edges 5 cm into the wall; any other box inside a hall must stop short of the outer face too.
 
