@@ -55,12 +55,24 @@ func start(root: Node3D, gate: Vector2) -> void:
 	# switch that here: a threaded build in flight at that moment is stranded and the map never changes again (#1060).
 	add_child(region)
 	nav_mesh = nm
+	_platform_links()
 	# Parse before any hall cell is switched (update_cells() runs after this): hidden interiors still have their colliders.
 	var t0 := Time.get_ticks_usec()
 	_source = NavigationMeshSourceGeometryData3D.new()
 	NavigationServer3D.parse_source_geometry_data(nm, _source, root)
 	parse_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	_bake()
+
+# Links over the platform's edge (#724). The footbridge made the platform part of the walkable mesh, and without these the bridge
+# would be the only way onto it: a guard next to you would run round by its far stairs. Over a link he hops up or steps down
+# (guard_patrol.gd). `edges` = [x, z of the edge, which way in z the tracks or the ground lie].
+func _platform_links() -> void:
+	var hop: Dictionary = _cfg["platformHop"]
+	for e: Array in hop["edges"]:
+		var l := NavigationLink3D.new()
+		l.start_position = Vector3(float(e[0]), 0.0, float(e[1]) + float(e[2]) * float(hop["off"]))
+		l.end_position = Vector3(float(e[0]), float(hop["y"]), float(e[1]) - float(e[2]) * float(hop["off"]))
+		add_child(l)
 
 func _bake() -> void:
 	_t_start = Time.get_ticks_usec()

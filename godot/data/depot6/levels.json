@@ -1,6 +1,16 @@
 {
   "ELEVATED": [
     {
+      "id": "kladka",
+      "label": "kładka dla pieszych nad torami (#724)",
+      "rect": {"x0": 30.6, "x1": 32.4, "z0": -7, "z1": 21},
+      "h": 7.2,
+      "rails": ["x0", "x1", "z0", "z1"],
+      "railGaps": [{"x0": 30.5, "x1": 30.7, "z0": -6.95, "z1": -5.25}, {"x0": 32.3, "x1": 32.5, "z0": 19.25, "z1": 20.95}],
+      "postsAt": [-6.9, -3.4, 19.0, 20.9],
+      "girder": {"t": 0.06, "down": 0.32}
+    },
+    {
       "id": "dachWag",
       "label": "dach wagonu na bocznicy (#768)",
       "rect": {
@@ -280,6 +290,19 @@
     }
   ],
   "STAIRS_UP": [
+    {
+      "id": "stKladkaS",
+      "rect": {"x0": 22.6, "x1": 30.6, "z0": -7, "z1": -5.2},
+      "from": 0.76,
+      "to": 7.2,
+      "up": "+x"
+    },
+    {
+      "id": "stKladkaN",
+      "rect": {"x0": 32.4, "x1": 41.4, "z0": 19.2, "z1": 21},
+      "to": 7.2,
+      "up": "-x"
+    },
     {
       "$part": "stWag1"
     },

@@ -21,7 +21,7 @@
     "_animWalkSpeed": "metres per second at which the model's walk cycle looks right (feet do not slide); his animation speed is speed / this",
     "animRunSpeed": 2.5,
     "_animRunSpeed": "the same for the run cycle",
-    "gravity": 9.8,
+    "hopSpeed": 4.6, "_hopSpeed": "metres per second upwards when he hops onto the platform (0.76 m; 4.6 lifts him about 1.08 m)", "gravity": 9.8,
     "_gravity": "metres per second squared, keeps him on the floor"
   },
   "guards": [
