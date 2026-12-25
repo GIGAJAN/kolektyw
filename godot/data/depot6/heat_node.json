@@ -12,7 +12,7 @@
     {"piece": "fire", "at": [86.3, 0.085, 82.4], "face": "N"},
     {"piece": "benches", "at": [86.3, 0.085, 82.4], "face": "N"},
     {"piece": "firewood", "at": [87.75, 0.07, 80.75], "face": "N"},
-    {"piece": "hint", "at": [85.2, 0.05, 88.15], "face": "N"},
+    {"piece": "hint", "at": [85.3, 0.05, 88.5], "face": "N"},
     {"piece": "cover", "at": [97.5, 0, 80.4], "face": "N"},
     {"piece": "door_leaf", "at": [90.5, 0, 83.75], "face": "N"},
     {"piece": "window", "at": [93.2, 0, 80.0], "face": "N"},

@@ -187,11 +187,14 @@ func _test_nav() -> void:
 	for to: Vector3 in [Vector3(89.0, 0.09, 82.5), Vector3(92.0, 0.1, 82.5), Vector3(97.6, -2.5, 82.6)]:
 		var p := nav.path(Vector3(31.5, 0, 33), to)
 		_check(p.size() > 1 and p[p.size() - 1].distance_to(to) < 0.8, "the way from the gate to %s ends at %s" % [to, p[p.size() - 1] if p.size() > 0 else "nothing"])
-		var gap := false
-		for i in range(1, p.size()):
-			for k in 21:
-				gap = gap or p[i - 1].lerp(p[i], k / 20.0).distance_to(Vector3(84.5, 0.05, 88.0)) < 0.7
-		print("nav to %s: %d points, through the gap %s" % [to, p.size(), gap])
+	# no other way in is shorter from the footpath: straight through the gap
+	var way := nav.path(Vector3(WAY_IN[0].x, 0, WAY_IN[0].y), Vector3(89.0, 0.09, 82.5))
+	var long := 0.0
+	for i in range(1, way.size()):
+		long += way[i - 1].distance_to(way[i])
+	_check(way.size() > 1 and way[way.size() - 1].distance_to(Vector3(89.0, 0.09, 82.5)) < 0.8 and long < 12.0, "from the gap to the door guards walk %.1f m" % long)
+	var out := nav.path(Vector3(31.5, 0, 33), Vector3(WAY_IN[0].x, 0, WAY_IN[0].y))
+	_check(out.size() > 1 and out[out.size() - 1].distance_to(Vector3(WAY_IN[0].x, 0, WAY_IN[0].y)) < 0.8, "no way from the gate to the gap in the thicket")
 
 func _pieces() -> Array:
 	return (_builder.zones["heatNode"] as Depot6Zone).shapes
