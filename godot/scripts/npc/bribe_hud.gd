@@ -1,4 +1,4 @@
-# The player's side of a bribe (#1117, guard_bribe.gd; a child of the player, made when first needed): the offer under the
+# The player's side of a bribe (#1117, guard_bribe.gd; a child of the player, made when first needed): the offer low under the
 # crosshair "[E] Daj w łapę: 40 rub.   5 s", and "Przymykają oko: 24 s" at the top while it is bought (moodboard, Raid HUD:
 # the raid's pixel letters, paper and the guards' dull brass). While E belongs to the guard, the player carries the meta
 # "bribe_offer" and interactor.gd uses nothing under the crosshair.
@@ -7,7 +7,7 @@ extends "res://scripts/hud_pixel.gd"
 const ControlsScript := preload("res://scripts/controls.gd")
 const Market := preload("res://scripts/market_logic.gd")
 const E_TAKEN := &"bribe_offer"
-const BELOW := 28.0   # screen px under the crosshair, where the "[E] ..." prompt stands (interact_hud.gd)
+const BELOW := 110.0   # screen px under the crosshair: on his coat, not across the face of the man you are talking to
 const TOP := 14.0
 
 var on_pay := Callable()
