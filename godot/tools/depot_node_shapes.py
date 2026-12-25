@@ -3,6 +3,7 @@ Placed by scripts/depot6/depot6_heat_node.gd from data/depot6/heat_node.json. Ev
 z north) round the point given there; the pieces on walls look along +z and are turned by the data.
 The man who lives here is a competitor with habits: things are sorted, tied and hung up, never a heap.
 """
+import copy
 import numpy as np
 import depot_heat_paint as paint
 import depot_node_paint as own
@@ -148,10 +149,12 @@ def wheel(S, x, r, spokes, tyre, tones, thin):
     ring_at(S, (x, r, 0), (1, 0, 0), 0.035, 0.07, n=6)
 
 
-def cart(S):
+def cart(S, load=True):
     """His handcart: like ours, but one wheel comes off a pram, so it stands crooked, and the boards were whatever was painted.
-    The load is roped down under a tarpaulin: his, not for taking."""
-    S.piece("cart")
+    The load is roped down under a tarpaulin: his, not for taking. load=False: the day it is unloaded, the tarpaulin folded in a corner (#1120)."""
+    if load:
+        S.dice["cart"] = copy.deepcopy(S.rng)
+    S.piece("cart" if load else "cart_empty")
     wheel(S, 0.42, 0.28, 4, "COAL TAR FELT_GREY", None, 0.022)
     wheel(S, -0.42, 0.21, 7, "CINDER WOOL_DARK WHITEWASH_DARK", ["LEAD_GREY", "FENCE_GREY"], 0.013)
     S.frame((0, 0.245, 0), (0, 0, 4.8))
@@ -166,6 +169,10 @@ def cart(S):
         beam(S, (x, 0.19, -0.56), (x, 0.20, 0.55), (0.018, 0.14), tone="grey", paint=p, peel=0.5)
     iron(S, bent([(-0.25, 0.09, 0.55), (-0.25, 0.42, 1.02), (0.25, 0.42, 1.02), (0.25, 0.09, 0.55)], 0.07), 0.015, 5)
     S.tube([(-0.13, 0.42, 1.02), (0.13, 0.42, 1.02)], 0.024, 6, "cloth", names="COAL SOOT CINDER", solid=False)
+    if not load:
+        folded_tarp(S)
+        S.frame()
+        return
     g = [[(-0.35 + 0.70 * k / 7, 0.13 + (0.27 + 0.05 * np.sin(3 * k + 2 * i)) * np.sin(np.pi * k / 7) ** 0.5 * np.sin(np.pi * (0.08 + 0.84 * i / 6)) ** 0.5 + (0.06 if k in (0, 7) else 0), -0.50 + 0.98 * i / 6) for k in range(8)] for i in range(7)]
 
     def tarp(c, rgb):
@@ -177,13 +184,35 @@ def cart(S):
     S.frame()
 
 
+def folded_tarp(S):
+    """Folded in eight, the rope coiled on it. In the cart's own tilted frame, over the pram wheel."""
+    x, z, top = -0.145, -0.355, 0.134
+    tones = dict(names="OIL_GREEN_DARK GRASS_DARK LAMPERIA_LINE GUARD_GREEN", weave=0.03, damp=0, dens=1.3)
+
+    def layers(c, rgb):
+        if c.face == "+y":
+            rgb = mix(rgb, "PAINT_GREEN_FADED", ss(0.58, 0.74, c.n((0.05, 0.1, 0.12), 401, 2)) * 0.6)
+            rgb = mix(rgb, "TAR", (np.abs(c.v - c.h * 0.52 - 0.012 * np.sin(c.u * 9)) < 0.005) * 0.6)
+            return mix(rgb, "WOOL", (np.abs(c.u - c.w * 0.86) < 0.009) * (((c.v * 40) % 1) < 0.7) * 0.8)
+        return mix(rgb, "NEAR_BLACK", (((c.v + 0.004 * np.sin(c.u * 25)) % 0.017) < 0.006) * 0.8)
+    for i, (w, h, d, t) in enumerate(((0.36, 0.045, 0.36, 3), (0.345, 0.042, 0.335, -4), (0.33, 0.036, 0.34, 1))):
+        S.box((x + 0.006 * i, top + h / 2, z - 0.005 * i), (w, h, d), "cloth", rot=(0, t, (-1.2, 1.5, 2.0)[i]), j=0.007, taper=A(0.95, 0.95), skip="-y", decal=layers, **tones)
+        top += h - 0.002
+    for i, (q, dx) in enumerate(((0.105, 0.0), (0.098, 0.010), (0.088, -0.006))):
+        S.tube([(x + dx + q * np.cos(a), top + 0.010 + 0.015 * i + 0.004 * np.sin(2 * a + i), z + q * 0.86 * np.sin(a)) for a in np.arange(9) * 2 * np.pi / 9], 0.0095, 4, "cloth", closed=True, names="WOOD WOOL_DARK DIRT", solid=False, damp=0)
+    S.tube([(x + 0.09, top + 0.03, z + 0.03), (x + 0.16, top + 0.004, z + 0.10), (x + 0.21, 0.150, z + 0.20), (x + 0.30, 0.146, z + 0.24), (x + 0.35, 0.147, z + 0.36)], 0.0085, 4, "cloth", names="WOOD WOOL_DARK DIRT", caps=False, solid=False, damp=0)
+
+
 def node(S):
+    S.dice = {}                                                    # the dice of the pieces that have a twin (depot_node_traces.py)
     import depot_node_camp as camp
     import depot_node_rooms as rooms
     import depot_node_shell as outer
+    import depot_node_traces as days
     for f in (mains, cover, door_leaf, window, hole_edge, cart):
         f(S)
     outer.shell(S)
     camp.camp(S)
     rooms.upstairs(S)
     rooms.cellar(S)
+    days.traces(S)                                                 # last, so that nothing above it changes its dice

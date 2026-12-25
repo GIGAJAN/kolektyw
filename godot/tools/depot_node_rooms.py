@@ -189,7 +189,7 @@ def boots(S, x, y, z, ry, lie=0):
 
 
 def exchanger(S):
-    """A squat heat exchanger on two saddles; x 0 = its middle. The boots dry on it, with newspaper in them."""
+    """A squat heat exchanger on two saddles; x 0 = its middle. His boots (their own piece) dry on it, beside a newspaper."""
     S.piece("exchanger")
     y, z = 0.46, 0.38
     for x in (-0.52, 0.52):
@@ -201,8 +201,10 @@ def exchanger(S):
     for a in np.arange(8) * np.pi / 4:                             # bolts of the flange
         S.box((-0.755, y + 0.29 * np.sin(a), z + 0.29 * np.cos(a)), (0.03, 0.03, 0.03), "heat_steel", tones=None, solid=False, skip="+x")
     S.tube(bent([(0.05, y - 0.2, z + 0.12), (0.05, y - 0.2, z + 0.33), (0.05, -0.05, z + 0.33)], 0.05), 0.022, 6, "heat_steel", caps=False, tones=None)
-    boots(S, -0.06, y + 0.262, z - 0.02, 12)
-    boots(S, 0.10, y + 0.262, z + 0.00, -8)
+    S.piece("boots")                                               # they are not always here (#1120): a piece of its own, 0 = between the soles
+    boots(S, -0.08, 0, -0.01, 12)
+    boots(S, 0.08, 0, 0.01, -8)
+    S.piece("exchanger")
     S.box((0.33, y + 0.276, z), (0.26, 0.014, 0.34), "cloth", names="WOOL_DARK CINDER WHITEWASH_DARK", j=0.006, solid=False, decal=lambda c, rgb: mix(rgb, "OXIDE_RED", ((c.v % 0.07) < 0.012) * 0.6))
 
 
@@ -340,8 +342,9 @@ def bench(S):
     S.box((0.47, 1.372, 0.04), (0.27, 0.014, 0.003), "heat_steel", tones=paint.GREY, solid=False, dens=2)
     S.tube([(0.345, 1.36, 0.04), (0.335, 1.26, 0.04)], [0.013, 0.016], 5, "wood", tone="dark", dens=1.8)
     # the tally: chalk straight on the concrete, over the board
-    S.quad((-0.95, 2.02, 0.022), (0.55, 2.02, 0.022), (0.55, 1.64, 0.022), (-0.95, 1.64, 0.022), "stuff", layer="cut", names="WHITEWASH_LIGHT", dens=1.3, damp=0, dust=0, dirt=0.2, hard="",
-           decal=lambda c, rgb: (rgb, (own.tally(c, rgb * 0, 0.05, 0.03, (22, 14)).max(-1) > 0.33).astype(float)))
+    # one full row; the row under it grows by a stroke a day (depot_node_traces.py, tally_1..5, first group at x -0.90, y 1.665)
+    S.quad((-0.95, 2.02, 0.022), (-0.05, 2.02, 0.022), (-0.05, 1.835, 0.022), (-0.95, 1.835, 0.022), "stuff", layer="cut", names="WHITEWASH_LIGHT", dens=1.3, damp=0, dust=0, dirt=0.2, hard="",
+           decal=lambda c, rgb: (rgb, (own.tally(c, rgb * 0, 0.05, 0.03, (20,)).max(-1) > 0.33).astype(float)))
 
 
 def shelf(S):
