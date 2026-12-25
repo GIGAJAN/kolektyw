@@ -27,6 +27,8 @@
 # breathing. `touchTime` of game time like that and he is found out: chase (which at that range is the catch). Out of reach
 # sooner: nothing happens. Meanwhile `spot` fills and the player's eye tick drops to 1, so the HUD shows it. It also covers
 # walking into somebody he has not noticed: the bodies stop 0.65 m apart, inside the reach. Not for a cuffed man.
+#   shakedown   Kaban or Suchar in depot 6 with you in reach outside the works, the warehouse yard and the wagon graveyard:
+#               he stands, faces you and waits for money. guard_bribe.gd moves him on (#1117; `bribe` null = nobody does this).
 #   join        only the old man of a pair (#1105, guard_duo.gd): he follows the young one to what he is looking into. The duo
 #               walks him; he sees as usual, and sure of you he chases.
 # A PAIR (#1105): `delegate` set by the duo means something HEARD or half seen is handed to the young one (_delegated): this one
@@ -85,6 +87,7 @@ var tick_usec := 0             # total microseconds spent in tick() (the test me
 var tick_count := 0
 var delegate := Callable()     # GuardDuo's, on the old man of a pair: (pos, about) -> the young one takes it (#1105)
 var view_scale := 1.0          # a man with a cigarette sees less far
+var bribe: GuardBribe          # depot 6 only (#1117): asked before a catch; null = always cuffs
 var join_face := Vector3.ZERO  # "join": the spot he follows to and faces
 
 static var debug_labels := false   # F11 in debug builds
@@ -717,7 +720,7 @@ func _act_check(dt: float) -> void:
 func hear_point(pos: Vector3, loudness: float, source := Vector3.INF) -> bool:
 	if not is_authority() or guard == null or not guard.is_inside_tree():
 		return false
-	if state == "caught" or state == "chase" or state == "stagger" or age < float(cfg["arrivalGrace"]):
+	if state == "caught" or state == "chase" or state == "stagger" or state == "shakedown" or age < float(cfg["arrivalGrace"]):
 		return false
 	if _stagger_wait > 0.0 and pos == smashed_on_me:
 		return false   # another bottle on him too soon (#758): it must not pull him off the search. Others hear it.
@@ -885,6 +888,8 @@ func _on_waypoint(_i: int) -> void:
 func _catch(p: Node3D) -> void:
 	if peace.has(p.get_instance_id()):
 		return   # another guard has him already
+	if bribe != null and bribe.take_catch(self, p):
+		return   # he wants money first
 	set_state("caught")
 	# From this moment the others (and the dogs) leave him to this one; the 30 s proper start when the scene ends.
 	var k: Dictionary = GameData.load_data("cuffing")
@@ -945,7 +950,7 @@ static func grant_peace(tree: SceneTree, p: Node, seconds: float) -> void:
 ## This guard drops whatever he was doing about `p` and ignores him for `seconds`.
 func leave_alone(p: Node, seconds: float) -> void:
 	peace[p.get_instance_id()] = seconds
-	var mine := (state == "chase" and _target == p) or (state in ["suspicious", "check", "search", "join"] and _about == p)
+	var mine := (state in ["chase", "shakedown"] and _target == p) or (state in ["suspicious", "check", "search", "join"] and _about == p)
 	if mine:
 		_go_back(false)
 	_drop_eye_tick(p)

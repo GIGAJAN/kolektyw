@@ -104,6 +104,8 @@ func _depot(cfg: Dictionary) -> Node3D:
 		_check(b.guards.places.get(g.guard_id, "") == want[i]["poi"], "%s: drew %s, the scene has %s" % [g.guard_id, want[i]["poi"], b.guards.places.get(g.guard_id, "")])
 		_check(g.route.size() == (want[i]["route"] as Array).size(), "%s: route of %d points" % [g.guard_id, g.route.size()])
 		_check(_flat(g.global_position, Vector3(float(p["x"]), 0.0, float(p["z"]))) < 1.5, "%s stands at %s, not at his start %s" % [g.guard_id, g.global_position, p])
+	# The bribes are wired in (#1117): one node, asked by every brain of the place.
+	_check(b.guards.bribe != null and b.guards.brains.all(func(br: GuardBrain) -> bool: return br.bribe == b.guards.bribe), "depot 6 has no bribe node on its brains")
 	print("GUARD PLACES scene, seed 1117: %s" % str(b.guards.places))
 	for g in b.guards.guards:   # they would only be in the way of the laps' prints
 		g.queue_free()

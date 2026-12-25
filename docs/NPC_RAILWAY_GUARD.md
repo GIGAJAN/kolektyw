@@ -292,6 +292,8 @@ standing still a guard with a 20 m view picks him out from about 8.5 m, against 
 (crouched and still: 5, 2 and 7.5 m); with only his boots in the light, 6 m (3.5 m crouched). Glass bars, wagons and the roof shade.
 
 ## Closing in and surrounding (#240)
+Browser version only. In Godot a guard just chases and catches; bribes: "Places and bribes in Godot" below.
+
 After the one shout (`summonStart`) he no longer calls you over from afar: he **walks up** to baton reach (state `close`,
 0.75 x chase speed, quiet talk every ~3 s with the line key `close`). Numbers: `SURROUND_TUNING` in `src/data/guards.js`.
 - **Alone:** straight at you. At baton reach he goes to `shakedown` (or `beat` if the alarm is up or you already ignored him).
@@ -302,6 +304,17 @@ After the one shout (`summonStart`) he no longer calls you over from afar: he **
 - **Running:** sprint away, or get farther than `escapeRange`, and the deal is off (`overdue`): the dog comes off the lead at once, then chase.
   A chasing guard within 8 m of a player who is *not* sprinting slows down and goes back to `close` (so after the alarm the guards still surround you, then `beat`).
 - The old 15 s `summon` clock is gone; `summonTime` in the data is no longer used.
+
+### Places and bribes in Godot (#1117, depot 6)
+
+- **Random places.** Every raid each guard draws one of eight places (works yard, behind the halls, foundry, warehouse,
+  garages, wagon graveyard, station, loco shed), never two on one; Musor goes with Kapiszon. Nobody starts within 13 m of
+  where you come in. `pois` and `places` in `godot/data/depot6/guards.json`, `scripts/depot6/depot6_guard_places.gd`.
+- **Bribes.** Only КАБАН and СУХАРЬ, and only when you stand outside the works, the warehouse yard and the wagon graveyard
+  (`bribe.noBribe`): caught there they ask for 40 rub. and give you 5 s (E). Paid: they and their dogs ignore you for 30 s
+  (stepping into one of the three ends it). Not paid or no money: cuffs. Over 3 m away: chase, and no second offer from him
+  until he is back on his beat. КАПИШОН and МУСОР always cuff; so do the farm and car park watchmen.
+  Code `scripts/npc/guard_bribe.gd`, new brain state `shakedown`; test `godot/test/guard_bribe_test.gd`.
 
 ## What he says
 
@@ -433,7 +446,7 @@ no hut. All numbers: `GUARD_VARIANT_TUNING.kapiszon / musor` and `DUO_TUNING` in
 |---|---|---|
 | Look | thin, pressed dark-blue kit, straight cap, clean face, revolver in a holster on the right hip | wide and heavy but with a smaller belly than КАБАН, a pale unshaven face (three days of grey stubble), **small narrow cunning eyes**, grey-blue militia coat and cap, **white rubber PR-73 baton**, **handcuffs** on the left hip |
 | Pace | quick, sharp eyes and ears (26 m), chases long (15 s); waits when the old one is more than 7 m behind | slow, lazy: trails the young one at about 4-6 m and takes a smoke break every 10-20 s |
-| Bribe | never (by the book) | yes, 60 (90 once he hits), same 15 s window; never after the alarm |
+| Bribe | never (by the book) | browser: yes, 60 (90 once he hits), same 15 s window; never after the alarm. Godot (#1117): never |
 | Noise | walks to check it himself | does not go at first: "Капишон, проверь!" and rests, but after about 2 s of the young one checking he gets up and follows (JOIN) at 0.8 x his walk speed, stopping 3.5 m short of the spot |
 | Blow | fast and light (10) | slow windup (0.7 s), hits hard (33) |
 
@@ -471,7 +484,7 @@ lines: `DUO_TUNING` / `DUO_LINES` in `godot/data/guards.json`. Test: `godot/test
 
 - Ported: trailing and waiting, "Капишон, проверь!", join, smoke breaks (every 25-45 s, rarer than in the browser), idle and
   chase lines, different eyes and ears, the same in a joint raid.
-- **Not ported:** bribes, baton blows, the revolver and the alarm shot, guards calling each other, flanking, drinking,
+- **Not ported:** the pair's bribes (in Godot neither takes money, #1117), baton blows, the revolver and the alarm shot, guards calling each other, flanking, drinking,
   resting against something while the young one checks. Catching is the usual cuffing for both.
 
 ## Cuffed: left alone (Godot, #957)

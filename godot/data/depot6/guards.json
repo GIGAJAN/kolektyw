@@ -146,6 +146,19 @@
       ]
     }
   ],
+  "bribe": {
+    "_comment": "Bribes (#1117, scripts/npc/guard_bribe.gd). takers: who takes money instead of cuffing; price in rubles; window: seconds to pay; peace: seconds the takers and their dogs then ignore you; giveUpDistance: metres away from him that end the talk in a chase; noBribe: rectangles (x, z on the plan, any height) where YOU stand and nobody takes anything.",
+    "takers": ["kaban", "suchar"],
+    "price": 40,
+    "window": 5,
+    "peace": 30,
+    "giveUpDistance": 3,
+    "noBribe": [
+      { "name": "zaklad", "x0": -98, "x1": 27, "z0": 12.8, "z1": 155 },
+      { "name": "magazyn", "x0": 56, "x1": 98, "z0": 22, "z1": 55 },
+      { "name": "cmentarzysko", "x0": 38, "x1": 100, "z0": 92, "z1": 130 }
+    ]
+  },
   "guards": [
     {
       "id": "A",

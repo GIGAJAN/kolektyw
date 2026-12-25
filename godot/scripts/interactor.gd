@@ -42,6 +42,12 @@ func setup(camera: Camera3D, body: CollisionObject3D) -> void:
 func _physics_process(delta: float) -> void:
 	if _camera == null:
 		return
+	# A guard's open hand has E (#1117, npc/bribe_hud.gd): nothing under the crosshair is used meanwhile.
+	if _body.has_meta(&"bribe_offer"):
+		_drop_aimed()
+		_buffer = -1.0
+		_was_pressed = Input.is_action_pressed("interact")
+		return
 	_set_aimed(_find_target())
 	var pressed := Input.is_action_pressed("interact")
 	var just := pressed and not _was_pressed
