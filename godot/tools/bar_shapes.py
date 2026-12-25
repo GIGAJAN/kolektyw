@@ -17,7 +17,7 @@ def solids(cfg):
     return [box(-.3, 0, 0, H, 0, D), box(W, W + .3, 0, H, 0, D), box(0, W, 0, H, -.3, 0), box(0, W, 0, H, D, D + .3), box(0, W, H, H + .3, 0, D),
             box(c["x"][0], c["x"][1], 0, 1.0, c["z"][0] + .03, c["z"][1] - .04), box(s["x"][0], s["x"][1], s["y"] - .03, s["y"] - .005, 0, s["depth"]),
             box(W - .08, W, cfg["phone"]["y"] - .13, cfg["phone"]["y"] + .13, cfg["phone"]["z"] - .10, cfg["phone"]["z"] + .10),
-            box(q["at"][0] - .15, q["at"][0] + .15, q["h"] - .06, q["h"] - .01, q["at"][1] - .15, q["at"][1] + .15)]
+            box(q["at"][0] - .15, q["at"][0] + .15, q["h"] - .06, q["h"] - .04, q["at"][1] - .15, q["at"][1] + .15)]
 
 
 # ================================================================ the room
@@ -137,7 +137,7 @@ SHELF = ((.47, "beer", .12, 20, 0), (.545, "beer", .15, -30, 1), (.63, "vodka", 
          (2.36, "vodka", .12, 14, 0), (2.45, "bare", .15, 0, 0), (2.535, "wine", .11, 0, 3), (2.68, "beer", .13, -40, 0))
 UNDER = ((.45, "bare", .515, 1.14), (.53, "beer", .515, 1.20), (.60, "beer2", .515, 1.12), (1.45, "vodka", .505, 1.18), (2.45, "bare", .072, 1.15), (2.54, "beer", .072, 1.22), (2.50, "beer2", .072, 1.08))
 #        x, z, upside down, something left in it
-GLASSES = ((.70, 1.20, 0, 1), (1.262, 1.264, 0, 1), (1.96, 1.12, 0, 0), (2.84, 1.01, 1, 0), (2.925, 1.04, 1, 0), (2.88, .955, 1, 0))
+GLASSES = ((.70, 1.20, 0, 1), (1.243, 1.281, 0, 1), (1.96, 1.12, 0, 0), (2.84, 1.01, 1, 0), (2.925, 1.04, 1, 0), (2.88, .955, 1, 0))
 
 
 def shelf_y(cfg, x):
@@ -238,7 +238,7 @@ def things(S, cfg):
     # the stool
     S.piece("stool")
     (sx, sz), sh, sr = cfg["stool"]["at"], cfg["stool"]["h"], cfg["stool"]["r"]
-    S.lathe((sx, sh, sz), [(.150, -.058), (sr - .004, -.050), (sr, -.030), (sr - .008, -.010), (sr - .045, .000), (.05, -.010), (.004, -.014)], 14, "stuff", names="SOOT BRICK_SOOT OXIDE_RED", decal=paint.seat, damp=0, dirt=.4, solid=False, dens=1.15)
+    S.lathe((sx, sh, sz), [(.150, -.058), (sr - .004, -.050), (sr, -.030), (sr - .008, -.010), (sr - .045, -.003), (.05, -.001), (.004, .000)], 14, "stuff", names="SOOT BRICK_SOOT OXIDE_RED", decal=paint.seat, damp=0, dirt=.6, gain=.85, solid=False, dens=1.15)
     legs = []
     for i in range(4):
         t = np.radians(45 + 90 * i)
@@ -258,8 +258,8 @@ def phone(S, cfg):
     S.piece("phone")
     F = lambda *rot: S.frame((cfg["room"]["size"][0], q["y"], q["z"]), (0, -90, 0))
     F()
-    bk = dict(names="COAL CABLE_BLACK SOOT CINDER", dirt=.35, dust=.6, damp=0, big=.4, bias=.42)
-    S.box((0, 0, .010), (.225, .30, .020), "wood", rot=(0, 0, -1.2), tone="varnish", skip="-z", dirt=.5, damp=0)
+    bk = dict(names="COAL CABLE_BLACK SOOT CINDER", dirt=.35, dust=.6, damp=0, big=.4, bias=.50, gain=1.35)
+    S.box((0, 0, .010), (.225, .30, .020), "wood", rot=(0, 0, -1.2), tone="brown", gain=.7, skip="-z", dirt=.5, damp=0)
     lo, hi, w, up, dn = .034, .072, .096, .128, -.128
     a, b, c2, d = (-w, up, lo + .012), (w, up, lo + .012), (w, dn, hi), (-w, dn, hi)          # the front slopes out towards the bottom
     S.quad(a, b, c2, d, "stuff", decal=paint.phone_front, **bk)
@@ -331,9 +331,9 @@ def papers(S, cfg):
             (.345, .13, 4, .14, .085, (("ПОДВЕЗУ", .012, .013, .0135), ("5-77-31", .014, .043, .0140)), "SOOT", "WALLPAPER WALLPAPER_LIGHT PAPER"),
             (.16, -.33, 7, .13, .080, (("ВОКЗАЛ", .012, .012, .0135), ("ВИТЯ 4-08", .012, .044, .0095)), "BRICK_SOOT", "STRAW WALLPAPER WALLPAPER_LIGHT"),
             (.27, .52, -8, .14, .085, (("НОЧЬЮ ТОЖЕ", .010, .014, .0100), ("2-90-66", .016, .042, .0140)), taxi, "WHITEWASH_DARK WHITEWASH_LIGHT TEXT_PAPER"),
-            (-.06, .30, 12, .13, .080, (("ТАКСИ", .014, .014, .0165), ("6-13-50", .016, .046, .0115)), "SOOT", "WALLPAPER_DARK WALLPAPER WALLPAPER_LIGHT")):
+            (-.02, -.28, 12, .13, .080, (("ТАКСИ", .014, .014, .0165), ("6-13-50", .016, .046, .0115)), "SOOT", "WALLPAPER_DARK WALLPAPER WALLPAPER_LIGHT")):
         leaf(S, (W - .005, y + dy, z + dz), Z, UP, w, hh, paint.card(lines, ink, names), .012, tl, 3)
-    S.quad((W - .0025, y + .36, z - .50), (W - .0025, y + .36, z + .50), (W - .0025, y - .34, z + .50), (W - .0025, y - .34, z - .50), "stuff", hard="", decal=paint.pencil, layer="cut", dens=.55, dirt=0, dust=0, damp=0)
+    S.quad((W - .0025, y + .50, z - .75), (W - .0025, y + .50, z + .75), (W - .0025, y - .35, z + .75), (W - .0025, y - .35, z - .75), "stuff", hard="", decal=paint.pencil, layer="cut", dens=.45, dirt=0, dust=0, damp=0)
 
 
 SETS = dict(north=north, east=east, plain=plain, floor=floor, ceiling=ceiling, top=top, counter=counter, bottles=bottles, glass=glass, things=things, phone=phone, papers=papers)

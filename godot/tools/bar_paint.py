@@ -52,18 +52,20 @@ def spot(a, b, a0, b0, ra, rb):
 def wall(c, side="north", line=1.36, **_):
     """Green oil paint to chest height under whitewash that thirty years of cigarettes turned yellow, darker towards the ceiling."""
     y, a = c.P[..., 1], c.P[..., 0] if side in ("north", "south") else c.P[..., 2]
-    big, mid, ph = c.n(0.75, 11, 3), c.n(0.16, 12, 3), c.photo("worn_plaster_wall", 1.7, along=False)
+    big, mid, ph = c.n(0.75, 11, 3), c.n(0.16, 12, 3), np.clip(c.photo("worn_plaster_wall", 1.7, along=False), -1.4, 1.4)
     k = {"north": 0, "east": 1, "south": 2, "west": 3}[side]
     # whitewash: smoke gathers under the ceiling
     smoke = ss(line, 2.6, y + 0.30 * (big - 0.5))
     t = 0.86 + 0.50 * (big - 0.5) + 0.20 * (mid - 0.5) + 0.07 * ph + 0.09 * (c.fine - 0.5) - 0.62 * smoke
-    up = ramp(t, "MORTAR_DARK WOOD WALLPAPER_DARK WALLPAPER WALLPAPER_LIGHT WHITEWASH_LIGHT".split())
+    up = ramp(t, "MORTAR_DARK WOOD WALLPAPER_DARK WHITEWASH_DARK SILICATE_LIGHT WHITEWASH_LIGHT".split())
     runs = ss(0.60, 0.80, c.n((0.05, 1.3, 0.05), 13, 2)) * ss(line + 0.1, 2.5, y)            # tar that ran down when the steam came
     up = mix(up, "WOOD", runs * 0.55)
     # oil paint
     t = 0.50 + 0.55 * (big - 0.5) + 0.28 * (mid - 0.5) + 0.07 * ph + 0.10 * (c.fine - 0.5)
     brush = c.n((0.5, 0.012, 0.5), 14, 1)
-    oil = ramp(t + 0.12 * (brush - 0.5), "OIL_GREEN_DARK LAMPERIA_GREEN OIL_GREEN_LIGHT PAINT_GREEN_FADED".split())
+    oil = ramp(t + 0.12 * (brush - 0.5), "GUARD_GREEN_DARK MOSS LAMPERIA_GREEN PAINT_GREEN_FADED TILE_GREEN_GREY".split())
+    drip = ss(0.60, 0.78, c.n((0.035, 0.55, 0.035), 17 + k, 2)) * ss(0.1, line, y)            # smoke and steam ran down the gloss too
+    oil = mix(oil, "WOOD_DARK", drip * 0.42 * ss(0.36, 0.60, c.n(0.9, 18 + k, 2)))
     edge = line + 0.012 * (c.n(0.35, 15, 2) - 0.5) * 2
     low = y < edge
     rgb = np.where(low[..., None], oil, up)
@@ -80,11 +82,17 @@ def wall(c, side="north", line=1.36, **_):
     if side == "east":
         greasy = spot(a, y, 2.50, 1.38, 0.85, 0.52)
         rgb = mix(rgb, "WOOD_DARK", ss(0.05, 0.6, greasy + 0.25 * (mid - 0.5)) * 0.62)
+    r = np.random.default_rng(300 + k)
+    ln = [[(u, v), (u + L, v + r.normal(0, .02)), (u + L * 1.5, v + r.normal(0, .03))] for u, v, L in zip(r.uniform(.1, 3.7, 34), 2.6 - np.abs(r.normal(.78, .22, 34)), r.uniform(.03, .16, 34))]
+    knock = c.strokes(ln, 0.006) * (c.fine > 0.25)                        # chair backs, crates, belt buckles
+    rgb = mix(rgb, "WHITEWASH_DARK", np.roll(knock, 2, 0) * 0.5)
+    rgb = mix(rgb, "TAR", knock * 0.7)
+    worn = worn + 0.16 * (c.n(0.04, 26 + k, 2) > 0.72) * ss(0.35, 0.6, big)      # small chips, in flocks
     bare = worn > 0.735
     under = ramp(0.55 + 0.6 * (mid - 0.5) + 0.12 * ph + 0.2 * (c.fine - 0.5), "SILICATE_DARK WHITEWASH_DARK SILICATE_LIGHT PLASTER".split())
     rgb = np.where(bare[..., None], under, rgb)
     lip = bare & ~np.roll(bare, 3, 0)
-    rgb = mix(rgb, "OIL_GREEN_DARK", lip * low * 0.9)
+    rgb = mix(rgb, "FOG_RAID", lip * low * 0.9)
     # plaster gone, bricks showing
     hole = worn + 0.10 * (c.n(0.05, 25, 2) - 0.5) > (0.93 if side == "east" else 0.90)
     row = np.floor(y / 0.078)
@@ -139,8 +147,8 @@ def lino(c, **_):
     fx, fz = np.abs((x % s) / s - 0.5), np.abs((z % s) / s - 0.5)
     dia = fx + fz
     t = 0.50 + 0.6 * (big - 0.5) + 0.25 * (mid - 0.5) + 0.14 * (c.fine - 0.5)
-    ground = ramp(t, "BRICK_SOOT RUST OXIDE_RED BRICK_DARK".split())
-    pale = ramp(t, "WOOD_DARK WALLPAPER_DARK WALLPAPER WALLPAPER_LIGHT".split())
+    ground = ramp(t, "SOOT BRICK_SOOT BRICK_SOOT RUST".split())
+    pale = ramp(t, "WOOD_DARK WOOD WALLPAPER_DARK WALLPAPER".split())
     pat = (dia < 0.30) | ((i + j) % 2 == 0) & (dia > 0.60)
     rgb = np.where(pat[..., None], pale, ground)
     rgb = mix(rgb, "MUD", ((np.abs(dia - 0.30) < 0.035) | (np.maximum(fx, fz) > 0.485)) * 0.6)
@@ -150,12 +158,13 @@ def lino(c, **_):
     walk = np.maximum(walk, 0.95 * ss(0.40, 0.0, np.abs(z - 0.50)) * ss(0.3, 0.8, x))
     walk = np.maximum(walk, 0.72 * spot(x, z, 3.45, 2.45, 0.75, 0.8) ** 0.5)
     walk = np.maximum(walk, 0.45 * ss(0.6, 0.0, np.abs(x - 2.1 + 0.25 * (z - 2.5))) * (z > 1.7))
-    w = walk * 0.72 + 0.30 * c.n(0.32, 43, 3) + 0.15 * c.n(0.07, 44, 2) - 0.02
-    rgb = mix(rgb, ramp(0.5 + 0.7 * (mid - 0.5) + 0.2 * (c.fine - 0.5), "WOOD_DARK WOOD WALLPAPER_DARK".split()), ss(0.36, 0.68, w) * 0.78)       # the pattern walked off
-    back = w > 0.70
+    w = walk * 0.62 + 0.52 * c.n(0.42, 43, 3) + 0.10 * c.n(0.06, 44, 2) - 0.10
+    rgb = mix(rgb, "MORTAR_DARK", 0.22 + 0.5 * np.clip(big - 0.35, 0, 1))                      # years of mop water: no colour here is fresh
+    rgb = mix(rgb, ramp(0.5 + 0.7 * (mid - 0.5) + 0.2 * (c.fine - 0.5), "WOOD_DARK WOOD WALLPAPER_DARK".split()), ss(0.28, 0.62, w) * 0.80)       # the pattern walked off
+    back = w > 0.655
     jute = ramp(0.45 + 0.8 * (mid - 0.5) + 0.12 * np.sin(x * 500) * np.sin(z * 500) + 0.3 * (c.fine - 0.5), "SOOT LOCUST_POD WOOD DIRT".split())
     rgb = np.where(back[..., None], jute, rgb)
-    bare = w > 0.83
+    bare = w > 0.79
     bw = 0.115
     n = np.floor(z / bw)
     own = kit._hash(n, n * 0, n * 0, 5)
@@ -164,8 +173,8 @@ def lino(c, **_):
     gap = (z % bw < 0.008) | (np.abs(x - 0.6 - 2.3 * own) < 0.004)
     rgb = np.where(bare[..., None], np.where(gap[..., None], kit.col("COAL"), board), rgb)
     for m in (back, bare):                                         # the torn edge: a dark step and a pale lip
-        rgb = mix(rgb, "TAR", (m & ~np.roll(m, 4, 0)) * 0.85)
-        rgb = mix(rgb, "WALLPAPER", (~m & np.roll(m, 2, 0)) * 0.45)
+        rgb = mix(rgb, "TAR", (m & ~np.roll(m, 3, 0)) * (0.85 if m is bare else 0.35) * (mid > 0.38))
+        rgb = mix(rgb, "WALLPAPER", (~m & np.roll(m, 2, 0)) * 0.25)
     seam = np.abs(x - 2.32 - 0.004 * np.sin(z * 11))                 # two strips of lino under a nailed tin lath
     lath = (seam < 0.017) & (z > 2.05)
     rgb = np.where(lath[..., None], kit.rust(c, 0.10), rgb)
@@ -229,8 +238,8 @@ def tin(c, **_):
     for e, w in ELBOWS:
         rub = np.maximum(rub, 1.15 * spot(x, front, e, 1.43, w, 0.15 + 0.03 * np.sin(x * 23)) ** 0.7)
     rub = rub + 0.34 * (small - 0.5) + 0.30 * (mid - 0.5)
-    rgb = mix(rgb, "ALUMINIUM", ss(0.40, 0.66, rub) * 0.85)
-    rgb = mix(rgb, "ALUMINIUM_LIGHT", ss(0.74, 0.95, rub) * 0.9)
+    rgb = mix(rgb, "ALUMINIUM", ss(0.42, 0.72, rub) * 0.72)
+    rgb = mix(rgb, "ALUMINIUM_LIGHT", ss(0.90, 1.12, rub) * 0.7)
     rgb = mix(rgb, "SOOT", ss(0.045, 0.0, z - 0.905 + 0.04 * (mid - 0.5)) * 0.8)       # nobody wipes behind there
     r = np.random.default_rng(5)
     ln = [[(u, v), (u + L * np.cos(q), v + L * np.sin(q))] for u, v, L, q in zip(r.uniform(0, c.w, 46), r.uniform(.03, .52, 46), r.uniform(.03, .20, 46), r.normal(0.2, 0.8, 46))]
@@ -396,13 +405,13 @@ def drawing(c, _):
     wax = c.fine > 0.20
     r = np.random.default_rng(4)
 
-    def line(pts, colour, w=0.0042):
+    def line(pts, colour, w=0.0050):
         nonlocal rgb
-        rgb = mix(rgb, colour, c.strokes([[(u + r.normal(0, .0012), v + r.normal(0, .0012)) for u, v in q] for q in pts], w) * wax * 0.92)
+        rgb = mix(rgb, colour, c.strokes([[(u + r.normal(0, .0012), v + r.normal(0, .0012)) for u, v in q] for q in pts], w) * wax)
     grass = [[(u, 0.196), (u + 0.004, 0.182 - r.uniform(0, .008))] for u in np.arange(0.01, 0.28, 0.008)]
     line(grass, "LAMPERIA_GREEN")
     line([[(0.028, 0.192), (0.028, 0.120), (0.092, 0.120), (0.092, 0.192)], [(0.018, 0.124), (0.060, 0.074), (0.102, 0.124)], [(0.052, 0.192), (0.052, 0.158), (0.069, 0.158), (0.069, 0.192)]], "GUARD_RIBBON")
-    line([[(0.033 + k * 0.007, 0.119), (0.056 + k * 0.003, 0.082 + k * 0.004)] for k in range(8)], "BRICK_RED", 0.003)
+    line([[(0.033 + k * 0.007, 0.119), (0.056 + k * 0.003, 0.082 + k * 0.004)] for k in range(8)], "BRICK_DARK", 0.0034)
     line([[(0.036, 0.132), (0.048, 0.132), (0.048, 0.146), (0.036, 0.146), (0.036, 0.132)]], "BLUEPRINT", 0.003)
     line([[(0.238 + 0.019 * np.cos(q), 0.034 + 0.019 * np.sin(q)) for q in np.linspace(0, 6.4, 14)]] + [[(0.238 + 0.024 * np.cos(q), 0.034 + 0.024 * np.sin(q)), (0.238 + 0.037 * np.cos(q), 0.034 + 0.037 * np.sin(q))] for q in np.linspace(0.4, 6.2, 9)], "SAFETY_YELLOW_FADED", 0.0048)
     for u, v, h, colour in ((0.128, 0.188, 0.082, "BLUEPRINT"), (0.158, 0.190, 0.050, "GUARD_RIBBON")):
@@ -464,10 +473,10 @@ def card(lines, ink="GUARD_ARMBAND", names="WALLPAPER WALLPAPER_LIGHT PAPER TEXT
 def pencil(c, _):
     """Numbers and thoughts pencilled on the wall round the telephone. Only the strokes are there, the rest is see-through."""
     ink = np.zeros(c.u.shape)
-    for i, (s, u, v, z, t) in enumerate((("ВАЛЯ 2-19-45", 0.03, 0.06, 0.026, 0.05), ("АДВОКАТ 3-05-88", 0.55, 0.40, 0.019, -0.04), ("СВЕТА 4-12", 0.60, 0.07, 0.024, 0.06), ("ТЕЩЕ НЕ ЗВОНИТЬ", 0.55, 0.50, 0.0185, 0.03),
-                                       ("5-61-03", 0.06, 0.46, 0.030, -0.06), ("ЗАВТРА ОТДАМ", 0.02, 0.60, 0.018, 0.02))):
-        ink = np.maximum(ink, write(c, s, u, v, z, 0.0062, 90 + i, 0.05, t))
-    ink = np.maximum(ink, c.strokes([[(0.59, 0.10), (0.78, 0.095), (0.93, 0.12)], [(0.60, 0.085), (0.92, 0.105)], [(0.04, 0.52), (0.28, 0.505)]] + [[(0.33 + k * .018, 0.63), (0.335 + k * .018, 0.67)] for k in range(4)], 0.006))
+    for i, (s, u, v, z, t) in enumerate((("ВАЛЯ 2-19-45", 0.04, 0.10, 0.028, 0.05), ("СВЕТА 4-12", 1.00, 0.025, 0.026, 0.05), ("5-61-03", 0.05, 0.31, 0.033, -0.05), ("АДВОКАТ 3-05-88", 0.98, 0.52, 0.0215, -0.03),
+                                       ("ТЕЩЕ НЕ ЗВОНИТЬ", 0.98, 0.112, 0.0230, 0.02), ("ЗАВТРА ОТДАМ", 0.03, 0.495, 0.0235, 0.02))):
+        ink = np.maximum(ink, write(c, s, u, v, z, z * 0.28, 90 + i, 0.03, t))
+    ink = np.maximum(ink, c.strokes([[(0.99, 0.050), (1.15, 0.047), (1.33, 0.065)], [(1.00, 0.035), (1.32, 0.057)]] + [[(0.92 + k * .020, 0.60), (0.925 + k * .020, 0.64)] for k in range(4)] + [[(0.905, 0.63), (0.995, 0.61)]], 0.0085))
     return ramp(0.4 + 0.6 * c.fine, ["TAR", "SOOT", "MORTAR_DARK"]), ink * (c.fine > 0.08)
 
 
@@ -500,9 +509,9 @@ def seat(c, rgb):
     """Vinyl split by thirty years of taxi drivers, foam showing, held together with tape."""
     x, z = c.P[..., 0] - 1.0, c.P[..., 2] - 1.95
     mid = c.n(0.05, 121, 3)
-    rgb = ramp(0.5 + 0.7 * (mid - 0.5) + 0.2 * (c.fine - 0.5), "BRICK_SOOT OXIDE_RED BRICK_DARK".split())
+    rgb = ramp(0.5 + 0.7 * (mid - 0.5) + 0.2 * (c.fine - 0.5), "SOOT BRICK_SOOT BRICK_SOOT RUST".split())
     rgb = mix(rgb, "WOOD_DARK", ss(0.10, 0.0, np.hypot(x, z) + 0.05 * (mid - 0.5)) * 0.5)
-    rgb = mix(rgb, "BRICK_RED", ss(0.55, 0.75, c.n(0.03, 122, 2)) * ss(0.10, 0.17, np.hypot(x, z)) * 0.6)
+    rgb = mix(rgb, "OXIDE_RED", ss(0.55, 0.75, c.n(0.03, 122, 2)) * ss(0.10, 0.17, np.hypot(x, z)) * 0.6)
     top = c.N[..., 1] > 0.35
     tear = np.abs(x * 0.55 + z + 0.035 - 0.015 * np.sin(x * 40)) < 0.018 * ss(0.15, 0.02, np.abs(x + 0.03))
     rgb = np.where((tear & top)[..., None], ramp(c.fine, ["WOOL_DARK", "WOOL", "STRAW"]), rgb)

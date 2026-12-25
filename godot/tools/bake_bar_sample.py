@@ -25,9 +25,11 @@ NOTE = "Written by tools/bake_bar_sample.py, never by hand (#1123)."
 # Few pixels, but they carry the picture: the 24-colour count must not drop them.
 MUST = {"papers": "GUARD_ARMBAND GUARD_RIBBON SAFETY_YELLOW_FADED BLUEPRINT LAMPERIA_GREEN VARNISH SOOT", "things": "GUARD_RIBBON COAL TEXT_PAPER WOOL OXIDE_RED BRICK_SOOT",
         "top": "ALUMINIUM_LIGHT ALUMINIUM RUST_BRIGHT COAL", "bottles": "CIRCUIT_GREEN OIL_GREEN_DARK VARNISH_LIGHT GUARD_RIBBON WALLPAPER_LIGHT", "north": "BRICK_RED BRICK_DARK BRICK_SOOT",
-        "east": "BRICK_RED BRICK_DARK BRICK_SOOT", "phone": "TEXT_PAPER GUARD_RIBBON COAL", "glass": "WHITEWASH_LIGHT GUARD_ARMBAND"}
+        "east": "BRICK_RED BRICK_DARK BRICK_SOOT", "phone": "TEXT_PAPER GUARD_RIBBON COAL MORTAR_GREY WALLPAPER_DARK FENCE_GREY SILICATE ALUMINIUM LEAD_GREY CINDER SOOT WOOD_DARK WOOD", "glass": "WHITEWASH_LIGHT GUARD_ARMBAND"}
+FRESH = "CIRCUIT_GREEN GUARD_COCKADE LOCO_GREEN LAMPERIA_LINE GUARD_BOTTLE OIL_GREEN_DARK OIL_GREEN_LIGHT".split()     # greens too deep for paint that has stood in smoke
+NEVER = {"north": FRESH, "east": FRESH, "plain": FRESH, "floor": ["BRICK_RED", "BRICK_LIGHT", "BRICK_DARK"], "things": ["BRICK_RED", "BRICK_LIGHT"]}
 LIFT = 1.12
-CLEAR = (0.30, 0.92)                                                    # how solid clear glass is: its dark body, its bright rim
+CLEAR = (0.16, 0.85)                                                    # how solid clear glass is: its dark body, its bright rim
 
 
 def tres(stem, picture, mode="", rough=0.88, spec=0.22):
@@ -52,7 +54,7 @@ def bake_set(args):
     name, cfg = args
     t0 = time.time()
     kit.Photos, kit.to_palette, pgr._now = pgr.Repo, pgr.few_colours, name
-    pgr.MUST[name], pgr.NEVER[name] = MUST.get(name, "").split(), []
+    pgr.MUST[name], pgr.NEVER[name] = MUST.get(name, "").split(), NEVER.get(name, [])
     ppm = 900.0
     while True:                                                        # as fine as fits into 512 x 512
         kit.PPM = ppm
@@ -64,7 +66,7 @@ def bake_set(args):
     img, meshes, h = kit.bake(s, bar_shapes.solids(cfg), "-", 512, LIFT)      # place=True: the whole room darkens its corners
     if name == "glass":                                                # see-through where it is dark, solid where light catches it
         l = kit.lum(img[..., :3] / 255.0)
-        k = np.round(np.clip((l - 0.22) / 0.36, 0, 1) * 4) / 4
+        k = np.round(np.clip((l - 0.30) / 0.40, 0, 1) * 4) / 4
         img = np.dstack([img[..., :3], ((CLEAR[0] + (CLEAR[1] - CLEAR[0]) * k) * 255).astype(np.uint8)])
     save_png(img, os.path.join(MATS, name + ".png"))
     for layer in {l for _, l in meshes}:

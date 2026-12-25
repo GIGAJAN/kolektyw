@@ -7,7 +7,8 @@ extends SceneTree
 const VIEWS := {
 	"counter_from_spawn": [Vector3(2.0, 1.7, 3.3), 0.0, -9.0, false],
 	"counter_top_1m": [Vector3(1.45, 1.70, 1.95), -4.0, -45.0, false],
-	"telephone_wall": [Vector3(2.55, 1.7, 2.35), -90.0, -7.0, false],
+	"telephone_wall": [Vector3(2.85, 1.7, 2.42), -90.0, -7.0, false],
+	"telephone_1m": [Vector3(3.05, 1.7, 2.45), -90.0, -12.0, true],
 	"notebook": [Vector3(2.30, 1.62, 1.75), 0.0, -48.0, false],
 	"letter": [Vector3(1.22, 1.62, 1.72), 0.0, -50.0, false],
 	"back_wall": [Vector3(2.1, 1.6, 1.75), 8.0, -6.0, false],

@@ -8,5 +8,5 @@
   "phone": { "z": 2.4, "y": 1.45 },
   "stool": { "at": [1.0, 1.95], "h": 0.75, "r": 0.18 },
   "lamperia": 1.36,
-  "bulb": { "_comment": "the one bare bulb: weak, warm, the only light that casts shadows", "at": [1.7, 2.1, 1.5], "energy": 1.6, "range": 5.0, "attenuation": 1.1, "color": "TORCH_BULB" }
+  "bulb": { "_comment": "the one bare bulb: weak, warm, the only light that casts shadows", "at": [1.7, 2.1, 1.5], "energy": 1.0, "range": 4.6, "attenuation": 1.35, "color": "TORCH_BULB" }
 }
