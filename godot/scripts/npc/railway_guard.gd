@@ -1,6 +1,6 @@
 # The OKT railway guard as a model you can drop anywhere (#534): body, torch with a real SpotLight3D, and
 # poses as code. No movement, no navigation, no AI: a future brain calls only the API below.
-#   play(state)          idle | walk | run | look_around | crouch_look | shine_torch | cuff | stagger
+#   play(state)          idle | walk | run | look_around | crouch_look | shine_torch | cuff | stagger | smoke
 #   set_torch(on)        beam and lens glow on / off
 #   look_at_point(p)     head (and the torch beam) follow a world point; the body does not turn. clear_look() lets go
 #   get_state()          the current state name;  speed_scale  scales the walk / run cycle
@@ -34,6 +34,7 @@ var _beam_home := Basis()
 var _built := false
 var _draw_end := 0.0   # set_draw_range(); 0 = drawn at any distance (the viewer)
 var _draw_margin := 0.0
+var _smoke: GuardSmoke   # the papirosa and its smoke; null until he first lights one
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # posed in _process; the walker above is interpolated (#701)
@@ -59,6 +60,8 @@ func build(variant_name: String) -> void:
 	_goal = GuardPose.target_weights(_state)
 	_w = _goal.duplicate()
 	_built = true
+	_smoke = null   # the old one went with the old model
+	_show_smoke()
 	_apply_draw_range()   # a rebuild makes new meshes
 	set_torch(_torch_on)
 	_apply()
@@ -71,16 +74,33 @@ func play(state: String) -> void:
 		return
 	_state = state
 	_goal = GuardPose.target_weights(state)
+	if _built:
+		_show_smoke()
+		_show_torch()
 
 func get_state() -> String:
 	return _state
 
 func set_torch(on: bool) -> void:
 	_torch_on = on
-	if not _built:
-		return
+	if _built:
+		_show_torch()
+
+# He switches the torch off for a smoke. Only the picture: is_torch_on() still says what the brain asked for, and the beam
+# is back the moment he does anything else.
+func _show_torch() -> void:
+	var on := _torch_on and _state != "smoke"
 	(_parts.beam as SpotLight3D).visible = on
 	(_parts.lens_mat as StandardMaterial3D).albedo_color = Palette.GUARD_LENS if on else Palette.GUARD_LENS_OFF
+
+func _show_smoke() -> void:
+	var on := _state == "smoke"
+	if _smoke == null:
+		if not on:
+			return
+		_smoke = GuardSmoke.new(get_node("Model") as Node3D, _parts.head, _v, _cfg.smoke)
+		_smoke.set_draw_range(_draw_end, _draw_margin)
+	_smoke.set_on(on)
 
 func is_torch_on() -> bool:
 	return _torch_on
@@ -107,6 +127,8 @@ func set_draw_range(end: float, margin: float) -> void:
 
 func _apply_draw_range() -> void:
 	GuardGfx.set_draw_range(self, _draw_end, _draw_margin)
+	if _smoke != null:
+		_smoke.set_draw_range(_draw_end, _draw_margin)
 	var beam := _parts.beam as SpotLight3D
 	beam.distance_fade_enabled = _draw_end > 0.0
 	beam.distance_fade_begin = _draw_end
@@ -141,6 +163,8 @@ func advance(dt: float) -> void:
 	_phase += dt * cycle * float(_w.gait) * speed_scale
 	_apply()
 	_aim_beam(dt)
+	if _smoke != null:
+		_smoke.advance(dt)
 
 func _rot(n: Node3D, x: float, y: float, z: float) -> void:
 	# Same Euler order as three.js (XYZ), so the angles read the way they did in the JS game.
@@ -171,6 +195,8 @@ func _apply() -> void:
 		var look := _head_look(o)
 		hx = lerpf(hx, look.x, _look_w)
 		hy = lerpf(hy, look.y, _look_w)
+	if _smoke != null:
+		hx -= _smoke.head_lift() * float(_w.smoke)   # chin up on the drag
 	_rot(_parts.head, hx, hy, o.head_z)
 	# Cuffing: the cuffs come out into the right hand, the baton and the belt pair are out of the way.
 	var cuffing := float(_w.cuff) > 0.35
@@ -196,7 +222,7 @@ func _head_look(o: Dictionary) -> Vector2:
 func _aim_beam(dt: float) -> void:
 	var beam := _parts.beam as Node3D
 	var want := _beam_home
-	if _look_on:
+	if _look_on and _state != "smoke":   # dark, it hangs down: it must not aim at anybody (the brain reads where it points)
 		var torch := _parts.torch as Node3D
 		var dir := torch.global_transform.basis.inverse() * (_look_point - beam.global_position)
 		if dir.length() > 0.05:
