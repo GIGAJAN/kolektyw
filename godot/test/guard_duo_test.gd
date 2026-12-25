@@ -227,8 +227,10 @@ func _delegation() -> void:
 	_check(_old.hear_point(noise, 1.0), "(2) the old one did not hear a sprint-loud noise 10 m off")
 	_check(_young.state == "check" and _young._check_pos.distance_to(noise) < 0.1, "(2) the young one is %s, not checking the noise" % _young.state)
 	_check(_old.state == "suspicious" and _old.guard.get_state() == "hold", "(2) the old one should stand and look, he is %s / %s" % [_old.state, _old.guard.get_state()])
-	_check(["D", "send"] in _ears.said and ["C", "suspicious"] in _ears.said, "(2) lines: %s" % str(_ears.said))
-	var joined := _until(func() -> bool: return _old.state == "join", 6.0)
+	_check(["D", "send"] in _ears.said and not ["C", "suspicious"] in _ears.said, "(2) lines at the order: %s" % str(_ears.said))
+	var answered := _until(func() -> bool: return ["C", "suspicious"] in _ears.said, 1.9)
+	_check(answered > 1.0, "(2) the young one answered after %.2f s, want about 1.2" % answered)
+	var joined := _until(func() -> bool: return _old.state == "join", 6.0) + answered   # from the order on
 	_check(joined >= 1.8 and joined <= 2.3, "(2) the old one joined after %.2f s (want about 2)" % joined)
 	_check(["D", "join"] in _ears.said, "(2) no join line: %s" % str(_ears.said))
 	_check(_young.guard.walk_speed < _young.guard.check_speed and absf(_young.guard._speed - _young.guard.check_speed) < 0.01, "(2) the young one checks at %.2f m/s" % _young.guard._speed)

@@ -57,6 +57,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const Sense := preload("res://scripts/npc/guard_sense.gd")
 const PlayerSense := preload("res://scripts/stealth_sense.gd")
 const PixelFont := preload("res://scripts/pixel_font.gd")
+const Bubble := preload("res://scripts/npc/guard_bubble.gd")
 const STAND_IN_GROUP := "guard_stand_in"   # a friend in a joint raid, as the host's guards sense him
 const HEARERS_GROUP := "guard_hearers"     # told of a line or a bark, to pass it on to the friends (net_guards.gd)
 const TOUCH_STATES := ["patrol", "suspicious", "check", "search", "return", "join"]
@@ -631,7 +632,7 @@ func _enter_check() -> void:
 # A pair's old man hands what he heard or half saw to the young one (#1105): he stays, standing, and looks that way.
 # False = no pair, he is not free to (mid-chase and such), or the young one is busy: then he acts as any guard.
 func _delegated() -> bool:
-	if not delegate.is_valid() or not (state in ["patrol", "return", "suspicious", "join"]) or not bool(delegate.call(_stim_pos, _about)):
+	if not delegate.is_valid() or not (state in ["patrol", "return", "suspicious", "join"]) or not bool(delegate.call(_stim_pos, _about if is_instance_valid(_about) else null)):
 		return false
 	hear = 0.0
 	if state != "join":   # already on his way after him: keep walking
@@ -981,7 +982,7 @@ static func speech_bubble(g: GuardPatrol, line := {}) -> Label3D:
 	var c: Dictionary = (GameData.load_data("cuffing")["CUFFED"] as Dictionary)["speech"]
 	var say := g.get_node_or_null("Says") as Label3D
 	if say == null:
-		say = Label3D.new()
+		say = Bubble.new()
 		say.name = "Says"
 		say.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		say.font = PixelFont.body()   # the HUD's pixel letters (#951)
@@ -993,6 +994,7 @@ static func speech_bubble(g: GuardPatrol, line := {}) -> Label3D:
 		say.visibility_range_end = float(c["range"])
 		g.add_child(say)
 	var sub := say.get_node_or_null("Pl") as Label3D
+	say.set("grows", not line.is_empty())
 	if line.is_empty():
 		say.text = String(c["text"])
 		say.position = Vector3(0.0, 2.05, 0.0)
@@ -1004,8 +1006,7 @@ static func speech_bubble(g: GuardPatrol, line := {}) -> Label3D:
 		if sub == null:
 			sub = say.duplicate(0) as Label3D
 			sub.name = "Pl"
-			sub.font_size = 28
-			sub.outline_size = 10
+			sub.pixel_size = 0.0036   # smaller by the size of a pixel: the font only comes in whole multiples
 			sub.modulate = Palette.TEXT_GREY
 			sub.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 			sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

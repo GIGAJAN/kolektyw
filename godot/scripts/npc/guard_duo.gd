@@ -26,6 +26,7 @@ var rng := RandomNumberGenerator.new()
 var _young_cfg: Dictionary
 var _old_cfg: Dictionary
 var _delegate_cd := 0.0
+var _answer_in := 0.0        # seconds until the young one answers the order
 var _busy_t := 0.0
 var _join_t := 0.0
 var _join_spent := false     # joinMax ran out: not again until the young one is done
@@ -76,6 +77,10 @@ func tick(dt: float) -> void:
 		_calm_left = float(_old_cfg["calmAfterChase"])
 	else:
 		_calm_left = maxf(0.0, _calm_left - dt)
+	if _answer_in > 0.0:
+		_answer_in -= dt
+		if _answer_in <= 0.0 and young.state == "check":
+			say(young, "suspicious")
 	_tick_join(dt)
 	_tick_smoke(dt)
 	if old.state in CALM and not smoking:
@@ -97,6 +102,10 @@ func _gap() -> float:
 	var d := young.guard.global_position - old.guard.global_position
 	return Vector2(d.x, d.z).length()
 
+# Who the young one is after, or null: a friend's stand-in may have left the room (freed) meanwhile.
+func _young_about() -> Object:
+	return young._about if is_instance_valid(young._about) else null
+
 # The old one asks: does the young one take this? (GuardBrain._delegated). Inside the cooldown still yes: he only re-aims.
 func _delegate(pos: Vector3, about: Object) -> bool:
 	if not (young.state in SENDABLE) or young.age < float(young.cfg["arrivalGrace"]):
@@ -104,7 +113,7 @@ func _delegate(pos: Vector3, about: Object) -> bool:
 	if _delegate_cd <= 0.0:
 		_delegate_cd = float(_old_cfg["delegateCooldown"])
 		say(old, "send")
-		say(young, "suspicious")
+		_answer_in = float(_young_cfg["answerAfter"])
 		young.send_to_check(pos, about)
 	return true
 
@@ -167,7 +176,7 @@ func _tick_join(dt: float) -> void:
 			_join_t = 0.0
 			_repath = 0.0
 			_end_smoke()
-			old.join(young._about)
+			old.join(_young_about())
 			say(old, "join")
 		return
 	_join_t += dt
@@ -176,8 +185,9 @@ func _tick_join(dt: float) -> void:
 	if _join_spent or young.state in DONE:
 		old._go_back(false)
 		return
-	if young._about != null:
-		old._about = young._about
+	var about := _young_about()
+	if about != null:
+		old._about = about
 	var hot := young.state == "chase"
 	var at: Vector3 = young._check_pos if young.state == "check" else young._last_seen_pos
 	old.join_face = at

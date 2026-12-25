@@ -398,6 +398,7 @@
       "_leadResume": "m: once the old one is this close again the young one walks on (he stops when the gap passes leadMax)",
       "waitMax": 20,
       "_waitMax": "s he stands and waits at most, so a man stuck behind never freezes the pair (a smoke break does not count)",
+      "answerAfter": 1.2, "_answerAfter": "s between the order and his answer: two men do not talk at once",
       "waitWalk": 10,
       "_waitWalk": "s he walks on after such a full wait before he waits again"
     },
