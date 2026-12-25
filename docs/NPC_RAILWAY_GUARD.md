@@ -503,8 +503,8 @@ Only the host's guards think. They sense the guest by the same eye and ear rules
 - The guest's own computer says how visible, loud and lit he is, 10 times a second (`godot/data/net.json`, `GUEST_SENSE`);
   the host takes its word. Silent for 1 s: the guest is unseen and unheard, and the guard loses him as usual.
 - A guard stays with the one he started on: in a chase he never switches to a nearer player until he has lost the first.
-- **Catching the guest (#912):** the same as alone. The guest sees the cuffing scene, his own bag goes to the crate on his
-  own game, he wears the cuffs and stays in the raid; the host sees the guard walk up, cuff and say "Spadaj.". The host's
+- **Catching the guest (#912):** the same as alone. The guest sees the cuffing scene, his own bag is taken on his
+  own game (gone for good, #1117), he wears the cuffs and stays in the raid; the host sees the guard walk up, cuff and say "Spadaj.". The host's
   bag, health and cuffs are untouched. The 30 s of peace is for the caught player only: the guard may still chase the other.
   A cuffed guest is left alone like a lone cuffed player (below), and only he. A guest who leaves mid-scene: the guard walks off.
 - **The dog (#913):** the same nose, ears and sight for the guest, with the same numbers. A guard who chases him in sight lets
@@ -532,8 +532,8 @@ Numbers: `godot/data/carpark/guards.json`, all **provisional until played**. Cod
   (it smells a creeping man at 9 m). It barks, which brings him out; in a chase he lets it off, as on the depot, and it
   goes back to its chain after.
 - **Joint raid:** the host thinks for him; a friend's saw counts too. A friend sees the same man, dog, torch and window.
-- **Cuffed here (#1005):** as on the depot, but you are left beside the booth (away from the dog). The bag goes into the
-  crate under his window, in his view. The only sharp edge stands at the forced garage door (no 16), 19 m west; no wire here.
+- **Cuffed here (#1005):** as on the depot, but you are left beside the booth (away from the dog). The bag is taken, gone for good
+  (#1117). The only sharp edge stands at the forced garage door (no 16), 19 m west; no wire here.
   Spots: `godot/data/carpark/caught.json`.
 
 ## The farm, PGR (Godot, #858)
@@ -548,7 +548,7 @@ cuffing, bite). Numbers: `godot/data/pgr/guards.json`, **provisional until playe
   **30 s** in which pebbles do not move it. The sausage works as on the depot.
 - **Watchman:** walks in from the road after **6-9 minutes**, goes a round past every door (about 4.5 min), stands in the
   workshop's office and goes out again every **3-5 min**. A dog barking for **6 s** brings him from anywhere on the farm.
-- **Caught:** left inside the gate; the bag is in the crate by the office door; the edge to rub on is on the wreck in the shed.
+- **Caught:** left inside the gate; the bag is gone for good (#1117); the edge to rub on is on the wreck in the shed.
 
 ## Still to decide
 

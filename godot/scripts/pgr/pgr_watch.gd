@@ -271,7 +271,7 @@ func _show() -> void:
 		guards[i].model.visible = false
 	watchman.model.visible = watchman.global_position.y > PARK.y + 5.0
 
-# The cuffs have just gone on (the screen is still black): you are left inside the gate, facing the way to the crate.
+# The cuffs have just gone on (the screen is still black): you are left inside the gate, facing the way to the edge you rub free on.
 # Only my own player: in a joint raid each machine moves its own.
 func _leave_the_caught() -> void:
 	var player := get_parent().get_node_or_null("Player") as CharacterBody3D
@@ -279,10 +279,10 @@ func _leave_the_caught() -> void:
 	var cuffed: bool = cuffs != null and bool(cuffs.cuffed)
 	if cuffed and not _was_cuffed:
 		var c := GameData.load_data("pgr/caught")
-		var crate: Array = c["crate"]["pos"]
+		var edge: Array = c["edges"][0]
 		player.global_position = Vector3(c["at"][0], 0.1, c["at"][1])
 		player.velocity = Vector3.ZERO
-		player.rotation.y = atan2(player.global_position.x - float(crate[0]), player.global_position.z - float(crate[2]))
+		player.rotation.y = atan2(player.global_position.x - float(edge[0]), player.global_position.z - float(edge[2]))
 		player.reset_physics_interpolation()
 	_was_cuffed = cuffed
 

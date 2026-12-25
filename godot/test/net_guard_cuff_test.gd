@@ -1,6 +1,6 @@
 # The host's guard cuffs the guest (#912): a host and a guest in ONE process, each with a real player, a real RaidRun and its
 # own save state; the host's guard has a real brain, the guest's copy of him none (net_guards.gd mirrors it). First a lone
-# player is cuffed (the control), then the guest: same bag, same crate, cuffs, "Spadaj."; the host's bag, health and cuffs
+# player is cuffed (the control), then the guest: same bag, same crate (the test's own), cuffs, "Spadaj."; the host's bag, health and cuffs
 # untouched; both guards pose; peace for the guest only; while cuffed he is left alone (#957), the free one beside him is chased
 # (and the reverse), and after freeing himself he is chased only after the grace; a silent or gone guest mid-scene drops it.
 #   godot --headless --path godot -s res://test/net_guard_cuff_test.gd --fixed-fps 60
