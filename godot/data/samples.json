@@ -4,6 +4,7 @@
     {"id": "plots", "name": "Działki (próbka)", "scene": "res://scenes/places/plots_sample.tscn", "spawn": "Spawn"},
     {"id": "plots_site", "name": "Działki (całość)", "scene": "res://scenes/places/plots.tscn", "spawn": "Spawn"},
     {"id": "pgr", "name": "PGR (próbka)", "scene": "res://scenes/places/pgr_sample.tscn", "spawn": "Spawn"},
-    {"id": "carpark", "name": "Parking (próbka)", "scene": "res://scenes/places/carpark_sample.tscn", "spawn": "Spawn"}
+    {"id": "carpark", "name": "Parking (próbka)", "scene": "res://scenes/places/carpark_sample.tscn", "spawn": "Spawn"},
+    {"id": "bar", "name": "Bar (próbka)", "scene": "res://scenes/places/bar_sample.tscn", "spawn": "Spawn"}
   ]
 }

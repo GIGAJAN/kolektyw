@@ -1,0 +1,68 @@
+# Pictures of the station bar sample (#1123) with their cost (needs a real window):
+#   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/bar_shots.gd -- out=<absolute folder> [only=notebook,letter] [bright]
+# bright = the same picture with the ambient light at BRIGHT and no fog, to judge the surfaces (file name ends in _brightened).
+extends SceneTree
+
+# name -> eye position, yaw, pitch, torch on
+const VIEWS := {
+	"counter_from_spawn": [Vector3(2.0, 1.7, 3.3), 0.0, -9.0, false],
+	"counter_top_1m": [Vector3(1.45, 1.70, 1.95), -4.0, -45.0, false],
+	"telephone_wall": [Vector3(2.55, 1.7, 2.35), -90.0, -7.0, false],
+	"notebook": [Vector3(2.30, 1.62, 1.75), 0.0, -48.0, false],
+	"letter": [Vector3(1.22, 1.62, 1.72), 0.0, -50.0, false],
+	"back_wall": [Vector3(2.1, 1.6, 1.75), 8.0, -6.0, false],
+	"drawing": [Vector3(1.0, 1.5, 0.75), 0.0, -14.0, true],
+	"behind": [Vector3(3.55, 1.7, 0.45), 100.0, -30.0, true],
+	"stool_floor": [Vector3(2.3, 1.7, 3.0), 38.0, -32.0, true],
+	"plain_corner": [Vector3(3.4, 1.7, 1.9), 145.0, 0.0, true],
+	"plain_corner_bulb": [Vector3(3.4, 1.7, 1.9), 145.0, 0.0, false],
+	"ceiling": [Vector3(2.0, 1.7, 3.3), 0.0, 32.0, false],
+}
+const BRIGHT := 7.0
+
+func _initialize() -> void:
+	_run()
+
+func _run() -> void:
+	var out := ""
+	var only: PackedStringArray = []
+	var bright := false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("out="):
+			out = a.substr(4)
+		elif a.begins_with("only="):
+			only = a.substr(5).split(",")
+		bright = bright or a == "bright"
+	root.get_node("Places").set("autostart", false)
+	root.get_node("Menu").queue_free()
+	var place := (load("res://scenes/places/bar_sample.tscn") as PackedScene).instantiate() as Node3D
+	root.add_child(place)
+	var player := place.get_node("Player") as Node3D
+	player.set_process_input(false)
+	player.set_physics_process(false)
+	for i in 40:
+		await process_frame
+	for n in root.find_children("*", "CanvasLayer", true, false):
+		if not n.is_in_group("retro_pass"):
+			(n as CanvasLayer).visible = false
+	if bright:
+		var env := (place.get_node("WorldEnvironment") as WorldEnvironment).environment
+		env.ambient_light_energy = BRIGHT
+		env.fog_enabled = false
+	paused = true  # the player's hands would drag the torch behind when the camera jumps
+	var head := player.get_node("Head") as Node3D
+	var torch := player.get_node("Head/Camera3D/Flashlight") as Node3D
+	for v: String in VIEWS:
+		if not only.is_empty() and not only.has(v):
+			continue
+		var s := VIEWS[v] as Array
+		player.position = (s[0] as Vector3) - Vector3(0, 1.7, 0)
+		player.rotation.y = deg_to_rad(s[1])
+		head.position.y = 1.7
+		head.rotation = Vector3(deg_to_rad(s[2]), 0, 0)
+		torch.visible = s[3]
+		for i in 12:
+			await process_frame
+		root.get_texture().get_image().save_png("%s/%s%s.png" % [out, v, "_brightened" if bright else ""])
+		print("SHOT %s draw_calls=%d primitives=%d" % [v, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)])
+	quit(0)

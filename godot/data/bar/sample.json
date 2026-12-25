@@ -1,0 +1,12 @@
+{
+  "_comment": "Look sample of the seedy station bar (#1123): the counter corner. Metres; x = left to right as you look at the back wall, y up, z = from the back wall towards you. Read by tools/bake_bar_sample.py (shapes and pictures; after a change bake, --import, build again) and scripts/bar/bar_sample.gd (light, colliders, spawn: a change shows at once).",
+  "seed": 1123,
+  "room": { "size": [4.0, 2.6, 4.0], "wall": 0.2 },
+  "spawn": { "at": [2.0, 0.0, 3.3], "ry": 0.0 },
+  "counter": { "x": [0.2, 3.1], "z": [0.9, 1.45], "h": 1.05 },
+  "shelf": { "x": [0.4, 2.8], "depth": 0.25, "y": 1.55, "sag": 0.035 },
+  "phone": { "z": 2.4, "y": 1.45 },
+  "stool": { "at": [1.0, 1.95], "h": 0.75, "r": 0.18 },
+  "lamperia": 1.36,
+  "bulb": { "_comment": "the one bare bulb: weak, warm, the only light that casts shadows", "at": [1.7, 2.1, 1.5], "energy": 1.6, "range": 5.0, "attenuation": 1.1, "color": "TORCH_BULB" }
+}
