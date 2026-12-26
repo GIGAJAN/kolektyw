@@ -343,6 +343,29 @@ _comment@1 "The quiet near …" · ear@2 1.6 · thicket@3 L4 · emitters@4 D5 ·
 _comment@1 "What the scrap …" · first@2 D4 · sets@3 D5 · _traces@10 "piece (tools/ba…" · traces@11 D9 · _tally@22 "His strokes on …" · tally@23 D4
 _smoke@24 "Over fresh ash:…" · smoke@25 D9
 
+## infra.json (91 lines)
+_comment@1 "Small dead infr…" · _poles@2 "id, x, z, lean …" · poles@3 L7 · _hooks@12 "where a wire en…" · hooks@13 L2 · _wires@14 "[from, side, to…"
+wires@15 L8 · torn@21 L4 · _pieces@27 "[piece, x, z, d…" · pieces@28 L28 · _hut@36 "a railwaymen's …" · hut@37 D5 · _channel@50 "the troughs fro…"
+channel@51 L5 · _steps@58 "the logs up the…" · steps@59 L7 · _feet@60 "old grass stand…" · feet@61 L36 · growSeed@68 1148 · _solids@69 "[x0, x1, y0, y1…"
+solids@70 L20 · _paths@78 "trodden paths p…" · paths@79 L5 · _bare@86 "bare earth on t…" · bare@87 L8 · _mud@88 "wet black spots…" · mud@89 L2
+### poles (7)
+- pole0 · L5 · x -28 · z -11.5 · h 6.5
+- pole1 · L6 · x -41 · z -11 · h 6.4
+- pole2 · L7 · x -54 · z -10.8 · h 6.5
+- pole3 · L8 · x -67 · z -10.6 · h 6.5
+- pole4 · L9 · x -79.5 · z -10.8 · h 6.2
+- pole5 · L10 · x 58.4 · z 86.5 · h 6
+- pole6 · L11 · x 75.4 · z 82.8 · h 6.2
+### paths (5)
+- bench · L82 · x -57.9…-55 · z -29…-22.5 · 6 pts -55,-22.5→-57.9,-29
+- bridge · L84 · x -57.2…-56.8 · z -8.7…-3.6 · 3 pts -57.2,-8.7→-56.8,-3.6
+- hut · L85 · x -72.4…-70.9 · z -14.8…-8.3 · 4 pts -70.9,-8.3→-72.4,-14.8
+- station · L81 · x -55…-24.5 · z -22.5…-20.3 · 7 pts -24.5,-22.5→-55,-22.5
+- tower · L83 · x -83…-55 · z -22.5…-7.7 · 11 pts -55,-22.5→-83,-7.7
+
+## infra_wires.json (2 lines)
+_comment@1 "Written by tool…" · mid@1 L8
+
 ## interiors.json (620 lines)
 _comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 · keepOut@17 D7 · defs@26 D29 · mercury@176 D8 · halls@220 D5 · _parts@612 L5
 ### halls (2)
@@ -526,6 +549,9 @@ _comment@1 "Written by tool…" · meshes@1 L1
 
 ## props_heat.json (11 lines)
 _comment@1 "Written by tool…" · meshes@1 L9
+
+## props_infra.json (52 lines)
+_comment@1 "Written by tool…" · meshes@1 L50
 
 ## props_machines.json (16 lines)
 _comment@1 "Written by tool…" · meshes@1 L14

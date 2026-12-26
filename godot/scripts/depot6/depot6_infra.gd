@@ -18,8 +18,28 @@ static func build(zone: Depot6Zone) -> Dictionary:
 	for s: Array in d["solids"]:
 		var y := Depot6Relief.at((float(s[0]) + float(s[1])) * 0.5, (float(s[4]) + float(s[5])) * 0.5)
 		zone.collider(s[0], s[1], y + float(s[2]), y + float(s[3]), s[4], s[5])
+	var walls := hut_solids(d)
+	for s: Array in walls:
+		zone.collider(s[0], s[1], s[2], s[3], s[4], s[5])
 	var grass := _feet(zone, d)
-	return {"pieces": stand.size(), "solids": (d["solids"] as Array).size(), "tufts": grass}
+	return {"pieces": stand.size(), "solids": (d["solids"] as Array).size() + walls.size(), "tufts": grass}
+
+# The unfinished hut's foundation, walls and lintels as boxes [x0, x1, y0, y1, z0, z1], from the numbers its shape is made of.
+static func hut_solids(d: Dictionary) -> Array:
+	var h: Dictionary = d["hut"]
+	var x := float(h["at"][0])
+	var z := float(h["at"][1])
+	var out := []
+	for f: Array in h["foundation"]:
+		out.append([x + f[0], x + f[1], 0.0, 0.25, z + f[2], z + f[3]])
+	for w: Dictionary in h["walls"]:
+		var lo := minf(w["out"], w["in"])
+		var hi := maxf(w["out"], w["in"])
+		for s: Array in w["steps"]:
+			out.append([x + s[0], x + s[1], 0.0, s[2], z + lo, z + hi] if w["along"] == "x" else [x + lo, x + hi, 0.0, s[2], z + s[0], z + s[1]])
+	for l: Array in h["lintels"]:
+		out.append([x + l[0], x + l[1], l[2], l[3], z + l[4], z + l[5]])
+	return out
 
 # Everything that stands on the ground: [piece, x, z, degrees].
 static func standing(d: Dictionary) -> Array:
@@ -84,8 +104,13 @@ static func paint(p: Depot6GroundMap.Painter, g: Dictionary) -> void:
 	var n := Depot6GroundBlend.noise(b)
 	for pa: Dictionary in d["paths"]:
 		Depot6GroundBlend._path(p, Depot6GroundBlend.curve(pa, b, n), g, b, n, float(pa["weight"]))
-	var im: Image = p.imgs["mud"]
-	for m: Array in d["mud"]:
+	_spots(p, "dirt", d["bare"], n)
+	_spots(p, "mud", d["mud"], n)
+
+# Round-ish spots [x, z, radius] with a wandering edge.
+static func _spots(p: Depot6GroundMap.Painter, kind: String, spots: Array, n: FastNoiseLite) -> void:
+	var im: Image = p.imgs[kind]
+	for m: Array in spots:
 		var r := float(m[2]) + 0.6
 		var box := p.px(m[0] - r, m[1] - r, m[0] + r, m[1] + r)
 		for y in range(maxi(box.position.y, 0), mini(box.end.y, im.get_height())):

@@ -42,5 +42,11 @@
   {"piece": "drum", "layer": "solid", "at": 156442, "vertices": 494, "corners": 1086},
   {"piece": "crate0", "layer": "solid", "at": 167702, "vertices": 68, "corners": 102},
   {"piece": "crate1", "layer": "solid", "at": 169062, "vertices": 68, "corners": 102},
-  {"piece": "crate2", "layer": "solid", "at": 170422, "vertices": 24, "corners": 36}
+  {"piece": "crate2", "layer": "solid", "at": 170422, "vertices": 24, "corners": 36},
+  {"piece": "hut", "layer": "solid", "at": 170902, "vertices": 2964, "corners": 4626},
+  {"piece": "slabs", "layer": "solid", "at": 230902, "vertices": 188, "corners": 282},
+  {"piece": "pallet", "layer": "solid", "at": 234662, "vertices": 992, "corners": 1488},
+  {"piece": "sand", "layer": "solid", "at": 254502, "vertices": 81, "corners": 384},
+  {"piece": "trough", "layer": "solid", "at": 257172, "vertices": 62, "corners": 168},
+  {"piece": "board", "layer": "solid", "at": 258712, "vertices": 56, "corners": 84}
 ]}

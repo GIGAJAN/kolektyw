@@ -7,6 +7,7 @@ import json
 import os
 import numpy as np
 import cellar_props_kit as kit
+import depot_infra_hut
 import depot_wild_shapes                                           # noqa: F401  (adds the wood "rot")
 from cellar_props_kit import A, mix, ramp, ss, unit
 from cellar_props_shapes import beam
@@ -499,6 +500,7 @@ def infra(S):
     bench(S)
     post(S)
     drum(S)
+    depot_infra_hut.site(S, cfg)
     for part in S.parts:                                            # grime() was made for a wet cellar: near the floor its mould turns everything into camouflage
         if part["mat"] in ("concrete", "wood"):
             part["o"]["damp"] = min(part["o"].get("damp", 0.12), 0.12)
