@@ -1,6 +1,6 @@
 # Headless test of the night call (#1133, night_call.gd, night_call_sound.gd): the window and the night's number, who gets a
 # call and when, the bell and the answered handset on the real cellar phone, a guest's memory, the generated sounds.
-#   godot --headless --path godot -s res://test/night_call_test.gd [-- <folder to export the sounds as wav>]
+#   godot --headless --path godot -s res://test/night_call_test.gd
 # Prints "NIGHT CALL OK" (exit 0) or "NIGHT CALL FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -37,6 +37,8 @@ func _run() -> void:
 		why = await _at_home()
 	if why == "":
 		why = _sounds()
+	if why == "":
+		why = _line_runs(_place.find_child("Phone", true, false).night)
 	if why == "":
 		print("NIGHT CALL OK")
 		quit(0)
@@ -225,158 +227,52 @@ func _at_home() -> String:
 		return "it rang with you across the garden"
 	return ""
 
+# The bell is made in code; the handset is the approved recordings: they load, have their lengths, only the dead line loops.
 func _sounds() -> String:
-	var out_dir := OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ""
-	var began := Time.get_ticks_msec()
-	var from := Sound.clips()
-	print("source clips read in %d ms (main thread)" % (Time.get_ticks_msec() - began))
-	for k: String in from:
-		if _peak(from[k]) < 0.01:
-			return "source clip %s is silent" % k
-	var all := {"bell": null, "rails": null, "home": null, "dead": Sound.dead_line()}
-	for name_: String in ["bell", "rails", "home", "dead"]:
-		var at := Time.get_ticks_msec()
-		var w: AudioStreamWAV = all[name_] if name_ == "dead" else (Sound.bell() if name_ == "bell" else Sound.handset(name_, from))
-		var ms := Time.get_ticks_msec() - at
-		var n := w.data.size() / 2
-		var peak := 0.0
-		var sum := 0.0
-		for i in n:
-			var v := absf(w.data.decode_s16(i * 2) / 32768.0)
-			peak = maxf(peak, v)
-			sum += v * v
-		var rms := sqrt(sum / n)
-		print("%s: %.1f s, peak %.2f, RMS %.3f, made in %d ms" % [name_, float(n) / w.mix_rate, peak, rms, ms])
-		if peak > 0.785 or peak < 0.05 or rms < 0.004:
-			return "%s is silent or clipped (peak %.2f, RMS %.3f)" % [name_, peak, rms]
-		if name_ == "rails" or name_ == "home":
-			var why := _plastic(w, name_)
-			if why != "":
-				return why
-		if name_ == "home":
-			var why := _walk_up(w)
-			if why != "":
-				return why
-		if out_dir != "":
-			w.save_to_wav(out_dir.path_join(name_ + ".wav"))
-			if name_ == "rails" or name_ == "home":  # as heard: with what follows the click
-				var both: AudioStreamWAV = w.duplicate()
-				both.data = w.data + Sound.dead_line().data.slice(0, 4 * Sound.RATE)
-				both.save_to_wav(out_dir.path_join(name_ + "_plastik.wav"))
-	return _cup()
-
-# "home": the steps grow and stand above the wind, then stop; a few seconds of wind; the click.
-func _walk_up(w: AudioStreamWAV) -> String:
-	var steps: Array = []
-	for n in Sound.STEPS:
-		var at: float = Sound.STEPS_FROM + n * Sound.STEP_GAP
-		steps.append(_rms(w, at - 0.06, at + 0.2))
-	var last: float = Sound.STEPS_FROM + (Sound.STEPS - 1) * Sound.STEP_GAP
-	var after := _rms(w, last + 0.5, Sound.SECONDS - 0.3)
-	var click := _rms(w, Sound.SECONDS - 0.251, Sound.SECONDS - 0.238)
-	print("home: steps RMS %s, wind after %.3f for %.1f s, click %.3f" % [steps.map(func(v: float) -> String: return "%.3f" % v), after, Sound.SECONDS - 0.25 - last - 0.3, click])
-	for n in range(1, steps.size()):
-		if steps[n] < steps[n - 1] * 0.95:
-			return "step %d is quieter than the one before" % n
-	if steps[-1] < 4.0 * after or steps[-1] < 2.2 * steps[0]:
-		return "the steps do not come up out of the wind"
-	if after < 0.003 or click < 3.0 * after:
-		return "no wind after the steps, or no click"
-	return ""
-
-# The handset goes through the telephone: its energy is in the narrow band, and it does not start with a bang.
-func _plastic(w: AudioStreamWAV, name_: String) -> String:
-	var size := 4096
-	var power := PackedFloat64Array()
-	power.resize(size / 2)
-	for start in range(0, w.data.size() / 2 - size, size):
-		var re := PackedFloat64Array()
-		re.resize(size)
-		var im := re.duplicate()
-		for i in size:
-			re[i] = w.data.decode_s16((start + i) * 2) / 32768.0 * (0.5 - 0.5 * cos(TAU * i / size))
-		_fft(re, im)
-		for i in size / 2:
-			power[i] += re[i] * re[i] + im[i] * im[i]
-	var total := 0.0
-	var inside := 0.0
-	for i in size / 2:
-		var f := float(i) * w.mix_rate / size
-		total += power[i]
-		if f >= 300.0 and f <= 3200.0:
-			inside += power[i]
-	var onset := _rms(w, 0.0, 0.05)
-	print("%s: %.1f %% of the energy in 300-3200 Hz, first 50 ms RMS %.3f" % [name_, 100.0 * inside / total, onset])
-	if inside / total < 0.94:
-		return "%s is not in the telephone's band" % name_
-	return "" if onset < 0.03 else "%s starts loud" % name_
-
-# The three resonances of the plastic cup, found in what it does to a single click.
-func _cup() -> String:
-	var hit := PackedFloat32Array()
-	hit.resize(4096)
-	hit[0] = 1.0
-	Sound._shell(hit)
-	var gain := func(f: float) -> float:
-		var sum := Vector2.ZERO
-		for i in hit.size():
-			sum += Vector2.from_angle(-TAU * f * i / Sound.RATE) * hit[i]
-		return sum.length()
-	for r: Array in Sound.SHELL:
-		var best := 0.0
+	var w := Sound.bell()
+	var peak := 0.0
+	for i in w.data.size() / 2:
+		peak = maxf(peak, absf(w.data.decode_s16(i * 2) / 32768.0))
+	print("bell: peak %.2f" % peak)
+	if peak > 0.785 or peak < 0.05:
+		return "the bell is silent or clipped (peak %.2f)" % peak
+	for t: Array in [["rails", 20.0], ["home", 25.5], ["dead", 4.0]]:
+		var st: AudioStreamOggVorbis = Sound.dead_line() if t[0] == "dead" else Sound.handset(t[0])
+		if st == null:
+			return "%s does not load" % t[0]
+		# decoded to the end of the file (a loop would go on for ever, so one round of it)
+		var play := st.instantiate_playback()
+		play.start()
+		var got := play.mix_audio(1.0, int(st.get_length() * AudioServer.get_mix_rate()))
 		var top := 0.0
-		for f in range(int(r[0] * 0.8), int(r[0] * 1.2), 10):
-			var g: float = gain.call(float(f))
-			if g > top:
-				top = g
-				best = f
-		print("cup resonance %d Hz: peak at %d Hz, %+.1f dB" % [r[0], best, linear_to_db(top)])
-		if absf(best / r[0] - 1.0) > 0.1:
-			return "no resonance at %d Hz" % r[0]
+		for v in got:
+			top = maxf(top, maxf(absf(v.x), absf(v.y)))
+		print("%s: %.2f s, peak %.2f, loops %s" % [t[0], st.get_length(), top, st.loop])
+		if absf(st.get_length() - t[1]) > 0.05 or top < 0.05 or top > 0.785:
+			return "%s: wrong length or loudness (%.2f s, peak %.2f)" % [t[0], st.get_length(), top]
+		if st.loop != (t[0] == "dead"):
+			return "%s: only the dead line may loop" % t[0]
 	return ""
 
-func _fft(re: PackedFloat64Array, im: PackedFloat64Array) -> void:
-	var n := re.size()
-	var j := 0
-	for i in range(1, n):
-		var bit := n >> 1
-		while j & bit:
-			j ^= bit
-			bit >>= 1
-		j |= bit
-		if i < j:
-			var t := re[i]
-			re[i] = re[j]
-			re[j] = t
-	var length := 2
-	while length <= n:
-		for k in length / 2:
-			var c := cos(-TAU * k / length)
-			var d := sin(-TAU * k / length)
-			for i in range(k, n, length):
-				var h := i + length / 2
-				var x := re[h] * c - im[h] * d
-				var y := re[h] * d + im[h] * c
-				re[h] = re[i] - x
-				im[h] = im[i] - y
-				re[i] += x
-				im[i] += y
-		length <<= 1
-
-func _rms(w: AudioStreamWAV, from: float, to: float) -> float:
-	var sum := 0.0
-	var a := int(from * w.mix_rate)
-	var b := int(to * w.mix_rate)
-	for i in range(a, b):
-		var v := w.data.decode_s16(i * 2) / 32768.0
-		sum += v * v
-	return sqrt(sum / (b - a))
-
-func _peak(a: PackedFloat32Array) -> float:
-	var top := 0.0
-	for v in a:
-		top = maxf(top, absf(v))
-	return top
+# Answered: the recording, then after its click the dead line; hanging up in the middle stops it.
+func _line_runs(night: Node) -> String:
+	for v: String in Sound.VARIANTS:
+		night.variant = v
+		night.answer()
+		if night.line.stream != Sound.handset(v):
+			return "%s is not on the line" % v
+		night.line.finished.emit()  # the recording is over (its click is its end)
+		if night.line.stream != Sound.dead_line():
+			return "%s: no dead line after the click" % v
+		night.hang_up()
+		if night.line.stream != null or night.line.playing:
+			return "%s: hanging up left the line on" % v
+		night.answer()
+		night.hang_up()  # early, in the middle of the recording
+		night.line.finished.emit()
+		if night.line.stream != null or night.line.playing:
+			return "%s: the dead line came after hanging up" % v
+	return ""
 
 func _wait(seconds: float) -> void:
 	var stop := Time.get_ticks_msec() + int(seconds * 1000)

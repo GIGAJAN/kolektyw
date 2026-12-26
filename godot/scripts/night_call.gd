@@ -28,8 +28,6 @@ var line: AudioStreamPlayer
 var _night := NEVER          # the night the count or the bell belongs to
 var _to_next := 0.0
 var _task := -1
-var _made: AudioStreamWAV    # the handset sound, of the variant _made_for
-var _made_for := ""
 var _bell_made: AudioStreamWAV
 
 # A night spans midnight: its number is the day it began on. -1 = not the time for calls. Minutes past midnight.
@@ -162,19 +160,11 @@ func stop_ring() -> void:
 	bell.stop()
 	ring_changed.emit(false)
 
-# The sounds are made on a worker thread while the count runs, so nothing stutters when the bell starts.
+# Picks what will be on the line; the bell is made on a worker thread while the count runs, so nothing stutters.
 func _prepare() -> void:
 	variant = force_variant if force_variant != "" else next_variant(String(memory().get("last", "")), rng)
-	if variant == _made_for:
-		return
-	_finish()
-	_made_for = variant
-	var which := variant
-	var from := Sound.clips()
-	_task = WorkerThreadPool.add_task(func() -> void:
-		if _bell_made == null:
-			_bell_made = Sound.bell()
-		_made = Sound.handset(which, from))
+	if _bell_made == null and _task < 0:
+		_task = WorkerThreadPool.add_task(func() -> void: _bell_made = Sound.bell())
 
 func _finish() -> void:
 	if _task >= 0:
@@ -186,8 +176,7 @@ func answer() -> void:
 	stop_ring()
 	listening = true
 	memory()["last"] = variant
-	_finish()
-	line.stream = _made
+	line.stream = Sound.handset(variant)
 	line.volume_db = Sfx.db(float(cfg["lineVolume"]))
 	if Sfx.available():
 		line.play()
@@ -196,7 +185,8 @@ func _dead_line() -> void:
 	if not listening:
 		return
 	line.stream = Sound.dead_line()
-	line.play()
+	if Sfx.available():
+		line.play()
 
 func hang_up() -> void:
 	listening = false
@@ -205,8 +195,6 @@ func hang_up() -> void:
 
 func _exit_tree() -> void:
 	_finish()
-	_made = null
-	_made_for = ""
 	_bell_made = null
 	hang_up()
 	bell.stop()
