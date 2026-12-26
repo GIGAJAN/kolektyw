@@ -385,8 +385,8 @@ depot@1 L95 · _parts@660 L5
 _comment@1 "Random loot of …" · areas@2 D7 · heavyKg@11 10 · tableY@12 L2 · cartSpots@13 L1 · exceptional@14 D2 · rare@22 D2 · boxes@31 D2
 groups@32 L26 · spots@60 L122
 
-## material_allowlist.json (22 lines)
-_comment@1 "Justified excep…" · nodePrefixes@2 L9 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D14
+## material_allowlist.json (24 lines)
+_comment@1 "Justified excep…" · nodePrefixes@2 L11 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D16
 
 ## moon_patches.json (1131 lines)
 _comment@2 "Moonlight in th…" · look@3 D16 · halls@66 D6
@@ -579,6 +579,10 @@ _comment@1 "What lies beyon…" · seed@2 746 · sides@3 D5 · ground@48 D3 · t
 ### above (2)
 - chimney · L67 · x 335 · z -34
 - waterTower · L68 · x -14 · z 262
+
+## tail_lamps.json (17 lines)
+_comment@1 "The end-of-trai…" · chance@2 0.2 · after@3 L2 · far_m@4 25 · near_m@5 12 · burn@6 L2 · fade_in@7 3 · fade_out@8 6 · sink@9 2 · glow@10 D6
+pairs@11 L3
 
 ## tank_wagon.json (12 lines)
 _comment@2 "The tank wagon …" · bogieAt@3 3.9 · bufferFace@4 6 · variants@5 L2 · wrecks@9 L1
