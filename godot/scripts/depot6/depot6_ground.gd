@@ -22,8 +22,8 @@ static func _strip(zone: Depot6Zone, pts: Array, w: float, top: float, colour: S
 		zone.box_cut(minf(a[0], b[0]) - h, maxf(a[0], b[0]) + h, 0.0, top, minf(a[1], b[1]) - h, maxf(a[1], b[1]) + h, colour, holes, false)
 
 # Returns the bushes as [Rect2] (x, z, w, d) for the tests. A bush is never put on a track: it keeps bushes.trackClear
-# metres plus half its size from every track point (the siding and the warehouse siding run through thicket patches).
-static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary, holes: Array = [], tracks: Array = []) -> Array:
+# metres plus half its size from every track point, and 1.2 m from the rects of `keep` (the siding and the warehouse siding run through thicket patches).
+static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary, holes: Array = [], tracks: Array = [], keep: Array = []) -> Array:
 	var g: Dictionary = cfg["ground"]
 	var top: Dictionary = g["top"]
 	var rng := RandomNumberGenerator.new()
@@ -51,6 +51,7 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 					z = r["z0"] + 1.5 + rng.randf() * (r["z1"] - r["z0"] - 3.0)
 					var bush := Rect2(x - w / 2.0, z - d / 2.0, w, d)
 					ok = _clear_of_tracks(x, z, float(g["bushes"]["trackClear"]) + maxf(w, d) / 2.0, tracks) \
+						and not keep.any(func(k: Rect2) -> bool: return k.grow(1.2).intersects(bush)) \
 						and not (a.get("clear", []) as Array).any(func(q: Array) -> bool: return bush.intersects(Rect2(q[0], q[2], q[1] - q[0], q[3] - q[2])))  # the water works stand in this one (#1125)
 					if ok:
 						break
