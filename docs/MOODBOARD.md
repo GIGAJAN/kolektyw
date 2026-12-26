@@ -558,6 +558,7 @@ Where taxi drivers wait for a fare and fathers behind with their child support n
 - Echoes are real, measured from the space you stand in (browser version: `src/audio/acoustics/`; Godot: `godot/scripts/acoustics.gd`, `godot/data/acoustics.json`, so far only the cellar corridor and depot 6's wagon hall, #968; `docs/ACOUSTICS.md`): an empty warehouse rings for seconds, a stairwell rings a bit, furnished flats are dead, fields and yards are dry with at most one faint slap-back off a far wall or treeline. Sounds behind a wall are dull and quieter, never silent. Music and menu clicks stay dry.
 - Dripping water, steps in puddles
 - Distant trains and a horn that never gets closer (trains never come into the yard)
+- The night call (#1133, `godot/scripts/night_call_sound.gd`, made in code): an old two-gong bell, the first rings soft; in the handset, narrow and hissing (300-3000 Hz), either far-off wheels over rail joints or your own cellar with slow steps, then a dry click and a dead line.
 - Stove crackle, kettle starting to sing
 - The pushed scrap cart (#851, `godot/scripts/cart_sound.gd`, made in code): a dry axle squeak once a wheel turn, loose planks knocking on angle iron (more with a load and on slabs or ballast), one dull iron clank into a wall, a step or a rail. Quiet and worn, never a cartoon squeal.
 - Keys jingling (the guard), a dog panting, a growl behind a fence
@@ -601,6 +602,16 @@ Where taxi drivers wait for a fare and fathers behind with their child support n
 - The railway worker (`src/raid/sounds/workerSounds.js`): all quiet, so you hear him from 15-20 m before you see him. Boots on gravel in step with his walk, a tuneless little whistle now and then while he works at the wagons, an occasional cough, throat-clear or sigh, a knuckle tapping the axle box (a dull knock, never a hammer). At his pee break a zip, a soft quiet trickle on leaves, a contented sigh and a zip again (warm humour, nothing shown). When he sees a theft: a startled "Hej!" and a hurried "Ochrona!", each man with his own pitch (90-130 Hz).
 - Smoke break: a match struck (dry scratch, a flare, then a long tired exhale) when a guard lights up (`src/raid/sounds/raidSounds.js`, 'match').
 - Militia raid (`src/cellar/policeRaid.js`): three dull knuckle knocks on wood, a heavy low thud and splintering when the door goes, boots on concrete, and a muffled radio murmur nobody can understand. No shouting voices, only the caption text.
+
+## Oddities (magical realism)
+
+Things that may be the hero's head or may be real. The game never says which.
+
+- Never explained: no note, message, meter, reward or penalty.
+- Rare and soft. No shock scares.
+- An ordinary explanation is always possible (a crossed line, a bad night).
+- Never a false guard or alarm: the player must be able to trust the stealth sounds.
+- The telephone at home (#1133): some nights, 23:00-04:30, it rings. Unanswered it just stops.
 
 ## 7. Inspirations (games, films, photos)
 
