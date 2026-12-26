@@ -124,6 +124,9 @@ BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L72 · ROOMS@1004 L7 · T
 - wezel · L788 · new/węzeł ciepłowniczy · x 90.5…97.5 · z 80…85.4
 - wieza · L921 · oldObj/wieża ciśnień · x -52.5…-47.5 · z -19.5…-14.5
 
+## bus_stop.json (17 lines)
+_comment@1 "The old concret…" · at@2 L3 · face@3 "S" · _at@4 "Origin of the b…" · slab@5 L6 · _slab@6 "Boxes are [x0, …" · solids@7 D7
+
 ## catenary.json (52 lines)
 _comment@1 "Overhead tracti…" · _supportsComment@2 "kind: mast = co…" · supports@3 L22 · _linesComment@27 "The wires, from…" · lines@28 L5 · hang@35 D7
 parts@39 D26 · look@46 D11
@@ -501,6 +504,9 @@ colors@23 D3
 
 ## props_annex.json (22 lines)
 _comment@1 "Written by tool…" · meshes@1 L20
+
+## props_bus_stop.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
 
 ## props_canteen.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1

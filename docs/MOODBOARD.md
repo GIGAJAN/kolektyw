@@ -433,6 +433,15 @@ Where taxi drivers wait for a fare and fathers behind with their child support n
 - **Clear glass** (bottles, faceted glasses) is see-through in its dark parts and solid where the light catches it, dusty, never shiny.
 - No new colours.
 
+### Bus stop by the station, «ТИХИЙ ЛОГ» (#1152; look sample, waiting for a person's OK; stands in depot 6 on the other side of the station than the bar)
+
+The bus stopped coming, the stop is still waiting. A 1980s roadside shelter open to the station road: three walls of precast panels and a flat slab under tar paper (`godot/tools/depot_bus_stop_shapes.py`, `depot_bus_stop_paint.py`; boxes `godot/data/depot6/bus_stop.json`). Sad, ordinary, a little funny, never mocking. **No lamp, on purpose:** a dark place to hide.
+
+- **Concrete** (`#8f8d84`, `#5f5d56`): gravel in the skin outside, joints pointed by hand, rusted tie plates; black damp under the roof, moss at the foot. One roof corner is broken off, so that end is the wettest: bare bars, rust running down (`#5a3a26`). Tar paper (`#2a2926`) torn along the edge.
+- **Inside:** dull blue oil paint (`#56626b`) to shoulder height, dirty whitewash above. On the back wall ONE mosaic picture of small tiles: a brick-red bus (`#8a4a35`) on cream (`#b5b1a0`) drives to a brick-red sun. The front of the bus and half the sun have fallen off; there you see mortar with the print of every tile.
+- **Things:** a plank bench with the paint sat off and one board snapped, a timetable with every bus struck out and "АВТОБУСА НЕТ" by hand, "ВИТЯ ЖДАЛ ТУТ" scratched beside it with a tally, a leaning striped post with a faded plate «А», a kicked-in tin bin with the butts round it, dead leaves in the corners. All names and routes are invented.
+- No new colours.
+
 ## 4. Light and weather
 
 - **Moonlight through the depot 6 sawtooth glazing** (#578): the moon shines from the north-west straight into the north panes, so at night the halls get pale stripes on the floor with the bar shadows in them (within the shadow distance, 60 m since #648). The glass is its own mesh and casts no shadow; the steel bars, sheet patches and tar skin do. Lamps stay fake glows; the moon is not made stronger for this.
