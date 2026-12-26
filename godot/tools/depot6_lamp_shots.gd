@@ -79,7 +79,7 @@ func _run() -> void:
 		print("LAMP %s energy %.1f range %.1f shadow %s" % [l.global_position, l.light_energy, _reach(l), l.shadow_enabled])
 	paused = true  # people stand still, so before and after can be compared
 	if out == "":
-		await _perf()
+		await _perf(only)
 	else:
 		for id: String in SHOTS:
 			if only.is_empty() or id in only:
@@ -91,7 +91,7 @@ func _run() -> void:
 	quit(0)
 
 # Puts a waking lamp at one moment of its show.
-func _hold(l: Depot6LampFlicker, at: String) -> void:
+func _hold(l: Node, at: String) -> void:
 	if at == "asleep":
 		return
 	l.wake(3, at == "lit")
@@ -135,10 +135,12 @@ func _lighting() -> Vector2i:
 			n.y += 1
 	return n
 
-func _perf() -> void:
+func _perf(only: PackedStringArray) -> void:
 	print("%-11s | %5s | %5s | %8s | %8s | %6s | %s" % ["view", "draws", "worst", "tris", "frame ms", "gpu ms", "lamps (with shadows)"])
 	for turn in 2:
 		for id: String in PERF:
+			if not only.is_empty() and id not in only:
+				continue
 			_aim(PERF[id])
 			for i in 40:
 				await process_frame
