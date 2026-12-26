@@ -153,6 +153,7 @@ res://test/guard_patrol_test.gd --fixed-fps 60 | GUARD PATROL OK | all
 res://test/guard_brain_test.gd | GUARD BRAIN OK | all
 res://test/guard_duo_test.gd | GUARD DUO OK | all
 res://test/guard_places_test.gd | GUARD PLACES OK | all
+res://test/depot6_alertness_test.gd | DEPOT6 ALERTNESS OK | all
 res://test/guard_bribe_test.gd --fixed-fps 60 | GUARD BRIBE OK | all
 res://test/guard_corner_hearing_test.gd | GUARD CORNER OK | all
 res://test/guard_touch_test.gd | GUARD TOUCH OK | all

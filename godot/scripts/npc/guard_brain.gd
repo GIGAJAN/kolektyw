@@ -87,6 +87,11 @@ var tick_usec := 0             # total microseconds spent in tick() (the test me
 var tick_count := 0
 var delegate := Callable()     # GuardDuo's, on the old man of a pair: (pos, about) -> the young one takes it (#1105)
 var view_scale := 1.0          # a man with a cigarette sees less far
+var watch_hear := 1.0          # the whole depot's alarm (#1131, depot6_alertness.gd): times how far he hears, sees and
+var watch_view := 1.0          # how long he chases; the two caps bound them together with being jumpy (alert_left)
+var watch_chase := 1.0
+var watch_hear_cap := INF
+var watch_view_cap := INF
 var bribe: GuardBribe          # depot 6 only (#1117): asked before a catch; null = always cuffs
 var join_face := Vector3.ZERO  # "join": the spot he follows to and faces
 
@@ -319,7 +324,6 @@ func _perceive_player(p: Node3D) -> Dictionary:
 	var ears := guard.eye_position()
 	var to := chest - ears
 	var dist := to.length()
-	var alert := alert_left > 0.0
 	var vis := float(_prop(p, "stealth_visibility", 0.0))
 	var light := float(_prop(p, "stealth_light", vis))
 	var noise := float(_prop(p, "stealth_noise", 0.0))
@@ -332,9 +336,9 @@ func _perceive_player(p: Node3D) -> Dictionary:
 		"vis": vis,
 		"noise": noise,
 		"move_level": Sense.move_level_of(move_kind),
-		"view_distance": float(cfg["viewDistance"]) * (float(cfg["alertView"]) if alert else 1.0) * view_scale,
+		"view_distance": float(cfg["viewDistance"]) * view_mult() * view_scale,
 		"eye_scale": float(cfg["coneAngle"]) / float(GameData.load_data("stealth")["EYE"]["refCone"]),
-		"hear_running": float(cfg["hearRunning"]) * (float(cfg["alertHear"]) if alert else 1.0),
+		"hear_running": float(cfg["hearRunning"]) * hear_mult(),
 		"muffle": 1.0,
 		"cover": 1.0,
 		"beam": 0.0,
@@ -368,6 +372,14 @@ func _perceive_player(p: Node3D) -> Dictionary:
 		res = Sense.perceive(inputs)
 	return {"player": p, "dist": dist, "sight": res["sight"], "hear": res["hear"], "los": los, "walls": walls,
 		"pos": feet, "chest": chest, "angle_off": inputs["angle_off"], "inputs": inputs}
+
+## Times his usual hearing range: jumpy after a scare and the depot's alarm multiply, up to the cap.
+func hear_mult() -> float:
+	return minf(watch_hear_cap, (float(cfg["alertHear"]) if alert_left > 0.0 else 1.0) * watch_hear)
+
+## The same for how far he sees (a cigarette, view_scale, is on top).
+func view_mult() -> float:
+	return minf(watch_view_cap, (float(cfg["alertView"]) if alert_left > 0.0 else 1.0) * watch_view)
 
 # Where he looks (yaw, radians): at what he is looking at (head turn limited), else his heading plus the swinging of his gaze.
 func _gaze_yaw() -> float:
@@ -727,7 +739,7 @@ func hear_point(pos: Vector3, loudness: float, source := Vector3.INF) -> bool:
 	var ears := guard.eye_position()
 	var from := source if source.is_finite() else pos
 	var aim := from + Vector3(0.0, 0.1, 0.0)   # a hair above the floor, so the ray does not end inside it
-	var run := float(cfg["hearRunning"]) * (float(cfg["alertHear"]) if alert_left > 0.0 else 1.0)
+	var run := float(cfg["hearRunning"]) * hear_mult()
 	var muffle := 1.0
 	if _blocked(ears, aim, null):
 		var walls := _walls(ears, aim, null)
@@ -789,7 +801,7 @@ func _act_chase(dt: float) -> void:
 	if _repath_t <= 0.0:
 		_repath_t = float(cfg["chaseRepath"])
 		guard.go_to(_target.global_position if _chase_seen else _last_seen_pos, true)
-	if _lost_t >= float(cfg["giveUpTime"]) or _chase_t >= float(cfg["chaseMaxTime"]):
+	if _lost_t >= float(cfg["giveUpTime"]) or _chase_t >= float(cfg["chaseMaxTime"]) * watch_chase:
 		_enter_search()
 
 # His dog, if he has one, goes after the one he is chasing. It may refuse (at a sausage, tired): then he asks again next step.

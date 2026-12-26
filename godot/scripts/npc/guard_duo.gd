@@ -22,6 +22,9 @@ var young: GuardBrain
 var old: GuardBrain
 var smoking := false
 var waiting := false
+var smoke_gap := 1.0         # the depot's alarm (#1131, depot6_alertness.gd): times the quiet between two cigarettes,
+var smoke_ban := false       # none at all,
+var hushed := false          # and no idle talk (he mutters something else)
 var rng := RandomNumberGenerator.new()
 var _young_cfg: Dictionary
 var _old_cfg: Dictionary
@@ -212,12 +215,12 @@ func _tick_join(dt: float) -> void:
 func _tick_smoke(dt: float) -> void:
 	if smoking:
 		_smoke_left -= dt
-		if old.state != "patrol" or old._stimulated() or _smoke_left <= 0.0:
+		if old.state != "patrol" or old._stimulated() or _smoke_left <= 0.0 or smoke_ban:
 			_end_smoke()
 		return
-	if old.state != "patrol":
+	if old.state != "patrol" or smoke_ban:
 		return
-	_smoke_in -= dt
+	_smoke_in -= dt / smoke_gap
 	if _smoke_in <= 0.0 and young.state in CALM and _calm_left <= 0.0:
 		start_smoke()
 
@@ -241,7 +244,7 @@ func _end_smoke() -> void:
 
 func _tick_talk(dt: float) -> void:
 	_talk_in -= dt
-	if _talk_in > 0.0 or smoking or young.state != "patrol" or old.state != "patrol":
+	if _talk_in > 0.0 or smoking or hushed or young.state != "patrol" or old.state != "patrol":
 		return
 	_talk_in = _between(_old_cfg["talkEvery"])
 	_old_talks = not _old_talks
