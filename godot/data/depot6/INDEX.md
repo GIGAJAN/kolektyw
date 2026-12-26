@@ -8,7 +8,7 @@ Coordinates: x west→east, z south→north, y up, metres, rounded to 0.1. `Lnnn
 AREAS@1 L14 · CHANGES@141 L18 · CROSSINGS@161 L0 · FENCES@162 L3 · GAME_NOTES@322 L7 · LOGISTICS@331 L9 · NOTES@342 L16 · PATHS@479 L13 · PIPES@643 L5
 ROADS@710 L22 · TREES@1021 L19 · VEHICLES@1099 L3
 ### FENCES (3)
-- water · L165 · mesh · x 37.5…97.5 · z 134…154 · 5 pts 37.5,134→37.5,134 · in suw
+- water · L165 · mesh · x 38…98 · z 134…154 · 5 pts 38,134→38,134 · in suw
 - works · L170 · x -98…27 · z 12.8…155 · 5 pts -98,12.8→-98,12.8 · in kuznia
 - yard · L255 · x 56…98 · z 22…55 · 5 pts 56,22→56,22 · in magazyn
 ### ROADS (22)

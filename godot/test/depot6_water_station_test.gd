@@ -67,8 +67,8 @@ func _walk(points: Array) -> Vector3:
 
 # The chain-link fence: the gate and the torn stretch are open, the rest stops a body and a throw on every side, but not a look.
 func _fence() -> void:
-	_lane(Vector2(91.25, 131.5), Vector2(91.25, 137), 0.08, "the hole in the fence")
-	for q: Array in [[37.5, 146, 1, 0], [37.5, 135.5, 1, 0], [70, 154, 0, 1], [97.5, 144, 1, 0], [60, 134, 0, 1], [94, 134, 0, 1]]:
+	_lane(Vector2(91.75, 131.5), Vector2(91.75, 137), 0.08, "the hole in the fence")
+	for q: Array in [[38, 146, 1, 0], [38, 135.5, 1, 0], [70, 154, 0, 1], [98, 144, 1, 0], [60, 134, 0, 1], [94, 134, 0, 1]]:
 		var at := Vector3(q[0], 1.2, q[1])
 		var side := Vector3(q[2], 0, q[3]) * 0.5
 		_check(not _room(Vector3(at.x, 0.05, at.z)), "one walks through the fence at %s" % at)
