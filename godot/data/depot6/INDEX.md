@@ -4,39 +4,40 @@ Regenerate: `godot --headless --path godot -s res://tools/depot6_index.gd` (the 
 Coordinates: x west→east, z south→north, y up, metres, rounded to 0.1. `Lnnn` = line in that file: read only that part with `sed -n`.
 `in X` = the centre lies inside building X (ITEMS of every buildings.json). Track points are never listed: only count, start→end.
 
-## areas.json (1131 lines)
-AREAS@1 L14 · CHANGES@141 L18 · CROSSINGS@161 L0 · FENCES@162 L2 · GAME_NOTES@317 L7 · LOGISTICS@326 L9 · NOTES@337 L16 · PATHS@474 L13 · PIPES@638 L5
-ROADS@705 L22 · TREES@1016 L19 · VEHICLES@1094 L3
-### FENCES (2)
-- works · L165 · x -98…27 · z 12.8…155 · 5 pts -98,12.8→-98,12.8 · in kuznia
-- yard · L250 · x 56…98 · z 22…55 · 5 pts 56,22→56,22 · in magazyn
+## areas.json (1136 lines)
+AREAS@1 L14 · CHANGES@141 L18 · CROSSINGS@161 L0 · FENCES@162 L3 · GAME_NOTES@322 L7 · LOGISTICS@331 L9 · NOTES@342 L16 · PATHS@479 L13 · PIPES@643 L5
+ROADS@710 L22 · TREES@1021 L19 · VEHICLES@1099 L3
+### FENCES (3)
+- water · L165 · mesh · x 37.5…97.5 · z 134…154 · 5 pts 37.5,134→37.5,134 · in suw
+- works · L170 · x -98…27 · z 12.8…155 · 5 pts -98,12.8→-98,12.8 · in kuznia
+- yard · L255 · x 56…98 · z 22…55 · 5 pts 56,22→56,22 · in magazyn
 ### ROADS (22)
-- alley · L900 · alejka 7,5 m · x 34…72 · z 63.5…71
-- coal · L834 · x 7…10 · z 71 · 2 pts
-- forge · L848 · x -27.5 · z 91.2…102 · 2 pts
-- foundry · L798 · x -60…-6 · z 130…143.5 · 4 pts -60,143.5→-6,130 · in odlewnia
-- north · L761 · x -59 · z 105…156 · 2 pts
-- office · L820 · x 1.5 · z 98.5…102 · 2 pts
-- oil · L775 · x 13 · z 105…133 · 2 pts
-- oilTurn · L789 · x -6…10 · z 127…133
-- outer · L872 · x 31.5 · z 33…156 · 2 pts
-- ring · L708 · x -94…56 · z 33…105 · 6 pts -94,105→56,48.5 · in table
-- shedRoad · L966 · x 22.5…86 · z -34.5 · 2 pts
-- shedStub1 · L989 · x 63 · z -32…-28 · 2 pts
-- shedStub2 · L1003 · x 84 · z -32…-30 · 2 pts
-- station · L944 · x -22.5…22.5 · z -41…-24.5 · 4 pts -22.5,-41→22.5,-41
-- turnGar · L910 · zawracanie · x 72…86 · z 59.7…74.7
-- turnSW · L862 · plac manewrowy · x -97…-68 · z 14.5…21.5
-- turnShed · L980 · x 86…97 · z -38.5…-30.5
-- water · L886 · x 31.5…64 · z 139 · 2 pts
-- west · L738 · x -95 · z 18…105 · 2 pts
-- westTurn · L752 · x -93…-90.5 · z 98…102
-- yardRoad · L920 · x 56…82 · z 48.5 · 2 pts
-- yardTurn · L934 · plac · x 82…96 · z 43…54
+- alley · L905 · alejka 7,5 m · x 34…72 · z 63.5…71
+- coal · L839 · x 7…10 · z 71 · 2 pts
+- forge · L853 · x -27.5 · z 91.2…102 · 2 pts
+- foundry · L803 · x -60…-6 · z 130…143.5 · 4 pts -60,143.5→-6,130 · in odlewnia
+- north · L766 · x -59 · z 105…156 · 2 pts
+- office · L825 · x 1.5 · z 98.5…102 · 2 pts
+- oil · L780 · x 13 · z 105…133 · 2 pts
+- oilTurn · L794 · x -6…10 · z 127…133
+- outer · L877 · x 31.5 · z 33…156 · 2 pts
+- ring · L713 · x -94…56 · z 33…105 · 6 pts -94,105→56,48.5 · in table
+- shedRoad · L971 · x 22.5…86 · z -34.5 · 2 pts
+- shedStub1 · L994 · x 63 · z -32…-28 · 2 pts
+- shedStub2 · L1008 · x 84 · z -32…-30 · 2 pts
+- station · L949 · x -22.5…22.5 · z -41…-24.5 · 4 pts -22.5,-41→22.5,-41
+- turnGar · L915 · zawracanie · x 72…86 · z 59.7…74.7
+- turnSW · L867 · plac manewrowy · x -97…-68 · z 14.5…21.5
+- turnShed · L985 · x 86…97 · z -38.5…-30.5
+- water · L891 · x 31.5…64 · z 139 · 2 pts
+- west · L743 · x -95 · z 18…105 · 2 pts
+- westTurn · L757 · x -93…-90.5 · z 98…102
+- yardRoad · L925 · x 56…82 · z 48.5 · 2 pts
+- yardTurn · L939 · plac · x 82…96 · z 43…54
 ### VEHICLES (3)
-- lorryOut1 · L1109 · x 34.7…37.2 · z 110…118.5
-- lorryOut2 · L1120 · x 34.7…37.2 · z 120.5…129
-- lorryWorks · L1097 · x 20…22.5 · z 112…120.5 · in parkCiez
+- lorryOut1 · L1114 · x 34.7…37.2 · z 110…118.5
+- lorryOut2 · L1125 · x 34.7…37.2 · z 120.5…129
+- lorryWorks · L1102 · x 20…22.5 · z 112…120.5 · in parkCiez
 
 ## bar.json (14 lines)
 _comment@1 "The station bar…" · at@2 L3 · ry@3 180 · shellDraw@4 90 · interiorDraw@5 30 · margin@6 3 · fadeBegin@7 45 · fadeLength@8 10
@@ -512,6 +513,9 @@ _comment@1 "Written by tool…" · meshes@1 L9
 ## props_machines.json (16 lines)
 _comment@1 "Written by tool…" · meshes@1 L14
 
+## props_mesh_fence.json (21 lines)
+_comment@1 "Written by tool…" · meshes@1 L19
+
 ## props_node.json (50 lines)
 _comment@1 "Written by tool…" · meshes@1 L48
 
@@ -530,20 +534,20 @@ _comment@1 "Depot 6 roofs (…" · shader@2 D16
 ## sheds.json (14 lines)
 _comment@1 "Depot 6 garages…" · shader@2 D11 · fencePhoto@7 D12
 
-## shells.json (378 lines)
+## shells.json (385 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D62 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D24 · heightDefault@22 3.2
 _flushStepsComment@23 "The wall of the…" · flushSteps@24 D2 · partHeight@25 D7 · wallColor@35 D17 · wallColorDefault@41 "brick" · roofColor@42 D3
 roofColorDefault@43 "tar" · roof@45 D7 · roofGroups@49 L1 · foundry@57 D20 · roofFlatT@86 0.3 · roofWalk@87 L3 · roofKerb@88 D5
 _roofWalkComment@93 "#607: flat roof…" · saw@94 D14 · gableRise@95 3 · noPilasters@97 L2 · wear@98 D11 · pilaster@99 D5 · skins@100 D3 · facade@126 D42
 steelWindow@138 D43 · wallDetails@160 D7 · door@172 D5 · garageDoor@173 D4 · extraDoors@174 D8 · _noLeafComment@184 "Buildings whose…" · noLeaf@185 L1
 doorOverride@186 D0 · _windowsComment@187 "Real see-throug…" · windows@188 D4 · _blockWindowsComment@194 "Glass-block win…" · blockWindows@195 D1
-_windowRowsComment@196 "Hand-placed win…" · windowRows@197 D1 · patchColor@205 D2 · patchKinds@206 L2 · patchH@207 0.1 · dockH@209 1.2 · bund@210 D3
-tankVH@211 10 · tankHR@212 1.5 · chimneyH@213 L2 · wiata@214 D5 · containerH@215 2.6 · dystrH@216 1.8 · trafo@217 D5 · skip@219 L7 · props@220 L8
-wallKinds@221 L4 · oldModels@222 D9 · zones@234 D10 · cells@247 D7 · cellFloor@251 D6 · _hallFloorComment@252 "Hall floors by …" · hallFloor@253 D3
-_cellsComment@258 "hale = one cell…" · openWalls@259 L3 · _openWallsComment@264 "Shared walls re…" · columns@265 D6 · openRange@266 12
-_cellRange@267 "openRange of si…" · cellRange@268 D1 · cellOpenings@269 D1 · cellCheckSeconds@270 0.3 · floorH@271 0.1
-_floorHComment@272 "The JS floor wa…" · streaming@274 D10 · ground@287 D5 · fence@295 D23 · tracks@303 D22 · table@318 D13 · levels@329 D11
-bounds@339 D3 · nav@340 D13 · graveyardGrowth@346 D9 · oldParts@364 D4
+_blindWallsComment@196 "building id:sid…" · blindWalls@197 L1 · _windowRowsComment@198 "Hand-placed win…" · windowRows@199 D1 · patchColor@207 D2
+patchKinds@208 L2 · patchH@209 0.1 · dockH@211 1.2 · bund@212 D3 · tankVH@213 10 · tankHR@214 1.5 · chimneyH@215 L2 · wiata@216 D5 · containerH@217 2.6
+dystrH@218 1.8 · trafo@219 D5 · skip@221 L7 · props@222 L8 · wallKinds@223 L4 · oldModels@224 D9 · zones@236 D10 · cells@249 D7 · cellFloor@253 D6
+_hallFloorComment@254 "Hall floors by …" · hallFloor@255 D3 · _cellsComment@260 "hale = one cell…" · openWalls@261 L3
+_openWallsComment@266 "Shared walls re…" · columns@267 D6 · openRange@268 12 · _cellRange@269 "openRange of si…" · cellRange@270 D1 · cellOpenings@271 D1
+cellCheckSeconds@272 0.3 · floorH@273 0.1 · _floorHComment@274 "The JS floor wa…" · streaming@276 D10 · ground@289 D5 · fence@297 D23 · meshFence@305 D8
+tracks@310 D22 · table@325 D13 · levels@336 D11 · bounds@346 D3 · nav@347 D13 · graveyardGrowth@353 D9 · oldParts@371 D4
 
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8
@@ -645,10 +649,11 @@ siding@13879 L181 · sidingAtFence@14967 D4
 ## vl10.json (41 lines)
 _comment@1 "The VL10 electr…" · track@2 "t6" · s@3 28 · sec@4 D27 · bogie@19 D7 · roof@22 D5 · repair@29 D16 · look@37 D3 · gearLook@38 D5 · colour@39 D1
 
-## water_station.json (71 lines)
+## water_station.json (73 lines)
 _comment@1 "The old water w…" · _basins@2 "Three open sett…" · basins@3 D7 · _valve@18 "The big valve o…" · mains@19 L2 · _drain@20 "Hold E on the w…"
-drain@21 D13 · partition@29 D4 · filters@30 D5 · tank@31 D3 · _surface@32 "Look of the wat…" · surface@33 D6 · _silt@35 "Look of the dra…" · silt@36 D6
-_pieces@38 "piece of prop s…" · outside@39 L8 · inside@49 L10 · solids_outside@61 L3 · solids_inside@66 L5
+drain@21 D13 · partition@29 D4 · _labCeiling@30 "Solid lid over …" · labCeiling@31 L6 · filters@32 D5 · tank@33 D3 · _surface@34 "Look of the wat…"
+surface@35 D6 · _silt@37 "Look of the dra…" · silt@38 D6 · _pieces@40 "piece of prop s…" · outside@41 L8 · inside@51 L10 · solids_outside@63 L3
+solids_inside@68 L5
 
 ## wrecks.json (32 lines)
 _comment@1 "The wrecks of d…" · wagons@2 L12 · loco@16 D12 · stacks@30 D4

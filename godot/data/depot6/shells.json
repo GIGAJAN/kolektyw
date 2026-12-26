@@ -305,7 +305,7 @@
 
   "meshFence": {
     "_comment": "Chain-link fence, areas.json FENCES kind mesh (#1125, scripts/depot6/depot6_mesh_fence.gd). span = one stretch of prop set mesh_fence, kinds = how many different ones; leafW = width of a gate leaf, leafDeg = how far the two stand open (the second is stuck in the ground).",
-    "span": 2.5, "kinds": 4, "seed": 1125, "colliderH": 2.3, "colliderT": 0.1, "leafW": 2.34, "leafDeg": [100, 38]
+    "span": 2.5, "kinds": 6, "seed": 1125, "colliderH": 2.3, "colliderT": 0.1, "leafW": 2.34, "leafDeg": [100, 38]
   },
 
   "tracks": {
