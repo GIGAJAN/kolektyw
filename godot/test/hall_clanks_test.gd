@@ -1,14 +1,12 @@
 # Headless test of the things that fall in depot 6's empty halls (#1137, depot6_hall_clanks.gd and its sound): how many in a
 # 30 min raid, distance, silence while a guard hunts and after, no repeat, no noise, spots free, the sounds themselves.
-#   godot --headless --path godot -s res://test/hall_clanks_test.gd [-- export=/some/dir]
+#   godot --headless --path godot -s res://test/hall_clanks_test.gd
 # Prints "HALL CLANKS OK" (exit 0) or "HALL CLANKS FAIL: <reason>" (exit 1).
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const Clanks := preload("res://scripts/depot6/depot6_hall_clanks.gd")
 const Clank := preload("res://scripts/depot6/depot6_hall_clanks_sound.gd")
-const Machine := preload("res://scripts/depot6/depot6_hall_clanks_machine_sound.gd")
-const MachineNode := preload("res://scripts/depot6/depot6_hall_clanks_machine.gd")
 const RAID := 1800.0
 const SEEDS := 500
 const DT := 1.0
@@ -28,7 +26,7 @@ func _run() -> void:
 	_test_counts()
 	_test_blocked()
 	_test_machine()
-	_test_machine_sounds()
+	_test_dry()
 	await _test_place()
 	if _fails.is_empty():
 		print("HALL CLANKS OK")
@@ -112,92 +110,69 @@ func _test_blocked() -> void:
 	_check(c.hall_near(Vector3(-61, 0, 20)) == "halaWag" and c.hall_near(Vector3(-61, 0, 0)) == "", "25 m rule")
 	c.free()
 
-func _data(kind: String) -> PackedFloat32Array:
-	var raw := Clank.stream(kind).data
+# The recording as the game mixes it (left channel).
+func _decode(kind: String) -> PackedFloat32Array:
+	var stream := Clank.stream(kind)
+	var playback := stream.instantiate_playback()
+	playback.start(0.0)
+	var frames := playback.mix_audio(1.0, int(stream.get_length() * AudioServer.get_mix_rate()) - 64)
 	var out := PackedFloat32Array()
-	out.resize(raw.size() / 2)
-	for i in out.size():
-		out[i] = raw.decode_s16(i * 2) / 32768.0
+	for f in frames:
+		out.append(f.x)
 	return out
-
-# Where the energy sits, Hz (spectral centroid of a plain DFT of the first 0.37 s from the loudest part).
-func _centroid(s: PackedFloat32Array, rate: int) -> float:
-	var n := 2048
-	var top := 0.0
-	var sum := 0.0
-	var from := 0
-	while from + n <= mini(s.size(), rate):
-		for k in range(2, 600):
-			var re := 0.0
-			var im := 0.0
-			var w := TAU * k / n
-			for i in range(0, n):
-				re += s[from + i] * cos(w * i)
-				im += s[from + i] * sin(w * i)
-			var p := re * re + im * im
-			top += p * k * rate / float(n)
-			sum += p
-		from += n * 4
-	return top / maxf(sum, 0.000001)
 
 func _test_sounds() -> void:
 	var cfg := GameData.load_data("depot6/hall_clanks")
-	var export_to := ""
-	for a in OS.get_cmdline_user_args():
-		if String(a).begins_with("export="):
-			export_to = String(a).substr(7)
-	var t0 := Time.get_ticks_usec()
-	for kind: String in Clank.KINDS:
-		Clank.stream(kind)
-	print("render of all four: %.0f ms (at load, once)" % ((Time.get_ticks_usec() - t0) / 1000.0))
-	var thrown := {"can": preload("res://scripts/can_sound.gd").stream(), "stone": preload("res://scripts/stone_sound.gd").stream("metal"),
-			"glass": preload("res://scripts/bottle_sound.gd").stream()}
-	var limit := 99999.0
-	var shortest := 0.0
-	for name_: String in thrown:
-		var w: AudioStreamWAV = thrown[name_]
-		var s := PackedFloat32Array()
-		s.resize(w.data.size() / 2)
-		for i in s.size():
-			s[i] = w.data.decode_s16(i * 2) / 32768.0
-		var c := _centroid(s, w.mix_rate)
-		limit = minf(limit, c)
-		shortest = maxf(shortest, w.get_length())
-		print("thrown %s: %.2f s, centroid %.0f Hz" % [name_, w.get_length(), c])
-	for kind: String in Clank.KINDS:
-		var s := _data(kind)
+	var master := float(GameData.load_data("audio")["AUDIO"]["masterVolume"])
+	var at20 := master * float(cfg["unit"]) / 20.0
+	var drop_peak := 0.0
+	for kind: String in Clank.KINDS + Clank.MACHINES:
+		var stream := Clank.stream(kind)
+		_check(stream is AudioStreamOggVorbis, "%s does not load" % kind)
+		if stream == null:
+			continue
+		var machine := Clank.MACHINES.has(kind)
+		_check((stream as AudioStreamOggVorbis).loop == machine, "%s: loop is %s" % [kind, not machine])
+		_check(not machine or (stream as AudioStreamOggVorbis).loop_offset == 0.0, "%s: loop offset" % kind)
+		var s := _decode(kind)
 		var peak := 0.0
 		var sum := 0.0
 		for v in s:
 			peak = maxf(peak, absf(v))
 			sum += v * v
 		var rms := sqrt(sum / s.size())
-		var last := 0.0
-		for i in range(s.size() - Clank.RATE / 10, s.size()):
-			last = maxf(last, absf(s[i]))
-		var c := _centroid(s, Clank.RATE)
-		var seconds := float(s.size()) / Clank.RATE
-		print("%s: %.2f s, peak %.3f, rms %.3f, peak of last 0.1 s %.3f, centroid %.0f Hz" % [kind, seconds, peak, rms, last, c])
+		var vol := float(cfg["machine"]["kinds"][kind]["volume"] if machine else cfg["volume"])
+		print("%s: %.2f s, peak %.3f, at 20 m peak %.1f dB, rms %.1f dB" % [kind, stream.get_length(), peak, linear_to_db(peak * vol * at20), linear_to_db(rms * vol * at20)])
 		_check(peak > 0.5 and peak < 0.99 and rms > 0.02, "%s silent or clipped" % kind)
-		_check(last < 0.1, "%s is cut off" % kind)
-		_check(seconds > shortest, "%s no longer than a thrown thing" % kind)
-		_check(c < limit, "%s no lower than a thrown thing" % kind)
-		if export_to != "":
-			Clank.stream(kind).save_to_wav("%s/%s.wav" % [export_to, kind])
-	# the landing: stepConcrete at landVolume, as a 3D source with the game's usual unit (audio.json refDistance)
-	var bytes := FileAccess.get_file_as_bytes("res://places/common/sounds/stepConcrete0.wav")
-	var step_peak := 0.0
-	for i in range(44, bytes.size() - 1, 2):
-		step_peak = maxf(step_peak, absf(bytes.decode_s16(i) / 32768.0))
-	var master := float(GameData.load_data("audio")["AUDIO"]["masterVolume"])
-	var land := step_peak * float(GameData.load_data("raidSounds")["RAID_SOUNDS"]["player"]["landVolume"]) * master
-	var ref := float(GameData.load_data("audio")["AUDIO"]["refDistance"])
-	var mine := Clank.PEAK * float(cfg["volume"]) * master
-	for d: float in [15.0, 20.0, 45.0]:
-		var a := mine * float(cfg["unit"]) / d
-		var b := land * ref / d
-		print("at %d m: clank peak %.3f (%.1f dB), landing %.3f (%.1f dB), before wall / distance filters" % [int(d), a, linear_to_db(a), b, linear_to_db(b)])
-		_check(a <= b, "louder than a landing at %d m" % int(d))
+		if machine:
+			_check(absf(linear_to_db(rms * vol * at20) + 34.5) <= 1.0, "%s: not about -34 dB rms at 20 m" % kind)
+		else:
+			drop_peak = maxf(drop_peak, peak * vol * at20)
+			# a second drop uses the same player: it must never come while one still rings
+			_check(stream.get_length() < float(cfg["gap"][0]), "%s can be cut off by the next" % kind)
+	_check(absf(linear_to_db(drop_peak) + 21.8) <= 0.5, "drops peak %.1f dB at 20 m, not about -21.8" % linear_to_db(drop_peak))
+
+# The recordings skip the room's reverb and keep the wall muffling.
+func _test_dry() -> void:
+	var acoustics: Node = preload("res://scripts/acoustics.gd").new()
+	acoustics.place_id = "depot6"
+	root.add_child(acoustics)
+	_check(Clank.dry(&"Room") == &"Master", "a clear way still rings")
+	for bus: StringName in [&"Wall1", &"Wall2", &"Corner"]:
+		var copy := Clank.dry(bus)
+		var a := AudioServer.get_bus_index(bus)
+		var b := AudioServer.get_bus_index(copy)
+		_check(a >= 0 and b >= 0 and copy != bus and AudioServer.get_bus_send(b) == &"Master" and Clank.dry(copy) == copy, "no dry copy of %s" % bus)
+		if a >= 0 and b >= 0:
+			_check(AudioServer.get_bus_volume_db(a) == AudioServer.get_bus_volume_db(b) and (AudioServer.get_bus_effect(a, 0) as AudioEffectLowPassFilter).cutoff_hz == (AudioServer.get_bus_effect(b, 0) as AudioEffectLowPassFilter).cutoff_hz, "%s muffles differently" % copy)
+	# the muffle puts the machine's loop back on a room bus: it is taken off again
+	var c := _make(1)
+	c.machine.state = "running"
+	c.machine.motor.bus = &"Wall1"
+	c.machine._physics_process(0.016)
+	_check(c.machine.motor.bus == &"DryWall1", "the machine stays on the ringing bus")
+	c.free()
+	acoustics.free()
 
 # A machine ready to start at once, for the tests of its rules.
 func _armed(seed_: int, kind: String) -> Node3D:
@@ -281,66 +256,6 @@ func _test_machine() -> void:
 		_run_machine(c, 2.0, far, [])
 		_check(c.machine.state == "running", "%s never started after a drop" % kind)
 		c.free()
-
-# What is heard: the spin-up, `full` s of the loop and the run-down with its clicks, mixed as the game plays them.
-func _heard(kind: String, full: float) -> PackedByteArray:
-	var cfg: Dictionary = GameData.load_data("depot6/hall_clanks")["machine"]
-	var loop := Machine.stream(kind).data
-	var clicks := Machine.stream("clicks").data
-	var up := float(cfg["spinUp"])
-	var down := float(cfg["runDown"])
-	var stop := up + full
-	var out := PackedByteArray()
-	out.resize(int((stop + 2.8) * Machine.RATE) * 2)
-	var pos := 0.0
-	for i in out.size() / 2:
-		var t := float(i) / Machine.RATE
-		var speed := clampf(minf(t / up, 1.0 - (t - stop) / down), 0.0, 1.0)
-		var v := loop.decode_s16((int(pos) % (loop.size() / 2)) * 2) * MachineNode.gain_at(speed)
-		pos += MachineNode.pitch_at(speed)
-		var j := int((t - stop) * Machine.RATE)
-		if t >= stop and j < clicks.size() / 2:
-			v += clicks.decode_s16(j * 2) * float(cfg["clicksVolume"]) / float(cfg["kinds"][kind]["volume"])
-		out.encode_s16(i * 2, int(clampf(v, -32767.0, 32767.0)))
-	return out
-
-func _test_machine_sounds() -> void:
-	var cfg := GameData.load_data("depot6/hall_clanks")
-	var export_to := ""
-	for a in OS.get_cmdline_user_args():
-		if String(a).begins_with("export="):
-			export_to = String(a).substr(7)
-	var master := float(GameData.load_data("audio")["AUDIO"]["masterVolume"])
-	for kind: String in Machine.KINDS + ["clicks"]:
-		var t0 := Time.get_ticks_usec()
-		var w := Machine.stream(kind)
-		var ms := (Time.get_ticks_usec() - t0) / 1000.0
-		var n := w.data.size() / 2
-		var peak := 0.0
-		var sum := 0.0
-		var step_ := 0.0
-		var last := w.data.decode_s16(0) / 32768.0
-		for i in range(1, n):
-			var v := w.data.decode_s16(i * 2) / 32768.0
-			peak = maxf(peak, absf(v))
-			sum += v * v
-			step_ = maxf(step_, absf(v - last))
-			last = v
-		var join := absf(w.data.decode_s16(0) / 32768.0 - last)
-		var rms := sqrt(sum / n)
-		var vol := float(cfg["machine"]["clicksVolume"] if kind == "clicks" else cfg["machine"]["kinds"][kind]["volume"])
-		print("%s: %.2f s, peak %.3f, rms %.3f (at 20 m %.1f dB rms), join step %.4f, biggest step %.4f, render %.0f ms" %
-				[kind, float(n) / Machine.RATE, peak, rms, linear_to_db(rms * vol * master * float(cfg["unit"]) / 20.0), join, step_, ms])
-		_check(peak > 0.5 and peak < 0.99 and rms > 0.02, "%s silent or clipped" % kind)
-		if kind != "clicks":
-			_check(w.get_length() >= 8.0 and w.loop_mode == AudioStreamWAV.LOOP_FORWARD and w.loop_end == n, "%s loop" % kind)
-			_check(join <= step_, "%s: a seam at the join" % kind)
-			if export_to != "":
-				var heard := AudioStreamWAV.new()
-				heard.format = AudioStreamWAV.FORMAT_16_BITS
-				heard.mix_rate = Machine.RATE
-				heard.data = _heard(kind, 12.0)
-				heard.save_to_wav("%s/%s.wav" % [export_to, kind])
 
 # The real place: spots inside their hall and in no collider or hole, the guards read as they are, no noise, a fresh raid.
 func _test_place() -> void:

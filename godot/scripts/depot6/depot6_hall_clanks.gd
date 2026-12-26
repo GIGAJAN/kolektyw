@@ -33,8 +33,6 @@ func _init() -> void:
 	wait = _gap()
 
 func _ready() -> void:
-	for kind: String in Clank.KINDS:  # made once, at load: rendering in play would be a hitch
-		Clank.stream(kind)
 	player_node = AudioStreamPlayer3D.new()
 	player_node.unit_size = float(cfg["unit"])
 	player_node.max_distance = float(cfg["max"])
@@ -131,10 +129,12 @@ func _play(kind: String, at: Vector3) -> void:
 	var jitter := float(cfg["pitchJitter"])
 	player_node.stream = Clank.stream(kind)
 	player_node.pitch_scale = 1.0 + rng.randf_range(-jitter, jitter)
-	player_node.bus = Acoustics.world_bus()  # the hall's echo rings after it
+	player_node.bus = Acoustics.world_bus()
 	player_node.global_position = at
 	if Sfx.available():
 		Acoustics.muffle(player_node)
+	player_node.bus = Clank.dry(player_node.bus)  # the hall's echo is in the recording already
+	if Sfx.available():
 		player_node.play()
 
 func _gap() -> float:

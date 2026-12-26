@@ -182,7 +182,7 @@ bribe@148 D7 · guards@161 L4
 
 ## hall_clanks.json (27 lines)
 _comment@1 "Something metal…" · near@2 25 · gap@3 L2 · maxPerRaid@4 3 · minDist@5 15 · maxDist@6 45 · retry@7 20 · calmAfter@8 12 · guardClear@9 15
-volume@10 0.4 · unit@11 6 · max@12 80 · pitchJitter@13 0.1 · lift@14 0.1 · machine@15 D11 · halls@20 D4
+volume@10 0.4 · unit@11 6 · max@12 80 · pitchJitter@13 0.1 · lift@14 0.1 · machine@15 D10 · halls@20 D4
 ### halls (4)
 - halaLok · L23 · x -88…-34 · z 57.2…73.2
 - halaWag · L22 · x -88…-34 · z 31.5…52.3

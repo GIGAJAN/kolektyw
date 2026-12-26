@@ -7,7 +7,7 @@ extends Node3D
 const GameData := preload("res://scripts/game_data.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Acoustics := preload("res://scripts/acoustics.gd")
-const Machine := preload("res://scripts/depot6/depot6_hall_clanks_machine_sound.gd")
+const Machine := preload("res://scripts/depot6/depot6_hall_clanks_sound.gd")
 const Halls := preload("res://scripts/depot6/depot6_halls.gd")
 const SLOWEST := 0.3  # pitch of a motor just starting or nearly stopped
 
@@ -25,7 +25,6 @@ var after := 0.0         # s the falling metal still keeps quiet
 var volume := 0.0       # gain of this sort
 var motor: AudioStreamPlayer3D
 var _clear := 15.0     # m no guard may be from it
-var clicks: AudioStreamPlayer3D
 
 # `skipped`: the props the hall builder found no room for, as "kind at x,z: why".
 func setup(all: Dictionary, rng: RandomNumberGenerator, skipped: Dictionary) -> void:
@@ -42,13 +41,12 @@ func setup(all: Dictionary, rng: RandomNumberGenerator, skipped: Dictionary) -> 
 				if p["k"] == def["k"] and not (skipped.get(def["hall"], []) as Array).any(func(s: String) -> bool: return s.begins_with(label)):
 					found.append(Vector3(p["x"], def["y"], p["z"]))
 		spots[id] = found
-	for p: Array in [["motor", 0.0], ["clicks", float(cfg["clicksVolume"])]]:
-		var a := AudioStreamPlayer3D.new()
-		a.unit_size = float(all["unit"])
-		a.max_distance = float(all["max"])
-		a.volume_db = Sfx.db(p[1])
-		add_child(a)
-		set(p[0], a)
+	motor = AudioStreamPlayer3D.new()
+	motor.unit_size = float(all["unit"])
+	motor.max_distance = float(all["max"])
+	motor.volume_db = Sfx.db(0.0)
+	add_child(motor)
+	process_physics_priority = 1002  # after the muffle has put the loop on a bus (1000), see _physics_process
 	roll(rng)
 
 # This raid's one roll: whether a machine runs at all, which sort and from when.
@@ -61,8 +59,7 @@ func roll(rng: RandomNumberGenerator) -> void:
 	volume = float(cfg["kinds"][kind]["volume"])
 	start_after = rng.randf_range(cfg["start"][0], cfg["start"][1])
 	run_left = rng.randf_range(cfg["run"][0], cfg["run"][1])
-	Machine.stream(kind)  # rendered at load, and only in a raid that has one
-	Machine.stream("clicks")
+	motor.stream = Machine.stream(kind)  # loaded now, not in the middle of play
 
 # True while the falling metal must stay quiet.
 func busy() -> bool:
@@ -87,9 +84,9 @@ func step(dt: float, feet: Vector3, watch: Array, calm: float, quiet: float, rng
 	elif state == "running" or state == "stopping":
 		run_left -= dt
 		if guarded.call(at):
-			_stop(float(cfg["blockedDown"]), false)
+			_stop(float(cfg["blockedDown"]))
 		elif state == "running" and (feet.distance_to(at) <= float(cfg["cut"]) or run_left <= 0.0):
-			_stop(float(cfg["runDown"]), true)
+			_stop(float(cfg["runDown"]))
 
 func _start(where: Vector3) -> void:
 	at = where
@@ -99,22 +96,23 @@ func _start(where: Vector3) -> void:
 	after = float(cfg["dropGap"])
 	motor.stream = Machine.stream(kind)
 	_sound()
-	_play(motor)
+	motor.bus = Acoustics.world_bus()
+	if Sfx.available():
+		Acoustics.muffle(motor, true)
+	motor.bus = Machine.dry(motor.bus)
+	if Sfx.available():
+		motor.play(randf() * motor.stream.get_length())  # never the same beginning twice
 
-func _stop(seconds: float, with_clicks: bool) -> void:
+func _stop(seconds: float) -> void:
 	if state == "stopping" and down <= seconds:
 		return
 	state = "stopping"
 	down = seconds
-	if with_clicks:
-		clicks.stream = Machine.stream("clicks")
-		_play(clicks)
 
-func _play(p: AudioStreamPlayer3D) -> void:
-	p.bus = Acoustics.world_bus()
-	if Sfx.available():
-		Acoustics.muffle(p, p == motor)
-		p.play()
+# The muffle rechecks a loop and puts it back on a bus that rings with the room: take it off again in the same tick.
+func _physics_process(_delta: float) -> void:
+	if state == "running" or state == "stopping":
+		motor.bus = Machine.dry(motor.bus)
 
 # Spins up or runs down: pitch and volume of the motor follow its speed.
 func ramp(dt: float) -> void:
@@ -143,6 +141,5 @@ func _process(delta: float) -> void:
 	ramp(delta)
 
 func _exit_tree() -> void:
-	for p: AudioStreamPlayer3D in [motor, clicks]:
-		p.stop()
-		p.stream = null
+	motor.stop()
+	motor.stream = null
