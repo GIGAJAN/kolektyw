@@ -1,9 +1,10 @@
 {
-  "_comment": "Depot 6 sodium street lamps 'cobra' on building walls (#478, scripts/depot6/depot6_cobra_lamps.gd). Glowing glass plus one real SpotLight3D per working lamp with hard shadows (#693, DEPOT6_BUILD.md 3.7); the old fake ground pool is gone ('light', the same for every wall lamp: energy, range m, spot angle deg, attenuation, angleAttenuation, tilt = degrees from straight down towards its own wall, so the light washes the wall and the ground at its foot, shadow, fadeBegin/fadeLength m = distance fade, fadeShadow m = where the shadow starts to go, over the same length: far lamps are not worth a shadow pass; range is for a lamp hung at fullHeight m, a lower lamp reaches less in proportion, but at least minRange m). Each lamp: id = building id, part = index of its rect in the item (parts), side = which edge of that rect (W x0 | E x1 | S z0 | N z1; the lamp looks away from the wall), at = metres along the wall (z for W/E, x for S/N), y = height of the wall plate centre, flicker = one of the few 'alive' lamps (own mesh: stutters, drops out, warms up from brick pink). light (optional) = this lamp's own numbers over the common 'light'. The rest is merged into the zone of the building; dead ones (share 'dead', stable hash of the position) have no glow and no light; flicker lamps' light follows the glass. Keep plates off door and gate gaps. Timing keys as interiors.json mercury.flicker plus warmupFor (s) = slow warm-up from pink after a drop-out. Sizes in metres.",
+  "_comment": "Depot 6 sodium street lamps 'cobra' on building walls (#478, scripts/depot6/depot6_cobra_lamps.gd). Glowing glass plus one real SpotLight3D per working lamp with hard shadows (#693, DEPOT6_BUILD.md 3.7); the old fake ground pool is gone ('light', the same for every wall lamp: energy, range m, spot angle deg, attenuation, angleAttenuation, tilt = degrees from straight down towards its own wall, so the light washes the wall and the ground at its foot, shadow, fadeBegin/fadeLength m = distance fade, fadeShadow m = where the shadow starts to go, over the same length: far lamps are not worth a shadow pass; range is for a lamp hung at fullHeight m, a lower lamp reaches less in proportion, but at least minRange m). Each lamp: id = building id, part = index of its rect in the item (parts), side = which edge of that rect (W x0 | E x1 | S z0 | N z1; the lamp looks away from the wall), at = metres along the wall (z for W/E, x for S/N), y = height of the wall plate centre, flicker = one of the few 'alive' lamps (own mesh: stutters, drops out, warms up from brick pink). light (optional) = this lamp's own numbers over the common 'light'. The rest is merged into the zone of the building; dead ones (share 'dead', stable hash of the position) have no glow and no light; flicker lamps' light follows the glass. Keep plates off door and gate gaps. Timing keys as interiors.json mercury.flicker plus warmupFor (s) = slow warm-up from pink after a drop-out. wake = 2 | 3 (#1131): dead at the start of every raid, whatever the hash says; lights up for good when the depot's alertness reaches that level: strikeFor s of weak pink blinks, then the warm-up (timing in 'waking'). Sizes in metres.",
   "dead": 0.25,
   "model": {"plateW": 0.2, "plateH": 0.3, "plateT": 0.04, "pipe": 0.07, "armOut": 1.1, "rise": 0.22, "headW": 0.3, "headL": 0.62, "headH": 0.14, "glassW": 0.24, "glassL": 0.48, "glassT": 0.03},
   "light": {"energy": 5.0, "range": 10.5, "fullHeight": 5.5, "minRange": 6.0, "angle": 65.0, "attenuation": 1.0, "angleAttenuation": 0.4, "tilt": 32.0, "shadow": true, "fadeBegin": 35.0, "fadeLength": 10.0, "fadeShadow": 30.0},
   "flicker": {"steady": [6, 16], "burstFor": [0.4, 1.4], "dropShare": 0.25, "off": [2.5, 6], "warmupFor": 7},
+  "waking": {"strikeFor": [1.4, 2.6], "warmupFor": 7, "steady": [40, 110], "burstFor": [0.2, 0.7], "dropShare": 0.0, "off": [2.5, 6]},
   "platform": {
     "_comment": "Platform lamp posts (#554, scripts/depot6/depot6_old_platform.gd): JS depot 2 posts at x -22, -14.5, 13.5 (the middle under the canopy stays dark on purpose) plus two on the 16 m east extension. Since #648 only the post by the lit window works, with its own light (light: keys as above, shadow = hard shadows); the rest are dead. x, z = pole centre on the platform top (peron h); dead = dark glass, flicker = one of the alive ones. window (#648) = the lit station window: rect = glass x0, y0, x1, y1, glassZ = its plane, light = where the lamp stands behind it, energy, range (m), margin = degrees the cone is wider than the glass, sashHalf = half the width (m) of the sash shadows. model (m): pole 0.14 m, flat head 0.5 m, pole height 3.6 m from the platform top.",
     "model": {"height": 3.6, "poleHalf": 0.07, "headHalf": 0.25, "headT": 0.1, "glassHalf": 0.15, "glassT": 0.12},
@@ -43,8 +44,8 @@
   "lamps": [
     {"id": "halaWag", "part": 0, "side": "W", "at": 42, "y": 5.5},
     {"id": "halaWag", "part": 0, "side": "E", "at": 38.5, "y": 5.5, "flicker": true},
-    {"id": "halaLok", "part": 0, "side": "W", "at": 68, "y": 5.5},
-    {"id": "halaLok", "part": 0, "side": "E", "at": 64, "y": 5.5},
+    {"id": "halaLok", "part": 0, "side": "W", "at": 68, "y": 5.5, "wake": 3},
+    {"id": "halaLok", "part": 0, "side": "E", "at": 64, "y": 5.5, "wake": 2},
     {"id": "warsztaty", "part": 0, "side": "W", "at": 85, "y": 5.5},
     {"id": "kuznia", "part": 0, "side": "E", "at": 83, "y": 5.5},
     {"id": "odlewnia", "part": 0, "side": "W", "at": 125, "y": 5.5},
@@ -55,6 +56,6 @@
     {"id": "stolowka", "part": 0, "side": "W", "at": 71.5, "y": 3.8},
     {"id": "magMat", "part": 0, "side": "W", "at": 86.5, "y": 3.4},
     {"id": "kantor", "part": 0, "side": "S", "at": 6, "y": 5.5},
-    {"id": "garaz", "part": 0, "side": "E", "at": 114, "y": 4.5}
+    {"id": "garaz", "part": 0, "side": "E", "at": 114, "y": 4.5, "wake": 3}
   ]
 }
