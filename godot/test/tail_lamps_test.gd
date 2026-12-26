@@ -49,7 +49,9 @@ func _often(lamps: Depot6TailLamps) -> void:
 	var share := float(lit) / n
 	print("lit in %.1f%% of %d raids, by wagon %s, from %.0f to %.0f s" % [share * 100.0, n, which, seen.x, seen.y])
 	_check(absf(share - float(lamps.cfg["chance"])) < 0.02, "lit in %.3f of the raids" % share)
-	_check(which.size() == lamps.lanterns.size(), "some pair never burns")
+	var burnt := which.keys()
+	burnt.sort()
+	_check(burnt == lamps.burning() and burnt.size() == 2, "the wrong pairs burn: %s" % [burnt])
 	_check(seen.x >= float(lamps.cfg["after"][0]) and seen.y <= float(lamps.cfg["after"][1]), "lights at the wrong time")
 
 func _shown(lamps: Depot6TailLamps) -> int:

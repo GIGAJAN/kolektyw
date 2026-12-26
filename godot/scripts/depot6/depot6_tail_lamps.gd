@@ -100,11 +100,16 @@ func roll(rng_seed := -1) -> void:
 	state = NEVER
 	_burns(0.0)
 	if rng.randf() < float(cfg["chance"]):
-		pair = rng.randi_range(0, lanterns.size() - 1)
+		var can := burning()
+		pair = can[rng.randi() % can.size()]
 		state = WAITING
 		_at = rng.randf_range(float(cfg["after"][0]), float(cfg["after"][1]))
 		_burn = rng.randf_range(float(cfg["burn"][0]), float(cfg["burn"][1]))
 	set_process(state != NEVER)
+
+# The pairs that may burn: the others hang dead for good.
+func burning() -> Array:
+	return range(lanterns.size()).filter(func(i: int) -> bool: return bool(cfg["pairs"][i].get("burns", true)))
 
 # m from the player to the middle of the burning pair.
 func distance() -> float:
