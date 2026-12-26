@@ -32,6 +32,10 @@ const float GRAVEL_DAMP = 11.0;
 const float CINDER = 12.0;
 const float COAL = 13.0;
 const float PUDDLE = 14.0;
+// not pictures: whitewash of a pedestrian crossing on the asphalt (#724), drawn here
+const float PAINT = 15.0;
+const float PAINT_DIRTY = 16.0;
+const float PAINT_FRESH = 17.0;
 // ground map: weights 0..1, bilinear. Rect = min x, min z, 1/width, 1/depth (metres).
 uniform sampler2D map_ballast : filter_linear, repeat_disable;
 uniform sampler2D map_cinder : filter_linear, repeat_disable;
@@ -73,6 +77,19 @@ uniform float mud_in_dirt = 0.12;     // trodden earth: share that is mud
 uniform float weed_cut = 0.45;        // ballast grown over by a thicket
 uniform float oil_dark = 0.55;        // oil on ballast
 uniform float oil_break = 0.8;        // how much noise eats the outline of an oil patch
+
+// one worn pedestrian crossing painted on the asphalt; its size is 0 = none (set by Depot6GroundMap.install() only)
+uniform vec3 c_paint : source_color;
+uniform vec3 c_paint_fresh : source_color;
+uniform vec4 cross_rect = vec4(0.0);  // min x, min z, size x, size z (m); stripes long along x, repeated along z
+uniform float cross_stripe = 0.45;    // width of a stripe (m)
+uniform float cross_period = 1.0;     // stripe + gap (m)
+uniform vec2 cross_tracks = vec2(0.0);// z of the two wheel tracks
+uniform float cross_track_w = 0.4;    // half width of a wheel track (m)
+uniform float cross_left = 0.6;       // how much paint is left beside the tracks (0..1)
+uniform float cross_track_wear = 0.2; // and how much of that the wheels took
+uniform float cross_dirty = 0.7;      // tone of the dirty paint
+uniform float cross_seed = 0.0;
 
 varying vec3 w_pos;
 
@@ -146,6 +163,25 @@ vec3 ballast(vec2 sn) {
 	return c_ballast * min(tone, light_cap);
 }
 
+// The crossing: PAINT, PAINT_DIRTY, PAINT_FRESH or -1 where none is left. Hand-painted, so no two stripes are alike.
+float crossing(vec2 w, float g, float cell) {
+	vec2 p = w - cross_rect.xy;
+	if (p.x < 0.0 || p.y < 0.0 || p.x > cross_rect.z || p.y > cross_rect.w) return -1.0;
+	float id = floor(p.y / cross_period) + cross_seed;
+	float wob = (vnoise(w * 3.1 + cross_seed) - 0.5) * 0.07;
+	float mid = (hash12(vec2(id, 1.0)) - 0.5) * 0.12 + (hash12(vec2(id, 2.0)) - 0.5) * 0.07 * (p.x - cross_rect.z * 0.5) + wob;
+	float side = cross_stripe * 0.5 - abs((fract(p.y / cross_period) - 0.5) * cross_period - mid);
+	float ends = min(p.x - 0.2 * hash12(vec2(id, 3.0)), cross_rect.z - p.x - 0.2 * hash12(vec2(id, 4.0))) + wob;
+	float fine = mix(vnoise(w * 20.0 + 61.0), 0.5, clamp(cell / 8.0 - 0.125, 0.0, 1.0));  // far away: no pepper
+	if (min(side, ends) + g * 0.03 + (fine - 0.5) * 0.09 < 0.0) return -1.0;  // the edge has crumbled
+	float gone = 0.42 * vnoise(w * 4.5 + 13.0) + 0.3 * fine + 0.28 * vnoise(w * 0.8 + 29.0) + 0.2 * g;
+	vec2 t = (vec2(w.y) - cross_tracks + wob * 2.0) / cross_track_w;
+	float left = cross_left - 0.1 * hash12(vec2(id, 5.0)) - cross_track_wear * max(exp(-t.x * t.x), exp(-t.y * t.y));
+	if (gone > left) return -1.0;
+	if (gone < left - 0.34 && hash12(floor(w * TEXELS) + 5.0) > 0.95) return PAINT_FRESH;
+	return gone + 0.35 * vnoise(w * 9.0 + 71.0) + 0.2 * g > left - 0.03 ? PAINT_DIRTY : PAINT;
+}
+
 // Asphalt: which picture a hard pixel shows. x = layer, y = 1 where a pothole is deep enough to hold water.
 vec2 asphalt(vec2 w, float g, float cell) {
 	float layer = ASPHALT;
@@ -153,6 +189,10 @@ vec2 asphalt(vec2 w, float g, float cell) {
 	float worn = stains(w, 0.7, 5.0);
 	if (worn + g * 0.3 > 1.0 - worn_share) layer = ASPHALT_WORN;
 	if (wet + g * 0.3 > 1.0 - wet_share) layer = ASPHALT_WET;
+	if (cross_rect.z > 0.0) {  // paint lies on the road, everything below here lies on the paint
+		float painted = crossing(w, g, cell);
+		if (painted > 0.0) layer = layer == ASPHALT_WET ? PAINT_DIRTY : painted;
+	}
 	// tar patches of old repairs: crooked rectangles, not one like the other, sunk edges
 	vec2 id = floor(w / patch_m);
 	if (hash12(id + 3.0) < patch_share) {
@@ -275,6 +315,8 @@ void fragment() {
 	if (is_ballast && !coaly) {
 		col = ballast(sn);
 		if (oily) col = mix(col, c_asphalt * oil_dark, 0.7);
+	} else if (layer > PUDDLE + 0.5) {
+		col = layer == PAINT_FRESH ? c_paint_fresh : c_paint * (layer == PAINT_DIRTY ? cross_dirty : 1.0);
 	} else {
 		float part = floor(textureLod(masks, sn / (area_m * 2.3), 0.0).r * 6.0 + g * 0.4);
 		vec2 from = floor(vec2(hash12(vec2(part, 2.0)), hash12(vec2(part, 9.0))) * 512.0) / 512.0;

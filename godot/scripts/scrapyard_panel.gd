@@ -6,6 +6,7 @@ extends "res://scripts/bench_panel.gd"
 
 const Market := preload("res://scripts/market_logic.gd")
 const Elevator := preload("res://scripts/elevator_logic.gd")
+const Karma := preload("res://scripts/karma_logic.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const ScaleView := preload("res://scripts/scrapyard_scale_view.gd")
 
@@ -83,7 +84,7 @@ func page_lines() -> Array:
 		for id: String in Market.metals():
 			if Market.is_precious(id) != precious:
 				continue
-			var price := Market.price_of(_gs, id) / (1000.0 if precious else 1.0)
+			var price := Market.paid_price_of(_gs, id) / (1000.0 if precious else 1.0)
 			var change := Market.change_percent(_gs, id)
 			out.append({"id": id, "text": String(short.get(id, String(Market.metals()[id]["name"]).to_upper())), "price": Market.price_text(price),
 				"old": Market.price_text(price / (1.0 + change / 100.0)) if absf(change) >= 5.0 else "",  # a big move is corrected by pen
@@ -109,25 +110,30 @@ func _caption() -> void:
 	var metal: String = ScaleView.metal_of(id)
 	if metal != "":
 		var kg := _kg(metal)
-		view.set_caption(String(Market.metals()[metal]["name"]) + (", " + Market.format_need(metal, kg) if kg > 0.0 else ""), _metal_text(metal, kg), foot + ("    Kliknij: na wagę" if kg > 0.0 else ""))
+		view.set_caption(String(Market.metals()[metal]["name"]) + (", " + Market.format_need(metal, kg) if kg > 0.0 else ""), _talk(_metal_text(metal, kg)), foot + ("    Kliknij: na wagę" if kg > 0.0 else ""))
 	elif id == "all":
 		var sum := 0
 		for m: String in _gs.state["metals"]:
 			sum += Market.value_of(_gs, m, _kg(m))
-		view.set_caption("Sprzedaj wszystko", "Cały wózek na wagę: %s" % Market.rub_text(sum), foot)
+		view.set_caption("Sprzedaj wszystko", _talk("Cały wózek na wagę: %s" % Market.rub_text(sum)), foot)
 	elif id == "elevator":
 		_elevator_caption(foot)
 	elif note != "":
-		view.set_caption(note, "", foot + "    Esc: wróć")
+		view.set_caption(note, _talk(""), foot + "    Esc: wróć")
 	elif (_gs.state["metals"] as Dictionary).is_empty():
-		view.set_caption("Skup złomu", "Nie masz metalu do sprzedania. Spal kable w piecu na działce.", foot + "    Esc: wróć")
+		view.set_caption("Skup złomu", _talk("Nie masz metalu do sprzedania. Spal kable w piecu na działce."), foot + "    Esc: wróć")
 	else:
-		view.set_caption("Skup złomu", "Płacimy gotówką. Ceny zmieniają się codziennie.", foot + "    Esc: wróć")
+		view.set_caption("Skup złomu", _talk("Płacimy gotówką. Ceny zmieniają się codziennie."), foot + "    Esc: wróć")
+
+# The caption's text with the buyer's remark about the lids under it, when he pays less.
+func _talk(body: String) -> String:
+	var line := Karma.scrapyard_line(_gs)
+	return body if line == "" else (body + "\n" + line).strip_edges()
 
 func _metal_text(id: String, kg: float) -> String:
 	var precious := Market.is_precious(id)
 	var change := Market.change_percent(_gs, id)
-	var text := "%s %s" % [Market.price_text(Market.price_of(_gs, id) / (1000.0 if precious else 1.0)), "rub./g" if precious else "rub./kg"]
+	var text := "%s %s" % [Market.price_text(Market.paid_price_of(_gs, id) / (1000.0 if precious else 1.0)), "rub./g" if precious else "rub./kg"]
 	text += ", od wczoraj %s%d%%" % ["+" if change > 0.0 else "-", roundi(absf(change))] if absf(change) >= 0.5 else ", jak wczoraj"
 	text += ". Dostaniesz %s" % Market.rub_text(Market.value_of(_gs, id, kg)) if kg > 0.0 else ". Nie masz."
 	return text + (" Potrzebne do windy!" if Elevator.still_needed(_gs).has(id) else "")

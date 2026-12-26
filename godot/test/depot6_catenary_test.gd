@@ -66,7 +66,7 @@ func _run() -> void:
 	var space := root.get_world_3d().direct_space_state
 	var masts := 0
 	for s: Dictionary in c["supports"]:
-		if s["kind"] == "wall":
+		if s["kind"] in ["wall", "bridge"]:
 			continue
 		for z: float in ([float(s["z"]), float(s["z2"])] if s.has("z2") else [float(s["z"])]):
 			masts += 1

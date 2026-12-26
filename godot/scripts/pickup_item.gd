@@ -8,6 +8,7 @@ const Sfx := preload("res://scripts/sfx.gd")
 const BottleScript := preload("res://scripts/thrown_bottle.gd")
 const SausageScript := preload("res://scripts/thrown_sausage.gd")
 const SackItems := preload("res://scripts/bag_sack_items.gd")
+const ManholeArt := preload("res://scripts/manhole_art.gd")
 const ScrapCart := preload("res://scripts/scrap_cart.gd")
 
 var item_id := ""
@@ -53,6 +54,10 @@ func _ready() -> void:
 		"pack", "splint", "flask", "tin", "catcon", "rock":  # the same model as in the bag (#784, #785, #786); it lies on its own base
 			mesh.mesh = SackItems.mesh_of(item_id)
 			mat = SackItems.material()
+			half_h = 0.0
+		"lid":  # the manhole lid (#1128), the same mesh as the one in the street, flat on the floor
+			mesh.mesh = ManholeArt.lid_mesh()
+			mat = ManholeArt.material()
 			half_h = 0.0
 		"bottle":  # lying on its side (#755)
 			mesh.mesh = BottleScript.build_mesh()

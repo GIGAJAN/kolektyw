@@ -310,6 +310,18 @@ static func _hold(sh: Shape, s: Dictionary, p: Dictionary, parts: Dictionary, k:
 			_chain(sh, to, w, int(k["discsAnchor"]), parts)
 		return
 	var up := rail_top()
+	if s["kind"] == "bridge":  # short: the cable on two discs, the contact wire on an arm from a bracket under the deck
+		var under := float(s["under"])
+		_chain(sh, Vector3(t.x, under + 0.12, t.z), t, 2, parts)
+		var bz := c.z - float(p["zigzag"]) * 1.35
+		var arm := Vector3(c.x, c.y + 0.3, bz)
+		sh.bar(arm - Vector3(0, 0.08, 0), Vector3(c.x, under + 0.12, bz), 0.03, 0.03, STEEL, 0.0)
+		var end := c + Vector3(0, 0.12, 0)
+		var on := (end - arm).normalized()
+		_chain(sh, arm, arm + on * (float(parts["discH"]) * 2.0 + 0.12), 2, parts)
+		sh.tube(arm + on * (float(parts["discH"]) * 2.0 + 0.12), end, 4, float(k["armTubeR"]) * 0.75, float(k["armTubeR"]) * 0.75, STEEL, true)
+		sh.tube(end, c, 3, 0.014, 0.014, STEEL, false)
+		return
 	var knot := t + Vector3(0, float(parts["hangLen"]), 0)
 	_chain(sh, knot, t, int(k["discsSuspension"]), parts)
 	var from: Vector3

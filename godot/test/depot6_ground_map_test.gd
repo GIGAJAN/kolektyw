@@ -52,6 +52,10 @@ func _run() -> void:
 		var pn := String(prm["name"])
 		_check(prm["type"] != TYPE_OBJECT or pn.begins_with("map_") or pn in ["pics", "masks"], "unknown texture: %s" % pn)
 	_check_pictures(mat)
+	# the worn crossing at the east gatehouse (#724) lies on the ring road, and only while depot 6 is loaded
+	var cr: Vector4 = mat.get_shader_parameter("cross_rect")
+	_check(cr.z > 0.0 and cr.w > 0.0, "the crossing should have a size")
+	_check(_w("asphalt", cr.x + cr.z * 0.5, cr.y + cr.w * 0.5) > 0.9 and _w("asphalt", cr.x + cr.z * 0.5, cr.y - 1.0) < 0.1, "the crossing should span the road")
 	# main line z = 0 (ballast strip 3.4 m wide): strongly ballast on the line, ~1 m beside the rail still, far off none
 	_check(_w("ballast", -50.0, 0.0) > 0.9, "ballast under the main line: %.2f" % _w("ballast", -50.0, 0.0))
 	_check(_w("ballast", -50.0, 1.7) > 0.9, "ballast 1.7 m beside the track: %.2f" % _w("ballast", -50.0, 1.7))
@@ -60,6 +64,12 @@ func _run() -> void:
 	_check(_w("asphalt", -95.0, 60.0) > 0.9, "asphalt in the road middle: %.2f" % _w("asphalt", -95.0, 60.0))
 	_check(_w("asphalt", -93.1, 60.0) < 0.5, "asphalt edge crumbles: %.2f" % _w("asphalt", -93.1, 60.0))
 	_check(_w("cinder", -93.1, 60.0) > 0.9, "cinder under the road edge: %.2f" % _w("cinder", -93.1, 60.0))
+	# rounded bends: ring road corner round (10, 30): grass outside the curve, asphalt filled in on the inside, whole road between
+	_check(_w("asphalt", 10.8, 30.8) < 0.05 and _w("cinder", 10.1, 30.1) < 0.3, "the outside of a bend should be cut round")
+	_check(_w("asphalt", 16.4, 36.4) > 0.9, "the inside of a bend should be filled: %.2f" % _w("asphalt", 16.4, 36.4))
+	_check(_w("asphalt", 14.0, 34.0) > 0.9, "asphalt in the middle of a bend")
+	_check(_w("asphalt", -29.0, 91.6) > 0.9 and _w("asphalt", 31.5, 155.5) > 0.9 and _w("asphalt", 29.7, 155.4) > 0.9, "road ends stay square")
+	_check(_w("asphalt", 34.0, 67.0) > 0.9, "no cinder line where two road pieces meet")
 	# real-life spacing: a fire road runs 5 m from the hall wall (x -88), the office's main door (x -63.5) does not open onto the gate road
 	for rd in GameData.load_data("depot6/areas")["ROADS"]:
 		if rd["id"] == "west":
@@ -108,6 +118,7 @@ func _run() -> void:
 	await process_frame
 	_check(not Depot6GroundMap.on and Depot6GroundMap.images.is_empty(), "the map should be off after leaving depot 6")
 	_check(Depot6GroundMap.material().get_shader_parameter("map_on") == 0.0, "the shader should be switched off")
+	_check(Depot6GroundMap.material().get_shader_parameter("cross_rect") == Vector4(), "no crossing outside depot 6")
 	if _fails.is_empty():
 		print("DEPOT6_GROUND_MAP OK")
 		quit(0)

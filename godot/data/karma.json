@@ -1,0 +1,27 @@
+{
+  "_comment": "Karma (#1128). Every stolen manhole lid costs lidCost (floor min). At newsAtMinutes (06:00) the radio tells who fell in: the tier is the last one whose atOrBelow is at or above the karma, it adds its heat. A morning with no theft gives recoverPerDay back (up to 0). The scrapyard pays less: 1.0 at karma 0, linear down to priceMultMin at priceFloorKarma. Nobody ever dies and the victim is never mocked.",
+  "min": -100,
+  "lidCost": 10,
+  "recoverPerDay": 5,
+  "newsAtMinutes": 360,
+  "priceFloorKarma": -60,
+  "priceMultMin": 0.85,
+  "texts": {"scrapyard": "Ludzie gadają o włazach: skup płaci %d%% mniej"},
+  "tiers": [
+    {"atOrBelow": 0, "heat": 10, "news": [
+        {"id": "but", "headline": "Przechodzień zgubił but w studzience bez włazu.", "detail": "But numer 43, brązowy, lewy. Właściciel dotarł do pracy na jednej nodze."},
+        {"id": "listonosz", "headline": "Listonosz wpadł po kolana do otwartej studzienki.", "detail": "Nic mu nie jest. Emerytury dojdą jutro, trochę wilgotne."},
+        {"id": "ominela", "headline": "Starsza pani w ostatniej chwili ominęła dziurę po włazie.", "detail": "Pani Zinaida, lat 78, prosi, żeby ten, kto go wziął, oddał. Bez pytań."}
+    ]},
+    {"atOrBelow": -20, "heat": 20, "news": [
+        {"id": "gips", "headline": "Starsza pani wpadła do studzienki bez włazu.", "detail": "Pani Zinaida, lat 78, ma nogę w gipsie. Wyciągnęli ją sąsiedzi. Siatka z ziemniakami ocalała."},
+        {"id": "chleb", "headline": "Kolejny wypadek przy otwartej studzience.", "detail": "Pani Walentyna szła po chleb. Złamana ręka. Wnuczka pyta w radiu, komu był potrzebny ten właz."},
+        {"id": "nauczyciel", "headline": "Emerytowany nauczyciel spadł do studzienki.", "detail": "Złamana noga i zbite okulary. Dawni uczniowie noszą mu obiady."}
+    ]},
+    {"atOrBelow": -50, "heat": 30, "news": [
+        {"id": "antonina", "headline": "Starsza pani w ciężkim stanie po upadku do studzienki.", "detail": "Pani Antonina, lat 81, przeleżała w kanale do rana. Lekarze mówią, że wyjdzie z tego, ale nieprędko."},
+        {"id": "ortopedia", "headline": "W szpitalu brakuje łóżek na ortopedii.", "detail": "To już kolejna osoba wyciągnięta z otwartej studzienki. Pani Raisa jeszcze się nie obudziła. Rodzina czeka na korytarzu."},
+        {"id": "milicja", "headline": "Milicja szuka złodziei włazów.", "detail": "Po wczorajszym wypadku starsza pani jest po operacji. Ludzie stawiają przy dziurach krzesła i gałęzie, żeby nikt więcej nie wpadł."}
+    ]}
+  ]
+}

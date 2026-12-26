@@ -338,7 +338,7 @@
   "nav": {
     "_comment": "Walkable mesh for the guards (#535, scripts/depot6/depot6_nav.gd), baked at runtime from the static colliders, so it always matches the map. cellSize 0.15 makes agentRadius 0.3 exactly 2 cells; with 0.35 the 1.0 m back-room doors at z 55.3 closed (bake time the same, about 1 s). bakeY0/bakeY1 cut the bake box (roofs, wall tops). After the bake only what the main gate reaches is kept; polygons in the inspection pits below pitBelowY are dropped (guards stay out of them).",
     "agentRadius": 0.3, "agentHeight": 1.8, "maxClimb": 0.3, "maxSlope": 40, "cellSize": 0.15, "cellHeight": 0.1,
-    "bakeY0": -4, "bakeY1": 11, "pitBelowY": -0.3, "debugAlpha": 0.35, "debugLift": 0.05
+    "bakeY0": -4, "bakeY1": 11, "pitBelowY": -0.3, "platformHop": { "y": 0.76, "off": 0.6, "edges": [[-34, -1.65, 1], [-30, -1.65, 1], [-26, -1.65, 1], [-22, -1.65, 1], [-18, -1.65, 1], [-14, -1.65, 1], [-10, -1.65, 1], [-6, -1.65, 1], [-2, -1.65, 1], [2, -1.65, 1], [6, -1.65, 1], [10, -1.65, 1], [14, -1.65, 1], [18, -1.65, 1], [22, -1.65, 1], [26, -1.65, 1], [30, -1.65, 1], [-32, -5, -1], [-26, -5, -1], [-17, -5, -1], [-14, -5, -1], [15, -5, -1], [20, -7.15, -1]] }, "debugAlpha": 0.35, "debugLift": 0.05
   },
 
   "graveyardGrowth": {
