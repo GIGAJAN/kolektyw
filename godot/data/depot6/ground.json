@@ -15,6 +15,20 @@
   "puddle": { "perGate": 2, "perFenceGate": 1, "fanMin": 0.15, "fanMax": 0.8, "sizeMin": 0.7, "sizeMax": 1.5, "spill": 1.0, "seed": 31, "_comment": "flat dark puddles in the mud in front of gates and fence gates" },
   "fenceGate": { "radius": 2.6, "mudShare": 0.4 },
   "crossing": { "min": [23.6, 30], "max": [26.2, 36], "stripe": 0.45, "period": 1.0, "tracks": [32.1, 33.9], "track_w": 0.4, "left": 0.55, "track_wear": 0.18, "dirty": 0.68, "seed": 3, "_comment": "worn whitewash crossing on the ring road at the east gatehouse (#724): min/max x,z; stripes along x, `stripe` m wide, one every `period` m along z; tracks = z of the wheel tracks, track_w their half width; left = share of paint left, track_wear = taken off by wheels; dirty = tone of the dirty paint" },
+  "blend": {
+    "_comment": "Places that melt into each other (#1147, scripts/depot6/depot6_ground_blend.gd): inside `rect` [x0, z0, x1, z1] nothing ends along a line. A look sample: only the strip between the tin garages and the wagon graveyard; a bigger rect spreads it. flat = rects where the raised patches of areas.json are left out, so none ends in a step.",
+    "rect": [34, 77, 100, 99], "flat": [[34, 77, 80, 99], [80, 88, 100, 99]], "seed": 1147,
+    "_wild": "how overgrown, 0 at from_z .. 1 at to_z (and from_x .. to_x off the road), the edge pushed up to `wander` m back and forth in waves of big_m and small_m; clearings of about clearing_m in it (clearing: -1..1, lower = more of them). The ground and the growth both follow it.",
+    "wild": { "from_z": 84.0, "to_z": 93.5, "from_x": 33.5, "to_x": 40.0, "wander": 4.0, "big_m": 9.0, "small_m": 2.6, "clearing": 0.25, "clearing_m": 5.0 },
+    "_dug": "earth of the old allotments: patches of about size_m, west of to_x (east of it lies the heat node); cut -1..1, lower = more",
+    "dug": { "to_x": 80, "size_m": 5.5, "cut": 0.15 },
+    "_ballast": "stones: whole up to `full` m from the track's middle, none from `none` m on, that edge pushed `wander` m in waves of wander_m",
+    "ballast": { "full": 1.8, "none": 4.0, "wander": 1.3, "wander_m": 3.4 },
+    "_path": "paths marked `winds` in areas.json: inner = weight of the trodden earth, spill = ragged brim (m), width uneven by this share in waves of uneven_m; grown = how much of the middle is lost where grass came back, in stretches of grown_m",
+    "path": { "inner": 0.95, "spill": 0.45, "uneven": 0.32, "uneven_m": 3.2, "grown": 0.5, "grown_m": 6.0 },
+    "_shader": "loose = share of single stones lying beyond the edge of the ballast, stone = cells per metre they are set in, weeds / rust = share of the ballast with weeds and rust dust in it, damp = this much more of the footpaths is dark and wet, feather = m over which the look gives way at the rect's edge",
+    "shader": { "loose": 0.85, "stone": 7.0, "weeds": 0.42, "rust": 0.16, "damp": 0.45, "feather": 1.6 }
+  },
   "shader": {
     "_comment": "uniforms of ground_wear.gdshader (its comments say what each does). The look of each kind is a photo picture (#692, tools/bake_photo_ground.py); shares are 0..1 of the area.",
     "roughness": 0.92, "puddle_rough": 0.6, "specular": 0.15,

@@ -310,6 +310,8 @@ static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictio
 	# 3. paths: trodden dirt, not full weight so the grass pokes through the middle, ragged brim
 	var pg: Dictionary = g["path"]
 	for pa in areas["PATHS"]:
+		if pa.get("winds", false):
+			continue  # drawn by Depot6GroundBlend
 		var pts2: Array = pa["pts"]
 		for i in range(1, pts2.size()):
 			var rc := _strip_rect(pts2[i - 1], pts2[i], float(pa["w"]))
@@ -385,6 +387,8 @@ static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictio
 	for k in KINDS:
 		if k != "ballast":
 			(p.imgs[k] as Image).fill_rect(p.px(y.position.x, y.position.y, y.end.x, y.end.y), Color.BLACK)
+	if g.has("blend") and (areas["PATHS"] as Array).any(func(q: Dictionary) -> bool: return q.get("winds", false)):  # only depot 6 itself: other places borrow these numbers, not its paths (#1147)
+		Depot6GroundBlend.paint(p, areas, trk["TRACKS"], g, GameData.load_data("depot6/wild_plots")["beds"])
 	return {"images": p.imgs, "rect": Vector4(org.x, org.y, 1.0 / size.x, 1.0 / size.y)}
 
 # Weight 0..1 of one kind at a world position (tests and tools); 0 outside the map or with no map.
@@ -420,6 +424,7 @@ static func install() -> void:
 		mat.set_shader_parameter("map_" + k, ImageTexture.create_from_image(_under_slabs(k, images[k])))
 	mat.set_shader_parameter("map_rect", rect)
 	_crossing(mat, GameData.load_data("depot6/ground")["crossing"])
+	_blend(mat, GameData.load_data("depot6/ground").get("blend", {}))
 	mat.set_shader_parameter("map_on", 1.0)
 	on = true
 
@@ -432,11 +437,22 @@ static func _crossing(mat: ShaderMaterial, c: Dictionary) -> void:
 	for k: String in ["stripe", "period", "track_w", "left", "track_wear", "dirty", "seed"]:
 		mat.set_shader_parameter("cross_" + k, float(c[k]))
 
+# Real stones instead of the plain ballast colour, inside one rect (#1147): the pictures of the bed under the rails, so there is no join.
+static func _blend(mat: ShaderMaterial, b: Dictionary) -> void:
+	if b.is_empty():
+		return
+	var r: Array = b["rect"]
+	mat.set_shader_parameter("blend_rect", Vector4(r[0], r[1], r[2], r[3]))
+	mat.set_shader_parameter("track_pics", Depot6TrackMesh.material().get_shader_parameter("pics"))
+	for k: String in b["shader"]:
+		mat.set_shader_parameter("blend_" + k, float(b["shader"][k]))
+
 # Depot 6 calls this when it leaves the tree: the material falls back to plain grass.
 static func clear() -> void:
 	if _mat != null:
 		_mat.set_shader_parameter("map_on", 0.0)
 		_mat.set_shader_parameter("cross_rect", Vector4())
+		_mat.set_shader_parameter("blend_rect", Vector4())
 		for k in KINDS:
 			_mat.set_shader_parameter("map_" + k, null)
 	on = false

@@ -1,0 +1,58 @@
+{
+  "_comment": "What is left of the wild allotments between the tin garages and the wagon graveyard of depot 6 (#1147, a look sample): scripts/depot6/depot6_wild_plots.gd. Map metres, y up. Shapes: tools/bake_depot_props.py, set 'wild' (tools/depot_wild_shapes.py reads the beds from here: bake again after changing their size). The ground under it: ground.json 'blend'.",
+  "_beds": "the sunken black beds: [x, z, length, width, degrees]. Their earth is painted on the ground map; their rotten boards are the pieces bed0, bed1 ...",
+  "beds": [
+    [42.6, 80.9, 4.2, 1.5, 6],
+    [53.3, 80.4, 3.4, 1.7, -8],
+    [54.2, 84.6, 4.6, 1.3, 11],
+    [64.6, 81.2, 3.8, 1.9, -5],
+    [73.4, 80.9, 4.8, 1.4, 9],
+    [72.6, 84.6, 3.0, 1.6, -13],
+    [43.4, 84.6, 2.8, 1.3, -10]
+  ],
+  "_pieces": "[piece, x, z, degrees round the middle]. 0 keeps the map's axes; the shed is open to the south (-z).",
+  "pieces": [
+    ["shed", 47.5, 81.6, 0],
+    ["heap", 68.3, 85.55, 0],
+    ["pale_flat", 50.6, 85.0, 14],
+    ["pale_lean", 62.4, 84.3, 97],
+    ["pale_broken", 40.2, 86.2, -20],
+    ["pale_lean", 76.6, 84.2, 172],
+    ["pale_broken", 57.2, 82.6, 78],
+    ["pale_flat", 70.2, 91.0, -34],
+    ["barrel", 49.75, 82.0, 25],
+    ["barrel_down", 65.9, 83.9, -35],
+    ["boards", 51.3, 82.6, 40],
+    ["boards", 75.0, 86.0, -65],
+    ["tin", 45.0, 82.9, 15],
+    ["tin", 66.4, 86.9, 130],
+    ["tripod", 64.9, 80.9, 0],
+    ["tripod", 41.6, 80.8, 120],
+    ["cabbage0", 52.4, 80.3, 0], ["cabbage1", 53.6, 80.7, 70], ["cabbage0", 54.3, 80.1, 200], ["cabbage1", 72.2, 80.6, 10], ["cabbage0", 73.9, 81.1, 140],
+    ["stalk0", 43.7, 81.1, 0], ["stalk1", 44.2, 80.6, 40], ["stalk2", 52.6, 84.4, 0], ["stalk0", 55.6, 84.9, 60], ["stalk1", 54.0, 84.3, 110],
+    ["stalk2", 63.4, 81.4, 20], ["stalk0", 66.0, 80.7, 80], ["stalk1", 71.9, 84.9, 0], ["stalk2", 73.4, 84.2, 50], ["stalk0", 74.9, 81.3, 130],
+    ["stalk1", 46.0, 80.2, 15], ["stalk0", 49.2, 80.5, 75], ["stalk2", 42.9, 84.4, 0], ["stalk1", 69.9, 85.2, 30], ["stalk2", 66.7, 84.7, 95]
+  ],
+  "_solids": "[x0, x1, y0, y1, z0, z1]: three walls of the shed (open to the south, no roof) and the heap. Nothing else here is solid.",
+  "solids": [
+    [46.2, 46.3, 0, 2.05, 80.6, 82.6],
+    [48.7, 48.8, 0, 2.05, 80.6, 82.6],
+    [46.2, 48.8, 0, 2.05, 82.5, 82.6],
+    [67.0, 69.6, 0, 1.25, 85.0, 86.1]
+  ],
+  "_keep_clear": "[x0, x1, z0, z1] where nothing grows: the shed and the step in front of it, the heap, the barrels, the first garage beds, the heat node and its yard, the poplar's foot.",
+  "keep_clear": [
+    [46.0, 49.0, 79.4, 82.7], [66.9, 69.7, 84.9, 86.2], [49.4, 50.1, 81.6, 82.4], [65.3, 66.5, 83.4, 84.4],
+    [40.6, 44.6, 80.2, 81.6], [51.6, 55.0, 79.5, 81.3], [62.7, 66.5, 80.2, 82.2], [71.0, 75.8, 80.1, 81.7],
+    [80.0, 100.0, 76.0, 88.35], [35.8, 36.6, 94.1, 94.9], [58.4, 60.6, 76.0, 79.0]
+  ],
+  "_growth": "fields = rects [x0, x1, z0, z1] where so many bushes, tall weeds and grass tufts are TRIED; each is kept with a chance: floor + the rest x wildness ^ fall, and in clumps of about clump_m. path = m kept free beside a path, dry = share of straw, h = height of the tufts.",
+  "growth": {
+    "seed": 1147, "path": 0.5, "dry": 0.5, "h": [0.45, 1.15], "fall": 0.8, "clump": 0.45, "clump_m": 3.1,
+    "fields": [
+      {"rect": [38, 80, 77.6, 92], "floor": 0.05, "bushes": 90, "weeds": 210, "tufts": 1150},
+      {"rect": [80, 100, 88.35, 92], "floor": 0.3, "bushes": 22, "weeds": 60, "tufts": 260},
+      {"rect": [34.3, 38, 78, 99], "floor": 0.16, "bushes": 14, "weeds": 40, "tufts": 170}
+    ]
+  }
+}
