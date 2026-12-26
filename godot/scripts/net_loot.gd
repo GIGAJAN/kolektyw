@@ -217,7 +217,7 @@ func _ask_lever(place_id: String, box_id: String) -> void:
 		_lever_down.rpc_id(from, place_id, box_id, _levers[k])
 
 func _server_lever(id: int, place_id: String, box_id: String, on: bool) -> void:
-	var known := (GameData.load_data("depot6/boxes")["BOXES"] as Array).any(func(b: Dictionary) -> bool: return b["id"] == box_id) or box_id.begins_with("cat_")  # catalytic_car.gd's "taken" / "cut" flags (#862)
+	var known := (GameData.load_data("depot6/boxes")["BOXES"] as Array).any(func(b: Dictionary) -> bool: return b["id"] == box_id) or box_id == "water_valve" or box_id.begins_with("cat_")  # depot6_water_valve.gd (#1125); catalytic_car.gd's "taken" / "cut" flags (#862)
 	if not _net.players.has(id) or _net.raid == null or _net.raid.raid_place != place_id or not known:
 		return
 	# A car's two flags are claims, and the host decides them (#1035): one person under a car, one cut of it.

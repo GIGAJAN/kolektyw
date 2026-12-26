@@ -117,6 +117,32 @@
       "label": ""
     },
     {
+      "id": "kladkaOs",
+      "rect": {
+        "x0": 40,
+        "x1": 60,
+        "z0": 147.1,
+        "z1": 148.3
+      },
+      "h": 0.8,
+      "rails": ["z1"],
+      "posts": false,
+      "label": "kładka nad osadnikami"
+    },
+    {
+      "id": "pomSuw",
+      "look": "photo",
+      "rect": {
+        "x0": 69,
+        "x1": 79.4,
+        "z0": 143.9,
+        "z1": 145.1
+      },
+      "h": 2.8,
+      "host": "suw",
+      "label": ""
+    },
+    {
       "id": "antMag",
       "look": "photo",
       "rect": {
@@ -304,6 +330,19 @@
         "z1": 139
       },
       "to": 6,
+      "up": "-x"
+    },
+    {
+      "id": "stSuw",
+      "look": "photo",
+      "rect": {
+        "x0": 79.4,
+        "x1": 83.2,
+        "z0": 143.9,
+        "z1": 145.1
+      },
+      "to": 2.8,
+      "host": "suw",
       "up": "-x"
     },
     {

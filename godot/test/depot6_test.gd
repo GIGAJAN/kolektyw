@@ -226,7 +226,7 @@ func _test_cells() -> void:
 	_check(lak != null and wag != null, "cells lakiernia / hale missing")
 	if lak == null or wag == null:
 		return
-	_check(_builder.cells.cells.size() == 6, "expected 6 cells (lakiernia, hale, kuznia, odlewnia, sprez, wezel), have %d" % _builder.cells.cells.size())
+	_check(_builder.cells.cells.size() == 7, "expected 7 cells (lakiernia, hale, kuznia, odlewnia, sprez, wezel, suw), have %d" % _builder.cells.cells.size())
 	_player.global_position = Vector3(31.5, 0.02, 33)  # outside the east gate, far from every hall
 	_builder.update_cells()
 	for c in _builder.cells.cells:

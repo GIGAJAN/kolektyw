@@ -1,0 +1,23 @@
+{"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
+  {"piece": "filter_1", "layer": "solid", "at": 0, "vertices": 1634, "corners": 5574},
+  {"piece": "filter_2", "layer": "solid", "at": 45172, "vertices": 1519, "corners": 5214},
+  {"piece": "filter_3", "layer": "solid", "at": 87294, "vertices": 1540, "corners": 5346},
+  {"piece": "filter_3", "layer": "cut", "at": 130238, "vertices": 48, "corners": 210},
+  {"piece": "filter_4", "layer": "solid", "at": 131750, "vertices": 1519, "corners": 5214},
+  {"piece": "pipes", "layer": "solid", "at": 173872, "vertices": 728, "corners": 2628},
+  {"piece": "pump", "layer": "solid", "at": 194576, "vertices": 849, "corners": 2874},
+  {"piece": "pump_open", "layer": "solid", "at": 217958, "vertices": 766, "corners": 2622},
+  {"piece": "lab_table", "layer": "solid", "at": 239170, "vertices": 1553, "corners": 5076},
+  {"piece": "lab_cabinet", "layer": "solid", "at": 281216, "vertices": 1844, "corners": 6198},
+  {"piece": "main_east", "layer": "solid", "at": 331824, "vertices": 223, "corners": 960},
+  {"piece": "main_west", "layer": "solid", "at": 338786, "vertices": 139, "corners": 600},
+  {"piece": "headwall", "layer": "solid", "at": 343132, "vertices": 156, "corners": 444},
+  {"piece": "valve", "layer": "solid", "at": 347092, "vertices": 653, "corners": 2100},
+  {"piece": "valve_wheel", "layer": "solid", "at": 364634, "vertices": 308, "corners": 954},
+  {"piece": "tank", "layer": "solid", "at": 372762, "vertices": 450, "corners": 1506},
+  {"piece": "basin_walls", "layer": "cut", "at": 385086, "vertices": 264, "corners": 396},
+  {"piece": "basin_litter", "layer": "cut", "at": 390366, "vertices": 128, "corners": 192},
+  {"piece": "basin_wreck", "layer": "solid", "at": 392926, "vertices": 872, "corners": 2136},
+  {"piece": "basin_wreck", "layer": "cut", "at": 413678, "vertices": 4, "corners": 6},
+  {"piece": "basin_afloat", "layer": "solid", "at": 413758, "vertices": 48, "corners": 72}
+]}

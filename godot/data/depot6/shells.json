@@ -18,23 +18,24 @@
   "height": {
     "halaWag": 10, "halaLok": 10, "lakiernia": 10, "warsztaty": 10, "przybudowka": 6, "kuznia": 7, "socjal": 4, "zaplecze": 10,
     "odlewnia": 14, "biuro": 10, "lokomotywownia": 8, "magazyn": 7, "kotlownia": 6, "kantor": 7, "garaz": 5.5,
-    "stolowka": 4.5, "bar": 3.2, "magMat": 5.5, "g1_*": 2.6, "g2_*": 2.6, "g2b_*": 2.6, "garMur": 3, "wezel": 2.8
+    "stolowka": 4.5, "bar": 3.2, "magMat": 5.5, "g1_*": 2.6, "g2_*": 2.6, "g2b_*": 2.6, "garMur": 3, "wezel": 2.8, "suw": 6.2
   },
   "heightDefault": 3.2,
   "_flushStepsComment": "The wall of the tall part above a lower annex (office: lobby and gatehouse) stands in line with the facade, starts at this height and gets the same facade (depot6_walls.gd _flush_step).",
-  "flushSteps": { "biuro": 3.3 },
+  "flushSteps": { "biuro": 3.3, "suw": 3.4 },
   "partHeight": {
     "biuro": { "1": 4, "2": 3.6 },
     "stolowka": { "1": 4.5 },
     "magMat": { "1": 4.5 },
     "garaz": { "1": 3.5 },
+    "suw": { "1": 3.4 },
     "lokomotywownia": { "1": 5, "2": 5 },
     "odlewnia": { "1": 9, "2": 11 }
   },
 
   "wallColor": {
     "biuro": "silicate", "portiernia": "silicate", "kantor": "silicate", "budkaWag": "silicate", "sprez": "silicate",
-    "pompownia": "silicate", "stolowka": "silicate", "magMat": "silicate", "socjal": "silicate",
+    "pompownia": "silicate", "suw": "silicate", "stolowka": "silicate", "magMat": "silicate", "socjal": "silicate",
     "g1_*": "rust", "g2_*": "rust", "g2b_*": "rust",
     "garMur": "plaster", "magFarb": "plaster", "garaz": "plaster", "piaskownica": "plaster"
   },
@@ -178,7 +179,8 @@
     "garMur": [[86, 60.9, 86, 63.5, 2.4], [86, 65.9, 86, 68.5, 2.4], [86, 70.9, 86, 73.5, 2.4]],
     "garaz": [[-13, 122, -9, 122, 4.0], [-18.6, 125.5, -17.4, 125.5]],
     "budkaWag": [[61.5, 30.5, 61.5, 31.7]],
-    "wezel": [[90.5, 82, 90.5, 83, 2.1]]
+    "wezel": [[90.5, 82, 90.5, 83, 2.1]],
+    "suw": [[67, 140, 67, 143, 3.2], [82, 138, 83.2, 138], [87.4, 147, 88.6, 147]]
   },
   "_noLeafComment": "Buildings whose person-sized doorways get no swinging leaf (depot6_doors.gd). wezel (#1103): its steel door is torn off and leans outside.",
   "noLeaf": ["wezel"],
@@ -239,14 +241,15 @@
     "garages": ["g1_*", "g2_*", "g2b_*", "garMur"],
     "yard": ["magazyn", "rampa", "budkaWag", "waga"],
     "shed": ["lokomotywownia", "piaskownica"],
-    "heatNode": ["wezel"]
+    "heatNode": ["wezel"],
+    "water": ["suw", "osadniki"]
   },
 
   "cells": {
     "lakiernia": ["lakiernia"], "hale": ["halaWag", "zaplecze", "halaLok", "warsztaty", "przybudowka"], "kuznia": ["kuznia", "socjal"],
-    "odlewnia": ["odlewnia"], "sprez": ["sprez"], "wezel": ["wezel"]
+    "odlewnia": ["odlewnia"], "sprez": ["sprez"], "wezel": ["wezel"], "suw": ["suw"]
   },
-  "cellFloor": { "lakiernia": "js:js_floor_light", "halaWag": "js:js_floor", "halaLok": "js:js_floor_heavy", "odlewnia": "js:js_floor_heavy", "sprez": "js:js_floor" },
+  "cellFloor": { "lakiernia": "js:js_floor_light", "halaWag": "js:js_floor", "halaLok": "js:js_floor_heavy", "odlewnia": "js:js_floor_heavy", "sprez": "js:js_floor", "suw": "js:js_floor_heavy" },
   "_hallFloorComment": "Hall floors by bay (Depot6Floor): steps = wear light/base/heavy of one texture; base/track/wall = step index per strip; jitter = chance a piece moves one step; gateMat on track strips within gateReach of gateX; patchMat on a patchChance share of between-track pieces; patches = fixed rects.",
   "hallFloor": {
     "lakiernia": {"steps": ["js:js_floor_light", "js:js_floor", "js:js_floor_heavy"], "bay": 6, "trackHalf": 1.9, "wallW": 1.6, "gateX": [-34], "gateReach": 6, "gateMat": "js:js_floor_heavy", "base": 0, "track": 1, "wall": 0, "trackZ": [28], "jitter": 0.4, "patchChance": 0.0},

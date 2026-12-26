@@ -1,0 +1,71 @@
+{
+  "_comment": "The old water works outside the fence, where the wild dump was (#1125, scripts/depot6/depot6_water_station.gd). The house is buildings.json 'suw' (hall + laboratory), its gantry levels.json 'pomSuw' / 'stSuw', the footbridge over the basins 'kladkaOs'. Map metres, y up. Boxes are [x0, x1, y0, y1, z0, z1].",
+  "_basins": "Three open settling basins in a row. rect = outside of the concrete, cells = the water in each [x0, x1, z0, z1]. rim = top of the walls (you walk on them), water = surface, floor = what you stand on when you fall in (tagged 'water': loud steps). steps = blocks of steps, the ways out of the water and up to the rim; none higher than 0.3, so guards can follow. At both ends, because the footbridge cuts every basin in two for a standing man.",
+  "basins": {
+    "rect": [40, 60, 143, 152.5], "rim": 0.6, "water": 0.15, "floor": -0.6, "floorT": 0.3,
+    "cells": [[40.5, 46.5, 143.5, 152], [47, 53, 143.5, 152], [53.5, 59.5, 143.5, 152]],
+    "steps": [
+      [40.5, 41.7, -0.6, 0.3, 143.5, 143.9], [40.5, 41.7, -0.6, 0.0, 143.9, 144.3], [40.5, 41.7, -0.6, -0.3, 144.3, 144.7],
+      [47, 48.2, -0.6, 0.3, 143.5, 143.9], [47, 48.2, -0.6, 0.0, 143.9, 144.3], [47, 48.2, -0.6, -0.3, 144.3, 144.7],
+      [58.3, 59.5, -0.6, 0.3, 143.5, 143.9], [58.3, 59.5, -0.6, 0.0, 143.9, 144.3], [58.3, 59.5, -0.6, -0.3, 144.3, 144.7],
+      [40.5, 41.7, -0.6, 0.3, 151.6, 152.0], [40.5, 41.7, -0.6, 0.0, 151.2, 151.6], [40.5, 41.7, -0.6, -0.3, 150.8, 151.2],
+      [47, 48.2, -0.6, 0.3, 151.6, 152.0], [47, 48.2, -0.6, 0.0, 151.2, 151.6], [47, 48.2, -0.6, -0.3, 150.8, 151.2],
+      [58.3, 59.5, -0.6, 0.3, 151.6, 152.0], [58.3, 59.5, -0.6, 0.0, 151.2, 151.6], [58.3, 59.5, -0.6, -0.3, 150.8, 151.2],
+      [40.5, 41.7, 0, 0.3, 152.5, 152.9], [47, 48.2, 0, 0.3, 152.5, 152.9], [58.3, 59.5, 0, 0.3, 152.5, 152.9],
+      [40.5, 41.7, 0, 0.3, 142.6, 143], [58.3, 59.5, 0, 0.3, 142.6, 143],
+      [39.2, 39.6, 0, 0.27, 147.1, 148.3], [39.6, 40, 0, 0.54, 147.1, 148.3]
+    ]
+  },
+  "_valve": "The big valve on the main between the basins and the hall, and the thick pipe that goes under the road towards the works. The valve drains the basins (\"drain\" below); there is no way through the pipe yet (wanted later). pipe = [axis x from, to, z of the axis, y of the axis, radius]; 1.4 m across, so that a crouching man (1.17) fits when it opens one day.",
+  "mains": [[60, 67, 148.0, 0.25, 0.7], [36.2, 40, 151.2, 0.25, 0.7]],
+  "_drain": "Hold E on the wheel (scripts/depot6/depot6_water_valve.gd). seconds = the whole work, it keeps what you did when you let go; noise = the screech while you turn (1 = a sprint, 0.9 = the main switch of an electrical box), openNoise = the clunk at the end. drainSeconds = from full to dry. lootShows = pieces are seen and can be taken once the water stands less than this above them; wetBelow = deeper than this steps sound like water, else like a puddle. wheelAt / wheelTilt = middle of the wheel and the lean of its spindle. afloat = pieces that ride down with the water and come to rest at height rest. The pieces on the floor: loot_roll.json area 'water'.",
+  "drain": {
+    "seconds": 10.0, "noise": {"level": 0.8, "holdS": 0.3}, "openNoise": {"level": 0.9, "holdS": 1.0},
+    "drainSeconds": 35.0, "lootShows": 0.1, "wetBelow": 0.12,
+    "wheelAt": [63.6, 1.33, 147.76], "wheelTilt": -112.0, "wheelTurns": 2.5,
+    "volume": {"screech": 0.5, "clunk": 0.7, "drain": 0.55},
+    "prompt": "Odkręć zawór", "promptMore": "Kręć dalej",
+    "afloat": [{"piece": "basin_afloat", "at": [50.85, 0.16, 151.15], "rest": -0.578}]
+  },
+  "partition": {"z": [140, 147], "x": [84.6, 85], "h": 3.4, "door": [142, 143.1, 2.2]},
+  "filters": {"x": [70.5, 74, 77.5, 81], "z": 146.7, "r": 1.25, "h": 4.2, "floor": 0.1},
+  "tank": {"at": [93.4, 151.3], "r": 2.1, "h": 5},
+  "_surface": "Look of the water (tools/depot_water_surface.py paints one picture over all three basins, bake again after a change). drift = metres of scum in the north-east corner of each basin, scum = how much of it (0..1), leaves = how many. reflection = the dull smear a lamp or the moon leaves on open water (shaders/cellar_water.gdshader).",
+  "surface": {"pxPerMetre": 40, "seed": 1125, "drift": 2.4, "scum": 0.42, "leaves": 900,
+    "reflection": {"strength": 0.16, "across": 0.10, "along": 1.5, "wobble": 1.6, "steps": 4, "texels": 40}},
+  "_silt": "Look of the drained floors (tools/depot_water_silt.py, bake again after a change). dry = how high a bank must lie to be cracked and pale (lower = more of it), pools = below this stands a puddle (higher = more), leaves = how many.",
+  "silt": {"pxPerMetre": 40, "seed": 2125, "dry": 0.16, "pools": -0.27, "leaves": 330,
+    "reflection": {"strength": 0.14, "across": 0.10, "along": 1.6, "wobble": 1.4, "steps": 4, "texels": 40}},
+  "_pieces": "piece of prop set 'water' (tools/bake_depot_props.py), at = [x, floor height, z], face = the way it looks.",
+  "outside": [
+    {"piece": "valve", "at": [63.6, 0, 148], "face": "N"},
+    {"piece": "main_east", "at": [60, 0, 148], "face": "N"},
+    {"piece": "main_west", "at": [36.2, 0, 151.2], "face": "N"},
+    {"piece": "headwall", "at": [35.4, 0, 151.2], "face": "N"},
+    {"piece": "tank", "at": [93.4, 0, 151.3], "face": "N"},
+    {"piece": "basin_walls", "at": [50, -0.6, 147.75], "face": "N"},
+    {"piece": "basin_litter", "at": [50, -0.6, 147.75], "face": "N"},
+    {"piece": "basin_wreck", "at": [50, -0.6, 147.75], "face": "N"}
+  ],
+  "inside": [
+    {"piece": "filter_1", "at": [70.5, 0.1, 146.7], "face": "N"},
+    {"piece": "filter_2", "at": [74, 0.1, 146.7], "face": "N"},
+    {"piece": "filter_3", "at": [77.5, 0.1, 146.7], "face": "N"},
+    {"piece": "filter_4", "at": [81, 0.1, 146.7], "face": "N"},
+    {"piece": "pipes", "at": [75, 0.1, 145.33], "face": "N"},
+    {"piece": "pump", "at": [72, 0.1, 139.35], "face": "N"},
+    {"piece": "pump_open", "at": [75.5, 0.1, 139.35], "face": "N"},
+    {"piece": "pump", "at": [79, 0.1, 139.35], "face": "N"},
+    {"piece": "lab_table", "at": [87.8, 0.1, 140.4], "face": "N"},
+    {"piece": "lab_cabinet", "at": [90.6, 0.1, 143.6], "face": "W"}
+  ],
+  "solids_outside": [
+    [62.9, 64.3, 0, 0.3, 146.3, 147.2],
+    [63.3, 63.9, 0.3, 1.5, 147.6, 148.4],
+    [35.4, 36.2, 0, 1.2, 150.1, 152.3]
+  ],
+  "solids_inside": [
+    [71, 73, 0, 0.95, 138.9, 139.8], [74.5, 76.5, 0, 0.95, 138.9, 139.8], [78, 80, 0, 0.95, 138.9, 139.8],
+    [86.2, 89.4, 0, 0.9, 140.4, 141.05], [89.9, 90.6, 0, 1.9, 142.6, 144.6]
+  ]
+}

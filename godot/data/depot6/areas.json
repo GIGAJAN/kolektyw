@@ -26,7 +26,8 @@
         "z0": 130.5,
         "z1": 156
       },
-      "label": "zarośla, stare tory, dzikie wysypisko"
+      "clear": [[31, 67, 135, 142], [38, 97, 136.5, 154.5]],
+      "label": "stara stacja uzdatniania wody w zaroślach"
     },
     {
       "kind": "thicket",
@@ -870,6 +871,20 @@
         [
           31.5,
           33
+        ]
+      ]
+    },
+    {
+      "id": "water",
+      "w": 5,
+      "pts": [
+        [
+          31.5,
+          139
+        ],
+        [
+          64,
+          139
         ]
       ]
     },
