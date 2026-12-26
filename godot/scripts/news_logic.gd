@@ -5,6 +5,7 @@ extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 const HeatLogic := preload("res://scripts/heat_logic.gd")
+const KarmaLogic := preload("res://scripts/karma_logic.gd")
 const REACTIVE_WEIGHT := 3
 
 static func _data() -> Dictionary:
@@ -143,7 +144,7 @@ static func _describe(src: Dictionary, active: Dictionary, is_new: bool) -> Dict
 
 # Hook for later systems (e.g. #435: Heat >= 50 warning): returns extra bulletin items {headline, detail, meaning, note}.
 static func extra_items(gs: Node) -> Array:
-	return HeatLogic.bulletin(gs)
+	return KarmaLogic.bulletin(gs) + HeatLogic.bulletin(gs)
 
 # Today's bulletin: the main item first, then events still running, then extras.
 static func todays_bulletin(gs: Node) -> Array:
