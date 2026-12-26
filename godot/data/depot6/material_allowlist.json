@@ -1,6 +1,6 @@
 {
   "_comment": "Justified exceptions for test/test_depot6_materials.gd (#599). nodePrefixes: nodes (path from the place root) that are not map surfaces. texturePrefixes: albedo textures that are drawn for one object (UV-mapped), not tiles. materials: resource paths allowed as they are. Every entry needs a reason in 'why'.",
-  "nodePrefixes": ["Player", "cell_hale/MoonPatches", "cell_lakiernia/MoonPatches", "cell_odlewnia/MoonPatches", "cell_hale/VL10_A", "cell_hale/VL10_B", "cell_hale/VL10_gear", "cell_hale/Shunter_", "rolling/Shunter_"],
+  "nodePrefixes": ["Player", "cell_hale/MoonPatches", "cell_lakiernia/MoonPatches", "cell_odlewnia/MoonPatches", "cell_hale/VL10_A", "cell_hale/VL10_B", "cell_hale/VL10_gear", "cell_hale/Shunter_", "rolling/Shunter_", "TailLamps/Lanterns", "TailLamps/Lit"],
   "texturePrefixes": ["res://materials/foliage/", "res://places/depot6_old/", "res://textures/photo/station_window.png", "res://materials/doors/", "res://materials/depot6_props/"],
   "materials": [],
   "why": {
@@ -9,6 +9,8 @@
     "cell_hale/VL10_gear": "the same: see cell_hale/VL10_A",
     "cell_hale/Shunter_": "the same: see cell_hale/VL10_A",
     "rolling/Shunter_": "the same: see cell_hale/VL10_A",
+    "TailLamps/Lanterns": "the tail lanterns on three wrecks (#1135): one small picture painted in code (depot6_tail_lamp_tin.gd), UV-mapped, every face has its own place in it, nothing tiles. The picture has no path, so the node is listed",
+    "TailLamps/Lit": "their lit glass and the weak red on the boards behind (tail_lamp.gdshader): an unshaded light effect, not a surface",
     "Player": "first-person arms model (skinned glb), not a map surface",
     "cell_lakiernia/MoonPatches": "the same in the paint shop",
     "cell_odlewnia/MoonPatches": "the same in the foundry",
