@@ -1,6 +1,6 @@
 # The sounds of the night call (#1133), all made in code: the old mechanical bell, and what is heard in the handset.
-# The handset sound is baked whole into one wav, "old telephone" filter included (narrow band, hiss, crackle), so there is
-# no audio bus to build and remove. "home" is your own allotment at night, heard from the hut: the plots have no
+# The handset sound is baked whole into one wav, through an old telephone of cheap plastic (narrow band, a hollow shell, a
+# carbon microphone, a noisy line), so there is no audio bus to build and remove. "home" is your own allotment at night, heard from the hut: the plots have no
 # recordings of their own, so it is made here (only the far dog is borrowed from depot 6).
 # Heavy part (handset) is pure arithmetic on arrays: night_call.gd runs it on a worker thread while the bell rings.
 extends RefCounted
@@ -12,6 +12,25 @@ const FAR_DOG := "res://places/depot/sounds/farDog.wav"
 const STEPS_FROM := 9.3     # "home": the first step
 const STEP_GAP := 1.05
 const STEPS := 7            # after the last one there is only the wind
+
+# The old telephone of cheap plastic: everything in the handset goes through this.
+const BAND_LOW := 350.0     # Hz, nothing under it
+const BAND_HIGH := 3000.0   # Hz, nothing over it
+const BAND_Q: Array[float] = [0.518, 0.707, 1.932]  # three biquads a side = a steep 6th order edge
+const SHELL := [[950.0, 4.0, 7.0], [1900.0, 5.0, 6.0], [2700.0, 6.0, 4.0]]  # the thin cup rings: Hz, Q, dB
+const COMB_SECONDS := 0.00068  # one very short echo inside the cup: boxy, nasal
+const COMB_GAIN := 0.35
+const MIC_DRIVE := {"rails": 1.5, "home": 1.7}  # how hard the carbon microphone is hit
+const MIC_LOPSIDED := 0.7   # the other half of the wave gives less: even harmonics
+const MIC_SQUEEZE := 0.5    # compression: loud moments pull the level down
+const LEVEL := {"rails": 0.55, "home": 0.48}  # peak of the content, the line comes on top
+const BUZZ_HZ := 1450.0     # the loose shell rattling on loud moments
+const BUZZ_OVER := 0.22     # envelope over which it starts
+const BUZZ_GAIN := 0.12
+const HISS_PEAK := 0.16     # hiss, hum and crackle together
+const HUM_GAIN := 0.004     # each harmonic of the 50 Hz mains that gets through (350-650 Hz)
+const DROPS := [[3.9, 0.055], [7.45, 0.07]]  # the contact lets go: at, for (never on the steps or the last silence)
+const CLICK_PEAK := 0.6
 
 # The recorded sounds "home" borrows, as samples at RATE. Main thread only (it loads).
 static func clips() -> Dictionary:
@@ -63,33 +82,59 @@ static func handset(variant: String, from: Dictionary) -> AudioStreamWAV:
 		_rails(out, rng)
 	else:
 		_home(out, rng, from)
-	_band(out)
-	if variant == "home":  # the sharp tops of knocks and grit rounded off, or all the rest would be faint beside them
-		_normalize(out, 2.2)
-		for i in out.size():
-			out[i] = tanh(out[i])
-	_normalize(out, 0.55 if variant == "rails" else 0.48)  # the crackle on top must stay under 0.78
-	_line(out, rng)
-	# the line goes dead: a dry click, then only its own noise
+	_telephone(out, variant)
+	var line := _line(SECONDS, rng)
+	for i in out.size():
+		out[i] += line[i]
+	for d: Array in DROPS:
+		var from_i := int(d[0] * RATE)
+		var length := int(d[1] * RATE)
+		for i in length:
+			out[from_i + i] *= maxf(0.0, 1.0 - minf(i, length - i) / (0.003 * RATE))
+	# the line goes dead: a dry plastic click, then only its own noise
 	var at := int((SECONDS - 0.25) * RATE)
+	var click := _silence(0.25)
+	for i in int(0.006 * RATE):
+		click[i] = (rng.randf_range(-0.5, 0.5) + (1.0 if i < 20 else 0.0)) * exp(-i / (0.002 * RATE))
+	_band(click)
+	_shell(click)
+	_normalize(click, CLICK_PEAK)
 	for i in range(at, out.size()):
-		var u := float(i - at) / RATE
-		if i - at < int(0.012 * RATE):
-			out[i] = (rng.randf_range(-0.3, 0.3) + (0.6 if u < 0.002 else 0.0)) * exp(-u / 0.003)
-		else:
-			out[i] *= 0.35
+		out[i] = line[i] * 0.6 + click[mini(i - at, click.size() - 1)]
+	_edges(out, 0.05, 0.0)
 	return _wav(out)
 
 # What is left on the line after the click: looped until you hang up.
 static func dead_line() -> AudioStreamWAV:
-	var out := _silence(4.0)
-	_line(out, _rng(17))
+	var out := _line(4.5, _rng(17)).slice(int(0.5 * RATE))  # past the filters' first moments
 	for i in out.size():
 		out[i] *= 0.6
 	var w := _wav(out)
 	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
 	w.loop_end = out.size()
 	return w
+
+# Band, cup, carbon microphone, band again, then the plastic buzzing along.
+static func _telephone(out: PackedFloat32Array, variant: String) -> void:
+	_band(out)
+	_shell(out)
+	_normalize(out, MIC_DRIVE[variant])
+	var env := 0.0
+	var fall := exp(-1.0 / (0.04 * RATE))
+	for i in out.size():
+		var x := out[i]
+		env = maxf(absf(x), env * fall)
+		x /= 1.0 + MIC_SQUEEZE * env
+		out[i] = tanh(x) if x >= 0.0 else tanh(x * MIC_LOPSIDED) / MIC_LOPSIDED * 0.8
+	_band(out)
+	_normalize(out, LEVEL[variant])
+	env = 0.0
+	for i in out.size():
+		env = maxf(absf(out[i]), env * fall)
+		if env > BUZZ_OVER:
+			var t := float(i) / RATE
+			out[i] += sin(TAU * BUZZ_HZ * t) * absf(sin(TAU * 67.0 * t)) * (env - BUZZ_OVER) * BUZZ_GAIN
+	_normalize(out, LEVEL[variant])
 
 # Wheels over rail joints far off: clack-clack, clack-clack, a long gap. The same loudness from start to end: it
 # neither comes nor goes.
@@ -131,7 +176,7 @@ static func _home(out: PackedFloat32Array, rng: RandomNumberGenerator, from: Dic
 		low += (white - low) * 0.14
 		mid += (low - mid) * 0.2
 		var gust := 0.6 + 0.3 * sin(TAU * 0.16 * t + 4.0) + 0.1 * sin(TAU * 0.41 * t + 1.0)
-		out[i] = mid * 0.42 * gust * gust
+		out[i] = mid * 0.28 * gust * gust
 	for k: Array in [[1.4, 0.17], [3.3, 0.2], [3.62, 0.09], [6.9, 0.14], [11.8, 0.07]]:
 		_tin(out, k[0], k[1], rng)
 	_creak(out, 2.3, 0.7, 0.05, rng)
@@ -181,41 +226,58 @@ static func _add(out: PackedFloat32Array, clip: PackedFloat32Array, at: float, g
 	for i in mini(clip.size(), out.size() - from):
 		out[from + i] += clip[i] * gain
 
-# The old handset: nothing much under 300 Hz or over 3000 Hz (two second-order filters each way).
+# The steep narrow band.
 static func _band(out: PackedFloat32Array) -> void:
-	for f: Array in [[300.0, true], [300.0, true], [3000.0, false], [3000.0, false]]:
-		var w: float = TAU * f[0] / RATE
-		var alpha := sin(w) / (2.0 * 0.707)
-		var c := cos(w)
-		var high: bool = f[1]
-		var b0 := ((1.0 + c) if high else (1.0 - c)) * 0.5
-		var b1 := -(1.0 + c) if high else (1.0 - c)
-		var a0 := 1.0 + alpha
-		var x1 := 0.0
-		var x2 := 0.0
-		var y1 := 0.0
-		var y2 := 0.0
-		for i in out.size():
-			var x := out[i]
-			var y := (b0 * x + b1 * x1 + b0 * x2 + 2.0 * c * y1 - (1.0 - alpha) * y2) / a0
-			x2 = x1
-			x1 = x
-			y2 = y1
-			y1 = y
-			out[i] = y
+	for q in BAND_Q:
+		for high: bool in [true, false]:
+			var w: float = TAU * (BAND_LOW if high else BAND_HIGH) / RATE
+			var alpha := sin(w) / (2.0 * q)
+			var c := cos(w)
+			var b := ((1.0 + c) if high else (1.0 - c)) * 0.5
+			_biquad(out, b, -2.0 * b if high else 2.0 * b, b, 1.0 + alpha, -2.0 * c, 1.0 - alpha)
 
-# Hiss and a slight crackle, already inside the band.
-static func _line(out: PackedFloat32Array, rng: RandomNumberGenerator) -> void:
-	var noise := _silence(float(out.size()) / RATE)
+# The thin plastic cup: its resonances and the echo off its far wall.
+static func _shell(out: PackedFloat32Array) -> void:
+	for r: Array in SHELL:
+		var w: float = TAU * r[0] / RATE
+		var q: float = r[1]
+		var alpha := sin(w) / (2.0 * q)
+		var a := pow(10.0, float(r[2]) / 40.0)
+		_biquad(out, 1.0 + alpha * a, -2.0 * cos(w), 1.0 - alpha * a, 1.0 + alpha / a, -2.0 * cos(w), 1.0 - alpha / a)
+	var late := int(round(COMB_SECONDS * RATE))
+	for i in range(out.size() - 1, late - 1, -1):
+		out[i] += out[i - late] * COMB_GAIN
+
+static func _biquad(out: PackedFloat32Array, b0: float, b1: float, b2: float, a0: float, a1: float, a2: float) -> void:
+	var x1 := 0.0
+	var x2 := 0.0
+	var y1 := 0.0
+	var y2 := 0.0
+	for i in out.size():
+		var x := out[i]
+		var y := (b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0
+		x2 = x1
+		x1 = x
+		y2 = y1
+		y1 = y
+		out[i] = y
+
+# Hiss, the mains hum and a sparse crackle, through the same telephone.
+static func _line(seconds: float, rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var noise := _silence(seconds)
 	var pop := 0.0
 	for i in noise.size():
-		if rng.randf() < 5.0 / RATE:  # about five crackles a second
-			pop = rng.randf_range(-0.35, 0.35)
-		noise[i] = rng.randf_range(-0.03, 0.03) + pop
+		if rng.randf() < 3.0 / RATE:  # about three crackles a second
+			pop = rng.randf_range(-0.3, 0.3)
+		var hum := 0.0
+		for k in range(7, 14):
+			hum += sin(TAU * 50.0 * k * i / RATE)
+		noise[i] = rng.randf_range(-0.03, 0.03) + pop + hum * HUM_GAIN
 		pop *= 0.8
 	_band(noise)
-	for i in out.size():
-		out[i] += noise[i]
+	_shell(noise)
+	_normalize(noise, HISS_PEAK)
+	return noise
 
 static func _rng(seed_: int) -> RandomNumberGenerator:
 	var rng := RandomNumberGenerator.new()

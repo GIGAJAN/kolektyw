@@ -249,13 +249,21 @@ func _sounds() -> String:
 		print("%s: %.1f s, peak %.2f, RMS %.3f, made in %d ms" % [name_, float(n) / w.mix_rate, peak, rms, ms])
 		if peak > 0.785 or peak < 0.05 or rms < 0.004:
 			return "%s is silent or clipped (peak %.2f, RMS %.3f)" % [name_, peak, rms]
+		if name_ == "rails" or name_ == "home":
+			var why := _plastic(w, name_)
+			if why != "":
+				return why
 		if name_ == "home":
 			var why := _walk_up(w)
 			if why != "":
 				return why
 		if out_dir != "":
 			w.save_to_wav(out_dir.path_join(name_ + ".wav"))
-	return ""
+			if name_ == "rails" or name_ == "home":  # as heard: with what follows the click
+				var both: AudioStreamWAV = w.duplicate()
+				both.data = w.data + Sound.dead_line().data.slice(0, 4 * Sound.RATE)
+				both.save_to_wav(out_dir.path_join(name_ + "_plastik.wav"))
+	return _cup()
 
 # "home": the steps grow and stand above the wind, then stop; a few seconds of wind; the click.
 func _walk_up(w: AudioStreamWAV) -> String:
@@ -275,6 +283,85 @@ func _walk_up(w: AudioStreamWAV) -> String:
 	if after < 0.003 or click < 3.0 * after:
 		return "no wind after the steps, or no click"
 	return ""
+
+# The handset goes through the telephone: its energy is in the narrow band, and it does not start with a bang.
+func _plastic(w: AudioStreamWAV, name_: String) -> String:
+	var size := 4096
+	var power := PackedFloat64Array()
+	power.resize(size / 2)
+	for start in range(0, w.data.size() / 2 - size, size):
+		var re := PackedFloat64Array()
+		re.resize(size)
+		var im := re.duplicate()
+		for i in size:
+			re[i] = w.data.decode_s16((start + i) * 2) / 32768.0 * (0.5 - 0.5 * cos(TAU * i / size))
+		_fft(re, im)
+		for i in size / 2:
+			power[i] += re[i] * re[i] + im[i] * im[i]
+	var total := 0.0
+	var inside := 0.0
+	for i in size / 2:
+		var f := float(i) * w.mix_rate / size
+		total += power[i]
+		if f >= 300.0 and f <= 3200.0:
+			inside += power[i]
+	var onset := _rms(w, 0.0, 0.05)
+	print("%s: %.1f %% of the energy in 300-3200 Hz, first 50 ms RMS %.3f" % [name_, 100.0 * inside / total, onset])
+	if inside / total < 0.94:
+		return "%s is not in the telephone's band" % name_
+	return "" if onset < 0.03 else "%s starts loud" % name_
+
+# The three resonances of the plastic cup, found in what it does to a single click.
+func _cup() -> String:
+	var hit := PackedFloat32Array()
+	hit.resize(4096)
+	hit[0] = 1.0
+	Sound._shell(hit)
+	var gain := func(f: float) -> float:
+		var sum := Vector2.ZERO
+		for i in hit.size():
+			sum += Vector2.from_angle(-TAU * f * i / Sound.RATE) * hit[i]
+		return sum.length()
+	for r: Array in Sound.SHELL:
+		var best := 0.0
+		var top := 0.0
+		for f in range(int(r[0] * 0.8), int(r[0] * 1.2), 10):
+			var g: float = gain.call(float(f))
+			if g > top:
+				top = g
+				best = f
+		print("cup resonance %d Hz: peak at %d Hz, %+.1f dB" % [r[0], best, linear_to_db(top)])
+		if absf(best / r[0] - 1.0) > 0.1:
+			return "no resonance at %d Hz" % r[0]
+	return ""
+
+func _fft(re: PackedFloat64Array, im: PackedFloat64Array) -> void:
+	var n := re.size()
+	var j := 0
+	for i in range(1, n):
+		var bit := n >> 1
+		while j & bit:
+			j ^= bit
+			bit >>= 1
+		j |= bit
+		if i < j:
+			var t := re[i]
+			re[i] = re[j]
+			re[j] = t
+	var length := 2
+	while length <= n:
+		for k in length / 2:
+			var c := cos(-TAU * k / length)
+			var d := sin(-TAU * k / length)
+			for i in range(k, n, length):
+				var h := i + length / 2
+				var x := re[h] * c - im[h] * d
+				var y := re[h] * d + im[h] * c
+				re[h] = re[i] - x
+				im[h] = im[i] - y
+				re[i] += x
+				im[i] += y
+		length <<= 1
 
 func _rms(w: AudioStreamWAV, from: float, to: float) -> float:
 	var sum := 0.0
