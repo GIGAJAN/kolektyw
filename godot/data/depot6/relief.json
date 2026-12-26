@@ -1,0 +1,31 @@
+{
+  "_comment": "Hills and scarps of depot 6 (#1147, scripts/depot6/depot6_relief.gd). All metres: x west->east, z south->north. The ground is only ever raised: the flat floor of the map stays underneath, so pits, tracks, roads and houses know nothing of it. Keep hills off roads, tracks, buildings and the guards' routes (test/depot6_relief_test.gd checks). Rules of thumb for a slope one can walk (under maxSlope): a hill at least twice as wide in radius as it is high, a scarp's `steep` at least 1.6 x its height.",
+  "cell": 0.5, "maxSlope": 42, "seed": 1147,
+  "_rough": "hills are not smooth eggs: their outline is pushed `wander` m in waves of wander_m, the top is uneven by the share `lumps` in waves of lumps_m",
+  "rough": { "wander": 0.7, "wander_m": 7.0, "lumps": 0.14, "lumps_m": 3.4 },
+  "_bare": "a slope steeper than `from` degrees starts to show bare earth, from `to` on it is all earth (where no rain-washed grass holds)",
+  "bare": { "from": 21, "to": 33 },
+  "_patches": "rect [x0, z0, x1, z1] = the only place where ground rises, down to nothing over `fade` m at its edge. hills: [x, z, radius along, radius across, degrees, height]. scarps: a line walked with the steep side on its left hand seen from above on the map (x right, z up); steep = metres from foot to crest, back = metres of the long slope behind, ends = metres over which it dies out at both ends",
+  "patches": [
+    { "id": "meadow", "rect": [-99.5, -39.8, -28, -19.5], "fade": 2.0,
+      "hills": [[-37, -31, 7.5, 6, 12, 2.3], [-62.5, -23.8, 5.0, 3.4, -8, 1.1], [-91, -23.6, 5.5, 3.4, 6, 1.3]],
+      "scarps": [{ "pts": [[-95, -29], [-84, -26.5], [-72, -29.5], [-60, -28], [-47, -31]], "h": 2.6, "steep": 5.8, "back": 9.0, "ends": 7.0 }] },
+    { "id": "strip", "rect": [34.6, 77.4, 99.5, 94.1], "fade": 0.8,
+      "hills": [[46.4, 91.3, 6.5, 2.8, 3, 1.2], [81.8, 91.5, 6.5, 2.6, -2, 1.2], [79.0, 81.6, 3.6, 3.7, 0, 1.45], [37.5, 82.3, 2.8, 4.8, 0, 1.1]],
+      "scarps": [] }
+  ],
+  "_groves": "more trees (Depot6Trees): trees and shrubs tried within rad of x, z; mix = share of birches, the rest are crooked locusts. They keep off tracks, roads, paths, houses and the things on the old allotments by themselves.",
+  "groves": [
+    { "x": -37, "z": -31, "rad": 6.0, "trees": 8, "shrubs": 7, "mix": 0.75 },
+    { "x": -52, "z": -34, "rad": 5.0, "trees": 6, "shrubs": 5, "mix": 0.3 },
+    { "x": -68, "z": -33, "rad": 5.5, "trees": 8, "shrubs": 7, "mix": 0.8 },
+    { "x": -86, "z": -32, "rad": 6.0, "trees": 8, "shrubs": 6, "mix": 0.5 },
+    { "x": -91, "z": -23.5, "rad": 4.0, "trees": 4, "shrubs": 4, "mix": 0.9 },
+    { "x": -63, "z": -23.5, "rad": 3.5, "trees": 3, "shrubs": 4, "mix": 0.2 },
+    { "x": 79, "z": 81.6, "rad": 3.2, "trees": 5, "shrubs": 4, "mix": 0.8 },
+    { "x": 46.5, "z": 91.3, "rad": 4.5, "trees": 5, "shrubs": 5, "mix": 0.6 },
+    { "x": 82, "z": 91.6, "rad": 4.5, "trees": 5, "shrubs": 5, "mix": 0.3 },
+    { "x": 37.6, "z": 81.5, "rad": 3.5, "trees": 3, "shrubs": 4, "mix": 0.7 }
+  ],
+  "groveSeed": 47, "treesNotBeyond": 93.8
+}

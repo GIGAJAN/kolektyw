@@ -22,6 +22,7 @@ var bar: Depot6Bar  # «ПРОМИЛЬЧИК» right of the station (#1123); dep
 var holes: Array[Rect2] = []  # ground holes (x, z, w, d): the transfer-table pit, inspection pits, the tunnel, stairs down
 var cfg := {}
 var tree_info := {}  # groves, trunks, shrubs, meshes, tris of the groves (#490), read by the tests
+var relief := {}  # hills and scarps (Depot6Relief.build, #1147), read by the test
 var wild_plots := {}  # the wild allotments (Depot6WildPlots.build, #1147), read by the test
 var vl10 := {}  # the VL10 under repair in the loco hall (#494): collider spots and bounds, read by the test
 var garages := {}  # garage leaves and interiors (Depot6Garages.build, stage 6c part B1), read by the tests
@@ -48,6 +49,7 @@ func _ready() -> void:
 	if places != null:
 		places.autostart = false
 	var t0 := Time.get_ticks_usec()
+	Depot6Relief.start()  # before _build(): trees, grass and loose things stand on the hills (#1147)
 	_build()
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	nav.start(self, GATE_SPAWN)  # before update_cells(): every hall interior still has its colliders
@@ -118,6 +120,7 @@ func _add_loot() -> void:
 func _exit_tree() -> void:
 	Depot6Character.clear()  # other places keep the plain wear layers
 	Depot6GroundMap.clear()
+	Depot6Relief.clear()
 	Depot6Shapes.clear()
 
 func _process(delta: float) -> void:
@@ -233,6 +236,7 @@ func _build() -> void:
 	for h in lh["all"]:
 		holes.append(h)
 	Depot6Ground.base(zones["base"], map, cfg, holes)
+	relief = Depot6Relief.build(zones["base"], self, Depot6GroundMap.material())  # zone "base" is never switched off
 	var bridge := [Depot6Levels.rect(bld["BRIDGE"]["deck"])]  # the footbridge and its stairs (#724): nothing grows there, its floor is steel
 	for s: Dictionary in bld["BRIDGE"]["stairs"]:
 		bridge.append(Depot6Levels.rect(s["rect"]))

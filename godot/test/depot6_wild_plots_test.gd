@@ -133,7 +133,9 @@ func _test_solids(d: Dictionary) -> void:
 		for z: float in [78.2, 79.5, 83.6, 87.4, 88.4, 90.0]:
 			if x >= 80 and z < 89.0:  # the trees round the heat node
 				continue
-			q.transform.origin = Vector3(x, 0.96, z)
+			q.transform.origin = Vector3(x, 1.2 + Depot6Relief.at(x, z), z)  # over the banks too, but round their trees (depot6_relief_test.gd)
+			if (_builder.tree_info["more"] as Array).any(func(t: Array) -> bool: return Vector2(t[0], t[1]).distance_to(Vector2(x, z)) < 0.8):
+				continue
 			_check(_space.intersect_shape(q, 1).is_empty(), "something solid at %d, %.1f" % [x, z])
 
 func _test_pieces(d: Dictionary, curves: Array) -> void:

@@ -21,7 +21,7 @@ static func build(zone: Depot6Zone) -> Dictionary:
 
 static func _place(zone: Depot6Zone, piece: String, at: Vector2, degrees: float) -> void:
 	var a := deg_to_rad(degrees)
-	Depot6Shapes.place(zone, SET, piece, {"o": at, "vv": Vector2(sin(a), cos(a)), "fy": 0.0})
+	Depot6Shapes.place(zone, SET, piece, {"o": at, "vv": Vector2(sin(a), cos(a)), "fy": Depot6Relief.at(at.x, at.y)})
 
 # Where nothing may grow, as a question: blocked.call(x, z, margin). Paths, the pieces, the beds near the garages, the heat node's yard.
 static func blocked(areas: Dictionary) -> Callable:

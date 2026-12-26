@@ -129,7 +129,7 @@ static func _bush(c: Depot6Trees.Batch, x: float, z: float, size: Vector2, bu: D
 	var tile := Depot6Trees.BUSH + int(r.randf() * 4.0)
 	var yaw := r.randf() * PI
 	var lean := Vector3(r.randf() - 0.5, 0.0, r.randf() - 0.5) * float(bu["lean"]) * h
-	var foot := Vector3(x, -float(bu["sink"]), z)
+	var foot := Vector3(x, Depot6Relief.at(x, z) - float(bu["sink"]), z)
 	for k in 3:
 		var a := yaw + k * PI / 3.0
 		var along := Vector3(cos(a), 0.0, sin(a)) * w * 0.5
@@ -149,7 +149,7 @@ static func _weed(c: Depot6Trees.Batch, x: float, z: float, wd: Dictionary, dry:
 	var h := lerpf(float(wd["height"][0]), float(wd["height"][1]), r.randf())
 	var yaw := r.randf() * PI
 	var lean := Vector3(r.randf() - 0.5, 0.0, r.randf() - 0.5) * float(wd["lean"]) * h
-	var foot := Vector3(x, -float(wd["sink"]), z)
+	var foot := Vector3(x, Depot6Relief.at(x, z) - float(wd["sink"]), z)
 	for k in 2:
 		var a := yaw + k * PI * 0.5
 		c.card(foot, Vector3(cos(a), 0.0, sin(a)) * w * 0.5, Vector3(0.0, h, 0.0) + lean, Depot6Trees.WEED + (2 if dry else 0) + k, yaw > 1.5)
@@ -213,4 +213,4 @@ static func _tuft(b: Depot6Trees.Batch, x: float, z: float, h: float, dry: bool,
 		r.randf()  # the old blades drew this many numbers: the bushes and weeds after them stay where they were
 	for k in 2:
 		var a := yaw + k * PI * 0.5
-		b.card(Vector3(x, -0.04, z), Vector3(cos(a), 0.0, sin(a)) * w, Vector3(0.0, h, 0.0) + lean * (1.0 - 1.6 * k), tile + (blades + k) % 2, yaw > 1.5)
+		b.card(Vector3(x, Depot6Relief.at(x, z) - 0.04, z), Vector3(cos(a), 0.0, sin(a)) * w, Vector3(0.0, h, 0.0) + lean * (1.0 - 1.6 * k), tile + (blades + k) % 2, yaw > 1.5)

@@ -390,6 +390,7 @@ static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictio
 	if g.has("blend") and (areas["PATHS"] as Array).any(func(q: Dictionary) -> bool: return q.get("winds", false)):  # only depot 6 itself: other places borrow these numbers, not its paths (#1147)
 		var plots := GameData.load_data("depot6/wild_plots")
 		Depot6GroundBlend.paint(p, areas, trk["TRACKS"], g, plots["beds"], plots["earth"])
+		Depot6Relief.paint(p)
 	return {"images": p.imgs, "rect": Vector4(org.x, org.y, 1.0 / size.x, 1.0 / size.y)}
 
 # Weight 0..1 of one kind at a world position (tests and tools); 0 outside the map or with no map.

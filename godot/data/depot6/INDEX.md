@@ -523,6 +523,13 @@ _comment@1 "Written by tool…" · meshes@1 L3
 ## props_wild.json (28 lines)
 _comment@1 "Written by tool…" · meshes@1 L26
 
+## relief.json (31 lines)
+_comment@1 "Hills and scarp…" · cell@2 0.5 · maxSlope@3 42 · seed@3 1147 · _rough@3 "hills are not s…" · rough@4 D4 · _bare@5 "a slope steeper…"
+bare@6 D2 · _patches@7 "rect [x0, z0, x…" · patches@8 L2 · _groves@16 "more trees (Dep…" · groves@17 L10 · groveSeed@29 47 · treesNotBeyond@30 93.8
+### patches (2)
+- meadow · L10 · x -99.5…-39.8 · z -28…-19.5
+- strip · L13 · x 34.6…77.4 · z 94.1…99.5
+
 ## rolling.json (33 lines)
 _comment@1 "Wagons and the …" · kinds@2 D8 · placements@12 L18
 
