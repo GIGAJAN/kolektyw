@@ -55,8 +55,9 @@ func _hang(q: Dictionary, rail_top: float, range_end: float, margin: float) -> v
 	var tin := Pen.new()
 	var glow := Pen.new()
 	var ends := hooks(q)
+	var wall: TriangleMesh = (Depot6Wrecks.model(i)["mesh"] as Mesh).generate_triangle_mesh() if q["wash"] else null
 	for k in 2:
-		Tin.draw(tin, glow, ends[k], deg_to_rad(float(q["tilt"][k])), int(q["seed"]) * 10 + k, bool(q["wash"]), float(cfg["glow"]["wash_m"]))
+		Tin.draw(tin, glow, ends[k], deg_to_rad(float(q["tilt"][k])), int(q["seed"]) * 10 + k, wall, float(cfg["glow"]["wash_m"]))
 	var mat := ShaderMaterial.new()
 	mat.shader = GLOW
 	mat.set_shader_parameter("color", Palette.WARNING_RED)

@@ -25,8 +25,8 @@ const IRON := Rect2i(160, 32, 64, 24)    # rim, wire, hook, chimney
 
 static var _mat: StandardMaterial3D
 
-# Draws one lantern into `p` and its lit glass (and the red on the boards) into `glow`.
-static func draw(p: Pen, glow: Pen, hook: Transform3D, tilt: float, rng_seed: int, wash: bool, wash_m: float) -> void:
+# Draws one lantern into `p` and its lit glass into `glow`, with the red on the boards of `wall` (null = nothing behind to catch it).
+static func draw(p: Pen, glow: Pen, hook: Transform3D, tilt: float, rng_seed: int, wall: TriangleMesh, wash_m: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = rng_seed
 	var shift := Vector2i(0, 64 * (rng_seed % 2))
@@ -63,21 +63,35 @@ static func draw(p: Pen, glow: Pen, hook: Transform3D, tilt: float, rng_seed: in
 	glow.look = Vector2(0.0, rng.randf_range(0.0, TAU))
 	glow.lathe(eye, Vector3.BACK, Vector3.UP, [Vector2(GLASS, MID + 0.0865), Vector2(0.0, MID + 0.0865)], 12, true)
 	var middle := glow.xf * (eye + Vector3(0, 0, MID + 0.0865))
-	for i in range(from, glow.v.size()):   # the shader grows the glass along NORMAL
+	for i in range(from, glow.v.size()):   # the shader grows the glass by its UV
 		var q := glow.v[i] - middle
-		glow.n[i] = q.normalized() if q.length() > 0.001 else (glow.xf.basis * Vector3.BACK).normalized()
 		glow.uv[i] = Vector2(q.dot(glow.xf.basis.x), q.dot(glow.xf.basis.y)) / GLASS
-	if wash:
+	if wall != null:
 		glow.xf = far * hook
 		glow.look = Vector2(1.0, glow.look.y)
-		var c: Array[Vector2] = [Vector2(-wash_m, -wash_m), Vector2(wash_m, -wash_m), Vector2(wash_m, wash_m), Vector2(-wash_m, wash_m)]
-		var v: Array[Vector3] = []
-		for q in c:
-			v.append(Vector3(q.x, EYE + q.y, 0.007))
-		glow.tri(v[0], v[1], v[2], Vector3.BACK, c[0], c[1], c[2])
-		glow.tri(v[0], v[2], v[3], Vector3.BACK, c[0], c[2], c[3])
+		_wash(glow, hook, wall, wash_m)
 	glow.xf = far
 	p.xf = home
+
+# The red on the boards, in small pieces: half a board high, and none where a board is missing, or it would hang in the hole.
+static func _wash(glow: Pen, hook: Transform3D, wall: TriangleMesh, reach: float) -> void:
+	var high := Depot6WreckParts.ROW * 0.5
+	var row0 := floori((hook.origin.y + EYE - reach) / high)
+	var wide := reach / 6.0
+	for r in range(row0, ceili((hook.origin.y + EYE + reach) / high)):
+		var y0 := r * high - hook.origin.y
+		for k in range(-6, 6):
+			var x0 := k * wide
+			var hit := wall.intersect_ray(hook * Vector3(x0 + wide * 0.5, y0 + high * 0.5, 0.2), -hook.basis.z)
+			if hit.is_empty() or absf((hook.affine_inverse() * (hit["position"] as Vector3)).z) > 0.02:
+				continue
+			var c: Array[Vector2] = [Vector2(x0, y0), Vector2(x0 + wide, y0), Vector2(x0 + wide, y0 + high), Vector2(x0, y0 + high)]
+			for t: Array in [[0, 1, 2], [0, 2, 3]]:
+				var v: Array[Vector3] = []
+				for i: int in t:
+					v.append(Vector3(c[i].x, c[i].y, 0.007))
+				var o := Vector2(0, EYE)
+				glow.tri(v[0], v[1], v[2], Vector3.BACK, c[t[0]] - o, c[t[1]] - o, c[t[2]] - o)
 
 # The box in rings of eight points, the middle ring knocked in by whatever it has been thrown against; foot, brow and roof.
 static func _box(p: Pen, shift: Vector2i, rng: RandomNumberGenerator) -> void:
@@ -188,7 +202,7 @@ static func _colour(cell: Rect2i, x: int, y: int, n: float, g: float, runs: Arra
 		if q.y + n * 0.5 + g * 0.6 > 0.52:
 			return Palette.DIRT.darkened(0.45)
 		if absf(q.y + 0.35 + q.x * 0.5) < 0.07 and q.x > -0.6 and q.x < 0.1:
-			return Palette.OXIDE_RED
+			return Palette.OXIDE_RED.darkened(0.3)
 		if g > 0.42:
 			return Palette.SOOT
 		return Palette.OXIDE_RED.darkened(0.62 if int(d * 9.0) % 3 == 0 else (0.48 if n < 0.12 else 0.55))

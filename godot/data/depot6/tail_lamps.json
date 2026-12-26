@@ -8,7 +8,7 @@
   "fade_in": 3.0,
   "fade_out": 6.0,
   "sink": 2.0,
-  "glow": { "tone": 0.9, "tremble": 0.14, "min_px": 2.2, "fog_most": 0.45, "wash": 0.16, "wash_m": 0.42 },
+  "glow": { "tone": 0.62, "tremble": 0.14, "min_px": 2.2, "fog_most": 0.45, "wash": 0.05, "wash_m": 0.3 },
   "pairs": [
     { "wagon": 0, "seed": 1351, "z": -4.35, "y": 1.93, "x": [-0.80, 0.97], "tilt": [1.5, -11.0], "racked": true, "wash": true },
     { "wagon": 5, "seed": 1352, "z": -4.35, "y": 1.95, "x": [-0.79, 0.95], "tilt": [9.0, -2.0], "racked": true, "wash": true },

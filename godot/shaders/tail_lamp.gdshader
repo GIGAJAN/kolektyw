@@ -1,6 +1,5 @@
 // The lit part of a paraffin tail lantern (#1135, scripts/depot6/depot6_tail_lamps.gd): the red glass, and a weak hard-edged red on the boards
-// right behind it. All fake: no light, no halo. Drawn only while the pair burns. UV2.x: 0 = the glass (UV = -1..1 from its middle, NORMAL = the
-// way from the middle to the rim), 1 = the boards (UV = metres from the lantern). UV2.y = its own beat, so two flames never waver together.
+// right behind it. All fake: no light, no halo. Drawn only while the pair burns. UV2.x: 0 = the glass (UV = -1..1 from its middle), 1 = the boards (UV = metres from the lantern). UV2.y = its own beat, so two flames never waver together.
 // Numbers: data/depot6/tail_lamps.json "glow"; the fog is the place's own.
 shader_type spatial;
 render_mode unshaded, blend_mix, fog_disabled, shadows_disabled, depth_draw_never, cull_disabled;
@@ -8,12 +7,12 @@ render_mode unshaded, blend_mix, fog_disabled, shadows_disabled, depth_draw_neve
 uniform vec3 color : source_color;
 uniform float lit = 0.0;          // 0 = dead, 1 = burns
 uniform float radius = 0.055;     // of the glass (m)
-uniform float tone = 0.9;
+uniform float tone = 0.62;
 uniform float tremble = 0.14;
 uniform float min_px = 2.2;
 uniform float fog_most = 0.45;
-uniform float wash = 0.16;
-uniform float wash_m = 0.42;
+uniform float wash = 0.05;
+uniform float wash_m = 0.30;
 uniform vec3 fog_color : source_color;
 uniform float fog_begin = 6.0;
 uniform float fog_end = 49.0;
@@ -31,7 +30,7 @@ void vertex() {
 		float far = length((MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz);
 		float px = 2.0 * far / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 		grown = max(1.0, min_px * 0.5 * px / radius);
-		VERTEX += NORMAL * length(UV) * radius * (grown - 1.0);
+		VERTEX += transpose(mat3(MODELVIEW_MATRIX)) * vec3(UV, 0.0) * radius * (grown - 1.0);   // what is added faces the eye: seen aslant it is still a point
 	}
 }
 
