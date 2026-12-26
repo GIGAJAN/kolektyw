@@ -70,7 +70,7 @@ func _physics_process(dt: float) -> void:
 		_bounce(dt)
 
 func _ray(from: Vector3, to: Vector3) -> Dictionary:
-	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1, exclude))
+	return get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, WorldLayers.BODY, exclude))
 
 func _bounce(dt: float) -> void:
 	_vel.y -= float(_cfg["gravity"]) * dt

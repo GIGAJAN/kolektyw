@@ -35,7 +35,7 @@ func setup(camera: Camera3D, body: CollisionObject3D) -> void:
 	_buffer_s = float(cfg["eBuffer"])
 	_query.collide_with_areas = true
 	_query.collide_with_bodies = true
-	_query.collision_mask = WORLD_LAYER | InteractableScript.INTERACT_LAYER
+	_query.collision_mask = WORLD_LAYER | WorldLayers.MESH | InteractableScript.INTERACT_LAYER
 	# A key held from before (walking through a door with E down) must not use the next thing at once.
 	_was_pressed = Input.is_action_pressed("interact")
 

@@ -28,13 +28,21 @@ static func build(out: Depot6Zone, inn: Depot6Zone) -> void:
 	var f: Dictionary = d["filters"]
 	for x: float in f["x"]:
 		_round(inn, Vector2(x, f["z"]), f["r"], 0.0, f["h"])
-	var p: Dictionary = d["partition"]
-	inn.wall("z", p["z"][0], p["z"][1], p["x"][0], p["x"][1], p["h"], "silicate", [{"a": p["door"][0], "b": p["door"][1], "top": p["door"][2]}])
+	var c: Array = d["labCeiling"]
+	out.collider(c[0], c[1], c[2], c[3], c[4], c[5])
 	for part: Array in [[out, "outside"], [inn, "inside"]]:
 		for q: Dictionary in d[part[1]]:
 			Depot6Shapes.place(part[0], SET, String(q["piece"]), {"o": Vector2(q["at"][0], q["at"][2]), "vv": FACES[q["face"]], "fy": float(q["at"][1])})
 		for s: Array in d["solids_" + part[1]]:
 			(part[0] as Depot6Zone).collider(s[0], s[1], s[2], s[3], s[4], s[5])
+
+# The wall between the hall and the laboratory. Built before the brick rooms are dressed (Depot6Strip.build), which give it the same
+# photo brick as the walls round it; returns what they need to know, as in Depot6Annex.
+static func partition(inn: Depot6Zone) -> Dictionary:
+	var p: Dictionary = GameData.load_data("depot6/water_station")["partition"]
+	inn.wall("z", p["z"][0], p["z"][1], p["x"][0], p["x"][1], p["h"], "silicate", [{"a": p["door"][0], "b": p["door"][1], "top": p["door"][2]}])
+	return {"aabb": AABB(Vector3(p["x"][0], 0.0, p["z"][0]), Vector3(p["x"][1] - p["x"][0], p["h"], p["z"][1] - p["z"][0])), "windows": [], "color": "silicate", "zone": inn, "host": "suw",
+		"doors": [Rect2(p["x"][0], p["door"][0], p["x"][1] - p["x"][0], p["door"][1] - p["door"][0])], "doorTop": float(p["door"][2])}
 
 # An upright cylinder as four turned boxes (an octagon and a bit).
 static func _round(zone: Depot6Zone, c: Vector2, r: float, y0: float, y1: float) -> void:

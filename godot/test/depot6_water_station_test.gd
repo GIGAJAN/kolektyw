@@ -35,7 +35,7 @@ func _room(p: Vector3) -> bool:
 	q.shape = cap
 	q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, STAND * 0.5 + 0.03, 0))
 	q.exclude = [_player.get_rid()]
-	return _space.intersect_shape(q, 1).is_empty()
+	return _space.intersect_shape(q, WorldLayers.BODY).is_empty()
 
 func _lane(a: Vector2, b: Vector2, y: float, what: String) -> void:
 	for i in 41:
@@ -65,6 +65,20 @@ func _walk(points: Array) -> Vector3:
 	await _ticks(10)
 	return _player.global_position
 
+# The chain-link fence: the gate and the torn stretch are open, the rest stops a body and a throw on every side, but not a look.
+func _fence() -> void:
+	_lane(Vector2(91.25, 131.5), Vector2(91.25, 137), 0.08, "the hole in the fence")
+	for q: Array in [[37.5, 146, 1, 0], [37.5, 135.5, 1, 0], [70, 154, 0, 1], [97.5, 144, 1, 0], [60, 134, 0, 1], [94, 134, 0, 1]]:
+		var at := Vector3(q[0], 1.2, q[1])
+		var side := Vector3(q[2], 0, q[3]) * 0.5
+		_check(not _room(Vector3(at.x, 0.05, at.z)), "one walks through the fence at %s" % at)
+		_check(_space.intersect_ray(PhysicsRayQueryParameters3D.create(at - side, at + side, WorldLayers.SOLID)).is_empty(), "the mesh at %s hides you" % at)
+		_check(not _space.intersect_ray(PhysicsRayQueryParameters3D.create(at - side, at + side, WorldLayers.BODY)).is_empty(), "a stone flies through the mesh at %s" % at)
+	await _put(Vector3(70, 0.1, 135.5))
+	_player.rotation.y = PI   # looking and walking north first, then south against the mesh
+	var p := await _walk([Vector2(70, 132)])
+	_check(p.z > 134.2, "he walked through the fence to %s" % p)
+
 func _run() -> void:
 	load("res://scripts/depot6/depot6_guards.gd").set("roll_places", false)
 	_map = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
@@ -88,6 +102,11 @@ func _run() -> void:
 	_lane(Vector2(88, 142.55), Vector2(88, 146), 0.1, "the way to the laboratory's back door")
 	for q: Array in [[74.0, 2.0, 146.7, "filter"], [93.4, 2.0, 151.3, "tank"], [62.0, 0.5, 148.0, "main"], [38.0, 0.5, 151.2, "pipe to the works"], [63.6, 1.0, 148.0, "valve"]]:
 		_solid(Vector3(q[0], q[1], q[2]), q[3])
+	_solid(Vector3(88, 3.5, 143.5), "ceiling of the laboratory")
+	var old: Dictionary = (_map.cells.zone_of("suw") as Depot6Zone).merge._b.get("js:js_silicate", {"v": []})
+	_check(old["v"].is_empty(), "the wall of the laboratory has the old painted brick, not the photo brick of the hall")
+	_check(not WallPhoto.walls.any(func(w: Dictionary) -> bool: return w["id"] == "suw" and w["side"] == "E" and not (w["gaps"] as Array).is_empty() and float(w["c"]) < 90.0), "a window hangs in the doorway of the laboratory")
+	await _fence()
 	await _put(Vector3(38.6, 0.1, 147.7))
 	var over := await _walk([Vector2(59.0, 147.7)])
 	_check(over.y > 0.75 and over.x > 58.7, "the walk over the footbridge ended at %s" % over)

@@ -79,7 +79,7 @@ func _capsule_blocked(x: float, z: float) -> bool:
 	q.shape = shape
 	q.transform = Transform3D(Basis.IDENTITY, Vector3(x, 0.12 + 0.85, z))
 	q.exclude = [_player.get_rid()]
-	return not _space.intersect_shape(q, 1).is_empty()
+	return not _space.intersect_shape(q, WorldLayers.BODY).is_empty()
 
 func _test_spawn() -> void:
 	var p := _player.global_position
@@ -437,7 +437,7 @@ func _capsule_blocked_at(x: float, feet: float, z: float) -> bool:
 	q.shape = shape
 	q.transform = Transform3D(Basis.IDENTITY, Vector3(x, feet + 0.85, z))
 	q.exclude = [_player.get_rid()]
-	return not _space.intersect_shape(q, 1).is_empty()
+	return not _space.intersect_shape(q, WorldLayers.BODY).is_empty()
 
 # Height of the first solid thing under (x, z), looking down from 3 m (under the roof walk); -1 = nothing.
 func _top_at(x: float, z: float) -> float:
