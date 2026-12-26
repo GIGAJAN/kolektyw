@@ -12,6 +12,7 @@ signal level_changed(level: int, instant: bool)
 
 const GameData := preload("res://scripts/game_data.gd")
 const LAMPS := "waking_lamps"
+const SCRAP := "scrap_watch"   # told what left its place (pickup_item.gd, cable_run.gd)
 const EPS := 0.001   # the meter is a sum of small float steps
 
 var guards: Depot6Guards
@@ -26,6 +27,12 @@ var quiet := 0.0             # seconds since the last trace
 var _apply_in := 0.0
 var _cool := {}              # "check|brain id" / "chase|brain id" -> seconds before it scores again
 var _events: Array = []      # [brain, "check" | "chase"] since the last tick
+var _gaps := {}              # "place|spot" -> {pos, kg}: taken, nobody has noticed yet
+var _noticed := {}           # "place|spot" -> true: one of them has, the crew knows
+var _scan_in := 0.0
+var _own := {}               # brain -> the round he had before he was sent searching
+var _want := {}              # brain -> the round he takes as soon as he is free
+var _rng := RandomNumberGenerator.new()
 
 static func create(guards_: Depot6Guards, thinking_: bool) -> Depot6Alertness:
 	var a := Depot6Alertness.new()
@@ -36,10 +43,12 @@ static func create(guards_: Depot6Guards, thinking_: bool) -> Depot6Alertness:
 
 func _ready() -> void:
 	cfg = GameData.load_data("depot6/alertness")
+	_rng.randomize()
 	set_physics_process(thinking)
 	set_process_unhandled_input(thinking and OS.is_debug_build())
 	if not thinking:
 		return
+	add_to_group(SCRAP)
 	for b in guards.brains:
 		b.state_changed.connect(_on_state.bind(b))
 		b.watch_hear_cap = float(cfg["caps"]["hear"])
@@ -59,6 +68,7 @@ func tick(dt: float) -> void:
 	# A chase that still runs is not "no new trace".
 	quiet = 0.0 if guards.brains.any(func(b: GuardBrain) -> bool: return b.state == "chase") else quiet + dt
 	_tick_time(dt)
+	_tick_gaps(dt)
 	if level == 3 and quiet >= float(cfg["calm"]["quietSeconds"]) - EPS:
 		meter = float(cfg["calm"]["meterAfter"])
 		_set_level(2)
@@ -66,6 +76,7 @@ func tick(dt: float) -> void:
 		_apply_in -= dt
 		if _apply_in <= EPS:
 			_apply_effects()
+	_tick_routes()
 
 # ---- the meter -------------------------------------------------------------------------------------------------
 
@@ -115,6 +126,106 @@ func _tick_events() -> void:
 		trace(points, b._check_pos if kind == "check" else b._last_seen_pos)
 	_events.clear()
 
+# ---- missing scrap ---------------------------------------------------------------------------------------------
+
+## Something that was lying in the depot has been taken (not a thing a player had thrown down). Told twice, counted once.
+func scrap_taken(key: String, pos: Vector3, kg: float) -> void:
+	if thinking and not _noticed.has(key):
+		_gaps[key] = {"pos": pos, "kg": kg}
+
+## It lies there again (a joint raid gave it back, net_loot.gd).
+func scrap_back(key: String) -> void:
+	_gaps.erase(key)
+	_noticed.erase(key)
+
+func gap_points(kg: float) -> float:
+	var p: Dictionary = cfg["points"]
+	return lerpf(float(p["gapMin"]), float(p["gapMax"]), clampf(inverse_lerp(float(p["gapMinKg"]), float(p["gapMaxKg"]), kg), 0.0, 1.0))
+
+# One empty place per man per look: he stops at it.
+func _tick_gaps(dt: float) -> void:
+	_scan_in -= dt
+	if _gaps.is_empty() or _scan_in > 0.0:
+		return
+	var c: Dictionary = cfg["gaps"]
+	_scan_in = float(c["scanEvery"])
+	for b in guards.brains:
+		if not b.can_miss_things():
+			continue
+		for key: String in _gaps:
+			var pos: Vector3 = _gaps[key]["pos"]
+			if not b.sees_spot(pos, float(c["noticeRange"]) * b.view_scale, float(c["coneShare"]), float(c["sameFloor"]), float(c["rayShort"])):
+				continue
+			var kg: float = _gaps[key]["kg"]
+			_gaps.erase(key)
+			_noticed[key] = true
+			b.gawk(pos, float(c["lookSeconds"]))
+			_say(b, "gap")
+			trace(gap_points(kg), pos)
+			break
+
+# A line of data/guards.json GUARD_LINES over his head (a guest gets it too, GuardDuo.LINE_KEYS).
+func _say(b: GuardBrain, key: String) -> void:
+	var all: Array = (GameData.load_data("guards")["GUARD_LINES"] as Dictionary)[key]
+	var n := _rng.randi_range(0, all.size() - 1)
+	b.say_line(all[n], GuardDuo.LINE_KEYS.find(key), n)
+
+# ---- searching rounds ------------------------------------------------------------------------------------------
+
+# The two round-leaders nearest to the last trace get the two rounds nearest to it; the rest keep theirs.
+func _plan_routes() -> void:
+	if not last_trace.is_finite():
+		return
+	var at := Vector2(last_trace.x, last_trace.z)
+	var men: Array = guards.brains.filter(func(b: GuardBrain) -> bool: return not b.guard.follower)
+	men.sort_custom(func(a: GuardBrain, b: GuardBrain) -> bool:
+		return Vector2(a.guard.global_position.x, a.guard.global_position.z).distance_to(at) < Vector2(b.guard.global_position.x, b.guard.global_position.z).distance_to(at))
+	men = men.slice(0, int(cfg["routes"]["searchers"]))
+	var rounds: Array = []
+	for poi: Dictionary in GameData.load_data("depot6/guards").get("pois", []):
+		var route := GuardPatrol.parse_route(poi["route"])
+		var near := INF
+		for p: Dictionary in route:
+			near = minf(near, Vector2(p["pos"].x, p["pos"].z).distance_to(at))
+		rounds.append([near, route])
+	rounds.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	rounds = rounds.slice(0, men.size())
+	# A man who is on one of them already stays on it.
+	for i in rounds.size():
+		for j in men.size():
+			if j != i and _same_round((men[j] as GuardBrain).guard.route, rounds[i][1]):
+				var swap: GuardBrain = men[j]
+				men[j] = men[i]
+				men[i] = swap
+	for i in rounds.size():
+		var b: GuardBrain = men[i]
+		if not _own.has(b):
+			_own[b] = b.guard.route
+		_want[b] = rounds[i][1]
+
+func _restore_routes() -> void:
+	for b: GuardBrain in _own:
+		_want[b] = _own[b]
+
+static func _same_round(a: Array, b: Array) -> bool:
+	return a.size() == b.size() and not a.is_empty() and a[0]["pos"] == b[0]["pos"]
+
+# A man takes his new round once he is on a round at all; until then he finishes what he is at.
+func _tick_routes() -> void:
+	for b: GuardBrain in _want.keys():
+		if not (b.state in ["patrol", "return"]) or b.gawk_left > 0.0:
+			continue
+		var route: Array = _want[b]
+		_want.erase(b)
+		if not _same_round(b.guard.route, route):
+			b.guard.route = route
+			b.guard.resume_route(true)   # to the nearest point of it, on foot
+			for d in guards.duos:
+				if d.young == b:
+					d.waiting = false
+		if _own.has(b) and _same_round(_own[b], route) and applied < 3:
+			_own.erase(b)
+
 # ---- the level -------------------------------------------------------------------------------------------------
 
 func _set_level(to: int) -> void:
@@ -140,6 +251,10 @@ func _apply_effects() -> void:
 		d.smoke_gap = float(e["smokeGap"])
 		d.smoke_ban = not bool(e["smoke"])
 		d.hushed = applied >= 2
+	if applied == 3:
+		_plan_routes()
+	else:
+		_restore_routes()
 
 # ---- debug -----------------------------------------------------------------------------------------------------
 

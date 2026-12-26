@@ -31,6 +31,24 @@
     "meterAfter": 55,
     "_meterAfter": "the meter then: two more small signs and they search again. It never goes back to calm in the same raid"
   },
+  "gaps": {
+    "noticeRange": 8,
+    "_noticeRange": "metres (flat) at which a guard walking his round sees that something is not where it lay; a man with a cigarette in his mouth proportionally less",
+    "coneShare": 0.5,
+    "_coneShare": "the spot must be this share of his coneAngle to either side of where he looks: you have to look at a thing to miss it",
+    "sameFloor": 3,
+    "_sameFloor": "metres up or down beyond which it is another storey",
+    "rayShort": 0.2,
+    "_rayShort": "metres before the spot at which the line of sight stops, so the shelf or plaster the thing was on does not hide its own empty place",
+    "scanEvery": 0.5,
+    "_scanEvery": "seconds between two looks round for empty places (only while there is one nobody has noticed)",
+    "lookSeconds": 3,
+    "_lookSeconds": "seconds he stands and looks at the empty place before going on"
+  },
+  "routes": {
+    "searchers": 2,
+    "_searchers": "at level 3 this many of the men who lead a round (not the one who only follows) change it for the two rounds (guards.json pois) nearest to the last trace; they walk there"
+  },
   "effectDelay": 4,
   "_effectDelay": "seconds between the sign (bark, hammer on a rail, lamps) and the guards actually getting sharper and changing their rounds: the player hears it first",
   "effects": {

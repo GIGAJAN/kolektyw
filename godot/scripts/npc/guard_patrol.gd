@@ -68,12 +68,18 @@ static func create(def: Dictionary, tuning_cfg: Dictionary, night := true) -> Gu
 	g.start_index = int(def.get("start", 0))
 	g.tuning = tuning_cfg
 	g.torch_on = night
-	for p in def.get("route", []):
+	g.route = parse_route(def.get("route", []))
+	return g
+
+## A route of guards.json ({x, z, pause_s, look_yaw}) as `route` wants it.
+static func parse_route(points: Array) -> Array:
+	var out: Array = []
+	for p: Dictionary in points:
 		var yaw := NAN
 		if p.has("look_yaw"):
 			yaw = deg_to_rad(float(p["look_yaw"]))
-		g.route.append({"pos": Vector3(float(p["x"]), 0.0, float(p["z"])), "pause": float(p.get("pause_s", 0.0)), "yaw": yaw})
-	return g
+		out.append({"pos": Vector3(float(p["x"]), 0.0, float(p["z"])), "pause": float(p.get("pause_s", 0.0)), "yaw": yaw})
+	return out
 
 func _ready() -> void:
 	add_to_group("guard")

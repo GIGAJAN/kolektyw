@@ -94,6 +94,8 @@ var watch_hear_cap := INF
 var watch_view_cap := INF
 var bribe: GuardBribe          # depot 6 only (#1117): asked before a catch; null = always cuffs
 var join_face := Vector3.ZERO  # "join": the spot he follows to and faces
+var gawk_left := 0.0           # seconds still standing over an empty place (#1131, depot6_alertness.gd), in patrol / return
+var _gawk_at := Vector3.ZERO
 
 static var debug_labels := false   # F11 in debug builds
 static var _key_frame := -1        # so that one F11 press toggles once, not once per guard
@@ -238,6 +240,8 @@ func set_state(s: String) -> void:
 		return
 	var old := state
 	state = s
+	if not (s in ["patrol", "return"]):
+		gawk_left = 0.0   # something more pressing than an empty place
 	_state_t = 0.0
 	_label_t = 0.0
 	state_changed.emit(old, s)
@@ -558,8 +562,44 @@ func _act_unaware(_dt: float) -> void:
 		set_state("patrol")   # he never got back to a route point (blocked?): the patrol takes over anyway
 	if _stimulated():
 		_enter_suspicious()
+	elif gawk_left > 0.0:
+		_tick_gawk(_dt)
 	elif _sense_acc == 0.0 and age >= float(cfg["arrivalGrace"]):
 		_notice_cart()
+
+# ---- an empty place (#1131) ----------------------------------------------------------------------------------
+
+## Calm and free to notice that something is gone: on his round, nothing half noticed, nobody's money in his pocket.
+func can_miss_things() -> bool:
+	return state in ["patrol", "return"] and age >= float(cfg["arrivalGrace"]) and peace.is_empty() and gawk_left <= 0.0 \
+			and not _stimulated()
+
+## Is the spot in his eye: near enough, where he is looking, nothing solid between (up to `short_m` before it)?
+func sees_spot(at: Vector3, range_m: float, cone_share: float, floor_m: float, short_m: float) -> bool:
+	var eyes := guard.eye_position()
+	var to := at - eyes
+	if absf(at.y - guard.global_position.y) > floor_m or Vector2(to.x, to.z).length() > range_m:
+		return false
+	if absf(angle_difference(_gaze_yaw(), atan2(-to.x, -to.z))) > deg_to_rad(float(cfg["coneAngle"]) * cone_share):
+		return false
+	return not _blocked(eyes, eyes + to * maxf(0.0, 1.0 - short_m / maxf(to.length(), 0.001)), null)
+
+## He stops and looks at it. Only a look: it tells him nothing about where anybody is.
+func gawk(at: Vector3, seconds: float) -> void:
+	gawk_left = seconds
+	_gawk_at = at
+	_looking = true
+	_look_point = at
+	guard.stop()
+	guard.model.look_at_point(at)
+
+func _tick_gawk(dt: float) -> void:
+	gawk_left -= dt
+	_turn_toward_point(_gawk_at, dt)
+	if gawk_left <= 0.0:
+		gawk_left = 0.0
+		_end_look()
+		guard.resume_route(state == "return")   # on with his round
 
 # A loaded scrap cart left standing, close and in his eye (#851, numbers in cart.json): he walks up to look, the same way he
 # goes to a noise. Once per spot it stands in, or he would stop at it on every round.

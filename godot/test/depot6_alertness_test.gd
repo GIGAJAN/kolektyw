@@ -3,11 +3,15 @@
 #   godot --headless --path godot -s res://test/depot6_alertness_test.gd
 # Checks: (1) thresholds, time alone stops at 45 and reaches level 2 at 17.5 minutes; (2) check and chase points and their
 # cooldown; (3) the effects come 4 s after the sign and the multipliers are capped; (4) 3 -> 2 after 90 s quiet, never 1;
-# (5) a new place starts at zero.
+# (5) a new place starts at zero; (6) a missing piece of scrap is noticed once, in sight, within 8 m, not through a wall and
+# not a dropped one, with the real pickup and cable code; (7) at level 3 two round-leaders take the rounds nearest to the last
+# trace and go back to their own at level 2.
 # Prints "DEPOT6 ALERTNESS OK" (exit 0) or "DEPOT6 ALERTNESS FAIL: <reason>" (exit 1).
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
+const Pickup := preload("res://scripts/pickup_item.gd")
+const Cable := preload("res://scripts/cable_run.gd")
 
 class Lamps extends Node:
 	var calls: Array = []   # [level, instant]
@@ -95,6 +99,9 @@ func _run() -> void:
 		await _effects()
 		await _calm_down()
 		await _reset()
+		await _gaps()
+		await _hooks()
+		await _routes()
 	if _fails.is_empty():
 		print("DEPOT6 ALERTNESS OK")
 		quit(0)
@@ -219,3 +226,150 @@ func _reset() -> void:
 	var br: GuardBrain = _gs.brains[0]
 	_check(_a.level == 1 and _a.meter == 0.0 and br.watch_hear == 1.0 and br.watch_chase == 1.0 and not _gs.duos[0].smoke_ban,
 		"a new place: level %d, meter %f, hear x%.2f" % [_a.level, _a.meter, br.watch_hear])
+
+# ---- 6. missing scrap ------------------------------------------------------------------------------------------
+
+func _wall(at: Vector3, size: Vector3) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = size
+	cs.shape = bs
+	b.add_child(cs)
+	b.position = at
+	root.add_child(b)
+	return b
+
+# Kaban stands at the origin of a clear corner of the floor looking toward -Z, his gaze not swaying.
+func _stand(br: GuardBrain) -> void:
+	br.guard.global_position = Vector3(150.0, 0.0, 150.0)
+	br.guard.rotation.y = 0.0
+	br.guard.stop()
+	br.cfg["coneSway"] = 0.0
+
+func _gaps() -> void:
+	await _new_depot()
+	var br: GuardBrain = _gs.brains[0]
+	_stand(br)
+	var me := br.guard.global_position
+	var near := me + Vector3(0.0, 0.15, -6.0)
+	_a.scrap_taken("depot|far", me + Vector3(0.0, 0.15, -8.5), 20.0)
+	_a.scrap_taken("depot|behind", me + Vector3(0.0, 0.15, 5.0), 20.0)
+	_a.scrap_taken("depot|side", me + Vector3(6.0, 0.15, -2.0), 20.0)
+	_a.scrap_taken("depot|walled", near, 20.0)
+	var wall := _wall(me + Vector3(0.0, 1.5, -3.0), Vector3(6.0, 3.0, 0.3))
+	await physics_frame
+	await physics_frame
+	_wait(3.0)
+	_check(_a.meter < 0.2 and br.gawk_left == 0.0, "noticed a gap he cannot see: meter %.2f" % _a.meter)
+	wall.free()
+	await physics_frame
+	await physics_frame
+	_wait(0.6)
+	_check(absf(_a.meter - 10.0) < 0.2 and br.gawk_left > 2.0, "20 kg at 6 m: meter %.2f, stands %.1f s" % [_a.meter, br.gawk_left])
+	_check(br.state == "patrol" and br.guard.get_state() == "hold" and br.spot == 0.0 and br.hear == 0.0 and br._about == null,
+		"looking at a gap: state %s / %s, spot %.2f" % [br.state, br.guard.get_state(), br.spot])
+	_check(br._say != null and br._say.visible, "he says nothing about it")
+	for i in 40:   # 4 s of brain: he looks, then goes on
+		br.tick(0.1, [])
+	_check(br.gawk_left == 0.0 and br.state == "patrol" and br.guard.get_state() != "hold", "after 3 s: %s, gawk %.1f" % [br.guard.get_state(), br.gawk_left])
+	# Once for the whole crew: told again (net_take and net_gone both), and another man in front of it.
+	_a.scrap_taken("depot|walled", near, 20.0)
+	_stand(br)
+	_stand(_gs.brains[1])
+	_wait(3.0)
+	_check(_a.meter < 10.2 + 3.0 * 2.0 / 60.0 and _a._gaps.size() == 3, "counted twice: meter %.2f" % _a.meter)
+	_check(absf(_a.gap_points(1.0) - 3.0) < 0.001 and absf(_a.gap_points(0.2) - 3.0) < 0.001 and absf(_a.gap_points(40.0) - 10.0) < 0.001
+		and absf(_a.gap_points(10.5) - 6.5) < 0.001, "gap points are not 3..10 by weight")
+	# Not while he is busy, and a cigarette shortens how far.
+	await _new_depot()
+	br = _gs.brains[0]
+	_stand(br)
+	br.set_state("search")
+	_a.scrap_taken("depot|x", br.guard.global_position + Vector3(0.0, 0.15, -6.0), 5.0)
+	_wait(1.0)
+	_check(_a.meter < 0.1, "noticed while searching")
+	br.set_state("patrol")
+	br.view_scale = 0.35
+	_wait(1.0)
+	_check(_a.meter < 0.2, "noticed 6 m away with a cigarette")
+	br.view_scale = 1.0
+	br.peace[1] = 5.0
+	_wait(1.0)
+	_check(_a.meter < 0.2, "noticed while bought")
+	br.peace.clear()
+	_wait(1.0)
+	_check(_a.meter > 3.0, "not noticed when free again: meter %.2f" % _a.meter)
+
+# The real pickup and cable tell the watch; a thrown-down thing does not.
+func _piece(script: GDScript, item: String, spot: String, dropped := false) -> Node3D:
+	var p: Node3D = script.new()
+	p.set("item_id", item)
+	p.set("spot_id", spot)
+	p.set("place_id", "depot")
+	if script == Pickup:
+		p.set("dropped", dropped)
+	root.add_child(p)
+	return p
+
+func _hooks() -> void:
+	await _new_depot()
+	root.get_node("GameState").state["bag"] = []
+	var thing := _piece(Pickup, "extension_cord", "t1")
+	thing.global_position = Vector3(3.0, 0.0, 4.0)
+	_check(thing.call("net_take"), "the bag refused the piece")
+	_check(_a._gaps.has("depot|t1") and (_a._gaps["depot|t1"]["pos"] as Vector3).distance_to(Vector3(3.0, 0.15, 4.0)) < 0.01, "a taken piece is not remembered: %s" % str(_a._gaps))
+	var thrown := _piece(Pickup, "extension_cord", "d1", true)
+	thrown.call("net_take")
+	_piece(Pickup, "extension_cord", "d2", true).call("net_gone")
+	_check(_a._gaps.size() == 1, "a dropped thing counts: %s" % str(_a._gaps.keys()))
+	_piece(Pickup, "extension_cord", "t2").call("net_gone")   # a friend took it (the host's floor)
+	_check(_a._gaps.has("depot|t2"), "a friend's take is not remembered")
+	var cable := _piece(Cable, "extension_cord", "c1")
+	cable.call("net_take")
+	_check(_a._gaps.has("depot|c1") and (_a._gaps["depot|c1"]["pos"] as Vector3).y > 0.3, "a torn cable is not remembered: %s" % str(_a._gaps))
+	_piece(Cable, "extension_cord", "c2").call("net_gone")
+	_check(_a._gaps.has("depot|c2"), "a friend's cable is not remembered")
+	_piece(Pickup, "extension_cord", "t1")   # given back: it lies there again
+	_check(not _a._gaps.has("depot|t1"), "given back, still missing")
+
+# ---- 7. searching rounds ---------------------------------------------------------------------------------------
+
+func _near_round(route: Array, at: Vector3) -> float:
+	var near := INF
+	for p: Dictionary in route:
+		near = minf(near, Vector2(p["pos"].x - at.x, p["pos"].z - at.z).length())
+	return near
+
+func _routes() -> void:
+	await _new_depot()
+	var own: Array = _gs.brains.map(func(b: GuardBrain) -> Array: return b.guard.route)
+	var trace := Vector3(70.0, 0.0, 105.0)   # the wagon graveyard
+	var men: Array = _gs.brains.filter(func(b: GuardBrain) -> bool: return not b.guard.follower)
+	_check(men.size() == 3, "want 3 round-leaders, have %d" % men.size())
+	men.sort_custom(func(a: GuardBrain, b: GuardBrain) -> bool: return a.guard.global_position.distance_to(trace) < b.guard.global_position.distance_to(trace))
+	var busy: GuardBrain = men[0]
+	_a.raise_to(3, trace)
+	_wait(3.9)
+	_check(_gs.brains.all(func(b: GuardBrain) -> bool: return b.guard.route == own[_gs.brains.find(b)]), "a round changed before 4 s")
+	busy.set_state("search")
+	var at: Vector3 = men[1].guard.global_position
+	_wait(0.2)
+	_check(busy.guard.route == own[_gs.brains.find(busy)], "a searching man got a new round at once")
+	_check(men[1].guard.route != own[_gs.brains.find(men[1])] and men[1].guard.global_position == at, "the second man did not get one, or was moved")
+	busy.set_state("return")
+	_wait(0.2)
+	var a: Array = busy.guard.route
+	var b: Array = men[1].guard.route
+	_check(a != own[_gs.brains.find(busy)] and a[0]["pos"] != b[0]["pos"], "not two different new rounds")
+	var all: Array = GameData.load_data("depot6/guards")["pois"].map(func(p: Dictionary) -> float: return _near_round(GuardPatrol.parse_route(p["route"]), trace))
+	all.sort()
+	var got: Array = [_near_round(a, trace), _near_round(b, trace)]
+	got.sort()
+	_check(absf(got[0] - all[0]) < 0.01 and absf(got[1] - all[1]) < 0.01, "rounds %.1f / %.1f m from the trace, the nearest are %.1f / %.1f" % [got[0], got[1], all[0], all[1]])
+	_check(men[2].guard.route == own[_gs.brains.find(men[2])], "the third man changed his round")
+	_wait(95.0)
+	_check(_a.level == 2, "not back to 2: %d" % _a.level)
+	_wait(4.2)
+	for i in _gs.brains.size():
+		_check(_gs.brains[i].guard.route == own[i], "guard %d did not get his own round back" % i)

@@ -12,7 +12,7 @@ extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
 # The lines of DUO_LINES this file says. A guest is told the place in this list (net_guards.gd): append only.
-const LINE_KEYS := ["patrol", "suspicious", "send", "join", "smoke", "chase", "giveup", "shakedown", "bribed", "warn"]
+const LINE_KEYS := ["patrol", "suspicious", "send", "join", "smoke", "chase", "giveup", "shakedown", "bribed", "warn", "gap"]
 const BUSY := ["check", "search", "chase"]                 # the young one is at something: the old one follows
 const DONE := ["patrol", "return", "suspicious"]           # ... and is no longer
 const SENDABLE := ["patrol", "return", "check", "suspicious"]
@@ -88,7 +88,7 @@ func tick(dt: float) -> void:
 			say(young, "suspicious")
 	_tick_join(dt)
 	_tick_smoke(dt)
-	if old.state in CALM and not smoking:
+	if old.state in CALM and not smoking and old.gawk_left <= 0.0:
 		_trail(dt)
 	_tick_wait(dt)
 	_tick_talk(dt)
@@ -148,7 +148,7 @@ func _trail(dt: float) -> void:
 
 func _tick_wait(dt: float) -> void:
 	_walk_on = maxf(0.0, _walk_on - dt)
-	if young.state != "patrol":
+	if young.state != "patrol" or young.gawk_left > 0.0:
 		waiting = false   # whatever took him off the beat also sends him back to it
 		return
 	if not waiting:
@@ -218,7 +218,7 @@ func _tick_smoke(dt: float) -> void:
 		if old.state != "patrol" or old._stimulated() or _smoke_left <= 0.0 or smoke_ban:
 			_end_smoke()
 		return
-	if old.state != "patrol" or smoke_ban:
+	if old.state != "patrol" or old.gawk_left > 0.0 or smoke_ban:
 		return
 	_smoke_in -= dt / smoke_gap
 	if _smoke_in <= 0.0 and young.state in CALM and _calm_left <= 0.0:
@@ -244,7 +244,7 @@ func _end_smoke() -> void:
 
 func _tick_talk(dt: float) -> void:
 	_talk_in -= dt
-	if _talk_in > 0.0 or smoking or hushed or young.state != "patrol" or old.state != "patrol":
+	if _talk_in > 0.0 or smoking or hushed or young.state != "patrol" or old.state != "patrol" or young.gawk_left > 0.0 or old.gawk_left > 0.0:
 		return
 	_talk_in = _between(_old_cfg["talkEvery"])
 	_old_talks = not _old_talks

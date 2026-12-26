@@ -514,6 +514,24 @@
     "dogMuzzle": 8219218
   },
   "GUARD_LINES": {
+    "gap": [
+      {
+        "ru": "Вчера тут лежало...",
+        "pl": "Wczoraj tu leżało..."
+      },
+      {
+        "ru": "Кто-то тут был. Эх.",
+        "pl": "Ktoś tu był... Ech."
+      },
+      {
+        "ru": "Пусто. А ведь было.",
+        "pl": "Pusto. A przecież było."
+      },
+      {
+        "ru": "Растащили... и всё в мою смену.",
+        "pl": "Rozkradli... i zawsze na mojej zmianie."
+      }
+    ],
     "theftReport": [
       {
         "ru": "Что? Где?! Иду.",

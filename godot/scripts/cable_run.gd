@@ -31,6 +31,7 @@ var snapped := false  # true once the spot found a wall
 var normal := Vector3(0, 0, 1)
 var tear_seconds := 0.0
 var wall_boxes: Array = []  # [[centre, size], ...] to snap to instead of the baked places/<id>.place.json (depot 6 builds its colliders at runtime)
+var _height := 0.0   # where the run actually hangs
 
 func _ready() -> void:
 	var C: Dictionary = GameData.load_data("cableSpots")["CABLE_SPOTS"]
@@ -75,6 +76,14 @@ func _ready() -> void:
 	var loot := NetLoot.shared(self)
 	if loot != null:
 		loot.register(self)
+	_height = h
+	get_tree().call_group("scrap_watch", "scrap_back", NetLoot.key_of(place_id, spot_id))   # put back (net_loot.gd)
+
+# The depot's guards may miss it later (#1131): the empty clips, a little off the wall.
+func _tell_watch() -> void:
+	get_tree().call_group("scrap_watch", "scrap_taken", NetLoot.key_of(place_id, spot_id),
+			global_position + basis.z.normalized() * 0.25 + Vector3(0.0, _height, 0.0),
+			float(GameData.load_data("items")["ITEMS"][item_id]["weightKg"]))
 
 func _on_used() -> void:
 	var loot := NetLoot.shared(self)  # in a joint raid the host decides who gets it (net_loot.gd)
@@ -91,6 +100,7 @@ func net_take() -> bool:
 		cart.tell_loaded(item_id)
 	if on_cart or gs.bag_add(item_id):  # no room in either: refused, the cable stays
 		gs.mark_picked(place_id, spot_id)
+		_tell_watch()
 		queue_free()
 		return true
 	return false
@@ -98,6 +108,7 @@ func net_take() -> bool:
 # Somebody else tore it off first.
 func net_gone() -> void:
 	get_node("/root/GameState").mark_picked(place_id, spot_id)
+	_tell_watch()
 	queue_free()
 
 func _mat(c: Color) -> StandardMaterial3D:

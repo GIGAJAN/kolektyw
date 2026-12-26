@@ -88,6 +88,14 @@ func _ready() -> void:
 	var loot := NetLoot.shared(self)
 	if loot != null:
 		loot.register(self)
+	if not dropped:
+		get_tree().call_group("scrap_watch", "scrap_back", NetLoot.key_of(place_id, spot_id))   # put back (net_loot.gd)
+
+# The depot's guards may miss it later (#1131); what a player threw down was never its place.
+func _tell_watch() -> void:
+	if not dropped:
+		get_tree().call_group("scrap_watch", "scrap_taken", NetLoot.key_of(place_id, spot_id), global_position + Vector3(0.0, 0.15, 0.0),
+				float(GameData.load_data("items")["ITEMS"][item_id]["weightKg"]))
 
 func _on_used() -> void:
 	var loot := NetLoot.shared(self)  # in a joint raid the host decides who gets it (net_loot.gd)
@@ -114,6 +122,7 @@ func net_take() -> bool:
 			get_node("/root/GameState").remove_dropped(place_id, spot_id)
 		else:
 			get_node("/root/GameState").mark_picked(place_id, spot_id)
+		_tell_watch()
 		queue_free()
 		return true
 	Sfx.play("bagFull", float(ui["bagFullVolume"]))  # the bag is full: a dull thud
@@ -126,4 +135,5 @@ func net_gone() -> void:
 		gs.remove_dropped(place_id, spot_id)
 	else:
 		gs.mark_picked(place_id, spot_id)
+	_tell_watch()
 	queue_free()
