@@ -21,7 +21,7 @@ const BOX_SIZE := Vector3(0.84, 0.67, 1.2)
 const BOX_AT := Vector3(0.0, 0.465, -0.1)  # bottom at 0.13: kerbs are judged by the floor rays, not by the box
 const SAMPLE_X := [-0.38, 0.0, 0.38]
 const SAMPLE_Z := [-0.66, -0.44, -0.22, 0.0, 0.23, 0.45]
-const MASK := 1 | (1 << 2)  # world and the guard's dog
+const MASK := WorldLayers.BODY | (1 << 2)  # world, wire mesh and the guard's dog
 
 # The wheels turned (#851): the sound listens (cart_sound.gd); the noise guards hear is _rattle() below.
 signal rolled(metres: float, load_kg: float)

@@ -230,7 +230,7 @@ func _reverb_values(keys: Dictionary) -> Dictionary:
 # Every file that makes a world sound asks for the world bus; the players need a sound card, so the source is checked.
 func _check_sources() -> void:
 	for f in ["sfx", "place_sounds", "npc/dog_sound", "npc/cuff_scene", "stone_sound", "bottle_sound", "can_sound",
-			"cart_sound", "radio_station", "fuse_box_sound", "limp_sound", "police_raid"]:
+			"cart_sound", "radio_station", "fuse_box_sound", "depot6/depot6_water_sound", "limp_sound", "police_raid"]:
 		var code := FileAccess.get_file_as_string("res://scripts/%s.gd" % f)
 		var made := code.count("AudioStreamPlayer.new()") + code.count("AudioStreamPlayer3D.new()")
 		var routed := code.count("bus = Acoustics.world_bus()")

@@ -50,7 +50,7 @@ func _physics_process(dt: float) -> void:
 	_hit_dog(dt)
 	velocity.y -= float(_cfg["gravity"]) * dt
 	var next := global_position + velocity * dt
-	var q := PhysicsRayQueryParameters3D.create(global_position, next, 1, exclude)
+	var q := PhysicsRayQueryParameters3D.create(global_position, next, WorldLayers.BODY, exclude)
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty():
 		global_position = next
@@ -64,7 +64,7 @@ func _hit_dog(dt: float) -> void:
 	if struck_dog != null or (_cfg.get("reacts", []) as Array).has("dog"):
 		return
 	var to := global_position + velocity * dt
-	var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position, to, 1, exclude))
+	var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position, to, WorldLayers.BODY, exclude))
 	if not wall.is_empty():
 		to = wall["position"]   # not through a wall
 	for d in get_tree().get_nodes_in_group("dog"):

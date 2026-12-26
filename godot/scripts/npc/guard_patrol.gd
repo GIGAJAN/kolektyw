@@ -89,7 +89,7 @@ static func parse_route(points: Array) -> Array:
 func _ready() -> void:
 	add_to_group("guard")
 	collision_layer = 1 << (GUARD_LAYER - 1)
-	collision_mask = WORLD_MASK
+	collision_mask = WORLD_MASK | WorldLayers.MESH
 	floor_snap_length = 0.2
 	var shape := CapsuleShape3D.new()
 	shape.radius = RADIUS
