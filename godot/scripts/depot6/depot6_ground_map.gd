@@ -391,6 +391,7 @@ static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictio
 		var plots := GameData.load_data("depot6/wild_plots")
 		Depot6GroundBlend.paint(p, areas, trk["TRACKS"], g, plots["beds"], plots["earth"])
 		Depot6Relief.paint(p)
+		Depot6Infra.paint(p, g)
 	return {"images": p.imgs, "rect": Vector4(org.x, org.y, 1.0 / size.x, 1.0 / size.y)}
 
 # Weight 0..1 of one kind at a world position (tests and tools); 0 outside the map or with no map.

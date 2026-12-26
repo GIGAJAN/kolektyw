@@ -1,0 +1,53 @@
+{
+  "_comment": "Small dead infrastructure of depot 6 that ties its places together (#1147): scripts/depot6/depot6_infra.gd. Map metres, x east, z north, y up; everything stands at Depot6Relief.at(x, z). Shapes: tools/bake_depot_props.py, set 'infra' (tools/depot_infra_shapes.py reads poles, wires and steps from here: bake again after changing them).",
+  "_poles": "id, x, z, lean = degrees it has gone over, toward = the way it leans (0 = east, 90 = north), arm = degrees the crossarm is turned from straight across the line (the line runs along `line` degrees), snapped = the height it broke at, fallen = the broken top: [x, z of its splintered end, degrees it points to]",
+  "poles": [
+    { "id": "pole0", "x": -28.0, "z": -11.5, "h": 6.5, "lean": 2.5, "toward": 200, "line": 178, "arm": 3 },
+    { "id": "pole1", "x": -41.0, "z": -11.0, "h": 6.4, "lean": 3.5, "toward": 265, "line": 179, "arm": -5 },
+    { "id": "pole2", "x": -54.0, "z": -10.8, "h": 6.5, "lean": 9.0, "toward": 215, "line": 180, "arm": 8 },
+    { "id": "pole3", "x": -67.0, "z": -10.6, "h": 6.5, "lean": 5.0, "toward": 320, "line": 180, "arm": 0, "snapped": 1.6, "fallen": [-66.75, -11.35, -36] },
+    { "id": "pole4", "x": -79.5, "z": -10.8, "h": 6.2, "lean": 4.0, "toward": 250, "line": 180, "arm": -4 },
+    { "id": "pole5", "x": 58.4, "z": 86.5, "h": 6.0, "lean": 2.0, "toward": 120, "line": -12, "arm": 4, "lamp": true },
+    { "id": "pole6", "x": 75.4, "z": 82.8, "h": 6.2, "lean": 8.0, "toward": 20, "line": -12, "arm": -6 }
+  ],
+  "_hooks": "where a wire ends on a house: [id, x, y, z, degrees], wall = iron arm on a wall (the arm points along +x before the turn), roof = a bent pipe on a tin roof",
+  "hooks": [ ["wall", -84.0, 4.7, -10.9, 0], ["roof", 57.2, 2.6, 76.3, 0] ],
+  "_wires": "[from, side, to, side, sag in m]: a pole's or a hook's insulator, side -1 or 1. torn = a wire that broke: [pole, side, points of the broken end from the insulator on: x and z from the pole's foot, y over the ground]",
+  "wires": [
+    ["pole0", -1, "pole1", -1, 0.55], ["pole0", 1, "pole1", 1, 0.85],
+    ["pole1", -1, "pole2", -1, 0.75], ["pole1", 1, "pole2", 1, 0.45],
+    ["pole4", -1, "wall", -1, 0.12], ["pole4", 1, "wall", 1, 0.2],
+    ["pole5", 1, "pole6", 1, 0.9], ["pole5", -1, "roof", 1, 0.3]
+  ],
+  "torn": [
+    ["pole2", -1, [[-1.6, 5.0, -1.6], [-1.75, 3.0, -1.75], [-1.8, 1.2, -1.85], [-1.85, 0.25, -1.95], [-2.05, 0.03, -2.35], [-2.0, 0.03, -3.1], [-1.5, 0.03, -3.6], [-1.1, 0.05, -3.3], [-1.4, 0.10, -2.9]]],
+    ["pole0", 1, [[0.35, 5.95, 0.42], [0.5, 5.6, 0.40], [0.46, 5.35, 0.36]]],
+    ["pole4", 1, [[0.45, 5.6, 0.5], [0.6, 5.15, 0.5], [0.52, 4.8, 0.44]]],
+    ["pole6", -1, [[1.0, 5.6, -0.9], [0.7, 3.4, -1.2], [0.55, 1.2, -1.3], [0.5, 0.2, -1.4], [0.75, 0.03, -1.8], [1.3, 0.03, -2.2], [1.7, 0.04, -2.0]]]
+  ],
+  "_pieces": "[piece, x, z, degrees]",
+  "pieces": [
+    ["pump", 61.2, 80.8, 0]
+  ],
+  "_feet": "old grass standing round the foot of things: [x, z, radius, how many tufts, tallest]. Never on a path.",
+  "feet": [
+    [-28.0, -11.5, 0.75, 7, 0.75], [-41.0, -11.0, 0.7, 6, 0.65], [-54.0, -10.8, 0.8, 7, 0.8], [-67.0, -10.6, 0.8, 8, 0.7], [-79.5, -10.8, 0.7, 6, 0.75],
+    [-55.6, -13.6, 0.9, 7, 0.5]
+  ],
+  "growSeed": 1148,
+  "_solids": "[x0, x1, y0, y1, z0, z1]. Everything else here is only to look at; the lying top of the snapped pole can be stepped over.",
+  "solids": [
+    [-28.15, -27.85, 0, 3, -11.65, -11.35], [-41.15, -40.85, 0, 3, -11.15, -10.85], [-54.15, -53.85, 0, 3, -10.95, -10.65], [-67.15, -66.85, 0, 1.6, -10.75, -10.45], [-79.65, -79.35, 0, 3, -10.95, -10.65],
+    [58.25, 58.55, 0, 3, 86.35, 86.65], [75.25, 75.55, 0, 3, 82.65, 82.95],
+    [61.05, 61.35, 0, 1.15, 80.65, 80.95]
+  ],
+  "_paths": "trodden paths painted on the ground map like the winding ones of areas.json (ground.json blend.path), but kept here: the trees are planted from areas.json PATHS and would jump. weight under 0.9 lets dead grass through.",
+  "paths": [
+    { "id": "station", "w": 0.8, "weight": 0.95, "pts": [[-24.5, -22.5], [-30, -20.9], [-37, -20.3], [-43, -21.1], [-46, -22], [-50.5, -21.9], [-55, -22.5]] },
+    { "id": "bench", "w": 0.65, "weight": 0.9, "pts": [[-55, -22.5], [-57.1, -23.4], [-57.5, -26], [-57.5, -27.7], [-58.3, -28.7]] },
+    { "id": "tower", "w": 0.7, "weight": 0.88, "pts": [[-55, -22.5], [-55.7, -19.5], [-55.2, -16.5], [-56.8, -13.4], [-58.1, -11], [-57.2, -8.7], [-60, -8.2], [-66, -8.6], [-72, -8.2], [-78, -8.5], [-83, -7.7]] },
+    { "id": "bridge", "w": 0.7, "weight": 0.88, "pts": [[-57.2, -8.7], [-57, -6], [-56.8, -3.6]] }
+  ],
+  "_mud": "wet black spots on the ground map: [x, z, radius]",
+  "mud": [ [61.75, 80.6, 1.0], [60.95, 81.75, 0.6] ]
+}
