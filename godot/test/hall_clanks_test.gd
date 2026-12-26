@@ -407,5 +407,8 @@ func _test_place() -> void:
 	var src := FileAccess.get_file_as_string("res://scripts/depot6/depot6_hall_clanks.gd")
 	for word: String in ["stealth", "report_", "heat", "rpc", "GameState", "noise("]:
 		_check(not src.contains(word), "the clanks touch '%s'" % word)
+	var gone: Node = guards[guards.size() - 1]
+	gone.free()
+	_check(c.watchers().size() == guards.size(), "a removed guard breaks the look round")
 	place.free()
 	await process_frame

@@ -66,14 +66,16 @@ func watchers() -> Array:
 	var out: Array = []
 	var guards: Variant = get_parent().get("guards")
 	if guards != null:
-		for g: Node3D in guards.guards:
-			var brain := g.get_node_or_null("Brain")
+		for g: Variant in guards.guards:  # tests take guards out of the place
+			if not is_instance_valid(g) or not (g as Node3D).is_inside_tree():
+				continue
+			var brain: Node = g.get_node_or_null("Brain")
 			var alert := false
 			if brain != null:
 				alert = not CALM_STATES.has(String(brain.state)) or float(brain.alert_left) > 0.0
 			else:
 				alert = not CALM_STATES.has(String(g.get_meta("brain_state", "patrol")))
-			out.append({"pos": g.global_position, "alert": alert})
+			out.append({"pos": (g as Node3D).global_position, "alert": alert})
 	for w in _workers:
 		if is_instance_valid(w) and w.is_inside_tree():
 			out.append({"pos": (w as Node3D).global_position, "alert": false})
