@@ -24,6 +24,9 @@ const WORLD_MASK := 1     # what he walks on and bumps into (physics layer "worl
 const GUARD_LAYER := 2    # his own layer: rays and the player's body do not hit him yet (the brain decides when they should)
 const RADIUS := 0.3       # = the navmesh agent (shells.json "nav")
 const HEIGHT := 1.8
+const EDGE_REACH := 0.02  # m: _slide() looks this far round him for what holds him ...
+const EDGE_HEIGHTS := [0.4, 0.8, 1.2, 1.5]   # ... at these heights
+const EDGE_STEP := 0.005  # m: how far it moves him off it
 
 var guard_id := ""
 var variant := "kaban"
@@ -196,11 +199,35 @@ func step(dt: float) -> void:
 		_:
 			_step_walk(dt)
 	velocity.y -= float(tuning.get("gravity", 9.8)) * dt
-	move_and_slide()
+	_slide(dt)
 	if is_on_floor() and velocity.y < 0.0:
 		velocity.y = 0.0
 	if _state == "patrol" or _state == "goto":
 		_watch_stuck(dt)
+
+# move_and_slide, plus a way out of a Godot trap (#1130): when he touches the upright edge of a box (a wagon's corner, a post) at
+# exactly his own radius, the engine stops the whole move but reports only the floor, so nothing slides him off and he stands
+# there for good at full `velocity`. A real wall takes the velocity away, so speed without movement means the trap.
+func _slide(dt: float) -> void:
+	var was := global_position
+	move_and_slide()
+	var speed := _flat(velocity).length()
+	if speed < 0.1 or _flat(global_position - was).length() > speed * dt * 0.1:
+		return
+	# Ask what is beside him and step a few millimetres off it. With spheres: a capsule (or cylinder) is blind to the edge here.
+	var ball := SphereShape3D.new()
+	ball.radius = RADIUS + EDGE_REACH
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = ball
+	q.collision_mask = collision_mask
+	q.exclude = [get_rid()]
+	for h: float in EDGE_HEIGHTS:
+		q.transform = Transform3D(Basis.IDENTITY, global_position + Vector3(0.0, h, 0.0))
+		var hit := get_world_3d().direct_space_state.get_rest_info(q)
+		var off := _flat(hit.get("normal", Vector3.ZERO))
+		if off.length() > 0.5:   # not the floor or a ceiling
+			global_position += off.normalized() * EDGE_STEP
+			return
 
 # A link in the walkable mesh leads over an edge (the platform of depot 6, #724): up = he hops, down = he just walks off it.
 func _on_link(d: Dictionary) -> void:
