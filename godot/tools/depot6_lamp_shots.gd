@@ -3,6 +3,7 @@
 #   godot --path godot --resolution 1280x720 -s res://tools/depot6_lamp_shots.gd     (cost, two rounds per view)
 # Cost: draw calls and triangles standing still (Godot keeps a lamp's shadow picture until something in its light moves), "worst" = the
 # draws of a frame in which every lamp redraws its shadows, GPU ms, and how many lamps light the view (how many of them with shadows).
+# waking=<asleep|strike|mid|lit> (both): the lamps that light up when the depot wakes (#1131), held at that moment; asleep if not given.
 # Stuttering lamps are held lit and the torch is off.
 extends SceneTree
 
@@ -15,6 +16,8 @@ const PERF := {
 	"west_gables": [Vector3(-96.6, 1.7, 24.2), 205.0, 3.0],
 	"strip": [Vector3(9.0, 1.7, 57.0), 180.0, 2.0],
 	"gatehouse": [Vector3(31.0, 1.7, 29.5), 135.0, 0.0],
+	"waking_east": [Vector3(-26.0, 1.7, 56.0), 135.0, 4.0],
+	"waking_garage": [Vector3(3.0, 1.7, 106.5), 130.0, 4.0],
 }
 const SHOTS := {
 	"gate_12m": [Vector3(31.5, 1.7, 30.5), 131.0, 1.0],
@@ -28,6 +31,10 @@ const SHOTS := {
 	"wag_east": [Vector3(-26.0, 1.7, 47.0), 38.0, 2.0],
 	"foundry": [Vector3(-55.0, 1.7, 132.0), -48.0, 2.0],
 	"platform": [Vector3(21.5, 1.7, 0.4), 72.0, 2.0],
+	"waking_east": [Vector3(-26.0, 1.7, 56.0), 135.0, 4.0],
+	"waking_east_close": [Vector3(-31.6, 1.7, 61.5), 135.0, 38.0],
+	"waking_west": [Vector3(-96.0, 1.7, 60.0), 225.0, 4.0],
+	"waking_garage": [Vector3(3.0, 1.7, 106.5), 130.0, 4.0],
 }
 const FRAMES := 200
 
@@ -51,17 +58,23 @@ func _run() -> void:
 	for n in root.find_children("*", "CanvasLayer", true, false):
 		if not n.is_in_group("retro_pass"):
 			(n as CanvasLayer).visible = false
-	for l in _scene.find_children("*", "", true, false):
-		if l is Depot6LampFlicker:
-			l.set_process(false)
-			l.call("_set_on", true)
 	var out := ""
+	var waking := "asleep"
 	var only: PackedStringArray = []
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("shots="):
 			out = a.substr(6)
 		elif a.begins_with("only="):
 			only = a.substr(5).split(",")
+		elif a.begins_with("waking="):
+			waking = a.substr(7)
+	for l in _scene.find_children("*", "", true, false):
+		if l is Depot6LampFlicker:
+			if l.is_in_group("waking_lamps"):
+				_hold(l, waking)
+			else:
+				l.call("_set_on", true)
+			l.set_process(false)
 	for l: Light3D in _lamps():
 		print("LAMP %s energy %.1f range %.1f shadow %s" % [l.global_position, l.light_energy, _reach(l), l.shadow_enabled])
 	paused = true  # people stand still, so before and after can be compared
@@ -76,6 +89,19 @@ func _run() -> void:
 				root.get_texture().get_image().save_png("%s_%s.png" % [out, id])
 	print("DEPOT6 LAMP SHOTS OK")
 	quit(0)
+
+# Puts a waking lamp at one moment of its show.
+func _hold(l: Depot6LampFlicker, at: String) -> void:
+	if at == "asleep":
+		return
+	l.wake(3, at == "lit")
+	if at == "strike":
+		while not l.light().visible:
+			l._process(0.02)
+	elif at == "mid":
+		while l.get("_state") != "warm":
+			l._process(0.02)
+		l._process(4.5)
 
 func _aim(v: Array) -> void:
 	var player := _scene.get_node("Player") as Node3D

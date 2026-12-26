@@ -328,9 +328,9 @@ _comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 �
 - odlewnia · L225 · x -46…-22 · z 109…140
 - sprez · L479 · x -54…-48 · z 112…118
 
-## lamps.json (60 lines)
-_comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D12 · flicker@5 D5 · platform@6 D5 · office@19 D14 · gatehouse@27 D13 · moon@36 D9
-lamps@42 L15
+## lamps.json (61 lines)
+_comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D12 · flicker@5 D5 · waking@6 D6 · platform@7 D5 · office@20 D14 · gatehouse@28 D13
+moon@37 D9 · lamps@43 L15
 
 ## levels.json (489 lines)
 ELEVATED@1 L21 · FIRE_WALLS@172 L1 · LADDERS@187 L11 · STAIRS_UP@281 L10 · UNDER@352 D4 · VERTICAL@458 L7 · WAGONS@467 L2 · _parts@481 L5
