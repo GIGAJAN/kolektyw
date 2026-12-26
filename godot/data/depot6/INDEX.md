@@ -180,14 +180,14 @@ coal@11 D7 · oil@12 D9 · puddle@13 D9 · fenceGate@14 D2 · crossing@15 D11 ·
 _comment@1 "Depot 6 patroll…" · enabled@2 true · count@3 4 · night@4 true · _night@5 "true = torch on…" · tuning@6 D20 · places@26 D4 · pois@32 L8
 bribe@148 D7 · guards@161 L4
 
-## hall_clanks.json (22 lines)
+## hall_clanks.json (27 lines)
 _comment@1 "Something metal…" · near@2 25 · gap@3 L2 · maxPerRaid@4 3 · minDist@5 15 · maxDist@6 45 · retry@7 20 · calmAfter@8 12 · guardClear@9 15
-volume@10 0.4 · unit@11 6 · max@12 80 · pitchJitter@13 0.1 · lift@14 0.1 · halls@15 D4
+volume@10 0.4 · unit@11 6 · max@12 80 · pitchJitter@13 0.1 · lift@14 0.1 · machine@15 D11 · halls@20 D4
 ### halls (4)
-- halaLok · L18 · x -88…-34 · z 57.2…73.2
-- halaWag · L17 · x -88…-34 · z 31.5…52.3
-- odlewnia · L20 · x -46…-22 · z 109…140
-- warsztaty · L19 · x -88…-42 · z 73.2…95.2
+- halaLok · L23 · x -88…-34 · z 57.2…73.2
+- halaWag · L22 · x -88…-34 · z 31.5…52.3
+- odlewnia · L25 · x -46…-22 · z 109…140
+- warsztaty · L24 · x -88…-42 · z 73.2…95.2
 
 ## halls/halaLok/buildings.json (42 lines)
 ITEMS@1 L1

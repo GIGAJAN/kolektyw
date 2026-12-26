@@ -7,6 +7,8 @@ extends SceneTree
 const GameData := preload("res://scripts/game_data.gd")
 const Clanks := preload("res://scripts/depot6/depot6_hall_clanks.gd")
 const Clank := preload("res://scripts/depot6/depot6_hall_clanks_sound.gd")
+const Machine := preload("res://scripts/depot6/depot6_hall_clanks_machine_sound.gd")
+const MachineNode := preload("res://scripts/depot6/depot6_hall_clanks_machine.gd")
 const RAID := 1800.0
 const SEEDS := 500
 const DT := 1.0
@@ -25,6 +27,8 @@ func _run() -> void:
 	_test_sounds()
 	_test_counts()
 	_test_blocked()
+	_test_machine()
+	_test_machine_sounds()
 	await _test_place()
 	if _fails.is_empty():
 		print("HALL CLANKS OK")
@@ -39,6 +43,7 @@ func _make(seed_: int) -> Node3D:
 	c.rng.seed = seed_
 	c.wait = c._gap()
 	root.add_child(c)
+	c.machine.state = "none"
 	return c
 
 # A player in the middle of the wagon hall or walking, near a hall for `share` of the raid, away (at the gate) for the rest.
@@ -194,6 +199,149 @@ func _test_sounds() -> void:
 		print("at %d m: clank peak %.3f (%.1f dB), landing %.3f (%.1f dB), before wall / distance filters" % [int(d), a, linear_to_db(a), b, linear_to_db(b)])
 		_check(a <= b, "louder than a landing at %d m" % int(d))
 
+# A machine ready to start at once, for the tests of its rules.
+func _armed(seed_: int, kind: String) -> Node3D:
+	var c := _make(seed_)
+	var m: Node3D = c.machine
+	m.state = "waiting"
+	m.kind = kind
+	m.volume = float(c.cfg["machine"]["kinds"][kind]["volume"])
+	m.time = 200.0
+	m.start_after = 120.0
+	m.run_left = 40.0
+	c.wait = 1000.0
+	return c
+
+func _run_machine(c: Node3D, seconds: float, at: Vector3, watch: Array) -> void:
+	for i in int(seconds / 0.25):
+		c.step(0.25, at, watch)
+		c.machine.ramp(0.25)
+
+func _test_machine() -> void:
+	var planned := 0
+	var kinds := {}
+	for s in 3000:
+		var c := _make(s)
+		c.machine.roll(c.rng)
+		if c.machine.state == "waiting":
+			planned += 1
+			kinds[c.machine.kind] = int(kinds.get(c.machine.kind, 0)) + 1
+			_check(c.machine.start_after >= 120.0 and c.machine.start_after <= 1200.0, "starts at %.0f s" % c.machine.start_after)
+		c.free()
+	print("machine planned in %d of 3000 raids, %s" % [planned, kinds])
+	_check(planned > 880 and planned < 1120, "not about one raid in three: %d" % planned)
+	var far := Vector3(-30, 0, 80)
+	for kind: String in ["lathe", "press"]:
+		var c := _armed(5, kind)
+		var m: Node3D = c.machine
+		_run_machine(c, 1.0, Vector3(-95, 0, 0), [])
+		_check(m.state == "waiting", "%s started with nobody 20-50 m off" % kind)
+		_run_machine(c, 0.25, far, [])
+		var d := far.distance_to(m.at)
+		_check(m.state == "running" and d >= 20.0 and d <= 50.0, "%s did not start (%s, %.1f m)" % [kind, m.state, d])
+		_check((m.spots[kind] as Array).has(m.at) and m.motor.global_position.is_equal_approx(m.at), "%s not at a machine" % kind)
+		_check(m.motor.pitch_scale < 0.5, "%s: no soft start" % kind)
+		c.wait = 0.0
+		_run_machine(c, 5.0, far, [])
+		_check(c.count == 0 and m.speed == 1.0, "%s: a drop while it runs" % kind)
+		_run_machine(c, 3.0, m.at + Vector3(11.0, -m.at.y, 0), [])
+		_check(m.state == "done", "%s not stopped at 11 m: %s" % [kind, m.state])
+		_run_machine(c, 19.0, far, [])
+		_check(c.count == 0, "%s: a drop %.0f s after it" % [kind, 19.0])
+		var fell := false
+		for i in 60:
+			fell = fell or not c.step(0.25, Vector3(-61, 0, 42), []).is_empty()
+		_check(fell and m.state == "done", "%s came back, or the drops never did" % kind)
+		c.free()
+		# runs down by itself
+		c = _armed(6, kind)
+		_run_machine(c, 39.0, far, [])
+		_check(c.machine.state == "running", "%s stopped early" % kind)
+		_run_machine(c, 5.0, far, [])
+		_check(c.machine.state == "done", "%s runs for ever" % kind)
+		c.free()
+		# guards: no start; a hunt while it runs stops it in a second
+		c = _armed(7, kind)
+		_run_machine(c, 5.0, far, [{"pos": Vector3(500, 0, 0), "alert": true}])
+		_check(c.machine.state == "waiting", "%s started during a hunt" % kind)
+		_run_machine(c, 11.0, far, [])
+		_check(c.machine.state == "waiting", "%s started within 12 s of a hunt" % kind)
+		var by: Array = (c.machine.spots[kind] as Array).map(func(p: Vector3) -> Dictionary: return {"pos": p + Vector3(3, 0, 0), "alert": false})
+		_run_machine(c, 5.0, far, by)
+		_check(c.machine.state == "waiting", "%s started beside a guard" % kind)
+		_run_machine(c, 3.0, far, [])
+		_run_machine(c, 1.25, far, [{"pos": Vector3(500, 0, 0), "alert": true}])
+		_check(c.machine.state == "done", "%s still %s a second into a hunt" % [kind, c.machine.state])
+		c.free()
+		# not within 20 s of a drop
+		c = _armed(8, kind)
+		c.quiet = 0.0
+		_run_machine(c, 19.0, far, [])
+		_check(c.machine.state == "waiting", "%s started right after a drop" % kind)
+		_run_machine(c, 2.0, far, [])
+		_check(c.machine.state == "running", "%s never started after a drop" % kind)
+		c.free()
+
+# What is heard: the spin-up, `full` s of the loop and the run-down with its clicks, mixed as the game plays them.
+func _heard(kind: String, full: float) -> PackedByteArray:
+	var cfg: Dictionary = GameData.load_data("depot6/hall_clanks")["machine"]
+	var loop := Machine.stream(kind).data
+	var clicks := Machine.stream("clicks").data
+	var up := float(cfg["spinUp"])
+	var down := float(cfg["runDown"])
+	var stop := up + full
+	var out := PackedByteArray()
+	out.resize(int((stop + 2.8) * Machine.RATE) * 2)
+	var pos := 0.0
+	for i in out.size() / 2:
+		var t := float(i) / Machine.RATE
+		var speed := clampf(minf(t / up, 1.0 - (t - stop) / down), 0.0, 1.0)
+		var v := loop.decode_s16((int(pos) % (loop.size() / 2)) * 2) * MachineNode.gain_at(speed)
+		pos += MachineNode.pitch_at(speed)
+		var j := int((t - stop) * Machine.RATE)
+		if t >= stop and j < clicks.size() / 2:
+			v += clicks.decode_s16(j * 2) * float(cfg["clicksVolume"]) / float(cfg["kinds"][kind]["volume"])
+		out.encode_s16(i * 2, int(clampf(v, -32767.0, 32767.0)))
+	return out
+
+func _test_machine_sounds() -> void:
+	var cfg := GameData.load_data("depot6/hall_clanks")
+	var export_to := ""
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("export="):
+			export_to = String(a).substr(7)
+	var master := float(GameData.load_data("audio")["AUDIO"]["masterVolume"])
+	for kind: String in Machine.KINDS + ["clicks"]:
+		var t0 := Time.get_ticks_usec()
+		var w := Machine.stream(kind)
+		var ms := (Time.get_ticks_usec() - t0) / 1000.0
+		var n := w.data.size() / 2
+		var peak := 0.0
+		var sum := 0.0
+		var step_ := 0.0
+		var last := w.data.decode_s16(0) / 32768.0
+		for i in range(1, n):
+			var v := w.data.decode_s16(i * 2) / 32768.0
+			peak = maxf(peak, absf(v))
+			sum += v * v
+			step_ = maxf(step_, absf(v - last))
+			last = v
+		var join := absf(w.data.decode_s16(0) / 32768.0 - last)
+		var rms := sqrt(sum / n)
+		var vol := float(cfg["machine"]["clicksVolume"] if kind == "clicks" else cfg["machine"]["kinds"][kind]["volume"])
+		print("%s: %.2f s, peak %.3f, rms %.3f (at 20 m %.1f dB rms), join step %.4f, biggest step %.4f, render %.0f ms" %
+				[kind, float(n) / Machine.RATE, peak, rms, linear_to_db(rms * vol * master * float(cfg["unit"]) / 20.0), join, step_, ms])
+		_check(peak > 0.5 and peak < 0.99 and rms > 0.02, "%s silent or clipped" % kind)
+		if kind != "clicks":
+			_check(w.get_length() >= 8.0 and w.loop_mode == AudioStreamWAV.LOOP_FORWARD and w.loop_end == n, "%s loop" % kind)
+			_check(join <= step_, "%s: a seam at the join" % kind)
+			if export_to != "":
+				var heard := AudioStreamWAV.new()
+				heard.format = AudioStreamWAV.FORMAT_16_BITS
+				heard.mix_rate = Machine.RATE
+				heard.data = _heard(kind, 12.0)
+				heard.save_to_wav("%s/%s.wav" % [export_to, kind])
+
 # The real place: spots inside their hall and in no collider or hole, the guards read as they are, no noise, a fresh raid.
 func _test_place() -> void:
 	var place: Node3D = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
@@ -215,6 +363,17 @@ func _test_place() -> void:
 				var local := Basis.from_euler(Vector3(b[3], b[2], 0)).inverse() * (at - (b[0] as Vector3))
 				var half: Vector3 = (b[1] as Vector3) / 2.0
 				_check(not (absf(local.x) < half.x and absf(local.y) < half.y and absf(local.z) < half.z), "%s spot %s inside a collider at %s size %s" % [id, at, b[0], b[1]])
+	var m: Node3D = c.machine
+	for kind: String in ["lathe", "press"]:
+		_check((m.spots[kind] as Array).size() >= 3, "only %d real %s" % [(m.spots[kind] as Array).size(), kind])
+		for p: Vector3 in m.spots[kind]:
+			var there := boxes.any(func(b: Array) -> bool:
+				var o: Vector3 = b[0]
+				var half: Vector3 = (b[1] as Vector3) / 2.0
+				return (b[1] as Vector3).x < 8.0 and (b[1] as Vector3).z < 8.0 and absf(o.x - p.x) <= half.x + 0.5 and absf(o.z - p.z) <= half.z + 0.5 and o.y > 0.0 and o.y < 3.0)
+			_check(there, "no %s stands at %s" % [kind, p])
+		print("%s spots: %s" % [kind, m.spots[kind]])
+	m.state = "none"
 	var guards: Array = place.guards.guards
 	_check(not guards.is_empty(), "no guards to read")
 	var g: Node3D = guards[0]

@@ -1,4 +1,5 @@
-# Something metal falls deep in an empty hall (#1137): an old building, a rat, or somebody. Never explained. Only sound: no
+# Something metal falls deep in an empty hall (#1137): an old building, a rat, or somebody. Sometimes a machine runs there
+# (depot6_hall_clanks_machine.gd). Never explained. Only sound: no
 # noise for the guards, no noise bar, no Heat, nothing left behind. It stays quiet while any guard hunts or is alert, so it
 # never muddies what the player hears of them. Each machine decides alone (its own rng, no network messages).
 # Numbers: data/depot6/hall_clanks.json.
@@ -9,6 +10,7 @@ const Sfx := preload("res://scripts/sfx.gd")
 const Acoustics := preload("res://scripts/acoustics.gd")
 const Clank := preload("res://scripts/depot6/depot6_hall_clanks_sound.gd")
 
+const Machine := preload("res://scripts/depot6/depot6_hall_clanks_machine.gd")
 const CHECK := 0.25  # s between two looks at the player and the guards
 const CALM_STATES := ["patrol", "return"]
 
@@ -19,6 +21,8 @@ var calm := 0.0     # s of quiet still needed after a guard was last alert
 var count := 0      # clanks this raid
 var last_kind := ""
 var player_node: AudioStreamPlayer3D
+var quiet := 1000.0  # s since the last thing fell
+var machine: Node3D  # now and then one of the machines runs
 var _workers: Array[Node] = []  # railway workers in the place
 var _acc := 0.0
 
@@ -36,6 +40,10 @@ func _ready() -> void:
 	player_node.max_distance = float(cfg["max"])
 	player_node.volume_db = Sfx.db(float(cfg["volume"]))
 	add_child(player_node)
+	machine = Machine.new()
+	add_child(machine)
+	var halls: Variant = get_parent().get("halls")
+	machine.setup(cfg, rng, halls["skipped"] if halls != null else {})
 	_workers.assign(get_parent().find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n is RailwayWorker))
 	get_tree().node_added.connect(_on_node_added)
 
@@ -90,11 +98,13 @@ func step(dt: float, feet: Vector3, watch: Array) -> Dictionary:
 		calm = float(cfg["calmAfter"])
 	else:
 		calm = maxf(0.0, calm - dt)
+	quiet += dt
+	machine.step(dt, feet, watch, calm, quiet, rng)
 	var hall := hall_near(feet)
 	if hall == "" or count >= int(cfg["maxPerRaid"]):
 		return {}
 	wait = maxf(0.0, wait - dt)
-	if wait > 0.0 or calm > 0.0:
+	if wait > 0.0 or calm > 0.0 or machine.busy():
 		return {}
 	var spots: Array[Vector3] = []
 	for s: Array in cfg["halls"][hall]["spots"]:
@@ -110,6 +120,7 @@ func step(dt: float, feet: Vector3, watch: Array) -> Dictionary:
 	var what := {"kind": kinds[rng.randi() % kinds.size()], "pos": spots[rng.randi() % spots.size()]}
 	_play(what["kind"], what["pos"])
 	count += 1
+	quiet = 0.0
 	wait = _gap()
 	return what
 
