@@ -4,6 +4,10 @@ Regenerate: `godot --headless --path godot -s res://tools/depot6_index.gd` (the 
 Coordinates: x west→east, z south→north, y up, metres, rounded to 0.1. `Lnnn` = line in that file: read only that part with `sed -n`.
 `in X` = the centre lies inside building X (ITEMS of every buildings.json). Track points are never listed: only count, start→end.
 
+## alertness.json (107 lines)
+_comment@1 "How depot 6 wak…" · time@2 D4 · points@8 D11 · levels@21 D4 · calm@27 D4 · gaps@33 D12 · routes@47 D4 · lines@53 D7 · sounds@62 D10
+effectDelay@93 4 · _effectDelay@94 "seconds between…" · effects@95 D4 · caps@101 D3
+
 ## areas.json (1123 lines)
 AREAS@1 L14 · CHANGES@140 L18 · CROSSINGS@160 L0 · FENCES@161 L2 · GAME_NOTES@316 L7 · LOGISTICS@325 L9 · NOTES@336 L16 · PATHS@473 L15 · PIPES@644 L5
 ROADS@711 L21 · TREES@1008 L19 · VEHICLES@1086 L3
@@ -332,9 +336,9 @@ _comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 �
 - odlewnia · L225 · x -46…-22 · z 109…140
 - sprez · L479 · x -54…-48 · z 112…118
 
-## lamps.json (60 lines)
-_comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D12 · flicker@5 D5 · platform@6 D5 · office@19 D14 · gatehouse@27 D13 · moon@36 D9
-lamps@42 L15
+## lamps.json (61 lines)
+_comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D12 · flicker@5 D5 · waking@6 D6 · platform@7 D5 · office@20 D14 · gatehouse@28 D13
+moon@37 D9 · lamps@43 L15
 
 ## levels.json (512 lines)
 ELEVATED@1 L22 · FIRE_WALLS@182 L1 · LADDERS@197 L11 · STAIRS_UP@291 L12 · UNDER@375 D4 · VERTICAL@481 L7 · WAGONS@490 L2 · _parts@504 L5
