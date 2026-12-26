@@ -1,5 +1,5 @@
 # The night call (#1133, magical realism: the game never says whether it happened). Some nights the telephone at home rings;
-# in the handset are wheels on rails, or your own cellar. No note, reward, Heat or noise for the guards.
+# in the handset are wheels on rails, or your own allotment at night. No note, reward, Heat or noise for the guards.
 # The deciding is the static functions (state + rng in, answer out); the node rings. Child of phone_station.gd.
 # Each player's machine decides alone, nothing goes over the network. Numbers: data/phone.json "NIGHT".
 extends Node

@@ -87,6 +87,8 @@ func _rules() -> String:
 		if v == was or not Sound.VARIANTS.has(v):
 			return "variant %s after %s" % [v, was]
 		was = v
+	if not Sound.VARIANTS.has(NightCall.next_variant("cellar", dice)):  # a save from before "home"
+		return "an old save with last = cellar gets no variant"
 	return ""
 
 func _phone_rings() -> String:
@@ -135,13 +137,13 @@ func _phone_rings() -> String:
 	night.memory()["rang"] = 3
 	night.cfg["chance"] = 1.0
 	night.cfg["ringEverySeconds"] = 4.0
-	night.force_variant = "cellar"
+	night.force_variant = "home"
 	if not await _until(func() -> bool: return night.ringing):
 		return "no second call"
 	it.used.emit()
 	if night.ringing or not night.listening or not view.listening or not paused or it.prompt_text != "Zadzwoń":
 		return "answering: ringing %s, listening %s, paused %s" % [night.ringing, night.listening, paused]
-	if night.line.stream == null or night.line.process_mode != Node.PROCESS_MODE_ALWAYS or night.memory()["last"] != "cellar":
+	if night.line.stream == null or night.line.process_mode != Node.PROCESS_MODE_ALWAYS or night.memory()["last"] != "home":
 		return "no sound on the line"
 	if not await _until(func() -> bool: return view.screen.k >= 1.0 and not view.screen.is_moving()) or view._hand < 1.0:
 		return "the view or the handset did not come up"
@@ -181,7 +183,7 @@ func _phone_rings() -> String:
 	if not await _until(func() -> bool: return not night.ringing):
 		return "it goes on ringing in the morning"
 	# the save keeps it, an old save without the key loads
-	_gs.state["nightCall"] = {"rang": 7, "rolled": 7, "last": "rails"}
+	_gs.state["nightCall"] = {"rang": 7, "rolled": 7, "last": "cellar"}
 	_gs.save_game()
 	_gs.reset_state()
 	if not _gs.load_game() or int(_gs.state["nightCall"]["rang"]) != 7:
@@ -229,11 +231,10 @@ func _sounds() -> String:
 	var from := Sound.clips()
 	print("source clips read in %d ms (main thread)" % (Time.get_ticks_msec() - began))
 	for k: String in from:
-		for clip: PackedFloat32Array in from[k]:
-			if _peak(clip) < 0.01:
-				return "source clip %s is silent" % k
-	var all := {"bell": null, "rails": null, "cellar": null, "dead": Sound.dead_line()}
-	for name_: String in ["bell", "rails", "cellar", "dead"]:
+		if _peak(from[k]) < 0.01:
+			return "source clip %s is silent" % k
+	var all := {"bell": null, "rails": null, "home": null, "dead": Sound.dead_line()}
+	for name_: String in ["bell", "rails", "home", "dead"]:
 		var at := Time.get_ticks_msec()
 		var w: AudioStreamWAV = all[name_] if name_ == "dead" else (Sound.bell() if name_ == "bell" else Sound.handset(name_, from))
 		var ms := Time.get_ticks_msec() - at
@@ -246,11 +247,43 @@ func _sounds() -> String:
 			sum += v * v
 		var rms := sqrt(sum / n)
 		print("%s: %.1f s, peak %.2f, RMS %.3f, made in %d ms" % [name_, float(n) / w.mix_rate, peak, rms, ms])
-		if peak > 0.99 or peak < 0.05 or rms < 0.004:
+		if peak > 0.785 or peak < 0.05 or rms < 0.004:
 			return "%s is silent or clipped (peak %.2f, RMS %.3f)" % [name_, peak, rms]
+		if name_ == "home":
+			var why := _walk_up(w)
+			if why != "":
+				return why
 		if out_dir != "":
 			w.save_to_wav(out_dir.path_join(name_ + ".wav"))
 	return ""
+
+# "home": the steps grow and stand above the wind, then stop; a few seconds of wind; the click.
+func _walk_up(w: AudioStreamWAV) -> String:
+	var steps: Array = []
+	for n in Sound.STEPS:
+		var at: float = Sound.STEPS_FROM + n * Sound.STEP_GAP
+		steps.append(_rms(w, at - 0.06, at + 0.2))
+	var last: float = Sound.STEPS_FROM + (Sound.STEPS - 1) * Sound.STEP_GAP
+	var after := _rms(w, last + 0.5, Sound.SECONDS - 0.3)
+	var click := _rms(w, Sound.SECONDS - 0.251, Sound.SECONDS - 0.238)
+	print("home: steps RMS %s, wind after %.3f for %.1f s, click %.3f" % [steps.map(func(v: float) -> String: return "%.3f" % v), after, Sound.SECONDS - 0.25 - last - 0.3, click])
+	for n in range(1, steps.size()):
+		if steps[n] < steps[n - 1] * 0.95:
+			return "step %d is quieter than the one before" % n
+	if steps[-1] < 4.0 * after or steps[-1] < 2.2 * steps[0]:
+		return "the steps do not come up out of the wind"
+	if after < 0.003 or click < 3.0 * after:
+		return "no wind after the steps, or no click"
+	return ""
+
+func _rms(w: AudioStreamWAV, from: float, to: float) -> float:
+	var sum := 0.0
+	var a := int(from * w.mix_rate)
+	var b := int(to * w.mix_rate)
+	for i in range(a, b):
+		var v := w.data.decode_s16(i * 2) / 32768.0
+		sum += v * v
+	return sqrt(sum / (b - a))
 
 func _peak(a: PackedFloat32Array) -> float:
 	var top := 0.0
