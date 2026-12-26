@@ -36,6 +36,7 @@ static func keep_outs(d: Dictionary, fi: int, partitions: Array) -> Dictionary:
 # Places every prop. info gets props_placed (int), props_dropped (Array of "room fN kind why"), prop_colliders (AABBs) and prop_list.
 static func place(zone_of: Callable, d: Dictionary, info: Dictionary) -> void:
 	var placed := 0
+	Depot6OfficeParts.phones.clear()
 	var dropped: Array = []
 	var cols: Array = []
 	var list: Array = []
