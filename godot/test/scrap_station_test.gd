@@ -16,6 +16,7 @@ const CAT := "catalytic_converter"
 const ONE := {
 	"scrap_rod": {"steel": [3400.0, 3680.0]},
 	"scrap_radiator": {"steel": [10200.0, 11040.0]},
+	"manhole_lid": {"steel": [15300.0, 16560.0]},
 	"scrap_rim": {"steel": [5950.0, 6440.0]},
 	"scrap_beam": {"steel": [15300.0, 16560.0]},
 	"milk_can": {"aluminium": [2380.0, 2576.0]},

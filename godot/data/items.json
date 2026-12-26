@@ -147,6 +147,15 @@
         "rust": 2
       }
     },
+    "manhole_lid": {
+      "name": "Właz studzienki",
+      "kind": "scrap",
+      "weightKg": 18,
+      "contains": {
+        "steel": 16,
+        "rust": 2
+      }
+    },
     "scrap_rim": {
       "name": "Felga",
       "kind": "scrap",

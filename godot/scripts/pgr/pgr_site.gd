@@ -13,6 +13,7 @@ const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
 const SampleScript := preload("res://scripts/pgr/pgr_sample.gd")
 const Farm := preload("res://scripts/pgr/pgr_farm.gd")
 const Watch := preload("res://scripts/pgr/pgr_watch.gd")
+const Manhole := preload("res://scripts/manhole.gd")
 const CuffPropsScript := preload("res://scripts/cuff_props.gd")
 const SampleFront := preload("res://places/pgr/farm_front.scn")
 # The sample's colliders that only closed off the bit of shed it had (#856 put a real one there).
@@ -44,6 +45,7 @@ func _ready() -> void:
 	_wood()
 	_retro()
 	_raid()
+	Manhole.add_all(self, PLACE_ID)  # #1128; after _raid: the lid lies down through its Loot
 	_cuff_props()
 	Watch.new().start(self)  # last: its walkable mesh is baked from every collider above (#858)
 
