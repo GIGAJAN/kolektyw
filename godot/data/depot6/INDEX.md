@@ -4,38 +4,42 @@ Regenerate: `godot --headless --path godot -s res://tools/depot6_index.gd` (the 
 Coordinates: x west→east, z south→north, y up, metres, rounded to 0.1. `Lnnn` = line in that file: read only that part with `sed -n`.
 `in X` = the centre lies inside building X (ITEMS of every buildings.json). Track points are never listed: only count, start→end.
 
-## areas.json (1116 lines)
-AREAS@1 L14 · CHANGES@140 L18 · CROSSINGS@160 L0 · FENCES@161 L2 · GAME_NOTES@316 L7 · LOGISTICS@325 L9 · NOTES@336 L16 · PATHS@473 L13 · PIPES@637 L5
-ROADS@704 L21 · TREES@1001 L19 · VEHICLES@1079 L3
+## areas.json (1123 lines)
+AREAS@1 L14 · CHANGES@140 L18 · CROSSINGS@160 L0 · FENCES@161 L2 · GAME_NOTES@316 L7 · LOGISTICS@325 L9 · NOTES@336 L16 · PATHS@473 L15 · PIPES@644 L5
+ROADS@711 L21 · TREES@1008 L19 · VEHICLES@1086 L3
 ### FENCES (2)
 - works · L164 · x -98…27 · z 12.8…155 · 5 pts -98,12.8→-98,12.8 · in kuznia
 - yard · L249 · x 56…98 · z 22…55 · 5 pts 56,22→56,22 · in magazyn
+### PATHS (3)
+- wild · L536 · x 34.5…100 · z 86.9…90.2 · 10 pts 34.5,90.2→100,89.2
+- wildGarages · L631 · x 59…63 · z 77.2…90.1 · 4 pts 59.5,77.2→63,90.1
+- wildWagons · L638 · x 63…66 · z 90.1…95.5 · 3 pts 63,90.1→66,95.5
 ### ROADS (21)
-- alley · L885 · alejka 7,5 m · x 34…72 · z 63.5…71
-- coal · L833 · x 7…10 · z 71 · 2 pts
-- forge · L847 · x -27.5 · z 91.2…102 · 2 pts
-- foundry · L797 · x -60…-6 · z 130…143.5 · 4 pts -60,143.5→-6,130 · in odlewnia
-- north · L760 · x -59 · z 105…156 · 2 pts
-- office · L819 · x 1.5 · z 98.5…102 · 2 pts
-- oil · L774 · x 13 · z 105…133 · 2 pts
-- oilTurn · L788 · x -6…10 · z 127…133
-- outer · L871 · x 31.5 · z 33…156 · 2 pts
-- ring · L707 · x -94…56 · z 33…105 · 6 pts -94,105→56,48.5 · in table
-- shedRoad · L951 · x 22.5…86 · z -34.5 · 2 pts
-- shedStub1 · L974 · x 63 · z -32…-28 · 2 pts
-- shedStub2 · L988 · x 84 · z -32…-30 · 2 pts
-- station · L929 · x -22.5…22.5 · z -41…-24.5 · 4 pts -22.5,-41→22.5,-41
-- turnGar · L895 · zawracanie · x 72…86 · z 59.7…74.7
-- turnSW · L861 · plac manewrowy · x -97…-68 · z 14.5…21.5
-- turnShed · L965 · x 86…97 · z -38.5…-30.5
-- west · L737 · x -95 · z 18…105 · 2 pts
-- westTurn · L751 · x -93…-90.5 · z 98…102
-- yardRoad · L905 · x 56…82 · z 48.5 · 2 pts
-- yardTurn · L919 · plac · x 82…96 · z 43…54
+- alley · L892 · alejka 7,5 m · x 34…72 · z 63.5…71
+- coal · L840 · x 7…10 · z 71 · 2 pts
+- forge · L854 · x -27.5 · z 91.2…102 · 2 pts
+- foundry · L804 · x -60…-6 · z 130…143.5 · 4 pts -60,143.5→-6,130 · in odlewnia
+- north · L767 · x -59 · z 105…156 · 2 pts
+- office · L826 · x 1.5 · z 98.5…102 · 2 pts
+- oil · L781 · x 13 · z 105…133 · 2 pts
+- oilTurn · L795 · x -6…10 · z 127…133
+- outer · L878 · x 31.5 · z 33…156 · 2 pts
+- ring · L714 · x -94…56 · z 33…105 · 6 pts -94,105→56,48.5 · in table
+- shedRoad · L958 · x 22.5…86 · z -34.5 · 2 pts
+- shedStub1 · L981 · x 63 · z -32…-28 · 2 pts
+- shedStub2 · L995 · x 84 · z -32…-30 · 2 pts
+- station · L936 · x -22.5…22.5 · z -41…-24.5 · 4 pts -22.5,-41→22.5,-41
+- turnGar · L902 · zawracanie · x 72…86 · z 59.7…74.7
+- turnSW · L868 · plac manewrowy · x -97…-68 · z 14.5…21.5
+- turnShed · L972 · x 86…97 · z -38.5…-30.5
+- west · L744 · x -95 · z 18…105 · 2 pts
+- westTurn · L758 · x -93…-90.5 · z 98…102
+- yardRoad · L912 · x 56…82 · z 48.5 · 2 pts
+- yardTurn · L926 · plac · x 82…96 · z 43…54
 ### VEHICLES (3)
-- lorryOut1 · L1094 · x 34.7…37.2 · z 110…118.5
-- lorryOut2 · L1105 · x 34.7…37.2 · z 120.5…129
-- lorryWorks · L1082 · x 20…22.5 · z 112…120.5 · in parkCiez
+- lorryOut1 · L1101 · x 34.7…37.2 · z 110…118.5
+- lorryOut2 · L1112 · x 34.7…37.2 · z 120.5…129
+- lorryWorks · L1089 · x 20…22.5 · z 112…120.5 · in parkCiez
 
 ## bar.json (14 lines)
 _comment@1 "The station bar…" · at@2 L3 · ry@3 180 · shellDraw@4 90 · interiorDraw@5 30 · margin@6 3 · fadeBegin@7 45 · fadeLength@8 10
@@ -172,9 +176,9 @@ _comment@1 "Depot 6 stage 6…" · seed@2 "garages-b1" · leaf@3 D3 · car@4 D5 
 ## gondola.json (9 lines)
 _comment@2 "The open wagon …" · bogieAt@3 4.3 · bufferFace@4 7 · variants@5 L2
 
-## ground.json (29 lines)
+## ground.json (43 lines)
 _comment@1 "Depot 6 ground …" · pxPerM@2 4 · margin@3 16 · bands@4 6 · track@5 D3 · road@6 D6 · bend@7 D5 · path@8 D3 · areaSpill@9 D4 · door@10 D6
-apron@11 D10 · coal@12 D7 · oil@13 D9 · puddle@14 D9 · fenceGate@15 D2 · crossing@16 D11 · shader@17 D25
+apron@11 D10 · coal@12 D7 · oil@13 D9 · puddle@14 D9 · fenceGate@15 D2 · crossing@16 D11 · blend@17 D14 · shader@31 D25
 
 ## guards.json (269 lines)
 _comment@1 "Depot 6 patroll…" · enabled@2 true · count@3 4 · night@4 true · _night@5 "true = torch on…" · tuning@6 D20 · places@26 D4 · pois@32 L8
@@ -512,6 +516,9 @@ _comment@1 "Written by tool…" · meshes@1 L48
 ## props_stops.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
 
+## props_wild.json (28 lines)
+_comment@1 "Written by tool…" · meshes@1 L26
+
 ## rolling.json (33 lines)
 _comment@1 "Wagons and the …" · kinds@2 D8 · placements@12 L18
 
@@ -635,6 +642,11 @@ siding@13879 L181 · sidingAtFence@14967 D4
 
 ## vl10.json (41 lines)
 _comment@1 "The VL10 electr…" · track@2 "t6" · s@3 28 · sec@4 D27 · bogie@19 D7 · roof@22 D5 · repair@29 D16 · look@37 D3 · gearLook@38 D5 · colour@39 D1
+
+## wild_plots.json (62 lines)
+_comment@1 "What is left of…" · _beds@2 "the sunken blac…" · beds@3 L7 · _earth@12 "bare trodden sp…" · earth@13 L2 · _pieces@14 "[piece, x, z, d…"
+pieces@15 L36 · _solids@37 "[x0, x1, y0, y1…" · solids@38 L4 · _keep_clear@44 "[x0, x1, z0, z1…" · keep_clear@45 L11 · _growth@50 "fields = rects …"
+growth@51 D12
 
 ## wrecks.json (48 lines)
 _comment@1 "The wrecks of d…" · solids@2 D14 · wagons@18 L12 · loco@32 D12 · stacks@46 D4

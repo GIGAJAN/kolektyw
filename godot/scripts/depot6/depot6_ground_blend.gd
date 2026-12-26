@@ -61,8 +61,9 @@ static func curves(areas: Dictionary, b: Dictionary) -> Array:
 	var n := noise(b)
 	return (areas["PATHS"] as Array).filter(func(p: Dictionary) -> bool: return p.get("winds", false)).map(func(p: Dictionary) -> Array: return curve(p, b, n))
 
-# p = the painter of the ground map after everything else is on it; beds = [x, z, length, width, degrees] of the sunken beds.
-static func paint(p: Depot6GroundMap.Painter, areas: Dictionary, tracks: Array, g: Dictionary, beds: Array) -> void:
+# p = the painter of the ground map after everything else is on it; beds = [x, z, length, width, degrees] of the sunken beds, earth = the
+# same for spots where nothing grows (under the shed).
+static func paint(p: Depot6GroundMap.Painter, areas: Dictionary, tracks: Array, g: Dictionary, beds: Array, earth: Array) -> void:
 	var b: Dictionary = g["blend"]
 	var n := noise(b)
 	var r := area(b)
@@ -70,6 +71,7 @@ static func paint(p: Depot6GroundMap.Painter, areas: Dictionary, tracks: Array, 
 	var im_dug: Image = p.imgs["allotment"]
 	var im_stone: Image = p.imgs["ballast"]
 	var im_mud: Image = p.imgs["mud"]
+	var im_bare: Image = p.imgs["dirt"]
 	var lines := []
 	for t: Dictionary in tracks:
 		for run: Array in Depot6GroundMap._runs(t["pts"]):
@@ -86,7 +88,7 @@ static func paint(p: Depot6GroundMap.Painter, areas: Dictionary, tracks: Array, 
 			for run: Array in lines:
 				from_track = minf(from_track, Geometry2D.get_closest_point_to_segment(q, run[0], run[1]).distance_to(q))
 			if from_track < float(st["none"]) + float(st["wander"]):  # stones: whole beside the bed, then fewer and fewer
-				var at := from_track + float(st["wander"]) * _wave(n, q, float(st["wander_m"]), 3.0)
+				var at := from_track + float(st["wander"]) * (0.65 * _wave(n, q, float(st["wander_m"]), 3.0) + 0.35 * _wave(n, q, float(st["wander_m"]) * 0.3, 9.0))
 				var s := 1.0 - smoothstep(float(st["full"]), float(st["none"]), at) if from_track > float(st["full"]) else 1.0
 				im_stone.set_pixel(x, y, Color(s, s, s))
 				w *= smoothstep(float(st["full"]), float(st["none"]), from_track)
@@ -96,10 +98,15 @@ static func paint(p: Depot6GroundMap.Painter, areas: Dictionary, tracks: Array, 
 			if q.x < float(dug["to_x"]):
 				var d := (1.0 - w) * smoothstep(float(dug["cut"]) - 0.25, float(dug["cut"]) + 0.25, _wave(n, q, float(dug["size_m"]), 4.0)) * smoothstep(float(b["wild"]["from_x"]), float(b["wild"]["to_x"]), q.x)
 				im_dug.set_pixel(x, y, Color(d, d, d))
+			for e: Array in earth:
+				var l := (q - Vector2(e[0], e[1])).rotated(deg_to_rad(e[4]))
+				var bare := clampf(1.0 - maxf(absf(l.x) - float(e[2]) * 0.5, absf(l.y) - float(e[3]) * 0.5) / 0.9 + 0.3 * _wave(n, q, 1.1, 10.0), 0.0, 1.0)
+				if bare > im_bare.get_pixel(x, y).r:
+					im_bare.set_pixel(x, y, Color(bare, bare, bare))
 			for bed: Array in beds:
 				var l := (q - Vector2(bed[0], bed[1])).rotated(deg_to_rad(bed[4]))
 				var out := maxf(absf(l.x) - float(bed[2]) * 0.5, absf(l.y) - float(bed[3]) * 0.5) + 0.16 * _wave(n, q, 0.9, 8.0)
-				var m := clampf(1.0 - out / 0.7, 0.0, 1.0) * (1.0 - 0.45 * w)  # swallowed toward the graveyard
+				var m := clampf(1.0 - (out + 0.15) / 0.5, 0.0, 1.0) * (1.0 - 0.45 * w)  # swallowed toward the graveyard
 				if m > im_mud.get_pixel(x, y).r:
 					im_mud.set_pixel(x, y, Color(m, m, m))
 	for pa: Dictionary in areas["PATHS"]:

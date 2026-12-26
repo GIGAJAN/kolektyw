@@ -47,6 +47,10 @@ static func grow(cards: Dictionary, areas: Dictionary, gy: Dictionary, g: Dictio
 	var r := RandomNumberGenerator.new()
 	r.seed = int(w["seed"])
 	var cell := float(g["cell"])
+	var marks: Array[Vector2] = []  # points along the paths, a metre or so apart
+	for c: Array in Depot6GroundBlend.curves(areas, b):
+		for i in range(0, c.size(), 3):
+			marks.append(c[i][0])
 	var out := []
 	for f: Dictionary in w["fields"]:
 		var rc: Array = f["rect"]
@@ -56,6 +60,8 @@ static func grow(cards: Dictionary, areas: Dictionary, gy: Dictionary, g: Dictio
 				var chance := float(f["floor"]) + (1.0 - float(f["floor"])) * pow(Depot6GroundBlend.wild(b, n, q), float(w["fall"]))
 				# they stand in clumps with bare ground between, not spread evenly
 				chance *= smoothstep(-float(w["clump"]), float(w["clump"]), Depot6GroundBlend._wave(n, q, float(w["clump_m"]), 11.0))
+				if kind == "tufts" and marks.any(func(m: Vector2) -> bool: return m.distance_to(q) < 0.8 + float(w["brim_m"])):
+					chance += float(w["brim"])
 				var size := Depot6GraveyardGrowth._bush_size(g["bushes"], r) * (0.6 + 0.4 * chance)
 				var half := size.x * 0.5 if kind == "bushes" else 0.3
 				if r.randf() > chance or no.call(q.x, q.y, half + 0.1) or Depot6GraveyardGrowth._blocked(solids, q.x, q.y, half + 0.1):
@@ -69,4 +75,7 @@ static func grow(cards: Dictionary, areas: Dictionary, gy: Dictionary, g: Dictio
 					"tufts":
 						Depot6GraveyardGrowth._tuft(c, q.x, q.y, lerpf(w["h"][0], w["h"][1], r.randf()) * (0.55 + 0.45 * chance), r.randf() < float(w["dry"]), 3 + r.randi() % 3, r)
 				out.append([q.x, q.y, half, kind])
+	for f: Array in w["fixed"]:
+		Depot6GraveyardGrowth._tuft(Depot6GraveyardGrowth._cards(cards, f[0], f[1], cell), f[0], f[1], f[2], r.randf() < float(w["dry"]), 4, r)
+		out.append([f[0], f[1], 0.3, "tufts"])
 	return out
