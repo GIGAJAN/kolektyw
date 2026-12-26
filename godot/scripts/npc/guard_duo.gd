@@ -12,7 +12,7 @@ extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
 # The lines of DUO_LINES this file says. A guest is told the place in this list (net_guards.gd): append only.
-const LINE_KEYS := ["patrol", "suspicious", "send", "join", "smoke", "chase", "giveup", "shakedown", "bribed", "warn", "gap"]
+const LINE_KEYS := ["patrol", "suspicious", "send", "join", "smoke", "chase", "giveup", "shakedown", "bribed", "warn", "gap", "wary", "callOut", "callBack"]
 const BUSY := ["check", "search", "chase"]                 # the young one is at something: the old one follows
 const DONE := ["patrol", "return", "suspicious"]           # ... and is no longer
 const SENDABLE := ["patrol", "return", "check", "suspicious"]

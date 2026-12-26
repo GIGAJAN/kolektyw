@@ -16,6 +16,8 @@
 # A guest silent for `staleSeconds` is not sensed.
 # A bribe (#1117): the host's GuardBribe tells the guest of his offer and his peace (reliable); the guest's E sends only
 # "pay" (reliable), and the host alone checks the offer and takes the money from the room's save.
+# The depot's alert level (#1131, depot6_alertness.gd): the host sends it on every change; a guest asks for it when his
+# guards are built (arriving late: lamps as they are, no sound). His own machine plays the signs.
 # The dog at a guest (#913): the host's dog decides each hold and bite and tells him (reliable); HIS machine puts them on his own
 # Health, unless he has meanwhile climbed, been cuffed, knocked out or paused. That much he reports back (reliable, on change),
 # so the host's dog lets go by the same rules as alone.
@@ -212,6 +214,8 @@ func arrived(guards: Node) -> void:
 		s.age = INF
 		(s.get_node("StealthEye") as RemoteEye).tick = {}
 		(s.get_node("NoiseBar") as RemoteBar).dogs.clear()
+	if _in_raid():
+		_ask_alert.rpc_id(1)
 
 func _physics_process(dt: float) -> void:
 	if _net.state_sync.film_on:
@@ -404,6 +408,30 @@ func _tick_hud_stale(dt: float) -> void:
 	if _hud_age > _stale or not _in_raid():
 		_hud_age = INF
 		_put_hud({}, -1, 0.0, {})
+
+# ---- the depot's alert level (#1131) ----
+
+# Host: it has just changed (Depot6Alertness).
+func alert_changed(level: int) -> void:
+	if not _net.is_host or not _net.online or _here == null or not is_instance_valid(_here) or _net.raid == null \
+			or _net.raid.raid_place != String(_here.place_id):
+		return
+	for id in _net.players:
+		if id != 1:
+			_alert.rpc_id(id, level, false)
+
+@rpc("authority", "call_remote", "reliable")
+func _alert(level: int, instant: bool) -> void:
+	if not _in_raid() or level < 1 or level > 3 or _here.alertness == null:
+		return
+	_here.alertness.apply_remote(level, instant)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _ask_alert() -> void:
+	var id := multiplayer.get_remote_sender_id()
+	if not _net.is_host or not _net.players.has(id) or _here == null or not is_instance_valid(_here) or _here.alertness == null:
+		return
+	_alert.rpc_id(id, _here.alertness.level, true)
 
 func _send(indices: Array, sure: bool) -> void:
 	_seq += 1

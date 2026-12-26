@@ -5,13 +5,15 @@
 # cooldown; (3) the effects come 4 s after the sign and the multipliers are capped; (4) 3 -> 2 after 90 s quiet, never 1;
 # (5) a new place starts at zero; (6) a missing piece of scrap is noticed once, in sight, within 8 m, not through a wall and
 # not a dropped one, with the real pickup and cable code; (7) at level 3 two round-leaders take the rounds nearest to the last
-# trace and go back to their own at level 2.
+# trace and go back to their own at level 2; (8) the signs: far sounds that no guard hears, the lines; (9) a joint raid: a guest
+# who comes late gets the level at once without a sound, then every change, and his lamps are called.
 # Prints "DEPOT6 ALERTNESS OK" (exit 0) or "DEPOT6 ALERTNESS FAIL: <reason>" (exit 1).
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const Pickup := preload("res://scripts/pickup_item.gd")
 const Cable := preload("res://scripts/cable_run.gd")
+const NetScript := preload("res://scripts/net.gd")
 
 class Lamps extends Node:
 	var calls: Array = []   # [level, instant]
@@ -102,6 +104,9 @@ func _run() -> void:
 		await _gaps()
 		await _hooks()
 		await _routes()
+		await _signs()
+	if _fails.is_empty():
+		await _joint()
 	if _fails.is_empty():
 		print("DEPOT6 ALERTNESS OK")
 		quit(0)
@@ -373,3 +378,114 @@ func _routes() -> void:
 	_wait(4.2)
 	for i in _gs.brains.size():
 		_check(_gs.brains[i].guard.route == own[i], "guard %d did not get his own round back" % i)
+
+# ---- 8. the signs ----------------------------------------------------------------------------------------------
+
+func _said() -> Array:
+	return _gs.brains.map(func(b: GuardBrain) -> String: return b._say.text if b._say != null and b._say.visible else "")
+
+func _of(key: String, text: String) -> bool:
+	return (GameData.load_data("guards")["GUARD_LINES"][key] as Array).any(func(l: Dictionary) -> bool: return l["ru"] == text)
+
+func _signs() -> void:
+	await _new_depot()
+	var snd := _a.sound
+	snd.set_process(false)
+	_a.trace(35.0, Vector3.ZERO)
+	_check(snd.queue.size() >= 2 and snd.queue.size() <= 3 and snd.queue.all(func(q: Dictionary) -> bool: return q["what"] == "bark"),
+		"level 2: %d sounds, want 2-3 barks" % snd.queue.size())
+	_check(_said().all(func(t: String) -> bool: return _of("wary", t)), "level 2 mutters: %s" % str(_said()))
+	for b in _gs.brains:
+		b._say.visible = false
+	_a.trace(35.0, Vector3.ZERO)
+	var rail: Array = snd.queue.duplicate()
+	_check(rail.size() == 5 and rail.all(func(q: Dictionary) -> bool: return q["what"] == "rail"), "level 3: %d sounds, want 5 strokes" % rail.size())
+	if rail.size() == 5:
+		_check(absf(rail[3]["in"] - rail[2]["in"] - 2.0) < 0.01, "the answer after %.2f s" % (rail[3]["in"] - rail[2]["in"]))
+		_check((rail[0]["pos"] as Vector3).distance_to(rail[3]["pos"]) > 30.0, "the answer comes from the same side")
+	_check(_said().filter(func(t: String) -> bool: return _of("callOut", t)).size() == 1, "level 3 call: %s" % str(_said()))
+	_wait(2.1)
+	_check(_said().filter(func(t: String) -> bool: return _of("callBack", t)).size() == 1, "level 3 answer: %s" % str(_said()))
+	# Far, wherever he stands.
+	for at: Vector3 in [Vector3(31.5, 1.6, 33.0), Vector3(-90, 1.6, 100), Vector3(98, 1.6, -30), Vector3(0, 1.6, 150)]:
+		for level in [2, 3]:
+			snd.play(level, at)
+			for q: Dictionary in snd.queue:
+				var d := Vector2(q["pos"].x - at.x, q["pos"].z - at.z).length()
+				_check(d > 44.9 and d < 70.1, "a sign %.1f m from the listener" % d)
+	for i in 80:
+		snd.tick(0.1)
+	_check(snd.queue.is_empty(), "sounds left in the queue")
+	_check(Depot6AlertSound.rail().data.size() > 40000, "no rail stream")
+	_check(_gs.brains.all(func(b: GuardBrain) -> bool: return b.state == "patrol"), "a sign drew a guard")
+
+# ---- 9. a joint raid -------------------------------------------------------------------------------------------
+
+func _make(label: String) -> Node:
+	var side := Node.new()
+	side.name = label
+	root.add_child(side)
+	set_multiplayer(SceneMultiplayer.new(), NodePath("/root/" + label))
+	var n: Node = NetScript.new()
+	n.name = "Net"
+	n.skip_upnp = true
+	side.add_child(n)
+	n.get_node("NetView").send_local = false
+	return n
+
+func _until(cond: Callable, seconds := 5.0) -> bool:
+	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < end and not cond.call():
+		await process_frame
+	return cond.call()
+
+func _side(net: Node) -> Depot6Guards:
+	var builder := FakeBuilder.new()
+	builder.nav.ready_ok = true
+	net.get_parent().add_child(builder)
+	var g := Depot6Guards.new()
+	g.net_guards = net.guards_sync
+	g.start(builder)
+	for guard in g.guards:
+		guard.drive_enabled = false
+	for br in g.brains:
+		br.set_physics_process(false)
+	g.alertness.set_physics_process(false)
+	return g
+
+func _joint() -> void:
+	_builder.free()
+	_builder = null
+	var h := _make("H")
+	var c := _make("G1")
+	var port := int(GameData.load_data("net")["NET"]["port"]) + 71
+	_check(h.host("Janek", port) == OK, "host() failed")
+	c.join("127.0.0.1:%d" % port, "Ola")
+	_check(await _until(func(): return h.players.size() == 2 and c.players.size() == 2), "room did not fill")
+	for n in [h, c]:
+		n.raid.raid_place = "depot"
+	var hg := _side(h)
+	hg.alertness.raise_to(3, Vector3.ZERO)   # before the guest is in
+	for i in 20:
+		await process_frame
+	_lamps.calls.clear()
+	var cg := _side(c)
+	cg.alertness.sound.set_process(false)
+	_check(cg.alertness != null and not cg.alertness.thinking, "the guest counts for himself")
+	_check(await _until(func(): return cg.alertness.level == 3), "a late guest has level %d, want 3" % cg.alertness.level)
+	_check(_lamps.calls == [[3, true]], "late guest's lamps: %s" % str(_lamps.calls))
+	_check(cg.alertness.sound.queue.is_empty(), "a late guest hears the sign")
+	_lamps.calls.clear()
+	for i in 950:
+		hg.alertness.tick(0.1)   # 95 quiet seconds: back to 2
+	_check(await _until(func(): return cg.alertness.level == 2), "the relief did not reach the guest: %d" % cg.alertness.level)
+	hg.alertness.raise_to(3, Vector3.ZERO)
+	_check(await _until(func(): return cg.alertness.level == 3), "the rise did not reach the guest: %d" % cg.alertness.level)
+	_check(cg.alertness.sound.queue.size() == 5, "the guest's sign: %d strokes" % cg.alertness.sound.queue.size())
+	_check(_lamps.calls.has([2, false]) and _lamps.calls.filter(func(x: Array) -> bool: return x == [3, false]).size() == 2,
+		"lamps of host and guest: %s" % str(_lamps.calls))
+	_check(cg.alertness.meter == 0.0, "the guest has a meter")
+	for n in [c, h]:
+		n.leave()
+		n.get_parent().queue_free()
+	await process_frame

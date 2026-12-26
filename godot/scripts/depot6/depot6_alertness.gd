@@ -33,6 +33,10 @@ var _scan_in := 0.0
 var _own := {}               # brain -> the round he had before he was sent searching
 var _want := {}              # brain -> the round he takes as soon as he is free
 var _rng := RandomNumberGenerator.new()
+var sound: Depot6AlertSound
+var _mutter_in := 0.0
+var _answer_in := 0.0        # seconds before a second man answers the call
+var _caller: GuardBrain
 
 static func create(guards_: Depot6Guards, thinking_: bool) -> Depot6Alertness:
 	var a := Depot6Alertness.new()
@@ -44,6 +48,8 @@ static func create(guards_: Depot6Guards, thinking_: bool) -> Depot6Alertness:
 func _ready() -> void:
 	cfg = GameData.load_data("depot6/alertness")
 	_rng.randomize()
+	sound = Depot6AlertSound.create(cfg["sounds"])
+	add_child(sound)
 	set_physics_process(thinking)
 	set_process_unhandled_input(thinking and OS.is_debug_build())
 	if not thinking:
@@ -77,6 +83,7 @@ func tick(dt: float) -> void:
 		if _apply_in <= EPS:
 			_apply_effects()
 	_tick_routes()
+	_tick_talk(dt)
 
 # ---- the meter -------------------------------------------------------------------------------------------------
 
@@ -229,14 +236,38 @@ func _tick_routes() -> void:
 # ---- the level -------------------------------------------------------------------------------------------------
 
 func _set_level(to: int) -> void:
+	var rose := to > level
 	_apply_in = float(cfg["effectDelay"])
 	_show(to, false)
+	_answer_in = 0.0
+	if rose:
+		_speak()
+	var net := NetGuards.shared(guards)
+	if net != null:
+		net.alert_changed(level)
+
+## A guest: the host's level. `instant` = I have just come in: the lamps are as they are, no sound.
+func apply_remote(to: int, instant: bool) -> void:
+	if thinking or to < 1 or to > 3:
+		return
+	_show(to, instant)
 
 # The part every player's machine does, at once: `instant` = he has just arrived, nothing "happens".
 func _show(to: int, instant: bool) -> void:
+	var rose := to > level
 	level = to
 	level_changed.emit(level, instant)
 	get_tree().call_group(LAMPS, "wake", level, instant)
+	if rose and not instant:
+		sound.play(level, _listener())
+
+# Where this machine's player hears from.
+func _listener() -> Vector3:
+	var camera := get_viewport().get_camera_3d()
+	if camera != null:
+		return camera.global_position
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	return p.global_position if p != null else Vector3.ZERO
 
 # The part only the host's guards feel, a few seconds after the sign.
 func _apply_effects() -> void:
@@ -255,6 +286,46 @@ func _apply_effects() -> void:
 		_plan_routes()
 	else:
 		_restore_routes()
+
+# ---- what they say ---------------------------------------------------------------------------------------------
+
+func _calm_men() -> Array:
+	return guards.brains.filter(func(b: GuardBrain) -> bool: return b.state in ["patrol", "return"] and b.gawk_left <= 0.0)
+
+# With the sign: everybody calm mutters (wary), or one calls out and another answers (searching).
+func _speak() -> void:
+	var men := _calm_men()
+	_mutter_in = _between(cfg["lines"]["mutterEvery"])
+	if level == 2:
+		for b: GuardBrain in men:
+			_say(b, "wary")
+	elif level == 3 and not men.is_empty():
+		_caller = men[_rng.randi_range(0, men.size() - 1)]
+		_say(_caller, "callOut")
+		_answer_in = float(cfg["lines"]["answerAfter"])
+
+func _tick_talk(dt: float) -> void:
+	if _answer_in > 0.0:
+		_answer_in -= dt
+		if _answer_in <= EPS:
+			# The man farthest from the caller: it has to carry.
+			var far: GuardBrain = null
+			for b: GuardBrain in _calm_men():
+				if b != _caller and (far == null or b.guard.global_position.distance_to(_caller.guard.global_position) > far.guard.global_position.distance_to(_caller.guard.global_position)):
+					far = b
+			if far != null:
+				_say(far, "callBack")
+	if level != 2:
+		return
+	_mutter_in -= dt
+	if _mutter_in <= 0.0:
+		_mutter_in = _between(cfg["lines"]["mutterEvery"])
+		var men := _calm_men()
+		if not men.is_empty():
+			_say(men[_rng.randi_range(0, men.size() - 1)], "wary")
+
+func _between(r: Array) -> float:
+	return _rng.randf_range(float(r[0]), float(r[1]))
 
 # ---- debug -----------------------------------------------------------------------------------------------------
 
