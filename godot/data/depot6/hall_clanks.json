@@ -1,0 +1,22 @@
+{
+  "_comment": "Something metal falls deep in an empty hall of depot 6 (#1137, scripts/depot6/depot6_hall_clanks.gd). Never explained: no text, reward or penalty, guards do not hear it, nothing lies there. To hear it often while testing: gap [10, 20] and maxPerRaid 100. halls = map metres: rect [x0, x1, z0, z1], spots [x, y, z] free floor spots. near = m from a hall within which the timer runs; gap = seconds of that time between two (the first too); minDist / maxDist = m from the player to the spot; retry = s before another try when no spot fits; calmAfter = s of quiet needed after a guard last hunted or was alert; guardClear = m no guard or worker may be from the spot; volume (gain) x unit (m at full volume) stays under a landing step heard from 3 m; max = m where it fades to nothing.",
+  "near": 25,
+  "gap": [240, 900],
+  "maxPerRaid": 3,
+  "minDist": 15,
+  "maxDist": 45,
+  "retry": 20,
+  "calmAfter": 12,
+  "guardClear": 15,
+  "volume": 0.4,
+  "unit": 6,
+  "max": 80,
+  "pitchJitter": 0.06,
+  "lift": 0.1,
+  "halls": {
+    "halaWag": {"rect": [-88, -34, 31.5, 52.3], "spots": [[-86, 0, 37.5], [-36, 0, 49.5], [-60, 0, 38.5], [-74, 0, 46.5]]},
+    "halaLok": {"rect": [-88, -34, 57.2, 73.2], "spots": [[-86, 0, 63.2], [-36, 0, 71.2], [-60, 0, 62.2], [-73, 0, 71.2]]},
+    "warsztaty": {"rect": [-88, -42, 73.2, 95.2], "spots": [[-86, 0, 75.2], [-44, 0, 93.2], [-69, 0, 93.2], [-57, 0, 75.2]]},
+    "odlewnia": {"rect": [-46, -22, 109, 140], "spots": [[-44, 0, 111], [-26, 0, 137], [-24, 0, 116], [-44, 0, 130]]}
+  }
+}

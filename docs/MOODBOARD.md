@@ -559,6 +559,7 @@ Where taxi drivers wait for a fare and fathers behind with their child support n
 - Dripping water, steps in puddles
 - Distant trains and a horn that never gets closer (trains never come into the yard)
 - Stove crackle, kettle starting to sing
+- Depot 6 empty halls (#1137, `depot6_hall_clanks.gd`, made in code): very rarely something metal falls far off (a spanner hopping on concrete, a big nut rolling to a stop, a pipe ringing, a tin sheet flopping), with the hall's echo. Soft, longer and lower than anything you throw, never a shock; no steps, keys or voices; never explained; silent while a guard is hunting.
 - The pushed scrap cart (#851, `godot/scripts/cart_sound.gd`, made in code): a dry axle squeak once a wheel turn, loose planks knocking on angle iron (more with a load and on slabs or ballast), one dull iron clank into a wall, a step or a rail. Quiet and worn, never a cartoon squeal.
 - Keys jingling (the guard), a dog panting, a growl behind a fence
 - Fluorescent hum, a tube clicking on
