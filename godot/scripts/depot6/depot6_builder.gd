@@ -92,6 +92,9 @@ func _add_loot() -> void:
 	sp.rest_on_floor = true
 	sp.name = "Loot"
 	add_child(sp)
+	var valve := Depot6WaterValve.new()   # drains the basins of the water works, where some of the loot lies (#1125)
+	valve.setup(zone_nodes["water"], sp)
+	add_child(valve)
 	if get_node("/root/GameState").state["cart_repaired"]:  # until the wreck at home is repaired there is none (#852)
 		add_child(preload("res://scripts/scrap_cart.gd").placed("depot"))  # the handcart by the vehicle (#850, data/cart.json)
 	var stones := PickupSpawnerScript.new()   # the throwing stones (#323): own file, so the loot numbers stay put

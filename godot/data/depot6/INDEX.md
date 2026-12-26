@@ -380,9 +380,9 @@ ELEVATED@1 L23 · FIRE_WALLS@198 L1 · LADDERS@213 L11 · STAIRS_UP@307 L11 · U
 ## loot.json (668 lines)
 depot@1 L95 · _parts@660 L5
 
-## loot_roll.json (185 lines)
-_comment@1 "Random loot of …" · areas@2 D7 · heavyKg@11 10 · tableY@12 L2 · cartSpots@13 L1 · exceptional@14 D2 · rare@22 D2 · boxes@31 D2
-groups@32 L26 · spots@60 L122
+## loot_roll.json (200 lines)
+_comment@1 "Random loot of …" · areas@2 D8 · heavyKg@12 10 · tableY@13 L2 · cartSpots@14 L1 · exceptional@15 D2 · rare@23 D2 · boxes@32 D2
+groups@33 L28 · spots@63 L134
 
 ## material_allowlist.json (22 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L9 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D14
@@ -642,10 +642,10 @@ siding@13879 L181 · sidingAtFence@14967 D4
 ## vl10.json (41 lines)
 _comment@1 "The VL10 electr…" · track@2 "t6" · s@3 28 · sec@4 D27 · bogie@19 D7 · roof@22 D5 · repair@29 D16 · look@37 D3 · gearLook@38 D5 · colour@39 D1
 
-## water_station.json (55 lines)
-_comment@1 "The old water w…" · _basins@2 "Three open sett…" · basins@3 D7 · _valve@14 "The big valve o…" · mains@15 L2 · partition@16 D4 · filters@17 D5
-tank@18 D3 · _surface@19 "Look of the wat…" · surface@20 D6 · _pieces@22 "piece of prop s…" · outside@23 L8 · inside@33 L10 · solids_outside@45 L3
-solids_inside@50 L5
+## water_station.json (68 lines)
+_comment@1 "The old water w…" · _basins@2 "Three open sett…" · basins@3 D7 · _valve@18 "The big valve o…" · mains@19 L2 · _drain@20 "Hold E on the w…"
+drain@21 D13 · partition@29 D4 · filters@30 D5 · tank@31 D3 · _surface@32 "Look of the wat…" · surface@33 D6 · _pieces@35 "piece of prop s…"
+outside@36 L8 · inside@46 L10 · solids_outside@58 L3 · solids_inside@63 L5
 
 ## wrecks.json (32 lines)
 _comment@1 "The wrecks of d…" · wagons@2 L12 · loco@16 D12 · stacks@30 D4

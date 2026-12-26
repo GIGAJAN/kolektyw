@@ -2,7 +2,7 @@
 #  - it stands outside the works fence and inside the map; the ways to the basins, into the hall and the laboratory are free;
 #  - he walks over the footbridge; whoever falls in stands in water (loud steps) in every basin and can walk out again;
 #  - the gantry by the filters is reached by its stairs; filters, tank and pipes are solid; the nav mesh leads to the door;
-#  - no loot and no lights.
+#  - no lights. The valve, the draining and the loot on the floors: depot6_water_valve_test.gd.
 #   godot --headless --path godot --fixed-fps 60 -s res://test/depot6_water_station_test.gd
 # Prints "DEPOT6 WATER STATION OK" (exit 0) or "DEPOT6 WATER STATION FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -88,13 +88,11 @@ func _run() -> void:
 	_lane(Vector2(88, 142.55), Vector2(88, 146), 0.1, "the way to the laboratory's back door")
 	for q: Array in [[74.0, 2.0, 146.7, "filter"], [93.4, 2.0, 151.3, "tank"], [62.0, 0.5, 148.0, "main"], [38.0, 0.5, 151.2, "pipe to the works"], [63.6, 1.0, 148.0, "valve"]]:
 		_solid(Vector3(q[0], q[1], q[2]), q[3])
-	for m in _map.get_node("Loot").get_children():
-		if m is Node3D:
-			_check(not Rect2(38, 134, 60, 21).has_point(Vector2(m.global_position.x, m.global_position.z)), "loot in the water works")
 	await _put(Vector3(38.6, 0.1, 147.7))
 	var over := await _walk([Vector2(59.0, 147.7)])
 	_check(over.y > 0.75 and over.x > 58.7, "the walk over the footbridge ended at %s" % over)
-	var ways := [[Vector2(43.5, 146), Vector2(41.1, 145.6), Vector2(41.1, 143.2)], [Vector2(50, 146), Vector2(47.6, 145.6), Vector2(47.6, 143.2)], [Vector2(56, 146), Vector2(58.9, 145.6), Vector2(58.9, 143.2)]]
+	var ways := [[Vector2(43.5, 146), Vector2(41.1, 145.6), Vector2(41.1, 143.2)], [Vector2(50, 146), Vector2(47.6, 145.6), Vector2(47.6, 143.2)], [Vector2(56, 146), Vector2(58.9, 145.6), Vector2(58.9, 143.2)],
+		[Vector2(43.5, 149.4), Vector2(41.1, 149.8), Vector2(41.1, 152.3)], [Vector2(50, 149.4), Vector2(47.6, 149.8), Vector2(47.6, 152.3)], [Vector2(56, 149.4), Vector2(58.9, 149.8), Vector2(58.9, 152.3)]]
 	for w: Array in ways:
 		await _put(Vector3(w[0].x, 0.8, w[0].y))
 		_check(absf(_player.global_position.y - float(d["basins"]["floor"])) < 0.08, "who falls in stands at %.2f" % _player.global_position.y)
@@ -113,7 +111,7 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	while not nav.ready_ok and Time.get_ticks_msec() - t0 < 60000:
 		await physics_frame
-	for to: Vector3 in [Vector3(69, 0.1, 141.5), Vector3(44, -0.6, 146)]:
+	for to: Vector3 in [Vector3(69, 0.1, 141.5), Vector3(44, -0.6, 146), Vector3(50.5, -0.6, 149.6)]:
 		var p := nav.path(Vector3(31.5, 0, 33), to)
 		_check(p.size() > 1 and p[p.size() - 1].distance_to(to) < 0.8, "guards do not reach %s" % to)
 	_check(_map.zone_nodes["water"].find_children("*", "Light3D", true, false).is_empty(), "a light burns in the water works")

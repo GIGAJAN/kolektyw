@@ -7,7 +7,8 @@
     "foundry": ["odlewnia", "garaz", "sprez"],
     "office": ["biuro"],
     "loco": ["lokomotywownia", "magazyn"],
-    "trafo": ["trafo"]
+    "trafo": ["trafo"],
+    "water": ["osadniki"]
   },
   "heavyKg": 10.0,
   "tableY": [0.4, 2.0],
@@ -56,7 +57,9 @@
     {"area": "loco", "on": "floor", "n": [2, 3], "items": {"power_cable_copper": 0.4, "motor_winding": 0.6}},
     {"area": "loco", "on": "floor", "n": [5, 6], "items": {"scrap_rod": 0.35, "scrap_rim": 0.2, "telephone_cable": 0.25, "bottle": 0.2}},
     {"area": "trafo", "on": "wall", "n": [1, 1], "items": {"lead_sheathed_cable": 0.5, "power_cable_copper": 0.5}},
-    {"area": "trafo", "on": "heavy", "n": [1, 1], "items": {"lead_sheathed_cable": 1.0}}
+    {"area": "trafo", "on": "heavy", "n": [1, 1], "items": {"lead_sheathed_cable": 1.0}},
+    {"area": "water", "on": "floor", "n": [3, 3], "items": {"motor_winding": 0.55, "power_cable_copper": 0.45}},
+    {"area": "water", "on": "floor", "n": [2, 3], "items": {"battery_plates": 0.6, "scrap_rod": 0.2, "scrap_rim": 0.2}}
   ],
   "spots": [
     {"id": "x1", "pos": [23.7, 0.0, 71.4]},
@@ -180,6 +183,18 @@
     {"id": "x120", "pos": [70.0, 0.0, 42.4]},
     {"id": "x121", "pos": [-49.85, 0.0, 17.5], "spot": "wall", "h": 1.3, "snap": true},
     {"id": "x122", "pos": [-45.15, 0.0, 16.8], "spot": "wall", "h": 1.5, "snap": true},
-    {"id": "x123", "pos": [67.6, 0.0, -21.0], "heavy": true, "cart": true}
+    {"id": "x123", "pos": [67.6, 0.0, -21.0], "heavy": true, "cart": true},
+    {"id": "x124", "pos": [45.3, -0.6, 145.2]},
+    {"id": "x125", "pos": [44.6, -0.6, 150.4]},
+    {"id": "x126", "pos": [41.6, -0.6, 149.4]},
+    {"id": "x127", "pos": [45.6, -0.6, 149.0]},
+    {"id": "x128", "pos": [48.0, -0.6, 146.2]},
+    {"id": "x129", "pos": [51.8, -0.6, 145.2]},
+    {"id": "x130", "pos": [51.6, -0.6, 149.8]},
+    {"id": "x131", "pos": [49.0, -0.6, 150.6]},
+    {"id": "x132", "pos": [54.6, -0.6, 145.2]},
+    {"id": "x133", "pos": [57.4, -0.6, 146.2]},
+    {"id": "x134", "pos": [55.0, -0.6, 149.4]},
+    {"id": "x135", "pos": [58.4, -0.6, 149.6]}
   ]
 }

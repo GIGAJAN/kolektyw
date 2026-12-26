@@ -1,6 +1,7 @@
 # The old water works outside the fence, where the wild dump was (#1125): three open basins with a footbridge, a valve and a thick
 # main, a hall with four pressure filters and a small laboratory. The house and the footbridge are plan data (buildings.json 'suw',
-# levels.json); the rest is here. Reads data/depot6/water_station.json. Scenery: the valve does not turn, the basins stay full.
+# levels.json); the rest is here. Reads data/depot6/water_station.json. The valve that
+# drains the basins: depot6_water_valve.gd.
 class_name Depot6WaterStation
 extends RefCounted
 
@@ -62,15 +63,23 @@ static func dress(parent: Node3D) -> void:
 		cs.shape = shape
 		cs.position = Vector3(q.get_center().x, float(b["floor"]) - float(b["floorT"]) * 0.5, q.get_center().y)
 		body.add_child(cs)
+	var silt := StandardMaterial3D.new()  # plain mud until its own picture is accepted
+	silt.albedo_color = Palette.MUD
+	silt.roughness = 1.0
+	parent.add_child(_sheet("BasinSilt", b["cells"], float(b["floor"]), silt))
+	parent.add_child(_sheet("BasinWater", b["cells"], float(b["water"]), load("res://materials/depot6_props/water_surface.tres")))  # painted by tools/depot_water_surface.py
+
+# One flat sheet over all three basins at height y.
+static func _sheet(node_name: String, cells: Array, y: float, mat: Material) -> MeshInstance3D:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for c: Array in b["cells"]:
+	for c: Array in cells:
 		var plane := PlaneMesh.new()
 		plane.size = _rect(c).size
-		st.append_from(plane, 0, Transform3D(Basis.IDENTITY, Vector3(_rect(c).get_center().x, b["water"], _rect(c).get_center().y)))
+		st.append_from(plane, 0, Transform3D(Basis.IDENTITY, Vector3(_rect(c).get_center().x, y, _rect(c).get_center().y)))
 	var mi := MeshInstance3D.new()
-	mi.name = "BasinWater"
+	mi.name = node_name
 	mi.mesh = st.commit()
-	mi.material_override = load("res://materials/depot6_props/water_surface.tres")  # painted by tools/depot_water_surface.py
+	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(mi)
+	return mi
