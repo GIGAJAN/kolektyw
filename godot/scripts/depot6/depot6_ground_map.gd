@@ -269,6 +269,15 @@ static func _coal(p: Painter, bld: Dictionary, g: Dictionary) -> void:
 	for i in range(1, pts.size()):
 		p.segment("coal", Vector2(pts[i - 1][0], pts[i - 1][1]), Vector2(pts[i][0], pts[i][1]), float(cg["trailPlateau"]), float(cg["trailSpill"]), float(cg["trailTaper"]) if i == pts.size() - 1 else 1.0)
 
+# Footprints of the buildings: a bend may not run into a wall.
+static func _solids(bld: Dictionary) -> Array:
+	var out := []
+	for it in bld["ITEMS"]:
+		for q in it.get("parts", [it.get("rect")]):
+			if q != null:
+				out.append(Rect2(q["x0"], q["z0"], q["x1"] - q["x0"], q["z1"] - q["z0"]))
+	return out
+
 # bld = buildings.json, trk = tracks.json, areas = areas.json, g = ground.json. Returns {images, rect}.
 static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictionary) -> Dictionary:
 	var m: Dictionary = trk["MAP"]
@@ -284,15 +293,20 @@ static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictio
 			p.grow(kind_of[a["kind"]], r["x0"], r["z0"], r["x1"], r["z1"], 1.0, 2.0 * float((g["areaSpill"] as Dictionary).get(a["kind"], 0.5)))
 	# 2. roads: asphalt with a crumbling edge over cinder that reaches out as a shoulder
 	var salt := 0
+	var strips := []
 	for rd in areas["ROADS"]:
 		salt += 31
 		if rd.has("rect"):
 			var q: Dictionary = rd["rect"]
-			_road(p, Rect2(q["x0"], q["z0"], q["x1"] - q["x0"], q["z1"] - q["z0"]), g, salt)
+			strips.append(Rect2(q["x0"], q["z0"], q["x1"] - q["x0"], q["z1"] - q["z0"]))
+			_road(p, strips[-1], g, salt)
 		else:
 			var pts: Array = rd["pts"]
 			for i in range(1, pts.size()):
-				_road(p, _strip_rect(pts[i - 1], pts[i], float(rd["w"])), g, salt + i)
+				strips.append(_strip_rect(pts[i - 1], pts[i], float(rd["w"])))
+				_road(p, strips[-1], g, salt + i)
+	for j: Rect2 in Depot6RoadBends.joints(strips, float(g["road"]["crumble"])):
+		p.rect("asphalt", j.position.x, j.position.y, j.end.x, j.end.y, 1.0)
 	# 3. paths: trodden dirt, not full weight so the grass pokes through the middle, ragged brim
 	var pg: Dictionary = g["path"]
 	for pa in areas["PATHS"]:
@@ -363,6 +377,7 @@ static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictio
 			else:
 				slanted.append([a2, b2])
 	p.flush()  # rectangles first, then the slanted pieces keep the max themselves
+	Depot6RoadBends.paint(p.imgs["asphalt"], p.imgs["cinder"], org, p.res, Depot6RoadBends.corners(strips, _solids(bld), g["bend"]), g["road"])
 	for s in slanted:
 		p.segment("ballast", s[0], s[1], full, spill)
 	_coal(p, bld, g)
