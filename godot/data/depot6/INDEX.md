@@ -180,6 +180,13 @@ coal@11 D7 · oil@12 D9 · puddle@13 D9 · fenceGate@14 D2 · shader@15 D25
 _comment@1 "Depot 6 patroll…" · enabled@2 true · count@3 4 · night@4 true · _night@5 "true = torch on…" · tuning@6 D18 · places@26 D4 · pois@32 L8
 bribe@148 D7 · guards@161 L4
 
+## hall_voices.json (20 lines)
+_note@1 "Hall voices (#1…" · chance@2 0.3 · startS@3 L2 · lengthS@4 L2 · hallNearM@5 45 · startFarM@6 18 · breakM@7 12 · breakFadeS@8 0.1
+guardNearM@9 20 · guardFadeS@10 0.8 · calmStates@11 L2 · volume@12 0.5 · unit@13 6 · max@14 45 · halls@15 D2
+### halls (2)
+- halaLok · L18 · x -88…-34 · z 57.2…73.2
+- halaWag · L17 · x -88…-34 · z 31.5…52.3
+
 ## halls/halaLok/buildings.json (42 lines)
 ITEMS@1 L1
 ### ITEMS (1)

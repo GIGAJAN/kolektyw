@@ -9,6 +9,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
 const CuffPropsScript := preload("res://scripts/cuff_props.gd")
 const GATE_SPAWN := Vector2(31.5, 33)  # outside the east gate, looking west (yaw +90 degrees: the player looks along -Z)
+const HallVoices := preload("res://scripts/depot6/depot6_hall_voices.gd")
 
 var build_ms := 0.0
 var zones := {}  # zone name -> Depot6Zone (kept for the tests and the perf script)
@@ -52,6 +53,7 @@ func _ready() -> void:
 	nav.start(self, GATE_SPAWN)  # before update_cells(): every hall interior still has its colliders
 	swing_doors.build(self, _segs)  # after the mesh took its picture of the colliders: a shut door is no wall for a guard
 	guards.start(self)
+	add_child(HallVoices.new())  # now and then, voices in an empty hall (#1136)
 	Depot6Character.install()  # per-building dirt map for the wear shader (#492)
 	Depot6GroundMap.install()  # what ground lies where, read by the ground shader (#559)
 	Depot6Surroundings.build(self)  # the wood beyond the fence (#746)
