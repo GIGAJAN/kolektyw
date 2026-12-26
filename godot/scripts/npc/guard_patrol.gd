@@ -95,7 +95,9 @@ func _ready() -> void:
 	agent.path_desired_distance = float(tuning.get("pathDesired", 0.35))
 	agent.target_desired_distance = float(tuning.get("arriveRadius", 0.5))
 	agent.avoidance_enabled = false
+	agent.path_search_max_polygons = 0  # no limit, as Depot6Nav.path(): the default stops short on a long way
 	add_child(agent)
+	agent.link_reached.connect(_on_link)
 	model = GUARD_SCENE.instantiate() as RailwayGuard
 	model.variant = variant
 	add_child(model)
@@ -199,6 +201,11 @@ func step(dt: float) -> void:
 		velocity.y = 0.0
 	if _state == "patrol" or _state == "goto":
 		_watch_stuck(dt)
+
+# A link in the walkable mesh leads over an edge (the platform of depot 6, #724): up = he hops, down = he just walks off it.
+func _on_link(d: Dictionary) -> void:
+	if (d["link_exit_position"] as Vector3).y > global_position.y + 0.3 and is_on_floor():
+		velocity.y = float(tuning.get("hopSpeed", 4.6))
 
 func _step_walk(dt: float) -> void:
 	var pos := global_position
