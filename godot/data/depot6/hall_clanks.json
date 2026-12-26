@@ -1,7 +1,7 @@
 {
   "_comment": "Something metal falls deep in an empty hall of depot 6 (#1137, scripts/depot6/depot6_hall_clanks.gd). Never explained: no text, reward or penalty, guards do not hear it, nothing lies there. To hear it often while testing: gap [10, 20] and maxPerRaid 100. halls = map metres: rect [x0, x1, z0, z1], spots [x, y, z] free floor spots. near = m from a hall within which the timer runs; gap = seconds of that time between two (the first too); minDist / maxDist = m from the player to the spot; retry = s before another try when no spot fits; calmAfter = s of quiet needed after a guard last hunted or was alert; guardClear = m no guard or worker may be from the spot; volume (gain) x unit (m at full volume) stays under a landing step heard from 3 m; max = m where it fades to nothing. machine: a lathe or press heard running (depot6_hall_clanks_machine.gd): chance per raid (one roll), start = s into the raid, near = m from it for it to start, cut = m at which it stops as you come, run = s it goes, spinUp / runDown / blockedDown (a guard hunts) = s, dropGap = s without a falling thing before and after, kinds: which prop of which hall (data/depot6/halls) and the height y it sounds from. To hear it often: chance 1, start [10, 20000].",
   "near": 25,
-  "gap": [240, 900],
+  "gap": [360, 1000],
   "maxPerRaid": 3,
   "minDist": 15,
   "maxDist": 45,
