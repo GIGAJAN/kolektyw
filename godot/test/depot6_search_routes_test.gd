@@ -4,8 +4,8 @@
 # Prints "SEARCH ROUTES OK" (exit 0) or "SEARCH ROUTES FAIL: <reason>" (exit 1).
 extends SceneTree
 
-const DT := 1.0 / 30.0
-const WALK_S := 420.0   # s: across the whole map and round the halls at Kaban's pace
+const DT := 1.0 / 60.0   # the physics step: move_and_slide moves him by that, whatever step() is told
+const WALK_S := 240.0   # s: across the whole map and round the halls at Kaban's pace
 const TRACES := {"dworzec": Vector3(0, 0, -24), "cmentarzysko": Vector3(66, 0, 107), "odlewnia": Vector3(-35, 0, 142), "podworze": Vector3(13, 0, 46)}
 
 var _fails: Array[String] = []
@@ -36,6 +36,11 @@ func _run() -> void:
 			br.set_physics_process(false)
 		for d: GuardDuo in b.guards.duos:
 			d.set_physics_process(false)
+		# No frames pass while they are stepped by hand, so no door would swing open for them (that has its own test): all open.
+		for i: int in b.swing_doors.doors.size():
+			b.swing_doors.apply(i, 1, true, false, true)
+		await physics_frame
+		await physics_frame
 		for id: String in TRACES:
 			_search(b, watch, id, TRACES[id])
 	for f in _fails:
@@ -59,7 +64,7 @@ func _search(b: Node3D, watch: Depot6Alertness, id: String, at: Vector3) -> void
 		own[g] = g.route
 		g.stuck_count = 0
 	watch.raise_to(3, at)
-	for i in 180:   # the sign first, then the new rounds
+	for i in 600:   # the sign first, then the new rounds
 		_step(b, watch)
 	var sent: Array = watch._own.keys().map(func(br: GuardBrain) -> GuardPatrol: return br.guard)
 	if sent.size() != 2:

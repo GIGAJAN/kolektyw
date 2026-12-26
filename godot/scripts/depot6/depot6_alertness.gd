@@ -51,7 +51,7 @@ func _ready() -> void:
 	sound = Depot6AlertSound.create(cfg["sounds"])
 	add_child(sound)
 	set_physics_process(thinking)
-	set_process_unhandled_input(thinking and OS.is_debug_build())
+	set_process_unhandled_input(thinking and (OS.is_debug_build() or OS.has_feature("playtest")))
 	if not thinking:
 		return
 	add_to_group(SCRAP)
@@ -290,6 +290,7 @@ func _apply_effects() -> void:
 		b.watch_hear = float(e["hear"])
 		b.watch_view = float(e["view"])
 		b.watch_chase = float(e["chase"])
+		b.guard.set_pace(float(e["pace"]))
 	for d: Variant in guards.duos:
 		if is_instance_valid(d):
 			d.smoke_gap = float(e["smokeGap"])
@@ -302,12 +303,15 @@ func _apply_effects() -> void:
 
 # ---- what they say ---------------------------------------------------------------------------------------------
 
-func _calm_men() -> Array:
-	return _men().filter(func(b: GuardBrain) -> bool: return b.state in ["patrol", "return"] and b.gawk_left <= 0.0)
+# `looking` = also those who have just stopped to look round.
+func _calm_men(looking := false) -> Array:
+	return _men().filter(func(b: GuardBrain) -> bool: return b.state in ["patrol", "return"] and (looking or b.gawk_left <= 0.0))
 
 # With the sign: everybody calm mutters (wary), or one calls out and another answers (searching).
 func _speak() -> void:
-	var men := _calm_men()
+	var men := _calm_men(true)
+	for b: GuardBrain in men:   # seen from afar: every torch stops and swings round
+		b.look_round(float(cfg["lines"]["lookRound"]), 1.0 if _rng.randf() < 0.5 else -1.0)
 	_mutter_in = _between(cfg["lines"]["mutterEvery"])
 	if level == 2:
 		for b: GuardBrain in men:
@@ -323,7 +327,7 @@ func _tick_talk(dt: float) -> void:
 		if _answer_in <= EPS and is_instance_valid(_caller):
 			# The man farthest from the caller: it has to carry.
 			var far: GuardBrain = null
-			for b: GuardBrain in _calm_men():
+			for b: GuardBrain in _calm_men(true):
 				if b != _caller and (far == null or b.guard.global_position.distance_to(_caller.guard.global_position) > far.guard.global_position.distance_to(_caller.guard.global_position)):
 					far = b
 			if far != null:
@@ -342,12 +346,16 @@ func _between(r: Array) -> float:
 
 # ---- debug -----------------------------------------------------------------------------------------------------
 
-# Debug builds, host: F3 puts the depot on the next level (1 2 3 1) and prints the meter.
+# Debug builds and the build of a pull request (export feature "playtest", .github/workflows/godot.yml), host: F3 puts the
+# depot on the next level (1 2 3 1) and says so on the screen. Never in the released game.
 func _unhandled_input(event: InputEvent) -> void:
 	var k := event as InputEventKey
 	if k != null and k.pressed and not k.echo and k.physical_keycode == KEY_F3:
 		force_level(level % 3 + 1)
 		print("ALERT level %d, meter %.0f" % [level, meter])
+		var places := get_node_or_null("/root/Places")
+		if places != null:
+			places.show_note("TEST: czujność %d z 3" % level, 3.0)
 
 ## Debug and tests: jump to a level, also back down.
 func force_level(to: int) -> void:

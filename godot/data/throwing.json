@@ -147,6 +147,6 @@
     "_upstairs": "anything above this height (m) counts as an indoor floor",
     "upstairsHeight": 0.6,
     "groundMap": {"order": ["asphalt", "cinder", "apron", "ballast", "mud", "puddle", "dirt", "coal"], "surface": {"asphalt": "concrete", "cinder": "gravel", "apron": "gravel", "ballast": "gravel", "mud": "dirt", "puddle": "dirt", "dirt": "dirt", "coal": "gravel"}, "threshold": 0.5, "_comment": "outside buildings the ground map (#559) decides the floor: the first kind in `order` with weight above `threshold` wins, so what you see is what you hear; no map or no kind = the geometry checks below"},
-    "tagged": {"rolling": "metal", "tracks": "metal", "fences": "metal"}
+    "tagged": {"rolling": "metal", "tracks": "metal", "footbridge": "metal", "fences": "metal"}
   }
 }

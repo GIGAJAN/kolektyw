@@ -521,8 +521,8 @@ Code: `godot/scripts/depot6/depot6_alertness.gd` and `depot6_alert_sound.gd`; ev
 | Level | From | What you notice | What the guards do (4 s after the sign) |
 |---|---|---|---|
 | 1 Quiet | 0 | as before | as before |
-| 2 Wary | 35 | 2-3 barks far off, a lamp comes on, guards mutter | hear x1.15, see x1.1, Musor smokes half as often |
-| 3 Searching | 70 | a hammer on a hanging rail far off, answered from another side; one calls, one answers; more lamps | hear x1.3, see x1.15, no smoking, chases 1.5x longer, two change their rounds |
+| 2 Wary | 35 | 6-8 barks far off, a lamp comes on, every guard stops, swings his torch to both sides and mutters | hear x1.3, see x1.2, chases 1.2x longer, Musor smokes half as often |
+| 3 Searching | 70 | a hammer on a hanging rail far off, answered from another side; all look round again, one calls, one answers; more lamps | hear x1.6, see x1.35, walk 1.3x faster, no smoking, chases 1.75x longer, two change their rounds |
 
 - **Points:** each minute +2 (time alone stops at 45, level 2 at 17.5 minutes); a guard goes to check something +8, starts a
   chase +25 (the same guard scores the same thing once in 20 s); a guard sees that scrap is gone +3 (1 kg) to +10 (20 kg).
@@ -530,11 +530,11 @@ Code: `godot/scripts/depot6/depot6_alertness.gd` and `depot6_alert_sound.gd`; ev
   8 m, looking that way, nothing solid between. He stands 3 s, says a line, goes on. Once for the whole crew. Things you threw
   out of your bag do not count. It tells him nothing about where you are.
 - **On the way** to the new round the two searchers walk briskly (`routes.hurrySpeed`, 1.8 m/s). From the far end of the map
-  it still takes up to about 3 minutes, so he may be called off before he gets there. Test in the real depot: `depot6_search_routes_test.gd`.
+  it takes up to about 2 minutes, mostly 5 to 70 s, so the farthest may be called off before he gets there. Test in the real depot: `depot6_search_routes_test.gd`.
 - **Relief:** 90 s with no new trace drops 3 back to 2 (meter 55). Never back to 1. A new raid starts at zero.
 - **Level 3 rounds:** of Kaban, Suchar and Kapiszon (Musor follows him), the two nearest the last trace take the two rounds
   (`pois`) nearest to it. They walk there, and get their own rounds back at level 2.
-- **Together with being jumpy** (after a search or a check) the hearing stops at x1.5 and the view at x1.25. The dog is unchanged.
+- **Together with being jumpy** (after a search or a check) the hearing stops at x1.8 and the view at x1.5. The dog is unchanged.
 - **Joint raid:** only the host counts. The guest gets the level, hears the signs and sees the lamps; one who comes late sees
   the lamps with no sound.
 - **Testing (debug build, host):** F3 goes to the next level (1, 2, 3, 1) and prints the meter.

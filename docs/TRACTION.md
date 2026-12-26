@@ -259,10 +259,11 @@ Scenery, except one live line (#768, below). Built by `godot/scripts/depot6/depo
 - **Wired:** `main`, the passing `loop`, and the two loco shed roads (`shed1`, `shed2`) from the east up to the shed doors, where
   the wires end on a bolt in the wall. In depot 6 the tracks run along x, so "east side" above reads "south side" (z -3.1).
 - **Not wired:** goods and the works siding, the warehouse siding (the dead-end siding at z 17 has the live wire), the graveyard, the transfer table, and inside every hall.
-- **Supports:** concrete masts wherever one fits; two beams (x 14 and x 36) where main, loop and goods lie too close together;
+- **Supports:** concrete masts wherever one fits; one beam (x 14) where main, loop and goods lie too close together; the footbridge (x 31.5, #724) carries the wires past it;
   lattice anchors with counterweights at the ends.
-- **Heights:** contact wire 6.2-6.5 m over the rail head (`railTop` 0.26 m above the ground).
-- **The live wire (#768):** line `siding` (`"live": true`), hung low on four masts (B1-B4, x -5.4 to 42, contact
+- **Heights:** contact wire 6.2-6.5 m over the rail head (`railTop` 0.26 m above the ground), dipping to about 6.0 m under the
+  footbridge, with the carrying cable only 0.4 m above it there, so both pass below the deck.
+- **The live wire (#768):** line `siding` (`"live": true`), hung low on four masts (B1-B4, x -5.4 to 29.2: it ends before the footbridge, #724, contact
   wire 6.0 m over the rail at the masts) over the two covered wagons on the siding (z 17): about 1.4-1.5 m above their
   roofs. A ladder on the west end of the first wagon (x -5, z 17; `levels.json` `drWagR`) gets you up. Every other line
   is scenery.

@@ -188,16 +188,16 @@ func _effects() -> void:
 	_wait(3.9)
 	_check(br.watch_hear == 1.0 and br.watch_view == 1.0 and duo.smoke_gap == 1.0, "the effect came before 4 s")
 	_wait(0.2)
-	_check(absf(br.hear_mult() - 1.15) < 0.001 and absf(br.view_mult() - 1.1) < 0.001 and duo.smoke_gap == 2.0 and not duo.smoke_ban,
+	_check(absf(br.hear_mult() - 1.3) < 0.001 and absf(br.view_mult() - 1.2) < 0.001 and duo.smoke_gap == 2.0 and not duo.smoke_ban,
 		"level 2 effects: hear %.3f view %.3f smoke x%.1f" % [br.hear_mult(), br.view_mult(), duo.smoke_gap])
 	br.alert_left = 10.0
-	_check(absf(br.hear_mult() - 1.495) < 0.001 and absf(br.view_mult() - 1.25) < 0.001, "jumpy + level 2: hear %.3f view %.3f" % [br.hear_mult(), br.view_mult()])
+	_check(absf(br.hear_mult() - 1.69) < 0.001 and absf(br.view_mult() - 1.38) < 0.001, "jumpy + level 2: hear %.3f view %.3f" % [br.hear_mult(), br.view_mult()])
 	_a.raise_to(3, Vector3.ZERO)
 	_wait(4.1)
-	_check(_a.level == 3 and absf(br.hear_mult() - 1.5) < 0.001 and absf(br.view_mult() - 1.25) < 0.001,
-		"caps: hear %.3f view %.3f, want 1.5 and 1.25" % [br.hear_mult(), br.view_mult()])
+	_check(_a.level == 3 and absf(br.hear_mult() - 1.8) < 0.001 and absf(br.view_mult() - 1.5) < 0.001,
+		"caps: hear %.3f view %.3f, want 1.8 and 1.5" % [br.hear_mult(), br.view_mult()])
 	br.alert_left = 0.0
-	_check(absf(br.hear_mult() - 1.3) < 0.001 and absf(br.view_mult() - 1.15) < 0.001 and br.watch_chase == 1.5 and duo.smoke_ban,
+	_check(absf(br.hear_mult() - 1.6) < 0.001 and absf(br.view_mult() - 1.35) < 0.001 and br.watch_chase == 1.75 and duo.smoke_ban,
 		"level 3 effects: hear %.3f view %.3f chase x%.1f ban %s" % [br.hear_mult(), br.view_mult(), br.watch_chase, duo.smoke_ban])
 	# The ear really is better: a noise just out of reach before is heard now.
 	var reach := float(br.cfg["hearRunning"])
@@ -356,6 +356,9 @@ func _routes() -> void:
 	men.sort_custom(func(a: GuardBrain, b: GuardBrain) -> bool: return a.guard.global_position.distance_to(trace) < b.guard.global_position.distance_to(trace))
 	var busy: GuardBrain = men[0]
 	_a.raise_to(3, trace)
+	_check(_gs.brains.all(func(b: GuardBrain) -> bool: return b.gawk_left > 3.0), "nobody stopped to look round at the sign")
+	for b: GuardBrain in _gs.brains:   # these brains are not ticked here: the look is over
+		b.gawk_left = 0.0
 	_wait(3.9)
 	_check(_gs.brains.all(func(b: GuardBrain) -> bool: return b.guard.route == own[_gs.brains.find(b)]), "a round changed before 4 s")
 	busy.set_state("search")
@@ -415,17 +418,17 @@ func _signs() -> void:
 	var snd := _a.sound
 	snd.set_process(false)
 	_a.trace(35.0, Vector3.ZERO)
-	_check(snd.queue.size() >= 2 and snd.queue.size() <= 3 and snd.queue.all(func(q: Dictionary) -> bool: return q["what"] == "bark"),
-		"level 2: %d sounds, want 2-3 barks" % snd.queue.size())
+	_check(snd.queue.size() >= 6 and snd.queue.size() <= 8 and snd.queue.all(func(q: Dictionary) -> bool: return q["what"] == "bark"),
+		"level 2: %d sounds, want 6-8 barks" % snd.queue.size())
 	_check(_said().all(func(t: String) -> bool: return _of("wary", t)), "level 2 mutters: %s" % str(_said()))
 	for b in _gs.brains:
 		b._say.visible = false
 	_a.trace(35.0, Vector3.ZERO)
 	var rail: Array = snd.queue.duplicate()
-	_check(rail.size() == 5 and rail.all(func(q: Dictionary) -> bool: return q["what"] == "rail"), "level 3: %d sounds, want 5 strokes" % rail.size())
-	if rail.size() == 5:
-		_check(absf(rail[3]["in"] - rail[2]["in"] - 2.0) < 0.01, "the answer after %.2f s" % (rail[3]["in"] - rail[2]["in"]))
-		_check((rail[0]["pos"] as Vector3).distance_to(rail[3]["pos"]) > 30.0, "the answer comes from the same side")
+	_check(rail.size() == 8 and rail.all(func(q: Dictionary) -> bool: return q["what"] == "rail"), "level 3: %d sounds, want 8 strokes" % rail.size())
+	if rail.size() == 8:
+		_check(absf(rail[5]["in"] - rail[4]["in"] - 2.0) < 0.01, "the answer after %.2f s" % (rail[5]["in"] - rail[4]["in"]))
+		_check((rail[0]["pos"] as Vector3).distance_to(rail[5]["pos"]) > 30.0, "the answer comes from the same side")
 	_check(_said().filter(func(t: String) -> bool: return _of("callOut", t)).size() == 1, "level 3 call: %s" % str(_said()))
 	_wait(2.1)
 	_check(_said().filter(func(t: String) -> bool: return _of("callBack", t)).size() == 1, "level 3 answer: %s" % str(_said()))
@@ -435,8 +438,8 @@ func _signs() -> void:
 			snd.play(level, at)
 			for q: Dictionary in snd.queue:
 				var d := Vector2(q["pos"].x - at.x, q["pos"].z - at.z).length()
-				_check(d > 44.9 and d < 70.1, "a sign %.1f m from the listener" % d)
-	for i in 80:
+				_check(d > 29.9 and d < 50.1, "a sign %.1f m from the listener" % d)
+	for i in 140:
 		snd.tick(0.1)
 	_check(snd.queue.is_empty(), "sounds left in the queue")
 	_check(Depot6AlertSound.rail().data.size() > 40000, "no rail stream")
@@ -504,7 +507,7 @@ func _joint() -> void:
 	_check(await _until(func(): return cg.alertness.level == 2), "the relief did not reach the guest: %d" % cg.alertness.level)
 	hg.alertness.raise_to(3, Vector3.ZERO)
 	_check(await _until(func(): return cg.alertness.level == 3), "the rise did not reach the guest: %d" % cg.alertness.level)
-	_check(cg.alertness.sound.queue.size() == 5, "the guest's sign: %d strokes" % cg.alertness.sound.queue.size())
+	_check(cg.alertness.sound.queue.size() == 8, "the guest's sign: %d strokes" % cg.alertness.sound.queue.size())
 	_check(_lamps.calls.has([2, false]) and _lamps.calls.filter(func(x: Array) -> bool: return x == [3, false]).size() == 2,
 		"lamps of host and guest: %s" % str(_lamps.calls))
 	_check(cg.alertness.meter == 0.0, "the guest has a meter")

@@ -96,6 +96,8 @@ var bribe: GuardBribe          # depot 6 only (#1117): asked before a catch; nul
 var join_face := Vector3.ZERO  # "join": the spot he follows to and faces
 var gawk_left := 0.0           # seconds still standing over an empty place (#1131, depot6_alertness.gd), in patrol / return
 var _gawk_at := Vector3.ZERO
+var _gawk_then := Vector3.ZERO  # look_round: the other side ...
+var _gawk_turn := 0.0          # ... once this many seconds are left
 
 static var debug_labels := false   # F11 in debug builds
 static var _key_frame := -1        # so that one F11 press toggles once, not once per guard
@@ -587,14 +589,27 @@ func sees_spot(at: Vector3, range_m: float, cone_share: float, floor_m: float, s
 ## He stops and looks at it. Only a look: it tells him nothing about where anybody is.
 func gawk(at: Vector3, seconds: float) -> void:
 	gawk_left = seconds
+	_gawk_turn = 0.0
 	_gawk_at = at
 	_looking = true
 	_look_point = at
 	guard.stop()
 	guard.model.look_at_point(at)
 
+## Something has stirred the whole depot: he stops and looks to one side, then the other (#1131).
+func look_round(seconds: float, side: float) -> void:
+	var there := guard.forward().rotated(Vector3.UP, side * deg_to_rad(80.0)) * 10.0
+	_gawk_then = guard.eye_position() - there
+	gawk(guard.eye_position() + there, seconds)
+	_gawk_turn = seconds / 2.0
+
 func _tick_gawk(dt: float) -> void:
 	gawk_left -= dt
+	if _gawk_turn > 0.0 and gawk_left <= _gawk_turn:
+		_gawk_turn = 0.0
+		_gawk_at = _gawk_then
+		_look_point = _gawk_then
+		guard.model.look_at_point(_gawk_then)
 	_turn_toward_point(_gawk_at, dt)
 	if gawk_left <= 0.0:
 		gawk_left = 0.0

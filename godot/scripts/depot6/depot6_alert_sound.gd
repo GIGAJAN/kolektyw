@@ -1,5 +1,5 @@
 # What the depot sounds like as it wakes (#1131): level 2 a dog barking far off, level 3 somebody beating a hanging piece of
-# rail with a hammer, three slow strokes, answered by two from another side. Far (45-70 m) toward the edge of the works, quiet,
+# rail with a hammer, five slow strokes, answered by three from another side. Far (30-50 m) toward the edge of the works, but clear of the night noise,
 # through the same echo and walls as every world sound, so nobody takes it for a man beside him. Only sound: no guard hears
 # these (no hear_point). Played on every player's own machine by Depot6Alertness. Numbers: data/depot6/alertness.json "sounds".
 # The bark is the guard dog's (dog_sound.gd); the rail is made here in code, as stone_sound.gd makes its knocks.

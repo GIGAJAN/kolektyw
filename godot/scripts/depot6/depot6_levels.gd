@@ -177,7 +177,7 @@ static func _closest(r: Rect2, p: Vector2) -> Vector2:
 # A walkway: slab (top = h), posts down to the ground, handrails on both long sides (gaps where ladders land).
 # Optional per entry `e` (office floors, #507): "mat" (deck material), "rails" (sides that get a handrail, of
 # "x0","x1","z0","z1"; default the two long sides), "posts": false (the floor rests on the building's walls),
-# "railGaps" (rects {x0,x1,z0,z1} where the handrails are left out, #606), "spans": ids of buildings the slab is NOT cut
+# "railGaps" (rects {x0,x1,z0,z1} where the handrails are left out, #606), "postsAt": where along the deck its pairs of posts stand (default every postStep m), "girder": side beams for a long free span (#724), "spans": ids of buildings the slab is NOT cut
 # round, because they are open to the building it stands in (the foreman's gallery runs from the loco hall on into the
 # workshops, one open space under columns, #608), "hang": thin rods [x, z, top y] that hold a landing from the roof (#612), "look": see Depot6GalleryPhoto.look_of (photo steel unless the deck is concrete; also for stairs and ladders).
 static func _slab(zone: Depot6Zone, pen: Depot6GalleryPhoto.Pen, r: Rect2, h: float, cuts: Array, gaps: Array, stair_holes: Array, ground_holes: Array, c: Dictionary, e := {}) -> void:
@@ -208,13 +208,25 @@ static func _slab(zone: Depot6Zone, pen: Depot6GalleryPhoto.Pen, r: Rect2, h: fl
 	Depot6Rails.along(pen, zone.boxes.slice(first), h, rl)
 	for q: Array in e.get("hang", []):
 		zone.box(float(q[0]) - 0.03, float(q[0]) + 0.03, h - t, float(q[2]), float(q[1]) - 0.03, float(q[1]) + 0.03, Depot6GalleryPhoto.part(look, "post", "prop:beam"), false)
+	if e.has("girder"):  # a long free span (the footbridge, #724): a beam under each long side, level with the deck
+		var gd: Dictionary = e["girder"]
+		var gt := float(gd["t"])
+		var gy := h - float(gd["down"])
+		for a: float in ([z0, z1 - gt] if along_x else [x0, x1 - gt]):
+			if along_x:
+				zone.box(x0, x1, gy, h - t, a, a + gt, Depot6GalleryPhoto.part(look, "post", "prop:beam"), false)
+			else:
+				zone.box(a, a + gt, gy, h - t, z0, z1, Depot6GalleryPhoto.part(look, "post", "prop:beam"), false)
 	if h > float(c["postMaxH"]) or not bool(e.get("posts", true)):
 		return  # crane walkways hang from the hall, the tank walkway sits on the tanks
 	var ps := float(c["post"])
 	var length := r.size.x if along_x else r.size.y
 	var n := maxi(1, ceili(length / float(c["postStep"])))
-	for i in n + 1:
-		var a := (x0 if along_x else z0) + ps * 0.5 + (length - ps) * float(i) / float(n)
+	var at: Array = e.get("postsAt", [])
+	if at.is_empty():
+		for i in n + 1:
+			at.append((x0 if along_x else z0) + ps * 0.5 + (length - ps) * float(i) / float(n))
+	for a: float in at:
 		for side in [0, 1]:
 			var p: Vector2
 			if along_x:

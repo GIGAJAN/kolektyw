@@ -13,6 +13,7 @@
   "oil": { "minOil": 0.5, "perDoor": 3, "distMin": 0.4, "distMax": 3.5, "sizeMin": 0.5, "sizeMax": 1.3, "spill": 1.3, "seed": 23, "_comment": "dark soaked patches in front of the doors of buildings whose character.json profile has oil >= minOil" },
   "puddle": { "perGate": 2, "perFenceGate": 1, "fanMin": 0.15, "fanMax": 0.8, "sizeMin": 0.7, "sizeMax": 1.5, "spill": 1.0, "seed": 31, "_comment": "flat dark puddles in the mud in front of gates and fence gates" },
   "fenceGate": { "radius": 2.6, "mudShare": 0.4 },
+  "crossing": { "min": [23.6, 30], "max": [26.2, 36], "stripe": 0.45, "period": 1.0, "tracks": [32.1, 33.9], "track_w": 0.4, "left": 0.55, "track_wear": 0.18, "dirty": 0.68, "seed": 3, "_comment": "worn whitewash crossing on the ring road at the east gatehouse (#724): min/max x,z; stripes along x, `stripe` m wide, one every `period` m along z; tracks = z of the wheel tracks, track_w their half width; left = share of paint left, track_wear = taken off by wheels; dirty = tone of the dirty paint" },
   "shader": {
     "_comment": "uniforms of ground_wear.gdshader (its comments say what each does). The look of each kind is a photo picture (#692, tools/bake_photo_ground.py); shares are 0..1 of the area.",
     "roughness": 0.92, "puddle_rough": 0.6, "specular": 0.15,
