@@ -16,6 +16,7 @@ var done := false   # spawning is finished (also true when guards are off), read
 var dogs: Array[DogBrain] = []   # a dog at the heel of some of them (#542, scripts/npc/dog_brain.gd): chance per guard from data/dog.json, "dogChance" in guards.json overrides
 var place_id := "depot"   # the travel id a joint raid goes by (as depot6_doors.gd)
 var bribe: GuardBribe   # host only: Kaban's and Suchar's open hand (#1117, scripts/npc/guard_bribe.gd)
+var alertness: Depot6Alertness   # how awake the whole crew is (#1131); a guest's only shows the host's level
 var net_guards: Node = null   # tests put their own NetGuards here
 var _draw_end := 0.0
 var _draw_margin := 0.0
@@ -78,6 +79,9 @@ func start(builder: Node3D) -> void:
 			if cfg.has("bribe") and not brains.is_empty():
 				bribe = GuardBribe.create(cfg["bribe"], brains)
 				add_child(bribe)
+			if not host or not brains.is_empty():
+				alertness = Depot6Alertness.create(self, host)
+				add_child(alertness)
 		else:
 			push_warning("Depot6Guards: no walkable mesh, no guards")
 	var net := NetGuards.shared(self)
