@@ -1,6 +1,6 @@
 # The wrecks of the depot 6 wagon graveyard (depot6_wrecks.gd): one per wagon of depot2.json, each one mesh with one or two surfaces, inside its
 # triangle budget and inside its collider (the player hides beside them and squeezes between them), all of them different; in the depot they
-# stand where depot2.json says and the colliders are still those of graveyard.place.json. Prints DEPOT6 WRECKS OK.
+# stand where depot2.json says and what stops the player is Depot6Wrecks.solids() (walking there: depot6_graveyard_walk_test.gd). Prints DEPOT6 WRECKS OK.
 extends SceneTree
 
 const SIDE := 0.15          # m a wreck may stick out of its collider sideways
@@ -18,13 +18,20 @@ func _check(ok: bool, what: String) -> void:
 func _initialize() -> void:
 	_run()
 
-func _boxes() -> Array:   # the colliders in the plan of the depot: [Rect2, bottom, top]
-	var out := []
-	var data := JSON.parse_string(FileAccess.get_file_as_string("res://places/depot6_old/graveyard.place.json")) as Dictionary
-	for c: Dictionary in data["colliders"]:
-		var m: Array = c["center"]
-		var s: Array = c["size"]
-		out.append([Rect2(75.0 + float(m[0]) - float(s[0]) / 2.0, 100.0 + float(m[2]) - float(s[2]) / 2.0, s[0], s[2]), float(m[1]) - float(s[1]) / 2.0, float(m[1]) + float(s[1]) / 2.0])
+# How many points of a mesh between `from` and `to` (m from the ground) stand more than SIDE outside all the solids, and one of them.
+func _outside(mesh: Mesh, at: Transform3D, solids: Array, from: float, to: float) -> Array:
+	var inv: Array = solids.map(func(s: Dictionary) -> Transform3D: return (s["xf"] as Transform3D).affine_inverse())
+	var out := [0, Vector3.ZERO]
+	for q: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+		var p := at * q
+		if p.y < from or p.y > to:
+			continue
+		var held := false
+		for i in solids.size():
+			var size: Vector3 = solids[i]["size"]
+			held = held or AABB(size * -0.5, size).grow(SIDE).has_point((inv[i] as Transform3D) * p)
+		if not held:
+			out = [out[0] + 1, q]
 	return out
 
 func _run() -> void:
@@ -32,7 +39,7 @@ func _run() -> void:
 	var cfg := Depot6Wrecks.cfg()
 	var wagons: Array = gy["wagons"]
 	_check(wagons.size() == (cfg["wagons"] as Array).size(), "wrecks.json has not one entry per wagon")
-	var boxes := _boxes()
+	var solids := Depot6Wrecks.solids()
 	var seen := {}
 	for i in wagons.size():
 		var w: Dictionary = wagons[i]
@@ -53,36 +60,23 @@ func _run() -> void:
 		var key := hash(mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX])
 		_check(not seen.has(key), name + ": the same as wreck %s" % seen.get(key, ""))
 		seen[key] = i
-		if not w.has("ry") or absf(sin(float(w["ry"]))) < 0.05:   # the straight ones have one collider each
-			var mine := boxes.filter(func(b: Array) -> bool: return (b[0] as Rect2).get_center().distance_to(Vector2(w["x"], w["z"])) < 0.1)
-			_check(mine.size() == 1, name + ": no collider of its own")
-			var at := Depot6Wrecks.stand(i, RAIL) * box
-			_check((mine[0][0] as Rect2).grow(SIDE + 0.01).encloses(Rect2(at.position.x, at.position.z, at.size.x, at.size.z)), name + ": sticks out of its collider")
+		var free := _outside(mesh, Depot6Wrecks.stand(i, RAIL), solids, 0.95, 1.5 if w["kind"] == "flat" else 1.85)
+		_check(free[0] == 0, "%s: %d points at body height stand outside what stops the player, one at %s" % [name, free[0], free[1]])
 	var loco := Depot6Wrecks.loco()
 	print("loco: %d triangles, %s" % [loco["tris"], (loco["mesh"] as Mesh).get_aabb()])
 	_check(int(loco["tris"]) <= TRIS_LOCO, "the loco has too many triangles")
-	_loco(loco["mesh"], gy["loco"], boxes)
+	_loco(loco["mesh"], gy["loco"], solids)
 	_stacks(gy, cfg["stacks"])
-	await _in_the_depot(gy, boxes)
+	await _in_the_depot(gy, solids)
 	if _bad == 0:
 		print("DEPOT6 WRECKS OK")
 	quit(1 if _bad > 0 else 0)
 
-# Every point of the loco lies in one of its colliders (15 cm to spare), but for the open trough of the boiler and what lies on the ground.
-func _loco(mesh: Mesh, at: Dictionary, boxes: Array) -> void:
-	var mid := (float(at["x0"]) + float(at["x1"])) * 0.5
-	var out := 0
-	var worst := Vector3.ZERO
-	for q: Vector3 in mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
-		var y := q.y + RAIL
-		if y < 0.95:   # wheels, rods and what lies in the grass: nothing there was solid before either
-			continue
-		var p := Vector2(mid + q.z, float(at["z"]) - q.x)
-		var trough := y < 2.75 and absf(q.x) < 0.9
-		if not trough and not boxes.any(func(b: Array) -> bool: return (b[0] as Rect2).grow(SIDE).has_point(p) and y < float(b[2]) + SIDE):
-			out += 1
-			worst = q
-	_check(out == 0, "%d points of the loco stand outside its colliders, one at %s" % [out, worst])
+# Every point of the loco lies in its solids (15 cm to spare) up to the height of a man; what lies on the ground was never solid.
+func _loco(mesh: Mesh, at: Dictionary, solids: Array) -> void:
+	var xf := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3((float(at["x0"]) + float(at["x1"])) * 0.5, RAIL, at["z"]))
+	var free := _outside(mesh, xf, solids, 0.95, 1.85)
+	_check(free[0] == 0, "%d points of the loco stand outside what stops the player, one at %s" % free)
 
 func _stacks(gy: Dictionary, _o: Dictionary) -> void:
 	for id: String in ["wheelStacks", "sleeperStacks"]:
@@ -98,14 +92,14 @@ func _stacks(gy: Dictionary, _o: Dictionary) -> void:
 			_check(p.tris() <= TRIS_STACK, "%s %d: %d triangles" % [id, k, p.tris()])
 			_check(maxf(-box.position.x, box.end.x) <= half.x + 0.02 and maxf(-box.position.z, box.end.z) <= half.y + 0.02 and box.end.y <= 1.96 and box.position.y > -0.03, "%s %d: %s is bigger than its collider" % [id, k, box])
 
-func _in_the_depot(gy: Dictionary, boxes: Array) -> void:
+func _in_the_depot(gy: Dictionary, solids: Array) -> void:
 	root.get_node("Places").set("autostart", false)
 	var b := (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
 	root.add_child(b)
 	await physics_frame
 	var node: Node3D = b.old_models["graveyard"]["node"]
 	_check(node.find_children("*", "MeshInstance3D", true, false).size() == (gy["wagons"] as Array).size() + 2, "the graveyard should be one mesh per wagon, the loco and the stacks")
-	_check(int(b.old_models["graveyard"]["colliders"]) == boxes.size() and node.find_children("*", "CollisionShape3D", true, false).size() == boxes.size(), "colliders have changed")
+	_check(int(b.old_models["graveyard"]["colliders"]) == solids.size() and node.find_children("*", "CollisionShape3D", true, false).size() == solids.size(), "colliders have changed")
 	for i in (gy["wagons"] as Array).size():
 		var mi := node.get_node("Wreck%d" % i) as MeshInstance3D
 		var w: Dictionary = gy["wagons"][i]

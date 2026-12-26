@@ -58,7 +58,7 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 		brick = StationPhoto.material(StationPhoto.BRICK, pos - Vector3(float(spec["photoBrick"][0]), 0.0, float(spec["photoBrick"][1])))
 	var skin := String(spec.get("photoLook", ""))  # everything else from photos too (#713, depot6_old_skin.gd)
 	var meshes := 0
-	if skin == "graveyard":  # the wagons, the loco and the stacks are drawn part by part; of the old model only the colliders below are left
+	if skin == "graveyard":  # the wagons, the loco and the stacks are drawn part by part, and so is what stops the player (Depot6Wrecks.solids)
 		var st_cfg: Dictionary = cfg["streaming"]
 		meshes = Depot6Wrecks.place(node, float(cfg["tracks"]["railTop"]), float((st_cfg["zoneRange"] as Dictionary).get("yard", st_cfg["range"])), float(st_cfg["margin"]))
 	else:
@@ -72,7 +72,17 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 	node.add_child(holder)
 	var shapes := {}
 	var boxes := []  # [Rect2 footprint, y0, y1] in world coordinates, for props placed inside (#508)
-	for c in data["colliders"]:
+	var made: Array = Depot6Wrecks.solids() if skin == "graveyard" else []
+	for m: Dictionary in made:
+		var bs := BoxShape3D.new()
+		bs.size = m["size"]
+		var cs := CollisionShape3D.new()
+		cs.shape = bs
+		cs.transform = m["xf"]
+		holder.add_child(cs)
+		var bb: AABB = (m["xf"] as Transform3D) * AABB(bs.size * -0.5, bs.size)
+		boxes.append([Rect2(bb.position.x, bb.position.z, bb.size.x, bb.size.z), bb.position.y, bb.end.y])
+	for c in (data["colliders"] if made.is_empty() else []):
 		var ctr := Vector3(c["center"][0], c["center"][1], c["center"][2])
 		var size := abs_b * Vector3(c["size"][0], c["size"][1], c["size"][2])
 		var key := "%.3f|%.3f|%.3f" % [size.x, size.y, size.z]
@@ -86,7 +96,7 @@ static func _place(parent: Node3D, id: String, spec: Dictionary, part: Dictionar
 		holder.add_child(cs)
 		boxes.append([Rect2(cs.position.x - size.x / 2.0, cs.position.z - size.z / 2.0, size.x, size.z), cs.position.y - size.y / 2.0, cs.position.y + size.y / 2.0])
 	var half := abs_b * Vector3(body["halfX"], 0.0, body["halfZ"])
-	return {"node": node, "colliders": (data["colliders"] as Array).size(), "rect": Rect2(pos.x - half.x, pos.z - half.z, half.x * 2.0, half.z * 2.0),
+	return {"node": node, "colliders": boxes.size(), "rect": Rect2(pos.x - half.x, pos.z - half.z, half.x * 2.0, half.z * 2.0),
 		"scale": Vector2(sx, sz), "meshes": meshes, "boxes": boxes}
 
 # The old models were exported with the old 1.5 m tiles (res://materials/tex/<name>.png, baked dirt, they repeat and show seams, #599).
