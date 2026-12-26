@@ -250,6 +250,7 @@ func _build() -> void:
 	Depot6GraveyardGrowth.build(zones["old"], areas, depot2["GRAVEYARD"], cfg)  # tall grass and bushes in the wagon graveyard (#558); the wagons are an old model below
 	var platform := Depot6OldPlatform.build(zones["old"], cfg, GameData.load_data("depot6/lamps"))  # benches and lamp posts on the platform (#554)
 	old_models = Depot6OldModels.build(self, bld["ITEMS"], cfg)  # old JS buildings as their own models, not grey boxes (#461)
+	Depot6TailLamps.build(self, float(cfg["tracks"]["railTop"]), float((st["zoneRange"] as Dictionary).get("yard", st["range"])), float(st["margin"]))  # dead tail lanterns on three wrecks, rarely lit (#1135)
 	bar = Depot6Bar.build(self, zones["bar"])  # «ПРОМИЛЬЧИК», the house of the accepted look samples (#1123)
 	station_window = StationPhoto.window(old_models["dworzec"]["node"], old_models["dworzec"]["node"].get_node("Look"), GameData.load_data("depot6/lamps")["platform"]["window"])  # cold light from the station (#648)
 	levels = _build_levels(lv, trk["TRACKS"], rects, zone_cache)

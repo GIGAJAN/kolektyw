@@ -1,0 +1,17 @@
+{
+  "_comment": "The end-of-train lanterns on dead wagons of depot 6's graveyard (#1135, scripts/depot6/depot6_tail_lamps.gd). They always hang there, dead; now and then one pair burns, and nothing in the game says why. chance = share of raids in which it happens (1 = every raid, for testing); after = s into the raid it may light [from, to]; far_m = it only lights while you are farther away than this (it waits); near_m = closer than this it sinks and dies for the rest of the raid; burn = s it stays lit [from, to]; fade_in, fade_out, sink = s of lighting, of burning out by itself, of dying because you came near. glow = numbers of shaders/tail_lamp.gdshader: tone (brightness of the glass), tremble (share the flame wavers by), min_px (the glass never shrinks below so many pixels of the small picture, or it would vanish at 40 m), fog_most (so much of it the fog may take), wash (strength of the red on the boards behind), wash_m (how far it reaches). pairs = [wagon of depot2.json GRAVEYARD]: place of the two iron hooks in the wreck's own frame, always at its -z end: z = the face they are nailed to, y above the rail head, x of both, tilt in degrees, racked = the wall follows the wreck's `lean`, wash = there are boards behind to catch the light.",
+  "chance": 0.2,
+  "after": [60, 600],
+  "far_m": 25,
+  "near_m": 12,
+  "burn": [180, 300],
+  "fade_in": 3.0,
+  "fade_out": 6.0,
+  "sink": 2.0,
+  "glow": { "tone": 0.9, "tremble": 0.14, "min_px": 2.2, "fog_most": 0.45, "wash": 0.16, "wash_m": 0.42 },
+  "pairs": [
+    { "wagon": 0, "seed": 1351, "z": -4.35, "y": 1.93, "x": [-0.80, 0.97], "tilt": [1.5, -11.0], "racked": true, "wash": true },
+    { "wagon": 5, "seed": 1352, "z": -4.35, "y": 1.95, "x": [-0.79, 0.95], "tilt": [9.0, -2.0], "racked": true, "wash": true },
+    { "wagon": 8, "seed": 1353, "z": -3.75, "y": 1.52, "x": [-1.375, 1.375], "tilt": [-2.0, 7.0], "racked": false, "wash": false }
+  ]
+}
