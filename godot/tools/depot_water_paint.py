@@ -293,38 +293,57 @@ def staff(c, rgb):
     rgb = mix(rgb, "TAR", ((k % 2 == 0) & (c.u < c.w * (0.62 - 0.25 * (k % 4 == 0)))) * 0.9)
     for i in range(1, 5):
         rgb = mix(rgb, "OXIDE_RED", c.text(str(i), c.w * 0.62, c.h - i * 0.3 - 0.06, 0.05, 0.014, i))
-    wet = ss(0.62, 0.50, up + 0.1 * (c.n(0.05, 282) - 0.5))
+    wet = ss(0.80, 0.66, up + 0.1 * (c.n(0.05, 282) - 0.5))
     rgb = mix(rgb, ramp(c.fine, SLIME), wet * 0.8)
     return np.where((c.n(0.07, 283, 3) + 0.25 * wet > 0.72)[..., None], ramp(c.fine, ["WOOD_DARK", "TAR", "RUST"]), rgb)
 
 
 # ---------------------------------------------------------------- cut-outs (layer "cut"): the picture's alpha is the shape
 
-def slime(c, high=0.45, foot=False, **_):
+def drowned(c, y, tide):
+    """Concrete that stood under water: green-black slime in runs, brown sediment on it, worn thin in a few places."""
+    small, long = c.n(0.07, 294, 3), c.n((0.10, 0.55, 0.10), 295, 3)
+    rgb = ramp(0.45 + 0.8 * (long - 0.5) + 0.5 * (small - 0.5) + 0.2 * (c.fine - 0.5), ["COAL", "DITCH_WATER", "GRASS_DARK", "GRASS_DARK", "MOSS"])
+    rgb = mix(rgb, "WOOD_DARK", ss(0.35, 0.0, y + 0.25 * (small - 0.5)) * 0.8)
+    rgb = mix(rgb, ramp(c.fine, ["SOOT", "CINDER", "DIRT"]), (long > 0.68) * (c.fine > 0.3) * 0.6)
+    return rgb, (y + 0.05 * (small - 0.5) < tide) & ~((small > 0.80) & (y > 0.2))
+
+
+def under(c, **_):
+    """The steps below the old water line. y 0 = the basin's floor."""
+    rgb, on = drowned(c, c.P[..., 1], 9.0)
+    return rgb, on.astype(float)
+
+
+def slime(c, high=0.45, foot=False, tide=0.0, **_):
     """The band the water left on the basin's walls: slime just over it, a broken line of lime where it stood in good years, runs
-    from the rim. foot: the same wall from outside, green from the ground up. Everything between is the concrete itself."""
-    y = high - c.v
+    from the rim. tide = how high over the sheet's foot the water used to stand. foot: the same wall from outside, green from the ground up. Everything between is the concrete itself."""
+    y = high - tide - c.v
     wide, small = c.n((0.7, 0.4, 0.7), 291, 3), c.n(0.07, 292, 3)
     rgb = ramp(0.5 + 0.9 * (small - 0.5) + 0.3 * (c.fine - 0.5), ["MUD", "GRASS_DARK", "MOSS", "MOSS_LIGHT"] if foot else ["DITCH_WATER", "MUD", "GRASS_DARK", "MOSS"])
     reach = (0.06 + 0.42 * wide ** 2) if foot else (0.05 + 0.16 * wide)
     on = y + 0.10 * (small - 0.5) + 0.03 * (c.fine - 0.5) < reach
+    if tide:
+        deep, there = drowned(c, high - c.v, tide)
+        rgb = np.where((y < 0.0)[..., None], deep, rgb)
+        on = np.where(y < 0.0, there, on)
     if not foot:
         line = np.abs(y - 0.215 - 0.06 * (wide - 0.5) - 0.05 * (small - 0.5)) < 0.006 + 0.03 * ss(0.5, 0.85, wide)
         line = line & (c.n(0.16, 293, 3) > 0.50) & (c.fine > 0.2)
         rgb = np.where((line & ~on)[..., None], ramp(c.fine * 0.8, LIME), rgb)
-        edge = (y < 0.02 + 0.055 * small) & (c.fine > 0.35)        # scum dried on right at the surface: this is what a torch finds
+        edge = (y > -0.02) & (y < 0.02 + 0.055 * small) & (c.fine > 0.35) & (c.n(0.12, 297, 2) > 0.27)        # scum dried on right at the surface: this is what a torch finds
         rgb = np.where(edge[..., None], ramp(0.7 * small + 0.3 * c.fine, ["WOOL_DARK", "WHITEWASH_DARK", "SILICATE_LIGHT"]), rgb)
         on = on | line | edge
     q = np.random.default_rng(c.seed)
     for i in range(int(c.w * 1.6)):                                # rust of the reinforcement, damp from the rim
-        u, ln, w = q.uniform(0, c.w), q.uniform(0.1, high * 0.95), q.uniform(0.008, 0.035)
+        u, ln, w = q.uniform(0, c.w), q.uniform(0.1, (high - tide) * 0.95), q.uniform(0.008, 0.035)
         m = (np.abs(c.u - u - 0.02 * (small - 0.5)) < w * (1 - 0.6 * c.v / ln)) & (c.v < ln) & (c.fine > 0.2)
         rgb = np.where((m & ~on)[..., None], kit.PAL[("RUST", "MUD", "FLOORBOARDS", "TAR")[i % 4]], rgb)
         on = on | m
     return rgb, on.astype(float)
 
 
-def weed(c, own=0, reed=True, **_):
+def weed(c, own=0, reed=True, drowned=0.0, **_):
     """Dead sedge and reed out of the silt: stalks bent by last winter, one or two still with their heads."""
     q = np.random.default_rng(100 + own)
     rgb, on = np.zeros(c.u.shape + (3,)), np.zeros(c.u.shape)
@@ -339,7 +358,25 @@ def weed(c, own=0, reed=True, **_):
             m = (np.abs(c.u - mid) < 0.020) & (np.abs(c.h - c.v - high * 0.88) < 0.07)
             rgb = np.where(m[..., None], ramp(c.fine, ["WOOD_DARK", "VARNISH"]), rgb)
             on = np.maximum(on, m)
+    if drowned:                                                    # black and matted as far up as the water stood
+        rgb = mix(rgb, "DITCH_WATER", ss(drowned, drowned - 0.12, c.h - c.v + 0.1 * (c.fine - 0.5)) * 0.75)
     return rgb, on
+
+
+def outlet(c, r=0.42, **_):
+    """The mouth of the big main in the wall of the last basin: black, a rusted collar round it, slime hanging over the sill."""
+    u, v = c.u - c.w / 2, c.v - c.h * 0.50
+    small = c.n(0.06, 296, 3)
+    d = np.maximum(np.abs(u) * 0.98, np.hypot(u, np.minimum(v, 0.0)))    # arched above, straight sides, open to the floor
+    rgb = ramp(0.35 + 0.5 * (small - 0.5) + 0.2 * (c.fine - 0.5), ["NEAR_BLACK", "NEAR_BLACK", "COAL"])
+    rgb = mix(rgb, ramp(c.fine, ["GUARD_BOOTS", "MUD", "DITCH_WATER"]), ss(c.h * 0.30, c.h * 0.48, v + 0.08 * small) * 0.8)
+    rust = ramp(0.5 + 0.9 * (small - 0.5) + 0.3 * (c.fine - 0.5), ["SOOT", "WOOD_DARK", "RUST", "RUST_BRIGHT"])
+    rgb = np.where((d > r)[..., None], rust, rgb)
+    rgb = mix(rgb, "COAL", (np.abs(d - r) < 0.012) * 0.9)
+    ang = np.arctan2(u, -v)
+    k = np.round(ang / 0.42) * 0.42
+    rgb = bolt(c, rgb, np.hypot(u - (r + 0.05) * np.sin(k), v + (r + 0.05) * np.cos(k)) + 9 * (v > 0), np.hypot(u - (r + 0.05) * np.sin(k), v + (r + 0.05) * np.cos(k)) + 9 * (v > 0), 0.018)
+    return rgb, (d + 0.03 * (small - 0.5) < r + 0.10).astype(float)
 
 
 def litter(c, own=0, thick=0.5, **_):

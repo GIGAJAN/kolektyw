@@ -63,10 +63,7 @@ static func dress(parent: Node3D) -> void:
 		cs.shape = shape
 		cs.position = Vector3(q.get_center().x, float(b["floor"]) - float(b["floorT"]) * 0.5, q.get_center().y)
 		body.add_child(cs)
-	var silt := StandardMaterial3D.new()  # plain mud until its own picture is accepted
-	silt.albedo_color = Palette.MUD
-	silt.roughness = 1.0
-	parent.add_child(_sheet("BasinSilt", b["cells"], float(b["floor"]), silt))
+	parent.add_child(_sheet("BasinSilt", b["cells"], float(b["floor"]), load("res://materials/depot6_props/water_silt.tres")))  # painted by tools/depot_water_silt.py
 	parent.add_child(_sheet("BasinWater", b["cells"], float(b["water"]), load("res://materials/depot6_props/water_surface.tres")))  # painted by tools/depot_water_surface.py
 
 # One flat sheet over all three basins at height y.

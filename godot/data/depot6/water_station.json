@@ -25,7 +25,7 @@
     "wheelAt": [63.6, 1.33, 147.76], "wheelTilt": -112.0, "wheelTurns": 2.5,
     "volume": {"screech": 0.5, "clunk": 0.7, "drain": 0.55},
     "prompt": "Odkręć zawór", "promptMore": "Kręć dalej",
-    "afloat": []
+    "afloat": [{"piece": "basin_afloat", "at": [50.85, 0.16, 151.15], "rest": -0.578}]
   },
   "partition": {"z": [140, 147], "x": [84.6, 85], "h": 3.4, "door": [142, 143.1, 2.2]},
   "filters": {"x": [70.5, 74, 77.5, 81], "z": 146.7, "r": 1.25, "h": 4.2, "floor": 0.1},
@@ -33,6 +33,9 @@
   "_surface": "Look of the water (tools/depot_water_surface.py paints one picture over all three basins, bake again after a change). drift = metres of scum in the north-east corner of each basin, scum = how much of it (0..1), leaves = how many. reflection = the dull smear a lamp or the moon leaves on open water (shaders/cellar_water.gdshader).",
   "surface": {"pxPerMetre": 40, "seed": 1125, "drift": 2.4, "scum": 0.42, "leaves": 900,
     "reflection": {"strength": 0.16, "across": 0.10, "along": 1.5, "wobble": 1.6, "steps": 4, "texels": 40}},
+  "_silt": "Look of the drained floors (tools/depot_water_silt.py, bake again after a change). dry = how high a bank must lie to be cracked and pale (lower = more of it), pools = below this stands a puddle (higher = more), leaves = how many.",
+  "silt": {"pxPerMetre": 40, "seed": 2125, "dry": 0.16, "pools": -0.27, "leaves": 330,
+    "reflection": {"strength": 0.14, "across": 0.10, "along": 1.6, "wobble": 1.4, "steps": 4, "texels": 40}},
   "_pieces": "piece of prop set 'water' (tools/bake_depot_props.py), at = [x, floor height, z], face = the way it looks.",
   "outside": [
     {"piece": "valve", "at": [63.6, 0, 148], "face": "N"},
@@ -40,9 +43,9 @@
     {"piece": "main_west", "at": [36.2, 0, 151.2], "face": "N"},
     {"piece": "headwall", "at": [35.4, 0, 151.2], "face": "N"},
     {"piece": "tank", "at": [93.4, 0, 151.3], "face": "N"},
-    {"piece": "basin_walls", "at": [50, 0, 147.75], "face": "N"},
-    {"piece": "basin_litter", "at": [50, 0, 147.75], "face": "N"},
-    {"piece": "basin_wreck", "at": [50, 0, 147.75], "face": "N"}
+    {"piece": "basin_walls", "at": [50, -0.6, 147.75], "face": "N"},
+    {"piece": "basin_litter", "at": [50, -0.6, 147.75], "face": "N"},
+    {"piece": "basin_wreck", "at": [50, -0.6, 147.75], "face": "N"}
   ],
   "inside": [
     {"piece": "filter_1", "at": [70.5, 0.1, 146.7], "face": "N"},

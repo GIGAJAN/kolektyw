@@ -55,18 +55,46 @@ def valve(S):
     S.box((0, 0.41, 0), (0.17, 0.06, 0.09), "heat_steel", tones=BLUE, lost=0.25, dens=1.6)
     pipe(S, [(0, 0.14, 0), (0, 0.56, 0)], 0.026, 7, None, caps=True, grip=0.3, dens=1.8)
     S.frame()
-    B = S_turn(lean)
-    c = A(0, 0.88, -0.06) + B @ A(0, 0.485, 0)
-    handwheel(S, c, 0.385, (68, 0, 0), OXIDE, 6, 0.023, 18)
     S.box((-0.02, 1.02, -0.325), (0.20, 0.13, 0.006), "metal", paint=("WHITEWASH_DARK", "SILICATE_DARK"), amount=0.4, rot=(38, 180, 3), dens=2.6, solid=False, skip="-z",
           decal=lambda c, rgb: mix(rgb, "TAR", c.text("ЗАКР.", 0.025, 0.022, 0.024, 0.007, 4, 0.02) * 0.9) if c.face == "+z" else rgb)
     # the step you stand on to reach it
     S.box((0, 0.145, -1.25), (1.4, 0.30, 0.90), "water_poured", skip="-y", j=0.018, high=0.3, dens=1.0, damp=0.5)
 
 
-def S_turn(rot):
-    from cellar_props_kit import turn
-    return turn(*rot)
+LIFTED = {"valve_wheel": 1.0, "basin_afloat": 0.3}                  # painted over the floor, origin at their middle: lower() takes them down
+
+
+def lower(meshes):
+    """The paint darkens whatever is under y 0. The two pieces that move have their origin in their middle, so they are
+    painted higher up and come down here (kit hook: Set.remesh)."""
+    for (piece, layer), m in meshes.items():
+        if piece in LIFTED:
+            meshes[piece, layer] = [(p - A(0, LIFTED[piece], 0), n, uv) for p, n, uv in m]
+
+
+def valve_wheel(S):
+    """The wheel of the big valve, 0.8 m, across its own z; +z is the side you see (depot6_water_valve.gd leans and turns it). A spoke
+    brushed white and a rag tied to the rim: you see it turn."""
+    S.piece("valve_wheel")
+    y, r, t = LIFTED["valve_wheel"], 0.385, 0.023
+    look = dict(tones=OXIDE, lost=0.10, damp=0, dirt=0.5)
+    S.tube([(r * np.cos(a), y + r * np.sin(a), 0) for a in np.arange(18) * 2 * np.pi / 18], t, 5, "heat_steel", closed=True, grip=0.35, dens=2.0, **look)
+
+    def brushed(c, rgb):                                           # the fitter's mark: this spoke stood upright when it was shut
+        q = c.P[..., 1] - y
+        side = np.abs(c.P[..., 0]) < 0.09
+        return mix(rgb, ramp(c.fine, ["WHITEWASH_DARK", "SILICATE_LIGHT"]), (q > 0.08) * side * (c.n(0.05, 321, 2) < 0.72) * 0.9)
+    for a in (90, 30, 150):
+        S.box((0, y, 0), (2 * r, t * 1.5, t), "heat_steel", rot=(0, 0, a), skip="-x+x", solid=False, dens=2.0, decal=brushed, **look)
+    S.tube([(0, y, -0.045), (0, y, 0.045)], 0.055, 8, "heat_steel", solid=False, dens=2.0, **look)
+    S.box((0, y, 0.055), (0.045, 0.045, 0.035), "heat_steel", tones=None, rot=(0, 0, 12), skip="-z", dens=2, damp=0)
+    a = np.radians(63)
+    c = A(r * np.cos(a), y + r * np.sin(a), 0)
+    d = A(-np.sin(a), np.cos(a), 0)
+    rag = dict(names="GUARD_OLD_COAT_DARK LEAD_GREY TILE_GREEN_GREY", damp=0, solid=False, dens=2.0)
+    S.tube([c - d * 0.055, c - d * 0.02, c + d * 0.02, c + d * 0.055], [0.030, 0.040, 0.036, 0.029], 6, "cloth", bump=0.006, **rag)
+    for s, L in ((-1, 0.13), (1, 0.09)):
+        S.box(c + A(0.02 * s, 0.0, 0.035) + d * 0.02 * s, (0.045, 0.006, L), "cloth", rot=(18 * s, 25 * s, 8), j=0.006, **rag)
 
 
 def tank(S):
@@ -110,14 +138,21 @@ def _scale(c, rgb):
     return rgb
 
 
-# ================================================================ the basins: x 0 = 50, z 0 = 147.75, y 0 = the ground; water at 0.15, rim at 0.6
+# ================================================================ the basins: x 0 = 50, z 0 = 147.75, y 0 = their FLOOR (map -0.6): the ground, the old water line, the rim
 CELLS = ((-9.5, -3.5), (-3.0, 3.0), (3.5, 9.5))
-Z0, Z1, RIM, WATER = -4.25, 4.25, 0.6, 0.15
+Z0, Z1, GROUND, WATER, RIM = -4.25, 4.25, 0.6, 0.75, 1.2
+STEPS = ((-9.5, -8.3), (-3.0, -1.8), (8.3, 9.5))                      # in every basin, at both ends: 0.9, 0.6 and 0.3 high, 0.4 deep each
 
 
 def sheet(S, tl, tr, br, bl, what, dens=1.0, **k):
     """A cut-out: `what` paints it and says where it is not there."""
     S.quad(tl, tr, br, bl, "stuff", hard="lrtb", layer="cut", names="MUD DIRT", damp=0, dirt=0.35, dust=0, dens=dens, decal=lambda c, rgb: what(c, **k))
+
+
+def _facing(q, n):
+    """Corners tl, tr, br, bl turned over if the sheet would look the wrong way."""
+    q = [A(*p) for p in q]
+    return q if np.cross(q[3] - q[0], q[1] - q[0]) @ A(*n) > 0 else [q[1], q[0], q[3], q[2]]
 
 
 def on_wall(S, a, b, y0, y1, off, **k):
@@ -138,10 +173,21 @@ def walls(S):
     alone(S)
     for x0, x1 in CELLS:                                           # inside: each wall as its viewer sees it, left to right
         for a, b in (((x0, Z0), (x1, Z0)), ((x1, Z0), (x1, Z1)), ((x1, Z1), (x0, Z1)), ((x0, Z1), (x0, Z0))):
-            on_wall(S, b, a, WATER - 0.03, RIM, -0.006, dens=0.75)
+            on_wall(S, b, a, 0.0, RIM, -0.006, dens=0.6, tide=WATER)
     lo, hi = -4.75, 4.75
     for a, b in (((0, lo), (-10, lo)), ((10, lo), (0, lo)), ((-10, lo), (-10, hi)), ((10, hi), (10, lo)), ((-10, hi), (0, hi)), ((0, hi), (10, hi))):
-        on_wall(S, b, a, 0.0, RIM, -0.006, foot=True, dens=0.75)
+        on_wall(S, b, a, GROUND, RIM, -0.006, foot=True, dens=0.75)
+    e = 0.005
+    for x0, x1 in STEPS:                                           # the steps that stood under water, as slimy as the walls
+        for end in (-1, 1):
+            side = x1 + e if x1 < 9 else x0 - e
+            for i, top in enumerate((0.3, 0.6, 0.9)):
+                z, back = end * (Z1 - 1.2 + 0.4 * i) - end * e, end * (Z1 - 0.8 + 0.4 * i)
+                high = min(top, WATER)
+                sheet(S, *_facing([(x0, high, z), (x1, high, z), (x1, 0.3 * i, z), (x0, 0.3 * i, z)], (0, 0, -end)), paint.under, dens=0.6)
+                sheet(S, *_facing([(side, high, z), (side, high, back), (side, 0, back), (side, 0, z)], (1 if x1 < 9 else -1, 0, 0)), paint.under, dens=0.6)
+                if top < WATER:
+                    sheet(S, *_facing([(x0, top + e, back), (x1, top + e, back), (x1, top + e, z), (x0, top + e, z)], (0, 1, 0)), paint.under, dens=0.6)
 
 
 def litter(S):
@@ -156,33 +202,29 @@ def litter(S):
         sheet(S, (x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1), paint.litter, own=i, thick=t, dens=1.0)
     # sedge and reed out of the silt in the corners without steps, and at the foot of the walls outside
     r = np.random.default_rng(41)
-    places = [(-3.75, 3.95, 1.25), (-9.2, 3.9, 0.9), (-3.85, -3.9, 1.0), (2.7, 3.85, 1.15), (2.65, -3.95, 0.8), (3.9, 3.8, 1.3), (9.15, 3.9, 1.0), (3.85, -3.95, 1.2),
+    places = [(-3.75, 3.95, 1.25), (-9.2, 2.1, 0.9), (-3.85, -3.9, 1.0), (2.7, 3.85, 1.15), (2.65, -3.95, 0.8), (3.9, 3.8, 1.3), (9.15, 2.35, 1.0), (3.85, -3.95, 1.2),
               (-10.2, 2.9, 0.8), (-6.2, -5.0, 0.7), (1.6, -4.95, 0.75), (-10.2, -2.6, 0.65)]
     for i, (x, z, h) in enumerate(places):
         wet = abs(x) < 9.6 and abs(z) < 4.3
-        y0 = -0.02 if not wet else WATER - 0.10
+        y0, half = (0.0, h * 0.36) if wet else (GROUND - 0.02, h * 0.36)
+        h += WATER - 0.05 if wet else 0
         for k in range(2):
             a = r.uniform(0, np.pi) + k * np.pi / 2
-            d = A(np.cos(a), 0, np.sin(a)) * h * 0.36
+            d = A(np.cos(a), 0, np.sin(a)) * half
             p = A(x + r.uniform(-0.1, 0.1), 0, z + r.uniform(-0.1, 0.1))
             tilt = A(r.uniform(-0.08, 0.08), 0, r.uniform(-0.08, 0.08))
             tl, tr = p - d + tilt + A(0, y0 + h, 0), p + d + tilt + A(0, y0 + h, 0)
-            sheet(S, tl, tr, p + d + A(0, y0, 0), p - d + A(0, y0, 0), paint.weed, own=2 * i + k, reed=wet and h > 0.9, dens=1.1)
+            sheet(S, tl, tr, p + d + A(0, y0, 0), p - d + A(0, y0, 0), paint.weed, own=2 * i + k, reed=wet and h > 1.6, drowned=WATER * wet, dens=0.95)
 
 
 def wreck(S):
-    """What fell in: a plank off the footbridge, the sludge scraper's beam, the gauge staff, the feed pipes that dried up."""
+    """What fell in, and stays when the water goes: a plank from the rim to the floor, the sludge scraper's beam, the gauge staff, the feed
+    pipes that dried up, the mouth of the big main with what is left of its grating."""
     S.piece("basin_wreck")
-    wet = lambda c, rgb: green(c, rgb)
-
-    def green(c, rgb):
-        y = c.P[..., 1]
-        rgb = mix(rgb, "DITCH_WATER", ss(WATER + 0.16, WATER + 0.02, y + 0.08 * (c.n(0.06, 311) - 0.5)) * 0.8)
-        return mix(rgb, ramp(c.fine, paint.SLIME), (np.abs(y - WATER - 0.05) < 0.05) * (c.n(0.05, 312) > 0.45) * 0.8)
-    beam(S, (-7.7, 0.655, 4.62), (-6.75, -0.10, 2.35), (0.045, 0.21), tone="grey", j=0.006, damp=0, decal=wet, nails=((-7.6, 0.68, 4.4),))
-    beam(S, (-0.2, 0.19, 3.65), (1.9, 0.155, 3.15), (0.035, 0.17), tone="dark", j=0.006, damp=0, decal=wet)                   # another one afloat
-    # the scraper: a riveted beam on two wheels, off its rail, one end under
-    a, b = A(3.75, 0.47, 3.45), A(9.25, 0.10, 3.10)
+    green = wet_wood
+    beam(S, (-7.55, 1.375, 4.55), (-6.55, 0.03, 1.90), (0.045, 0.21), tone="grey", j=0.006, damp=0, decal=green, nails=((-7.5, 1.35, 4.4),))
+    # the scraper: a riveted beam on two wheels, off its rail: one end against the wall, the other down on the floor
+    a, b = A(3.55, 0.95, 3.35), A(8.05, 0.15, 2.70)
     d = (b - a) / np.linalg.norm(b - a)
 
     def rivets(c, rgb):
@@ -191,36 +233,65 @@ def wreck(S):
         up = (c.P - a - t[..., None] * d)[..., 1]
         dd = np.hypot(t - k, np.abs(up) - 0.07)
         rgb = heat.bolt(c, rgb, dd, np.hypot(dd, 0.01 * (c.fine < 0.5)), 0.013)
-        for i in range(12):
+        for i in range(10):
             at = 0.3 + i * 0.45
             rgb = mix(rgb, ("RUST_BRIGHT", "FLOORBOARDS")[i % 2], (np.abs(t - at) < 0.03) * (up < 0.05) * (c.fine > 0.2) * 0.7)
         return green(c, rgb)
     beam(S, a, b, (0.22, 0.05), mat="heat_steel", tones=OXIDE, lost=0.28, decal=rivets, damp=0, dens=1.2)
     for s in (-1, 1):
         beam(S, a + A(0, 0.105 * s, 0), b + A(0, 0.105 * s, 0), (0.022, 0.15), mat="heat_steel", tones=None, decal=rivets, damp=0, dens=1.0)
-    for i, t in enumerate((0.7, 1.75, 2.8, 3.85, 4.9)):              # its wooden blades; one is gone
+    for i, t in enumerate((0.6, 1.4, 2.2, 3.0, 3.75)):              # its wooden blades; one is gone
         if i != 2:
             p = a + d * t
-            beam(S, p + A(0, -0.02, -0.06), p + A(0.05, -0.50, -0.22 - 0.05 * i), (0.035, 0.42), tone="dark", damp=0, decal=wet, j=0.006)
+            low = max(0.012, p[1] - 0.50)
+            beam(S, p + A(0, 0.03, -0.06), A(p[0] + 0.05, low, p[2] - 0.22 - 0.05 * i), (0.035, 0.42), tone="dark", damp=0, decal=green, j=0.006)
     for p in (a + d * 0.10, b - d * 0.12):
         S.tube([p + A(-0.03, 0.02, -0.10), p + A(0.03, 0.02, -0.10)], 0.15, 12, "heat_steel", tones=GREY, lost=0.35, damp=0, dens=1.6)
-    pipe(S, [a + A(0.4, 0.10, 0.04), a + A(0.9, -0.05, 0.10), a + A(1.35, -0.09, 0.12), a + A(1.7, -0.33, 0.16)], 0.016, 4, None, damp=0)            # its chain
+    pipe(S, [a + A(0.35, 0.06, 0.04), a + A(0.42, -0.30, 0.13), A(4.05, 0.05, 3.55), A(4.5, 0.016, 3.72), A(5.2, 0.016, 3.5), A(5.7, 0.016, 3.75)], 0.016, 4, None)            # its chain, down to the floor
     # the staff, screwed to the middle basin's west wall
-    S.frame((-2.975, 0.28, -1.55), (4, 0, 1.2))
-    S.box((0, 0, 0), (0.03, 1.45, 0.16), "wood", tone="grey", decal=paint.staff, damp=0, dens=2.2)
-    for y in (0.12, 0.28):
+    S.frame((-2.972, 0.82, -1.55), (3, 0, 0.6))
+    S.box((0, 0, 0), (0.03, 1.62, 0.16), "wood", tone="grey", decal=paint.staff, damp=0, dens=2.2)
+    for y in (-0.45, 0.25):
         S.box((0.0, y, 0), (0.045, 0.03, 0.20), "heat_steel", tones=None, damp=0, dens=2)
     S.frame()
     for x in (-6.4, 0.9, 5.2):                                     # feed pipes through the south wall
-        pipe(S, [(x, 0.41, Z0 - 0.02), (x, 0.41, Z0 + 0.24)], 0.085, 8, None, damp=0)
-        pipe(S, [(x, 0.41, Z0 + 0.23), (x, 0.41, Z0 + 0.12)], 0.070, 8, ["NEAR_BLACK", "COAL", "GUARD_BOOTS"], 0, damp=0, caps=True)
-        ring_at(S, (x, 0.41, Z0 + 0.225), (0, 0, 1), 0.115, 0.03, n=10, tones=None, damp=0)
+        pipe(S, [(x, 1.01, Z0 - 0.02), (x, 1.01, Z0 + 0.24)], 0.085, 8, None, damp=0)
+        pipe(S, [(x, 1.01, Z0 + 0.23), (x, 1.01, Z0 + 0.12)], 0.070, 8, ["NEAR_BLACK", "COAL", "GUARD_BOOTS"], 0, damp=0, caps=True)
+        ring_at(S, (x, 1.01, Z0 + 0.225), (0, 0, 1), 0.115, 0.03, n=10, tones=None, damp=0)
+
+
+    # the outlet: east wall of the last basin, map z 148. Bars rusted through, two gone, one bent out
+    x, z, y1 = 9.5 - 0.012, 0.25, 0.94
+    sheet(S, *_facing([(x, y1, z - 0.55), (x, y1, z + 0.55), (x, 0.02, z + 0.55), (x, 0.02, z - 0.55)], (-1, 0, 0)), lambda c, **k: paint.outlet(c), dens=1.3)
+    for q, lo, hi, out in ((-0.33, 0.02, 0.70, 0), (-0.20, 0.02, 0.80, 0), (-0.07, 0.42, 0.86, 0.05), (0.19, 0.02, 0.33, 0.13), (0.32, 0.02, 0.71, 0)):
+        top = (x - 0.035 - (out if lo < 0.1 else 0), hi, z + q + 0.3 * out)
+        pipe(S, [(x - 0.035 - (out if lo > 0.1 else 0), lo, z + q - 0.3 * out), (x - 0.035, (lo + hi) / 2, z + q), top], 0.017, 5, None, caps=True, dens=1.8)
+    pipe(S, [(x - 0.045, 0.40, z - 0.44), (x - 0.045, 0.40, z + 0.10), (x - 0.10, 0.37, z + 0.22)], 0.015, 5, None, caps=True, dens=1.8)
+
+
+def wet_wood(c, rgb):
+    """What lay in the water: black below the old line, slime on it."""
+    y = c.P[..., 1]
+    rgb = mix(rgb, "DITCH_WATER", ss(WATER + 0.10, WATER - 0.04, y + 0.08 * (c.n(0.06, 311) - 0.5)) * 0.62)
+    return mix(rgb, ramp(c.fine, paint.SLIME), ((np.abs(y - WATER - 0.02) < 0.05) & (c.n(0.05, 312) > 0.45) | (y < WATER) & (c.n(0.09, 313, 3) > 0.70)) * 0.7)
+
+
+def afloat(S):
+    """A board that rides on the water and lies down on the sludge when it goes (depot6_water_valve.gd). Origin in its middle."""
+    S.piece("basin_afloat")
+    y = LIFTED["basin_afloat"]
+    sodden = lambda c, rgb: mix(rgb, ramp(c.fine, paint.SLIME), (c.edge < 0.035) * (c.n(0.06, 314, 3) > 0.45) * 0.8)
+    beam(S, (-1.05, y, 0.22), (1.05, y, -0.22), (0.035, 0.19), tone="grey", j=0.005, damp=0, decal=sodden)
+    beam(S, (0.62, y + 0.030, -0.28), (0.74, y + 0.030, 0.06), (0.026, 0.09), tone="dark", j=0.004, damp=0, nails=((0.66, y + 0.045, -0.18), (0.70, y + 0.045, -0.06)), solid=False)
 
 
 def outside(S):
+    S.remesh = lower
     mains(S)
     valve(S)
+    valve_wheel(S)
     tank(S)
     walls(S)
     litter(S)
     wreck(S)
+    afloat(S)

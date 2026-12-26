@@ -12,9 +12,12 @@
   {"piece": "main_east", "layer": "solid", "at": 331824, "vertices": 223, "corners": 960},
   {"piece": "main_west", "layer": "solid", "at": 338786, "vertices": 139, "corners": 600},
   {"piece": "headwall", "layer": "solid", "at": 343132, "vertices": 156, "corners": 444},
-  {"piece": "valve", "layer": "solid", "at": 347092, "vertices": 824, "corners": 2676},
-  {"piece": "tank", "layer": "solid", "at": 369332, "vertices": 450, "corners": 1506},
-  {"piece": "basin_walls", "layer": "cut", "at": 381656, "vertices": 72, "corners": 108},
-  {"piece": "basin_litter", "layer": "cut", "at": 383096, "vertices": 128, "corners": 192},
-  {"piece": "basin_wreck", "layer": "solid", "at": 385656, "vertices": 706, "corners": 1584}
+  {"piece": "valve", "layer": "solid", "at": 347092, "vertices": 653, "corners": 2100},
+  {"piece": "valve_wheel", "layer": "solid", "at": 364634, "vertices": 308, "corners": 954},
+  {"piece": "tank", "layer": "solid", "at": 372762, "vertices": 450, "corners": 1506},
+  {"piece": "basin_walls", "layer": "cut", "at": 385086, "vertices": 264, "corners": 396},
+  {"piece": "basin_litter", "layer": "cut", "at": 390366, "vertices": 128, "corners": 192},
+  {"piece": "basin_wreck", "layer": "solid", "at": 392926, "vertices": 872, "corners": 2136},
+  {"piece": "basin_wreck", "layer": "cut", "at": 413678, "vertices": 4, "corners": 6},
+  {"piece": "basin_afloat", "layer": "solid", "at": 413758, "vertices": 48, "corners": 72}
 ]}
