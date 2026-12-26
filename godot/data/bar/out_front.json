@@ -1,0 +1,4 @@
+{"_comment": "Written by tools/bake_bar_sample.py, never by hand (#1123).", "meshes": [
+  {"piece": "out_front", "layer": "west", "at": 0, "vertices": 213, "corners": 435},
+  {"piece": "out_front", "layer": "east", "at": 4722, "vertices": 92, "corners": 186}
+]}

@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+; Look sample of the seedy station bar (#1123): only to judge the look. A closed room at night: no sky, hardly any light but the bulb.
+; Look: places/bar/sample_look.scn. Bulb, colliders, spawn, retro pass: scripts/bar/bar_sample.gd.
+
+[ext_resource type="Script" path="res://scripts/bar/bar_sample.gd" id="1_s"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://places/bar/sample_look.scn" id="4_look"]
+
+[sub_resource type="Environment" id="Environment_bar"]
+background_mode = 1
+background_color = Color(0.08627451, 0.07450981, 0.05882353, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.3529412, 0.27450982, 0.19607843, 1)
+ambient_light_energy = 0.7
+tonemap_mode = 3
+fog_enabled = true
+fog_mode = 1
+fog_light_color = Color(0.08627451, 0.07450981, 0.05882353, 1)
+fog_density = 1.0
+fog_depth_begin = 1.0
+fog_depth_end = 14.0
+
+[node name="BarSample" type="Node3D"]
+script = ExtResource("1_s")
+
+[node name="Look" parent="." instance=ExtResource("4_look")]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_bar")
+
+[node name="Spawn" type="Marker3D" parent="."]
+
+[node name="Player" parent="." instance=ExtResource("3_player")]

@@ -887,6 +887,25 @@
       "label": "skrzydło dworca"
     },
     {
+      "id": "bar",
+      "kind": "oldObj",
+      "rect": {
+        "x0": -23.4,
+        "x1": -14.0,
+        "z0": -19.9,
+        "z1": -13
+      },
+      "label": "bar ПРОМИЛЬЧИК",
+      "doors": [
+        [
+          -17.1,
+          -19.9,
+          -16.2,
+          -19.9
+        ]
+      ]
+    },
+    {
       "id": "nastawnia",
       "kind": "oldObj",
       "rect": {
