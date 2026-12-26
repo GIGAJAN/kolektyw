@@ -1,7 +1,7 @@
 # Depot 6 (#478): sodium "cobra" street lamps bolted to building walls: wall plate, bent pipe arm, an elongated cobra housing and a
 # glowing glass underneath, plus a real SpotLight3D with hard shadows, tilted towards its own wall (#693, DEPOT6_BUILD.md 3.7).
 # Most lamps are merged into the zone of their building; the few 'alive' ones keep their glass as an own node (Depot6LampFlicker:
-# stutter, drop-out, slow warm-up from brick pink). Numbers and the lamp list: data/depot6/lamps.json. Reference: src/raid/depotLamp.js.
+# stutter, drop-out, slow warm-up from brick pink), and so do the "wake" ones, dead until the depot wakes up (#1131). Numbers and the lamp list: data/depot6/lamps.json. Reference: src/raid/depotLamp.js.
 class_name Depot6CobraLamps
 extends RefCounted
 
@@ -28,7 +28,7 @@ static func wall_point(r: Dictionary, side: String, at: float) -> Vector2:
 		_: return Vector2(at, float(r["z1"]))
 
 # Builds every lamp of lamps.json. rects = the wall rectangles (Depot6Walls.rects_of), zone_of(id) -> Depot6Zone.
-# Returns one record per lamp: {id, side, x, z (plate point on the wall face), y, out, dead, flicker}.
+# Returns one record per lamp: {id, side, x, z (plate point on the wall face), y, out, dead, flicker, wake (alertness level that lights it, 0 = never)}.
 static func build(lamps: Dictionary, rects: Array, zone_of: Callable) -> Array:
 	var recs: Array = []
 	var m: Dictionary = lamps["model"]
@@ -40,10 +40,11 @@ static func build(lamps: Dictionary, rects: Array, zone_of: Callable) -> Array:
 		var side := String(l["side"])
 		var p := wall_point(r, side, float(l["at"]))
 		var fk := bool(l.get("flicker", false))
-		var dead := not fk and Depot6HallLamps.hash01(p.x, p.y) < float(lamps["dead"])
+		var wake := int(l.get("wake", 0))  # starts dead whatever the hash says
+		var dead := wake > 0 or not fk and Depot6HallLamps.hash01(p.x, p.y) < float(lamps["dead"])
 		var zone: Depot6Zone = zone_of.call(String(l["id"]))
-		_lamp(zone, p, out_of(side), float(l["y"]), m, lamps, dead, fk, light_of(l, lamps["light"]))
-		recs.append({"id": l["id"], "side": side, "x": p.x, "z": p.y, "y": float(l["y"]), "out": out_of(side), "dead": dead, "flicker": fk})
+		_lamp(zone, p, out_of(side), float(l["y"]), m, lamps, dead, fk, light_of(l, lamps["light"]), wake)
+		recs.append({"id": l["id"], "side": side, "x": p.x, "z": p.y, "y": float(l["y"]), "out": out_of(side), "dead": dead, "flicker": fk, "wake": wake})
 	return recs
 
 # A lamp's light: its own numbers over the common ones. A lamp hung low reaches less far, in proportion to its height.
@@ -60,7 +61,7 @@ static func _rect(rects: Array, id: String, part: int) -> Dictionary:
 			return r
 	return {}
 
-static func _lamp(zone: Depot6Zone, p: Vector2, out: Vector2, y: float, m: Dictionary, lamps: Dictionary, dead: bool, flicker: bool, light: Dictionary) -> void:
+static func _lamp(zone: Depot6Zone, p: Vector2, out: Vector2, y: float, m: Dictionary, lamps: Dictionary, dead: bool, flicker: bool, light: Dictionary, wake: int) -> void:
 	var along := Vector2(out.y, out.x)
 	var mg := zone.merge
 	# local frame: a along the wall, o out from the wall
@@ -91,18 +92,21 @@ static func _lamp(zone: Depot6Zone, p: Vector2, out: Vector2, y: float, m: Dicti
 	var gt := float(m["glassT"])
 	var g0 := h0 + (hl - gl) / 2.0
 	var centre := p + out * (g0 + gl / 2.0)
-	if dead:
+	if dead and wake == 0:
 		box.call(-gw, gw, g0, g0 + gl, hy0 - gt, hy0, STEEL)  # dull dead glass
 		return
-	if flicker:  # own mesh: toggled by Depot6LampFlicker
+	if flicker or wake > 0:  # own mesh: toggled by Depot6LampFlicker
+		var timing: Dictionary = lamps["waking"] if wake > 0 else lamps["flicker"]
 		var sz := Vector3(gl, gt, gw * 2.0) if absf(out.x) > 0.5 else Vector3(gw * 2.0, gt, gl)
-		zone.lamp_nodes.append({"pos": Vector3(centre.x, hy0 - gt / 2.0, centre.y), "size": sz, "flicker": lamps["flicker"], "seed": Depot6HallLamps.hash01(p.x + 0.3, p.y),
-			"opts": {"lit": (Pal.SODIUM_LAMP as Color).darkened(0.35), "warm": (Pal.BRICK as Color).darkened(0.35), "warmupFor": float(lamps["flicker"]["warmupFor"])}})
+		zone.lamp_nodes.append({"pos": Vector3(centre.x, hy0 - gt / 2.0, centre.y), "size": sz, "flicker": timing, "seed": Depot6HallLamps.hash01(p.x + 0.3, p.y),
+			"opts": {"lit": (Pal.SODIUM_LAMP as Color).darkened(0.35), "warm": (Pal.BRICK as Color).darkened(0.35), "warmupFor": float(timing["warmupFor"]), "wake": wake}})
 	else:
 		box.call(-gw, gw, g0, g0 + gl, hy0 - gt, hy0, GLOW)
 	# the real light starts just under the glass, so the lamp's own housing cannot shade it
 	var lp := Vector3(centre.x, hy0 - gt - 0.03, centre.y)
-	if flicker:
+	if flicker or wake > 0:
+		if wake > 0:  # not counted among the working wall lamps ("cobra") while it sleeps
+			light["tag"] = "waking_lamp"
 		zone.lamp_nodes[zone.lamp_nodes.size() - 1]["opts"]["light"] = light
 	else:
 		zone.lights.append({"pos": lp, "cfg": light})
