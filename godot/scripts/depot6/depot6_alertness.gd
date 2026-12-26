@@ -237,6 +237,8 @@ func _tick_routes() -> void:
 		if not _same_round(b.guard.route, route):
 			b.guard.route = route
 			b.guard.resume_route(true)   # to the nearest point of it, on foot
+			if applied == 3:
+				b.guard.hurry(float(cfg["routes"]["hurrySpeed"]))   # at a stroll the far man would arrive after they had given up
 			for d in guards.duos:
 				if is_instance_valid(d) and d.young == b:
 					d.waiting = false

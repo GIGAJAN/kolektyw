@@ -47,6 +47,8 @@
   },
   "routes": {
     "searchers": 2,
+    "hurrySpeed": 1.8,
+    "_hurrySpeed": "m/s on the way to the new round: a brisk walk, not a run (they stroll at 1.05 to 1.6); from its first point on they stroll again",
     "_searchers": "at level 3 this many of the men who lead a round (not the one who only follows) change it for the two rounds (guards.json pois) nearest to the last trace; they walk there"
   },
   "lines": {

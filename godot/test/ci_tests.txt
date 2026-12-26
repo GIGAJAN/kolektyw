@@ -257,3 +257,4 @@ res://test/perf_places_test.gd --fixed-fps 60 | PERF PLACES OK | script+exit
 res://test/loot_roll_test.gd | LOOT ROLL OK | all
 res://test/net_loot_roll_test.gd | NET LOOT ROLL OK | all | lock=net
 res://test/export_data_test.gd | EXPORT DATA OK | all | a raw data file type is missing from include_filter in export_presets.cfg: the downloaded game would not have it
+res://test/depot6_search_routes_test.gd | SEARCH ROUTES OK | all

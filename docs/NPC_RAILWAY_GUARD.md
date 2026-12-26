@@ -529,6 +529,8 @@ Code: `godot/scripts/depot6/depot6_alertness.gd` and `depot6_alert_sound.gd`; ev
 - **Missing scrap:** what counts is that somebody sees the empty place, not that you took it. He must be on his round, within
   8 m, looking that way, nothing solid between. He stands 3 s, says a line, goes on. Once for the whole crew. Things you threw
   out of your bag do not count. It tells him nothing about where you are.
+- **On the way** to the new round the two searchers walk briskly (`routes.hurrySpeed`, 1.8 m/s). From the far end of the map
+  it still takes up to about 3 minutes, so he may be called off before he gets there. Test in the real depot: `depot6_search_routes_test.gd`.
 - **Relief:** 90 s with no new trace drops 3 back to 2 (meter 55). Never back to 1. A new raid starts at zero.
 - **Level 3 rounds:** of Kaban, Suchar and Kapiszon (Musor follows him), the two nearest the last trace take the two rounds
   (`pois`) nearest to it. They walk there, and get their own rounds back at level 2.
