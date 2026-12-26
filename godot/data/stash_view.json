@@ -18,6 +18,7 @@
     "_things": "Where every kind of thing has its place. on: box | left | right (the inside of a door: x from the hinge, z out of the board) | tin (the biscuit tin: x, z on its bottom). pose: flat (as in the sack) | stand (its face to you) | side. spots [x, y, z, turn] = one place per piece, so their number is the most that is drawn; the caption says how many there really are.",
     "things": {
       "scrap_radiator": {"on": "box", "at": [-0.315, 0.145, -0.47], "pose": "stand", "lean": 4, "spots": [[0, 0, 0, 0], [0.012, 0, 0.13, 2], [-0.004, 0, 0.26, -2]]},
+      "manhole_lid": {"on": "box", "at": [0.0, 0.145, -0.33], "pose": "flat", "spots": [[0, 0, 0, 8], [0.01, 0.041, 0.004, 50], [-0.008, 0.082, -0.004, -30]]},
       "old_fridge": {"on": "box", "at": [-0.03, 0.145, -0.38], "pose": "flat", "spots": [[0, 0, 0, 8], [0.01, 0, 0.24, -12]]},
       "traction_motor": {"on": "box", "at": [0.29, 0.145, -0.38], "pose": "flat", "spots": [[0, 0, 0, 0], [-0.005, 0, 0.25, 3]]},
       "scrap_rim": {"on": "box", "at": [-0.285, 0.665, -0.44], "pose": "stand", "lean": 2, "spots": [[0, 0, 0, 0], [0.006, 0, 0.14, 0], [-0.006, 0, 0.28, 0]]},

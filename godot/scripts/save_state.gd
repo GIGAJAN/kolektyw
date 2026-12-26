@@ -34,6 +34,7 @@ func _fresh_state() -> Dictionary:
 		"heat": 0,
 		"summons": false,
 		"policeDue": false,  # set at midnight while Heat is still >= raidHeat; the cellar plays the raid (heat_logic.gd)
+		"karma": {"value": 0.0, "lids": 0, "news": "", "last": ""},  # stolen manhole lids (karma_logic.gd, #1128)
 		"inventory": _starting_stash(),  # [{ "item": "extension_cord", "count": 2 }]
 		"sausagesGiven": true,  # the stash already got its starting sausages (#324); a save without this key gets them once
 		"throwKind": "stone",  # what G throws: the last choice (throwing.gd, #754)
