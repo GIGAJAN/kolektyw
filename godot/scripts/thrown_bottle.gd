@@ -63,7 +63,7 @@ func _physics_process(dt: float) -> void:
 		var v := velocity - Vector3.UP * float(_cfg["gravity"]) * dt
 		var from := global_position
 		var to := from + v * dt
-		var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1, exclude))
+		var wall := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, WorldLayers.BODY, exclude))
 		if not wall.is_empty():
 			to = wall["position"]   # a man behind a wall is not hit
 		var body := _body_hit(from, to)

@@ -44,7 +44,7 @@ func start(root: Node3D, gate: Vector2) -> void:
 	nm.agent_max_climb = float(_cfg["maxClimb"])
 	nm.agent_max_slope = float(_cfg["maxSlope"])
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
-	nm.geometry_collision_mask = 1
+	nm.geometry_collision_mask = WorldLayers.BODY
 	nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
 	var y0 := float(_cfg["bakeY0"])
 	var y1 := float(_cfg["bakeY1"])

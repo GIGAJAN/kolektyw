@@ -30,6 +30,7 @@ res://test/depot6_garages_test.gd --fixed-fps 60 | DEPOT6 GARAGES OK | all
 res://test/depot6_shapes_test.gd | DEPOT6SHAPES OK | all
 res://test/depot6_tank_flat_test.gd | TANK FLAT OK | all
 res://test/depot6_wrecks_test.gd | DEPOT6 WRECKS OK | all
+res://test/tail_lamps_test.gd | TAIL LAMPS OK | all
 res://test/depot6_graveyard_walk_test.gd --fixed-fps 60 | GRAVEYARD WALK OK | all
 res://test/depot6_old_concrete_test.gd | DEPOT6 OLD CONCRETE OK | all
 res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
@@ -38,6 +39,8 @@ res://test/depot6_bar_test.gd --fixed-fps 60 | DEPOT6 BAR OK | all
 res://test/depot6_heat_node_test.gd --fixed-fps 60 | DEPOT6 HEAT NODE OK | all
 res://test/depot6_wild_plots_test.gd --fixed-fps 60 | DEPOT6 WILD PLOTS OK | all
 res://test/depot6_relief_test.gd --fixed-fps 60 | DEPOT6 RELIEF OK | all
+res://test/depot6_water_station_test.gd --fixed-fps 60 | DEPOT6 WATER STATION OK | all
+res://test/depot6_water_valve_test.gd --fixed-fps 60 | DEPOT6 WATER VALVE OK | all
 res://test/depot6_heat_traces_test.gd | DEPOT6 HEAT TRACES OK | all
 res://test/depot6_roof_walk_test.gd --fixed-fps 60 | DEPOT6 ROOF WALK OK | all
 res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
@@ -104,6 +107,7 @@ res://test/bed_test.gd | BED OK | all
 res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
 res://test/cellar_sounds_test.gd | CELLAR_SOUNDS OK | all
 res://test/acoustics_test.gd | ACOUSTICS OK | all
+res://test/hall_clanks_test.gd | HALL CLANKS OK | all
 res://test/annex_sounds_test.gd | ANNEX_SOUNDS OK | all
 res://test/muffle_test.gd | MUFFLE OK | all
 res://test/phone_test.gd | PHONE OK | all

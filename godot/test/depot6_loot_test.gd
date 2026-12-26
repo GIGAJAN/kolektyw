@@ -82,6 +82,8 @@ func _every_candidate(b: Node3D, runs: Dictionary) -> void:
 	var meshes := []
 	for m in b.find_children("*", "MeshInstance3D", true, false):
 		var path := String(b.get_path_to(m))
+		if m.name == "BasinWater":  # it is gone before these pieces can be taken (#1125, depot6_water_valve_test.gd)
+			continue
 		if m.mesh != null and not sp.is_ancestor_of(m) and not path.begins_with("Nav"):
 			meshes.append([m.global_transform, m.global_transform * m.mesh.get_aabb(), m.mesh])
 	var pits := Depot6Levels.machine_pits(GameData.load_data("depot6/levels"))

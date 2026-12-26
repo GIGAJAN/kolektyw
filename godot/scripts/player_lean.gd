@@ -4,7 +4,7 @@
 # wall: a small sphere is swept from the eye to the leaned head and the lean stops where it hits (the JS only halved it).
 extends RefCounted
 
-const WORLD_MASK := 1
+const WORLD_MASK := WorldLayers.BODY
 
 var offset := Vector3.ZERO   # head position change, in the body's own frame (x right, y up, -z forward)
 var roll := 0.0              # radians for the head (z axis); lean right = negative
