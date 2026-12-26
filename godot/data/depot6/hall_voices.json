@@ -1,0 +1,20 @@
+{
+  "_note": "Hall voices (#1136, scripts/depot6/depot6_hall_voices.gd): a shift from years ago still talking. Never explained. To hear it for certain while testing: chance 1.0 and startS [90, 90]. Metres and seconds.",
+  "chance": 0.25,
+  "startS": [90, 900],
+  "lengthS": [40, 70],
+  "hallNearM": 45,
+  "startFarM": 18,
+  "breakM": 12,
+  "breakFadeS": 0.06,
+  "guardNearM": 20,
+  "guardFadeS": 0.8,
+  "calmStates": ["patrol", "return"],
+  "volume": 0.5,
+  "unit": 6.0,
+  "max": 45.0,
+  "halls": {
+    "halaWag": {"rect": [-88, -34, 31.5, 52.3], "spots": [[-80.0, 1.5, 36.0], [-70.0, 1.5, 34.0], [-58.0, 1.5, 50.0]]},
+    "halaLok": {"rect": [-88, -34, 57.2, 73.2], "spots": [[-76.0, 1.5, 63.0], [-66.0, 1.5, 59.0], [-82.0, 1.5, 69.0]]}
+  }
+}
