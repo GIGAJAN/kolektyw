@@ -164,7 +164,7 @@ func _build() -> void:
 	var depot2 := GameData.load_data("depot2")
 	var st: Dictionary = cfg["streaming"]
 	var zone_cell: Dictionary = st["zoneCell"]
-	var names := (cfg["zones"] as Dictionary).keys() + ["base", "ground", "tracks", "rolling", "fences", "trees", "old", "bounds", "levels", "bar"]
+	var names := (cfg["zones"] as Dictionary).keys() + ["base", "ground", "tracks", "rolling", "fences", "trees", "old", "bounds", "levels", "footbridge", "bar"]
 	for n in names:
 		zones[n] = Depot6Zone.new(n, cfg, float(zone_cell.get(n, st["cell"])))
 
@@ -232,11 +232,14 @@ func _build() -> void:
 	for h in lh["all"]:
 		holes.append(h)
 	Depot6Ground.base(zones["base"], map, cfg, holes)
-	var bushes := Depot6Ground.areas_and_roads(zones["ground"], areas, cfg, holes, trk["TRACKS"])
+	var bridge := [Depot6Levels.rect(bld["BRIDGE"]["deck"])]  # the footbridge and its stairs (#724): nothing grows there, its floor is steel
+	for s: Dictionary in bld["BRIDGE"]["stairs"]:
+		bridge.append(Depot6Levels.rect(s["rect"]))
+	var bushes := Depot6Ground.areas_and_roads(zones["ground"], areas, cfg, holes, trk["TRACKS"], bridge)
 	yard_slabs = Depot6YardSlabs.build(zones["ground"], areas, bld["ITEMS"])  # old concrete slabs over the warehouse yard
 	for f in areas["FENCES"]:
 		Depot6Ground.fence(zones["fences"], f, cfg)
-	tree_info = Depot6Trees.build(zones["trees"], areas, trk, bld["ITEMS"], holes, GATE_SPAWN)  # groves of birches, locusts and shrubs (#490)
+	tree_info = Depot6Trees.build(zones["trees"], areas, trk, bld["ITEMS"], holes + bridge, GATE_SPAWN)  # groves of birches, locusts and shrubs (#490)
 	Depot6Poplars.colliders(zones["trees"])  # the planted poplars' trunks (#1098)
 	var tracks := Depot6Tracks.build(zones["tracks"], cells, rects_by_id, trk["TRACKS"], bld["ITEMS"], cfg)
 	Depot6Tracks.furniture(zones["tracks"], trk, cfg)
@@ -252,7 +255,7 @@ func _build() -> void:
 	old_models = Depot6OldModels.build(self, bld["ITEMS"], cfg)  # old JS buildings as their own models, not grey boxes (#461)
 	bar = Depot6Bar.build(self, zones["bar"])  # «ПРОМИЛЬЧИК», the house of the accepted look samples (#1123)
 	station_window = StationPhoto.window(old_models["dworzec"]["node"], old_models["dworzec"]["node"].get_node("Look"), GameData.load_data("depot6/lamps")["platform"]["window"])  # cold light from the station (#648)
-	levels = _build_levels(lv, trk["TRACKS"], rects, zone_cache)
+	levels = _build_levels(lv, trk["TRACKS"], rects, zone_cache, bridge)
 	var built_ladders: Array = (levels.get("ladders", []) as Array).map(func(l): return String(l["id"]))
 	foundry_yard = Depot6YardProps.build(zones, items, rects, doors, lv, areas, bld, built_ladders, cfg)  # scrap yard, tank farm, pipe bridges (#506 B)
 	if not (foundry_yard["dropped"] as Array).is_empty():
@@ -313,7 +316,7 @@ func _build() -> void:
 
 # Stage 5 (#464): walkways, stairs, ladders, pits and the tunnel go into the zone of the building they stand in (a hall
 # cell's interior when there is one), else into zone "levels".
-func _build_levels(lv: Dictionary, tracks: Array, rects: Array, zone_cache: Dictionary) -> Dictionary:
+func _build_levels(lv: Dictionary, tracks: Array, rects: Array, zone_cache: Dictionary, bridge: Array) -> Dictionary:
 	var heights: Dictionary = cfg["height"]
 	var blds := []
 	for r in rects:
@@ -331,6 +334,9 @@ func _build_levels(lv: Dictionary, tracks: Array, rects: Array, zone_cache: Dict
 					return cz
 				if zone_cache.has(b["id"]):
 					return zone_cache[b["id"]]
+		for r: Rect2 in bridge:
+			if r.has_point(Vector2(x, z)):
+				return zones["footbridge"]
 		return zones["levels"]
 	var solids := func() -> Array:
 		var out := []

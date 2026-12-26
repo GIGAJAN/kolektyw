@@ -1,6 +1,6 @@
 {
   "_comment": "Overhead traction wires of depot 6 (#767, scripts/depot6/depot6_catenary.gd; what and why: docs/TRACTION.md, 'In Godot'). Scenery, except the line marked live (#768). Heights are metres above the RAIL HEAD unless said otherwise. Wire heights, mast sizes, zigzag and the insulator counts come from data/catenary.json CATENARY; here is only where things stand in this depot and how worn they are. x, z = plan coordinates.",
-  "_supportsComment": "kind: mast = concrete pole, lattice = steel anchor mast with counterweights (weights = on which side in x they hang), portal = beam across the tracks on two legs (z, z2; only where no pole fits between the tracks; lengths from CATENARY.cross.lengths), wall = the bolt over a hall door (y = the wire's anchor, yCarrier = the carrying cable's). y may be set on any support: there the contact wire hangs lower than CATENARY.wireY. lean = how far the top stands off in x and z (m).",
+  "_supportsComment": "kind: mast = concrete pole, lattice = steel anchor mast with counterweights (weights = on which side in x they hang), portal = beam across the tracks on two legs (z, z2; only where no pole fits between the tracks; lengths from CATENARY.cross.lengths), bridge = hung under the footbridge (#724: under = metres above the GROUND of its lowest steel; the wires dip there so the carrying cable passes below the deck too), wall = the bolt over a hall door (y = the wire's anchor, yCarrier = the carrying cable's). y may be set on any support: there the contact wire hangs lower than CATENARY.wireY. lean = how far the top stands off in x and z (m).",
   "supports": [
     { "id": "W1", "kind": "lattice", "x": -111, "z": -3.1, "weights": -1, "lean": [-0.05, 0] },
     { "id": "W2", "kind": "mast", "x": -96, "z": -3.1, "lean": [0.04, -0.12], "no": 14 },
@@ -10,7 +10,7 @@
     { "id": "W6", "kind": "mast", "x": -44, "z": -3.1, "lean": [0.03, -0.06], "no": 18 },
     { "id": "W7", "kind": "mast", "x": -44, "z": 7.95, "lean": [-0.1, 0.17], "no": 19 },
     { "id": "P1", "kind": "portal", "x": 14, "z": -8.5, "z2": 14.0, "no": 20 },
-    { "id": "P2", "kind": "portal", "x": 36, "z": -4.7, "z2": 12.2, "no": 22 },
+    { "id": "K1", "kind": "bridge", "x": 31.5, "z": 0, "y": 6.0, "yCarrier": 6.4, "under": 6.88 },
     { "id": "E1", "kind": "mast", "x": 54, "z": -3.1, "lean": [0.08, -0.15], "no": 24 },
     { "id": "E2", "kind": "mast", "x": 54, "z": 5.0, "lean": [-0.04, 0.13], "no": 25 },
     { "id": "E3", "kind": "lattice", "x": 84, "z": 4.6, "weights": 1, "lean": [0.05, 0] },
@@ -21,14 +21,14 @@
     { "id": "B1", "kind": "mast", "x": -5.4, "z": 20.1, "y": 6.0, "lean": [-0.04, 0] },
     { "id": "B2", "kind": "mast", "x": -0.5, "z": 20.1, "y": 6.0, "lean": [0.05, 0.11], "no": 8 },
     { "id": "B3", "kind": "mast", "x": 27, "z": 19.4, "y": 6.0, "lean": [-0.06, 0.09], "no": 9 },
-    { "id": "B4", "kind": "mast", "x": 42, "z": 17.2, "y": 6.0, "lean": [0.04, 0] },
+    { "id": "B4", "kind": "mast", "x": 29.2, "z": 18.4, "y": 6.0, "lean": [0.04, 0] },
     { "id": "H1", "kind": "wall", "x": 96, "z": -13, "y": 6.5, "yCarrier": 6.95 },
     { "id": "H2", "kind": "wall", "x": 96, "z": -19, "y": 6.5, "yCarrier": 6.95 }
   ],
-  "_linesComment": "The wires, from support to support in order. zigzag = +1 / -1 side the contact wire is pulled to there (times CATENARY.zigzag). The first and the last support of a line are its dead ends. live = the one wire that hurts (#768, scripts/live_wire.gd; numbers data/health.json WIRE): it hangs low over the two wagons on the siding, about 1.4 m above their roofs (a ladder, levels.json drWagR); every other line is scenery. Not wired on purpose: goods and the works siding, the warehouse siding, the graveyard, the transfer table and the halls (a depot hall has no wire inside).",
+  "_linesComment": "The wires, from support to support in order. zigzag = +1 / -1 side the contact wire is pulled to there (times CATENARY.zigzag). The first and the last support of a line are its dead ends. live = the one wire that hurts (#768, scripts/live_wire.gd; numbers data/health.json WIRE): it hangs low over the two wagons on the siding, about 1.4 m above their roofs (a ladder, levels.json drWagR); it ends at B4, before the footbridge, so nobody on the bridge stands over a live wire (#724); every other line is scenery. Not wired on purpose: goods and the works siding, the warehouse siding, the graveyard, the transfer table and the halls (a depot hall has no wire inside).",
   "lines": [
-    { "id": "main", "track": "main", "at": [["W1", 0], ["W2", 1], ["W4", -1], ["W6", 1], ["P1", -1], ["P2", 1], ["E1", -1], ["E4", 1], ["E5", 0]] },
-    { "id": "loop", "track": "loop", "at": [["W3", 0], ["W5", 1], ["W7", 1], ["P1", 1], ["P2", 1], ["E2", 1], ["E3", 0]] },
+    { "id": "main", "track": "main", "at": [["W1", 0], ["W2", 1], ["W4", -1], ["W6", 1], ["P1", -1], ["K1", 1], ["E1", -1], ["E4", 1], ["E5", 0]] },
+    { "id": "loop", "track": "loop", "at": [["W3", 0], ["W5", 1], ["W7", 1], ["P1", 1], ["K1", 1], ["E2", 1], ["E3", 0]] },
     { "id": "shed1", "track": "shed1", "at": [["H1", 0], ["S1", 1], ["S2", 0]] },
     { "id": "shed2", "track": "shed2", "at": [["H2", 0], ["S1", -1], ["S2", 0]] },
     { "id": "siding", "track": "siding", "live": true, "at": [["B1", 0], ["B2", 1], ["B3", -1], ["B4", 0]] }

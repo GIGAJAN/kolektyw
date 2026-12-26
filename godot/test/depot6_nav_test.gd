@@ -114,18 +114,18 @@ func _test_roofs(gate: Vector3) -> void:
 		var d: Vector2 = at["d"]
 		var roof := Vector3(c.x, rt + float(k["h"]), c.y)
 		var p := _nav.path(gate, roof)
-		# The mesh may hold a walkway near the wagon (reached by stairs): that is fine. A path end ON the wagon is not.
+		# The mesh may hold a walkway near the wagon (reached by stairs): that is fine. A path end ON the wagon is not (the footbridge passes over one, #724).
 		var e := _end(p)
 		var rel_e := Vector2(e.x - c.x, e.z - c.y)
 		var on_wagon := absf(rel_e.dot(d)) < float(k["len"]) / 2.0 and absf(rel_e.dot(Vector2(-d.y, d.x))) < float(k["w"]) / 2.0
-		_check(p.size() == 0 or not on_wagon or e.y < 1.5, "path to the roof of wagon %s/%s ends on it at y=%.2f" % [pl["track"], pl["kind"], e.y])
+		_check(p.size() == 0 or not on_wagon or e.y < 1.5 or e.y > roof.y + 1.5, "path to the roof of wagon %s/%s ends on it at y=%.2f" % [pl["track"], pl["kind"], e.y])
 		n += 1
 		for pc in _polys:  # the polygon centres inside the wagon's footprint (oriented rectangle)
 			var rel := Vector2(pc.x - c.x, pc.z - c.y)
 			if absf(rel.dot(d)) < float(k["len"]) / 2.0 and absf(rel.dot(Vector2(-d.y, d.x))) < float(k["w"]) / 2.0:
 				# Any height above the tunnel: the wagon collider is solid from the ground up, so this also proves that wagons in the
 				# (hidden) hall interiors were parsed.
-				_check(pc.y < -1.0, "navmesh polygon at y=%.2f inside wagon %s/%s" % [pc.y, pl["track"], pl["kind"]])
+				_check(pc.y < -1.0 or pc.y > roof.y + 1.5, "navmesh polygon at y=%.2f inside wagon %s/%s" % [pc.y, pl["track"], pl["kind"]])
 	var vl: Dictionary = _b.info["vl10"]
 	var vb: Rect2 = vl["bounds"]
 	var vz: float = (vl["centre"] as Vector2).y
