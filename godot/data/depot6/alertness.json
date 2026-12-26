@@ -1,0 +1,105 @@
+{
+  "_comment": "How depot 6 wakes up (#1131, scripts/depot6/depot6_alertness.gd). One hidden meter 0..100 for the whole place, counted by the host only, never shown to the player. All numbers are a first guess, to be tuned by playing.",
+  "time": {
+    "perMinute": 2,
+    "_perMinute": "meter points per minute of the raid: a night watch that has been out long gets restless by itself",
+    "cap": 45,
+    "_cap": "time alone never lifts the meter above this: a quiet night makes them wary (level 2 after 17.5 minutes), never hunting"
+  },
+  "points": {
+    "check": 8,
+    "_check": "a guard went to look at something on his own (a noise, a shape): one more thing to mention to the others",
+    "chase": 25,
+    "_chase": "a guard started running after somebody: nobody doubts it now",
+    "cooldown": 20,
+    "_cooldown": "seconds in which the same guard scores the same kind again for nothing: one long noise is one story, not ten",
+    "gapMin": 3,
+    "gapMax": 10,
+    "_gap": "a guard noticed scrap missing from its place: gapMin for something of gapMinKg or less, gapMax for gapMaxKg or more (a missing 20 kg lump is hard to explain away)",
+    "gapMinKg": 1,
+    "gapMaxKg": 20
+  },
+  "levels": {
+    "two": 35,
+    "_two": "from here they are wary",
+    "three": 70,
+    "_three": "from here they are searching"
+  },
+  "calm": {
+    "quietSeconds": 90,
+    "_quietSeconds": "seconds with no new trace (nothing heard, seen or missed; time does not count) after which searching drops back to wary",
+    "meterAfter": 55,
+    "_meterAfter": "the meter then: two more small signs and they search again. It never goes back to calm in the same raid"
+  },
+  "gaps": {
+    "noticeRange": 8,
+    "_noticeRange": "metres (flat) at which a guard walking his round sees that something is not where it lay; a man with a cigarette in his mouth proportionally less",
+    "coneShare": 0.5,
+    "_coneShare": "the spot must be this share of his coneAngle to either side of where he looks: you have to look at a thing to miss it",
+    "sameFloor": 3,
+    "_sameFloor": "metres up or down beyond which it is another storey",
+    "rayShort": 0.2,
+    "_rayShort": "metres before the spot at which the line of sight stops, so the shelf or plaster the thing was on does not hide its own empty place",
+    "scanEvery": 0.5,
+    "_scanEvery": "seconds between two looks round for empty places (only while there is one nobody has noticed)",
+    "lookSeconds": 3,
+    "_lookSeconds": "seconds he stands and looks at the empty place before going on"
+  },
+  "routes": {
+    "searchers": 2,
+    "hurrySpeed": 1.8,
+    "_hurrySpeed": "m/s on the way to the new round: a brisk walk, not a run (they stroll at 1.05 to 1.6); from its first point on they stroll again",
+    "_searchers": "at level 3 this many of the men who lead a round (not the one who only follows) change it for the two rounds (guards.json pois) nearest to the last trace; they walk there"
+  },
+  "lines": {
+    "_comment": "What they say about it (guards.json GUARD_LINES wary / callOut / callBack; a bubble, read only close up).",
+    "mutterEvery": [20, 40],
+    "_mutterEvery": "seconds between two mutters of a calm guard while they are wary",
+    "answerAfter": 2,
+    "_answerAfter": "seconds between one man's call and another's answer at level 3"
+  },
+  "sounds": {
+    "_comment": "The signs (scripts/depot6/depot6_alert_sound.gd). Heard only: they never draw a guard.",
+    "minM": 45,
+    "maxM": 70,
+    "_distance": "metres from the listener: clearly far off, never a man beside you",
+    "height": 4,
+    "_height": "metres up the sound comes from: over the fences and low roofs",
+    "edges": [[-98, 40], [-98, 120], [-60, 155], [0, 155], [60, 130], [100, 90], [100, 0], [60, -40], [0, -40], [-45, 8]],
+    "_edges": "points (x, z on the plan) along the outside of the works; the sound comes from toward one of them",
+    "bark": {
+      "count": [2, 3],
+      "gap": [0.45, 0.8],
+      "_gap": "seconds between two barks",
+      "pitch": 0.9,
+      "_pitch": "a little lower than the dog at heel: a big yard dog somewhere",
+      "volume": 0.8,
+      "unitSize": 18,
+      "_unitSize": "metres at which it sounds at its own volume; it fades by half each time the distance doubles"
+    },
+    "rail": {
+      "strokes": 3,
+      "gap": 1.3,
+      "_gap": "seconds between two strokes: a tired arm",
+      "answerAfter": 2,
+      "answerStrokes": 2,
+      "answerPitch": 0.86,
+      "_answerPitch": "the other piece of rail is longer, so lower",
+      "volume": 0.6,
+      "unitSize": 20
+    }
+  },
+  "effectDelay": 4,
+  "_effectDelay": "seconds between the sign (bark, hammer on a rail, lamps) and the guards actually getting sharper and changing their rounds: the player hears it first",
+  "effects": {
+    "_comment": "What each level does to the guards. hear / view: times how far they hear and see. smokeGap: times the quiet time between Musor's cigarettes. smoke: may he smoke at all. chase: times how long a chase lasts (chaseMaxTime). The dog is left as he is: he already hears better than a man and he cannot read an alarm.",
+    "1": { "hear": 1.0, "view": 1.0, "smokeGap": 1.0, "smoke": true, "chase": 1.0 },
+    "2": { "hear": 1.15, "view": 1.1, "smokeGap": 2.0, "smoke": true, "chase": 1.0 },
+    "3": { "hear": 1.3, "view": 1.15, "smokeGap": 1.0, "smoke": false, "chase": 1.5 }
+  },
+  "caps": {
+    "hear": 1.5,
+    "view": 1.25,
+    "_caps": "the most a guard's hearing and view ever grow, also when he is jumpy after a scare (guard_brain.json alertHear / alertView) on top of the alarm: a tired man does not get superpowers"
+  }
+}

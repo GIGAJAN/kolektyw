@@ -4,6 +4,10 @@ Regenerate: `godot --headless --path godot -s res://tools/depot6_index.gd` (the 
 Coordinates: x west→east, z south→north, y up, metres, rounded to 0.1. `Lnnn` = line in that file: read only that part with `sed -n`.
 `in X` = the centre lies inside building X (ITEMS of every buildings.json). Track points are never listed: only count, start→end.
 
+## alertness.json (103 lines)
+_comment@1 "How depot 6 wak…" · time@2 D4 · points@8 D11 · levels@21 D4 · calm@27 D4 · gaps@33 D12 · routes@47 D2 · lines@51 D5 · sounds@58 D10
+effectDelay@89 4 · _effectDelay@90 "seconds between…" · effects@91 D4 · caps@97 D3
+
 ## areas.json (1108 lines)
 AREAS@1 L14 · CHANGES@140 L18 · CROSSINGS@160 L0 · FENCES@161 L2 · GAME_NOTES@316 L7 · LOGISTICS@325 L9 · NOTES@336 L16 · PATHS@473 L11 · PIPES@629 L5
 ROADS@696 L21 · TREES@993 L19 · VEHICLES@1071 L3
