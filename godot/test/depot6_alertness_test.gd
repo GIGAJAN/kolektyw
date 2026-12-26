@@ -105,6 +105,7 @@ func _run() -> void:
 		await _hooks()
 		await _routes()
 		await _signs()
+		await _cost()
 	if _fails.is_empty():
 		await _joint()
 	if _fails.is_empty():
@@ -378,6 +379,28 @@ func _routes() -> void:
 	_wait(4.2)
 	for i in _gs.brains.size():
 		_check(_gs.brains[i].guard.route == own[i], "guard %d did not get his own round back" % i)
+
+# What tick() costs with 10 unnoticed gaps and the 4 guards: out of everybody's reach, and the worst case, all in front of a
+# man's eyes behind a wall (a ray each, every 0.5 s).
+func _cost() -> void:
+	for worst in [false, true]:
+		await _new_depot()
+		var men := _gs.brains
+		for i in men.size():
+			_stand(men[i])
+			men[i].guard.global_position = Vector3(150.0 + 0.1 * i, 0.0, 150.0)
+		var wall := _wall(Vector3(150.0, 1.5, 147.0), Vector3(8.0, 3.0, 0.3))
+		await physics_frame
+		await physics_frame
+		for i in 10:
+			_a.scrap_taken("depot|g%d" % i, Vector3(149.0 + 0.2 * i, 0.15, 144.0 if worst else 100.0), 5.0)
+		var t0 := Time.get_ticks_usec()
+		for i in 3600:
+			_a.tick(1.0 / 60.0)
+		var us := float(Time.get_ticks_usec() - t0) / 3600.0
+		print("DEPOT6 ALERTNESS cost, 10 gaps (%s), 4 guards: %.1f us per tick" % ["behind a wall, rays" if worst else "far", us])
+		_check(_a._gaps.size() == 10 and us < 500.0, "cost %.1f us, gaps left %d" % [us, _a._gaps.size()])
+		wall.free()
 
 # ---- 8. the signs ----------------------------------------------------------------------------------------------
 

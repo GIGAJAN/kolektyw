@@ -559,6 +559,7 @@ Where taxi drivers wait for a fare and fathers behind with their child support n
 - Stove crackle, kettle starting to sing
 - The pushed scrap cart (#851, `godot/scripts/cart_sound.gd`, made in code): a dry axle squeak once a wheel turn, loose planks knocking on angle iron (more with a load and on slabs or ballast), one dull iron clank into a wall, a step or a rail. Quiet and worn, never a cartoon squeal.
 - Keys jingling (the guard), a dog panting, a growl behind a fence
+- The depot waking up (#1131, `godot/scripts/depot6/depot6_alert_sound.gd`, made in code): first two or three barks far off toward the edge of the works, later somebody beats a hanging piece of rail with a hammer, three slow dull iron strokes, answered by two lower ones from another side. Quiet, uneasy, soft attack; no sirens, no bell, never near the player.
 - Fluorescent hum, a tube clicking on
 - Radio static, a half-heard voice in Russian (the cellar radio: tuning sweep, a warbly four-note shortwave chime, then a murmuring announcer that is never intelligible, over low static)
 - Wind in broken windows, a loose metal sheet banging

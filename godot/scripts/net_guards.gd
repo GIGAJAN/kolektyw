@@ -411,6 +411,10 @@ func _tick_hud_stale(dt: float) -> void:
 
 # ---- the depot's alert level (#1131) ----
 
+# The place's watch, or null (no depot here, or a test's bare guards).
+func _watch() -> Depot6Alertness:
+	return _here.get("alertness") as Depot6Alertness if _here != null and is_instance_valid(_here) else null
+
 # Host: it has just changed (Depot6Alertness).
 func alert_changed(level: int) -> void:
 	if not _net.is_host or not _net.online or _here == null or not is_instance_valid(_here) or _net.raid == null \
@@ -422,16 +426,18 @@ func alert_changed(level: int) -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func _alert(level: int, instant: bool) -> void:
-	if not _in_raid() or level < 1 or level > 3 or _here.alertness == null:
+	var watch := _watch()
+	if not _in_raid() or level < 1 or level > 3 or watch == null:
 		return
-	_here.alertness.apply_remote(level, instant)
+	watch.apply_remote(level, instant)
 
 @rpc("any_peer", "call_remote", "reliable")
 func _ask_alert() -> void:
 	var id := multiplayer.get_remote_sender_id()
-	if not _net.is_host or not _net.players.has(id) or _here == null or not is_instance_valid(_here) or _here.alertness == null:
+	var watch := _watch()
+	if not _net.is_host or not _net.players.has(id) or watch == null:
 		return
-	_alert.rpc_id(id, _here.alertness.level, true)
+	_alert.rpc_id(id, watch.level, true)
 
 func _send(indices: Array, sure: bool) -> void:
 	_seq += 1

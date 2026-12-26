@@ -82,7 +82,7 @@ func _ready() -> void:
 # The depot's guards may miss it later (#1131): the empty clips, a little off the wall.
 func _tell_watch() -> void:
 	get_tree().call_group("scrap_watch", "scrap_taken", NetLoot.key_of(place_id, spot_id),
-			global_position + basis.z.normalized() * 0.25 + Vector3(0.0, _height, 0.0),
+			global_position + global_basis.z.normalized() * 0.25 + Vector3(0.0, _height, 0.0),
 			float(GameData.load_data("items")["ITEMS"][item_id]["weightKg"]))
 
 func _on_used() -> void:

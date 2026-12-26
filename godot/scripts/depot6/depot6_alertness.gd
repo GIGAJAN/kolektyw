@@ -72,7 +72,7 @@ func tick(dt: float) -> void:
 			_cool.erase(key)
 	_tick_events()
 	# A chase that still runs is not "no new trace".
-	quiet = 0.0 if guards.brains.any(func(b: GuardBrain) -> bool: return b.state == "chase") else quiet + dt
+	quiet = 0.0 if _men().any(func(b: GuardBrain) -> bool: return b.state == "chase") else quiet + dt
 	_tick_time(dt)
 	_tick_gaps(dt)
 	if level == 3 and quiet >= float(cfg["calm"]["quietSeconds"]) - EPS:
@@ -121,8 +121,14 @@ func _on_state(_old: String, now: String, b: GuardBrain) -> void:
 	if now == "check" or now == "chase":
 		_events.append([b, now])
 
+# The brains still there (a test may take the guards away and keep the place).
+func _men() -> Array:
+	return guards.brains.filter(func(b: Variant) -> bool: return is_instance_valid(b))
+
 func _tick_events() -> void:
 	for e: Array in _events:
+		if not is_instance_valid(e[0]):
+			continue
 		var b: GuardBrain = e[0]
 		var kind: String = e[1]
 		var key := "%s|%d" % [kind, b.get_instance_id()]
@@ -156,7 +162,7 @@ func _tick_gaps(dt: float) -> void:
 		return
 	var c: Dictionary = cfg["gaps"]
 	_scan_in = float(c["scanEvery"])
-	for b in guards.brains:
+	for b: GuardBrain in _men():
 		if not b.can_miss_things():
 			continue
 		for key: String in _gaps:
@@ -184,7 +190,7 @@ func _plan_routes() -> void:
 	if not last_trace.is_finite():
 		return
 	var at := Vector2(last_trace.x, last_trace.z)
-	var men: Array = guards.brains.filter(func(b: GuardBrain) -> bool: return not b.guard.follower)
+	var men: Array = _men().filter(func(b: GuardBrain) -> bool: return not b.guard.follower)
 	men.sort_custom(func(a: GuardBrain, b: GuardBrain) -> bool:
 		return Vector2(a.guard.global_position.x, a.guard.global_position.z).distance_to(at) < Vector2(b.guard.global_position.x, b.guard.global_position.z).distance_to(at))
 	men = men.slice(0, int(cfg["routes"]["searchers"]))
@@ -211,15 +217,19 @@ func _plan_routes() -> void:
 		_want[b] = rounds[i][1]
 
 func _restore_routes() -> void:
-	for b: GuardBrain in _own:
-		_want[b] = _own[b]
+	for b: Variant in _own:
+		if is_instance_valid(b):
+			_want[b] = _own[b]
 
 static func _same_round(a: Array, b: Array) -> bool:
 	return a.size() == b.size() and not a.is_empty() and a[0]["pos"] == b[0]["pos"]
 
 # A man takes his new round once he is on a round at all; until then he finishes what he is at.
 func _tick_routes() -> void:
-	for b: GuardBrain in _want.keys():
+	for b: Variant in _want.keys():
+		if not is_instance_valid(b):
+			_want.erase(b)
+			continue
 		if not (b.state in ["patrol", "return"]) or b.gawk_left > 0.0:
 			continue
 		var route: Array = _want[b]
@@ -228,7 +238,7 @@ func _tick_routes() -> void:
 			b.guard.route = route
 			b.guard.resume_route(true)   # to the nearest point of it, on foot
 			for d in guards.duos:
-				if d.young == b:
+				if is_instance_valid(d) and d.young == b:
 					d.waiting = false
 		if _own.has(b) and _same_round(_own[b], route) and applied < 3:
 			_own.erase(b)
@@ -274,14 +284,15 @@ func _apply_effects() -> void:
 	_apply_in = 0.0
 	applied = level
 	var e: Dictionary = cfg["effects"][str(applied)]
-	for b in guards.brains:
+	for b: GuardBrain in _men():
 		b.watch_hear = float(e["hear"])
 		b.watch_view = float(e["view"])
 		b.watch_chase = float(e["chase"])
-	for d in guards.duos:
-		d.smoke_gap = float(e["smokeGap"])
-		d.smoke_ban = not bool(e["smoke"])
-		d.hushed = applied >= 2
+	for d: Variant in guards.duos:
+		if is_instance_valid(d):
+			d.smoke_gap = float(e["smokeGap"])
+			d.smoke_ban = not bool(e["smoke"])
+			d.hushed = applied >= 2
 	if applied == 3:
 		_plan_routes()
 	else:
@@ -290,7 +301,7 @@ func _apply_effects() -> void:
 # ---- what they say ---------------------------------------------------------------------------------------------
 
 func _calm_men() -> Array:
-	return guards.brains.filter(func(b: GuardBrain) -> bool: return b.state in ["patrol", "return"] and b.gawk_left <= 0.0)
+	return _men().filter(func(b: GuardBrain) -> bool: return b.state in ["patrol", "return"] and b.gawk_left <= 0.0)
 
 # With the sign: everybody calm mutters (wary), or one calls out and another answers (searching).
 func _speak() -> void:
@@ -307,7 +318,7 @@ func _speak() -> void:
 func _tick_talk(dt: float) -> void:
 	if _answer_in > 0.0:
 		_answer_in -= dt
-		if _answer_in <= EPS:
+		if _answer_in <= EPS and is_instance_valid(_caller):
 			# The man farthest from the caller: it has to carry.
 			var far: GuardBrain = null
 			for b: GuardBrain in _calm_men():
