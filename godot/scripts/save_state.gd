@@ -55,6 +55,7 @@ func _fresh_state() -> Dictionary:
 		"sheds": {},  # what you put up on the allotments, paid for once: { "electronics": 1 } (plots/plots_build.gd, #834)
 		"crafted": {},
 		"nightCall": {},  # the night call (night_call.gd, #1133): each player's own, a guest keeps his in memory
+		"radioKnows": {},  # the last raid's haul and when the radio named one (radio_knows.gd, #1134): each player's own
 		"shop": {"sold": {}},  # pieces the kiosk sold today: {"d3": {"splint": 1}} (shop_logic.gd)
 		"tools": [],
 		"lightFilter": "white",

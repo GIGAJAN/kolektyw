@@ -2,6 +2,7 @@
 # set itself (#681): the tuning knob moves the needle over the marks of the scale, and today's bulletin sits there one item to a
 # mark, typed out below; the marks after it only hiss. Text comes from news_logic.gd; numbers from data/news.json "RADIO".
 # The game pauses while you are at it, Esc or E steps back and switches it off. The set: radio_set.gd; the walk: walk_up_view.gd.
+# Once in many days one more line follows the first item, about your last raid (radio_knows.gd, #1134).
 # Baked by tools/bake_place.gd (place_setup.json "stations" -> "radio"). The sound is synthesised here (no sound file).
 extends Node3D
 
@@ -12,6 +13,8 @@ const Aftermath := preload("res://scripts/elevator_aftermath.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
 const RadioSet := preload("res://scripts/radio_set.gd")
 const WalkUpView := preload("res://scripts/walk_up_view.gd")
+const Knows := preload("res://scripts/radio_knows.gd")
+const Static := preload("res://scripts/radio_static.gd")
 
 @export var radio_pos := Vector3(1.9, 0.95, -1.8)  # on the school desk (place_setup.json localProps)
 
@@ -27,6 +30,13 @@ var _set: RadioSet
 var _view: WalkUpView
 var _typed := 0.0
 var _player: AudioStreamPlayer3D
+var _bed: AudioStreamPlayer3D  # the low static under the words
+var _voice: AudioStreamPlayer3D  # the recorded announcer on a mark with news; null while there is no recording
+var _duck := 1.0               # the static's (and the voice's) share of its volume
+var _knows := {}               # the line waiting for the first item to end (radio_knows.gd), {} = none today
+var _extra := ""               # that line once it has begun to type
+var _wait := 0.0
+var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -40,6 +50,12 @@ func _ready() -> void:
 	_player.volume_db = linear_to_db(float(_cfg["sweepVolume"]))
 	_player.stream = make_sweep(float(_cfg["sweepSeconds"]))
 	add_child(_player)
+	_bed = _extra_player(Static.stream(float(_cfg["staticSeconds"])))
+	var file := String(_cfg["voiceFile"])
+	if file != "" and ResourceLoader.exists(file):
+		_voice = _extra_player(load(file) as AudioStream)
+		_voice.finished.connect(_voice.play)  # a loop, however the file was imported
+	_rng.randomize()  # not worldSeed: each player has his own
 	var it := InteractableScript.new()
 	it.prompt_text = "Włącz radio"
 	it.max_distance = float(_cfg["interactDistance"])
@@ -59,6 +75,12 @@ func _ready() -> void:
 	_view.setup(_look)
 	_view.focus_changed.connect(func(_id: String) -> void: _say())
 	_view.left.connect(_release)
+
+func _extra_player(stream: AudioStream) -> AudioStreamPlayer3D:
+	var p := _player.duplicate() as AudioStreamPlayer3D
+	p.stream = stream
+	add_child(p)
+	return p
 
 # This set takes the place of the licensed pack's radio and of the box radio baked into the room from the JS game.
 # True when the pack's school desk stands under it (without the pack there is nothing to stand on).
@@ -129,6 +151,7 @@ func open(instant := false) -> void:
 	if not word.is_empty():
 		_items.push_front(word)
 		_gs.save_game()  # heard is heard, also after loading
+	_knows = Knows.pick(_gs, _rng)
 	shown_text = bulletin_text(_items)
 	get_tree().paused = true
 	if DisplayServer.get_name() != "headless":
@@ -159,6 +182,10 @@ func _release() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _exit_tree() -> void:
+	for p: AudioStreamPlayer3D in [_bed, _voice]:
+		if p != null:
+			p.stop()
+			p.stream = null
 	if _view.is_open():
 		is_open = false
 		_release()
@@ -178,8 +205,32 @@ func _switch(on: bool) -> void:
 func _tune(mark: float) -> void:
 	tuned = int(mark)
 	_typed = 0.0
+	_extra = ""  # turned away: the line is gone for good
+	_wait = 0.0
+	_duck = 1.0
+	_hum()
 	_set.show_tuned(tuned, tuned < _items.size())
 	_say()
+
+# Static whenever the set is on; the recorded announcer, if there is one, only on a mark with news.
+func _hum() -> void:
+	_levels()
+	_run(_bed, is_on)
+	_run(_voice, is_on and tuned < _items.size())
+
+func _run(p: AudioStreamPlayer3D, on: bool) -> void:
+	if p == null:
+		return
+	if not on:
+		p.stop()
+	elif not p.playing:
+		Acoustics.muffle(p, true)
+		p.play()
+
+func _levels() -> void:
+	_bed.volume_db = linear_to_db(float(_cfg["staticBed"]) * _duck)
+	if _voice != null:
+		_voice.volume_db = linear_to_db(float(_cfg["voiceMurmur"]) * _duck)
 
 # What this mark of the scale says: one item of the bulletin (the last mark takes whatever is left), or nothing.
 func heard() -> String:
@@ -198,7 +249,10 @@ func _say() -> void:
 		_view.caption.write("Radio", "Wyłączone.", foot)
 		return
 	var n := _items.size()
-	_view.caption.write(String(_look["stations"][tuned]), heard() if tuned < n else "Szum i trzaski. Tu dziś nikt nie nadaje.",
+	var body := heard() if tuned < n else "Szum i trzaski. Tu dziś nikt nie nadaje."
+	if _extra != "":
+		body += "\n" + _extra
+	_view.caption.write(String(_look["stations"][tuned]), body,
 		"Wiadomość %d z %d    %s" % [tuned + 1, n, foot] if tuned < n else foot)
 	_type(0.0)
 
@@ -206,6 +260,25 @@ func _say() -> void:
 func _process(delta: float) -> void:
 	if is_open and is_on and _view.caption != null and _view.caption.visible:
 		_type(delta * float(_cfg["typeSpeed"]))
+		_tell(delta)
+
+# The other line: after the first item has been typed out and a short silence, the static sinks and it follows.
+func _tell(delta: float) -> void:
+	var l: Label = _view.caption.lines[1]
+	var cfg: Dictionary = Knows.config()
+	if not _knows.is_empty() and tuned == 0 and (_wait > 0.0 or l.visible_characters < 0):
+		_wait += delta
+		if _wait >= float(cfg["waitSeconds"]):
+			var typed := l.text.length()
+			_extra = String(_knows["text"])
+			Knows.say(_gs, _knows, _rng)
+			_knows = {}
+			_wait = 0.0
+			_typed = typed
+			_say()
+	var low := (_wait > 0.0 and tuned == 0) or (_extra != "" and l.visible_characters >= 0)
+	_duck = move_toward(_duck, float(cfg["dip"]) if low else 1.0, delta * 2.0)
+	_levels()
 
 func _type(more: float) -> void:
 	var l: Label = _view.caption.lines[1]

@@ -562,6 +562,7 @@ Where taxi drivers wait for a fare and fathers behind with their child support n
 - Keys jingling (the guard), a dog panting, a growl behind a fence
 - Fluorescent hum, a tube clicking on
 - Radio static, a half-heard voice in Russian (the cellar radio: tuning sweep, a warbly four-note shortwave chime, then a murmuring announcer that is never intelligible, over low static)
+- The cellar radio in Godot (#1134, `radio_static.gd`): very quiet static, made in code; it sinks to a third while the radio's other line is typed. The announcer's murmur waits for a real recording (`news.json` RADIO `voiceFile`): voices made in code sounded artificial.
 - Wind in broken windows, a loose metal sheet banging
 - Copper cable dropped on concrete: a clean, bright "tink"
 - Doors (`raidSounds.js` doorCreak / doorShut): a dry hinge squeal rising as it opens (steel doors: a lower groan), a dull thud and latch click when shut (steel: a ringing clang). Opened crouched it's a slow, faint creak.
@@ -610,6 +611,7 @@ Things that may be the hero's head or may be real. The game never says which.
 - An ordinary explanation is always possible (a crossed line, a bad night).
 - Never a false guard or alarm: the player must be able to trust the stealth sounds.
 - The telephone at home (#1133): some nights, 23:00-04:30, it rings. Unanswered it just stops.
+- The radio at home (#1134): once in many days one more line types itself under the first item, in the same hand, naming what you carried out of your last raid. Dry bulletin tone, no voice, never with the telephone.
 
 ## 7. Inspirations (games, films, photos)
 

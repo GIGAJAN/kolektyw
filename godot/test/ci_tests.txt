@@ -103,6 +103,7 @@ res://test/annex_sounds_test.gd | ANNEX_SOUNDS OK | all
 res://test/muffle_test.gd | MUFFLE OK | all
 res://test/phone_test.gd | PHONE OK | all
 res://test/night_call_test.gd | NIGHT CALL OK | all
+res://test/radio_knows_test.gd --fixed-fps 60 | RADIO KNOWS OK | script
 res://test/upgrade_shop_test.gd | UPGRADE SHOP OK | all
 res://test/lombard_test.gd | LOMBARD OK | all
 res://test/shop_test.gd | SHOP OK | all

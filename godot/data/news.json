@@ -386,6 +386,28 @@
     "staticBed": 0.12,
     "sweepVolume": 0.5,
     "jingleVolume": 0.5,
-    "refDistance": 2
+    "refDistance": 2,
+    "staticSeconds": 4,
+    "voiceFile": ""
+  },
+  "RADIO_KNOWS": {
+    "minDay": 3,
+    "minAgeMinutes": 240,
+    "gapDays": [6, 10],
+    "waitSeconds": 1.5,
+    "dip": 0.33,
+    "maxNames": 3,
+    "more": "i inne",
+    "placeNames": {
+      "depot": "zajezdni"
+    },
+    "templates": [
+      "Z {place} ubyło: {items}. Pogoda na jutro bez zmian.",
+      "Komunikat dla jednego słuchacza. W torbie było: {items}.",
+      "Stan na dziś rano: {items}. Dziękujemy za uwagę.",
+      "Inwentaryzacja zakończona. Brakuje: {items}.",
+      "Zgubiono: {items}. Znalazca wie.",
+      "A teraz lista strat: {items}. Dalej muzyka."
+    ]
   }
 }
