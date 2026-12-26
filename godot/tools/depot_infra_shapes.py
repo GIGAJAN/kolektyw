@@ -64,14 +64,18 @@ def pole_skin(c, rgb):
 
 
 def old_concrete(c, rgb):
-    """Cast long ago: moss on what lies flat, black foot, pits with gravel in them, one rusty bar bleeding through."""
+    """Cast long ago: grey-brown and grainy, moss in specks where it lies flat and thicker at the rim, a black foot, a rusty bar bleeding."""
     y = c.P[..., 1]
     up = np.clip(c.N[..., 1], 0, 1)
-    rgb = rgb * (0.80 + 0.12 * up)[..., None]
-    rgb = mix(rgb, ramp(c.n(0.035, 511), ["TAR", "DIRT", "SILICATE_DARK"]), ss(0.64, 0.70, c.n(0.11, 512, 3)) * 0.8)
-    rgb = mix(rgb, "RUST", ss(0.70, 0.80, c.n((0.05, 2.0, 0.05), 513)) * (1 - up) * 0.7)
-    rgb = mix(rgb, ramp(c.fine, ["GRASS_DARK", "MOSS", "MOSS", "GRASS_DULL"]), ss(0.50, 0.62, c.n(0.13, 514, 3) + 0.12 * up) * (0.35 + 0.5 * up))
-    return mix(rgb, "MUD", ss(0.16, 0.0, y + 0.10 * (c.n(0.10, 515, 2) - 0.5)) * 0.7)
+    big, mid, small = c.n(0.55, 512, 3), c.n(0.11, 511, 2), c.n(0.028, 516, 2)
+    t = 0.46 + 0.42 * (big - 0.5) + 0.30 * (small - 0.5) + 0.26 * (c.fine - 0.5)
+    rgb = mix(rgb, ramp(t, ["MORTAR_DARK", "CONCRETE_DARK", "SILICATE_DARK", "SILICATE", "CONCRETE"]), 0.72 + 0 * y) * 0.86
+    rgb = mix(rgb, ramp(c.fine, ["TAR", "MORTAR_DARK"]), ss(0.70, 0.76, small) * 0.7)
+    rgb = mix(rgb, "RUST", ss(0.72, 0.82, c.n((0.05, 2.0, 0.05), 513)) * (1 - up) * 0.6)
+    rim = ss(0.10, 0.0, c.edge) * 0.16
+    moss = ss(0.60, 0.68, 0.45 * small + 0.30 * mid + 0.30 * big + rim + 0.05 * up + 0.10 * (c.fine - 0.5))
+    rgb = mix(rgb, ramp(0.55 * c.fine + 0.6 * (mid - 0.2), ["GRASS_DARK", "MOSS", "GRASS_DULL", "MOSS_LIGHT"]), moss * (0.45 + 0.4 * up))
+    return mix(rgb, "MUD", ss(0.13, 0.0, y + 0.10 * (mid - 0.5)) * (1 - 0.55 * up) * 0.7)
 
 
 def porcelain(c, rgb):
@@ -82,8 +86,8 @@ def porcelain(c, rgb):
 def flaking(c, rgb):
     """Cast iron painted many times by the same brigade: rust under the shoulder and where the hand and the water went."""
     y = c.P[..., 1]
-    rgb = mix(rgb, "SOOT", ss(0.58, 0.72, c.n((0.05, 0.8, 0.05), 531, 2)) * 0.55)
-    return mix(rgb, ramp(c.fine, ["RUST", "SOOT", "OXIDE_RED"]), ss(0.42, 0.10, y + 0.22 * (c.n(0.08, 532, 3) - 0.5)) * 0.75)
+    rgb = mix(rgb, "SOOT", 0.22 + ss(0.52, 0.70, c.n((0.05, 0.8, 0.05), 531, 2)) * 0.5)
+    return mix(rgb, ramp(c.fine, ["RUST", "SOOT", "GUARD_BOOTS"]), ss(0.42, 0.10, y + 0.22 * (c.n(0.08, 532, 3) - 0.5)) * 0.75)
 
 
 # ================================================================ the line of poles
@@ -151,7 +155,7 @@ def poles(S, cfg):
         d = flat(ang)
         L = H - top
         S.frame((0, 0.055, 0))
-        S.tube([A(0, 0.03, 0), d * L * 0.5 + A(0, 0.0, 0), d * L], [0.105, 0.098, 0.088], 7, "wood", tone="dark", bump=0.007, dens=0.8, decal=lambda c, rgb: swallowed(0.75)(c, grey_wood(c, rgb)))
+        S.tube([A(0, 0.03, 0), d * L * 0.5 + A(0, 0.0, 0), d * L], [0.105, 0.098, 0.088], 7, "wood", tone="dark", bump=0.007, dens=0.8, shade=0.14, decal=lambda c, rgb: swallowed(0.4)(c, grey_wood(c, rgb)))
         for k in range(5):
             a = k * 2 * np.pi / 5
             q = unit(np.cross(d, A(0, 1, 0))) * np.cos(a) * 0.055 + A(0, np.sin(a) * 0.05 + 0.03, 0)
@@ -165,7 +169,7 @@ def poles(S, cfg):
 
 def grey_wood(c, rgb):
     split = c.n((0.03, 0.03, 0.03), 541, 2)
-    rgb = mix(rgb, ramp(0.35 + 0.8 * (c.n(0.3, 542, 3) - 0.4), ["LOCUST_POD", "MORTAR_DARK", "DIRT", "SILICATE_DARK"]), 0.6 + 0 * split)
+    rgb = mix(rgb, ramp(0.62 + 0.8 * (c.n(0.3, 542, 3) - 0.45) + 0.2 * (c.fine - 0.5), ["LOCUST_POD", "MORTAR_DARK", "DIRT", "SILICATE_DARK", "WHITEWASH_DARK"]), 0.75 + 0 * split)
     return mix(rgb, "COAL", ss(0.62, 0.72, split) * 0.6)
 
 
@@ -274,11 +278,229 @@ def slab(S, pts, thick, y=0.0):
         S.quad(b, a, a + d, b + d, "concrete", hard="t", decal=old_concrete, dens=0.8)
 
 
+# ================================================================ the heat channel
+
+EARTH = "MUD GRASS_DARK GRASS_DULL DIRT STRAW"
+
+
+def clod(S, x, z, L, W, h, seed=1):
+    """Earth that has crept over something, grass on it: low, lumpy, its rim under the ground."""
+    n = 6
+    r = np.random.default_rng(seed)
+    g = []
+    for i in range(n):
+        row = []
+        for k in range(n):
+            u, v = i / (n - 1) * 2 - 1, k / (n - 1) * 2 - 1
+            q = max(0.0, 1 - np.hypot(u, v) ** 1.6)
+            j = 0.06 * (q > 0)
+            row.append(A(x + v * L / 2 + r.normal(0, j), -0.03 + (h + 0.03) * q * r.uniform(0.7, 1.05), z + u * W / 2 + r.normal(0, j)))
+        g.append(row)
+    S.grid(g, "stuff", names=EARTH, big=0.9, grit=0.6, cell=0.10, rim=0, dust=0, damp=0.15, dens=0.8, dirt=0.3)
+
+
+def channel(S, cfg):
+    """Cast troughs with lids, laid end to end from the water tower to the station and sunk since, each its own way; two lagged pipes."""
+    r = S.rng
+    for i, e in enumerate(cfg["channel"]):
+        S.piece("channel%d" % i)
+        L, sink = e["len"], e["sink"]                              # sink = how far the west and the east end have gone down
+        S.frame((0, -(sink[0] + sink[1]) / 2, 0), (e.get("roll", 0), 0, np.degrees(np.arctan2(sink[0] - sink[1], L))))
+        old = dict(decal=old_concrete, dens=0.85)
+        for s in (-1, 1):
+            S.box((0, 0.05, s * 0.45), (L, 0.24, 0.09), "concrete", j=0.012, skip="-y", rot=(s * r.uniform(0, 4), 0, 0), **old)
+        for s, q in ((-1, 0.0), (1, 0.12)):                        # flow and return: the return one hangs lower, stripped more
+            pts = [(-L / 2 - 0.02, 0.085 - q * 0.1, s * 0.17), (r.uniform(-0.3, 0.3), 0.07 - q * 0.1, s * 0.18 + r.normal(0, 0.02)), (L / 2 + 0.02, 0.085, s * 0.17)]
+            S.tube(pts, 0.072 - q * 0.12, 8, "lagging", torn=0.45 + q * 2, bump=0.006, dens=0.9, damp=0.3, dust=0.5)
+        S.quad((-L / 2, 0.03, -0.41), (L / 2, 0.03, -0.41), (L / 2, 0.03, 0.41), (-L / 2, 0.03, 0.41), "stuff", names="COAL MUD SOOT CINDER DIRT", hard="", dens=0.5, dust=0, damp=0)
+        n = len(e["lids"])
+        w = L / n
+        for k, kind in enumerate(e["lids"]):
+            x = -L / 2 + w * (k + 0.5)
+            y = 0.196
+            if kind == "ok":
+                S.box((x + r.normal(0, 0.012), y + abs(r.normal(0, 0.006)), r.normal(0, 0.015)), (w - 0.025, 0.052, 1.03), "concrete", rot=(r.normal(0, 1.3), r.normal(0, 1.8), r.normal(0, 1.3)), j=0.008, skip="-y", **old)
+            elif kind == "slid":
+                S.box((x + 0.06, y - 0.045, 0.40), (w - 0.03, 0.052, 1.03), "concrete", rot=(11, 9, 2), j=0.008, **old)
+            elif kind == "broken":                                 # snapped in the middle, both halves hang into the trough
+                S.box((x, y - 0.045, -0.275), (w - 0.03, 0.05, 0.50), "concrete", rot=(17, 2, 0), j=0.014, **old)
+                S.box((x + 0.03, y - 0.07, 0.30), (w - 0.05, 0.05, 0.42), "concrete", rot=(-24, -5, 3), j=0.016, **old)
+            else:                                                  # gone: rags of the lagging hang over the pipe
+                for _ in range(2):
+                    q = A(x + r.uniform(-0.15, 0.15), 0.13, r.choice([-1, 1]) * 0.17)
+                    S.box(q, (r.uniform(0.10, 0.2), 0.012, r.uniform(0.16, 0.24)), "stuff", rot=(r.uniform(-25, 25), r.uniform(0, 60), r.uniform(-15, 15)), j=0.02, names="COAL SOOT WOOD_DARK WOOL_DARK", dens=1.1, damp=0, solid=False)
+        S.frame()
+        for c in e.get("earth", []):
+            clod(S, *c, seed=i * 7 + len(S.charts))
+
+
+def well(S):
+    """One concrete ring, sunk to one side, boards rotting over it. No iron lid: those are worth money and this is not."""
+    r = S.rng
+    S.piece("well")
+    S.frame((0, 0, 0))
+    S.B = tilt(5.0, 210)
+    S.tube([(0, y, 0) for y in (-0.10, 0.02, 0.46, 0.475)] , [0.505, 0.50, 0.497, 0.485], 14, "concrete", caps=False, decal=old_concrete, bump=0.004)
+    rim = lambda q, y: [A(q * np.cos(a), y, q * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 15)]
+    S.grid([rim(0.405, 0.472), rim(0.485, 0.475)], "concrete", decal=old_concrete)
+    S.grid([rim(0.400, 0.10), rim(0.405, 0.472)], "stuff", names="COAL TAR SOOT CONCRETE_DARK", dens=0.6)
+    S.quad((-0.40, 0.10, -0.40), (0.40, 0.10, -0.40), (0.40, 0.10, 0.40), (-0.40, 0.10, 0.40), "stuff", names="COAL COAL DITCH_WATER COAL", hard="", dens=0.5, dust=0)
+    for z, L, x, ang, rz, w in ((-0.36, 0.72, 0.02, 4, 0, 0.17), (-0.17, 1.06, -0.03, -3, 1, 0.18), (0.24, 1.10, 0.05, 6, -1, 0.19), (0.40, 0.66, -0.06, -8, 2, 0.13)):
+        S.box((x, 0.493 + r.uniform(0, 0.01), z), (L, 0.030, w), "wood", rot=(r.normal(0, 2), ang, rz), j=0.010, tone="rot", damp=0, dens=1.1, decal=swallowed(0.8))
+    S.box((-0.30, 0.42, 0.03), (0.46, 0.028, 0.16), "wood", rot=(4, 8, -19), j=0.012, tone="rot", damp=0, dens=1.1, decal=swallowed(0.7))   # broke when somebody trod on it
+    S.box((0.13, 0.52, 0.05), (0.09, 0.028, 0.95), "wood", rot=(0, 14, 0), j=0.010, tone="old", damp=0, dens=1.1, decal=swallowed(0.5))
+    S.frame()
+
+
+# ================================================================ sleepers put to use
+
+def tarred(c, rgb):
+    """An old sleeper: creosote gone grey on top, black below, the pale print of a rail plate with its bolt holes near each end."""
+    rgb = mix(rgb, ramp(0.35 + 0.7 * (c.n(0.10, 561, 3) - 0.4) + 0.25 * (c.fine - 0.5), "TAR SOOT CINDER MORTAR_DARK DIRT".split()), 0.6 * ss(0.75, 0.35, c.n(0.3, 562, 3)))
+    if c.ch.grain == "u" and c.w > 1.5:
+        for u in (0.40, c.w - 0.44):
+            rgb = mix(rgb, "RUST", c.rect(u - 0.12, 0.02, u + 0.12, c.h - 0.02, 0.035) * ss(0.35, 0.65, c.n(0.06, 563, 2)) * 0.45)
+            rgb = mix(rgb, "COAL", sum(c.disc(u + s, c.h * q, 0.014) for s, q in ((-0.07, 0.3), (0.07, 0.7))))
+        crack = [[(c.w * a, c.h * b), (c.w * (a + 0.2), c.h * (b + 0.06)), (c.w * (a + 0.38), c.h * (b - 0.03))] for a, b in ((0.05, 0.45), (0.5, 0.6))]
+        rgb = mix(rgb, "COAL", c.strokes(crack, 0.010) * 0.9)
+    return swallowed(0.42)(c, rgb)
+
+
+def crossing(S):
+    S.piece("crossing")
+    r = S.rng
+    for k, (x, z, ry, y) in enumerate(((-0.41, 0.05, 1.5, 0.045), (-0.13, -0.07, -1.0, 0.040), (0.43, 0.02, -3.0, 0.036))):    # the third of four is gone
+        S.box((x, y, z), (0.245, 0.15, 2.72), "wood", rot=(r.normal(0, 0.4), ry, r.normal(0, 1.5)), j=0.014, skip="-y", tone="dark", damp=0.2, decal=tarred)
+    beam(S, (0.02, 0.02, 0.9), (0.27, 0.03, 0.62), (0.05, 0.11), tone="rot", decal=swallowed(0.8))       # what is left of it
+
+
+def steps(S, cfg):
+    r = S.rng
+    for i, (x, z, ry, roll, L) in enumerate(cfg["steps"]):
+        S.piece("step%d" % i)
+        S.frame((0, 0.0, 0), (0, ry, roll))
+        S.tube([(-L / 2, -0.012, 0), (0, r.uniform(-0.01, 0.0), 0), (L / 2, -0.012, 0)], [0.092, 0.098, 0.088], 7, "wood", tone="dark", bump=0.008, damp=0, decal=lambda c, rgb: swallowed(0.65)(c, grey_wood(c, rgb)))
+        beam(S, (L * 0.36, -0.2, 0.12), (L * 0.36 + 0.02, 0.085 - 0.05 * (i % 2), 0.13), (0.05, 0.05), tone="rot", damp=0, decal=swallowed(0.4))      # the peg that holds it
+        S.frame()
+
+
+def bench(S):
+    """A sleeper on two stumps of brick, and what is left at the foot of it by somebody who sat here looking at the trains."""
+    r = S.rng
+    S.piece("bench")
+    for x in (-0.62, 0.60):
+        for k in range(5):
+            for s in (-1, 1):
+                a = (x + 0.063 * s, -0.115 + 0.075 * k, r.normal(0, 0.006)) if k % 2 else (x, -0.115 + 0.075 * k, 0.064 * s)
+                S.box(A(*a) + A(r.normal(0, 0.006), 0, 0), (0.12, 0.066, 0.25) if k % 2 else (0.25, 0.066, 0.12), "brick", rot=(0, r.normal(0, 2.5), 0), j=0.004, skip="-y", dens=0.9, damp=0.5, decal=lambda c, rgb: mix(rgb * 0.82, "MOSS", ss(0.62, 0.7, c.n(0.06, 571, 2)) * 0.6))
+    S.box((0, 0.300 + 0.0, 0), (1.92, 0.15, 0.245), "wood", rot=(1.5, 1.0, 1.2), j=0.012, tone="dark", damp=0, decal=tarred)
+    S.piece("butts")                                               # on its own spot, so it follows the slope
+    S.frame((0, 0, 0), (0, 0, -3.5))
+    S.lathe((0.16, -0.02, 0.02), [(0.042, 0), (0.042, 0.088), (0.038, 0.088), (0.034, 0.02), (0.003, 0.018)], 8, "metal", axis=(0.12, 1, 0.1), caps=False, amount=0.95, dens=1.8, damp=0.4)
+    for i, (x, z, a) in enumerate(((0.0, -0.03, 20), (0.07, 0.08, 75), (-0.07, 0.04, -30), (-0.40, 0.01, 50), (0.26, 0.11, 10))):
+        S.box((x, 0.004, z), (0.034, 0.010, 0.010), "stuff", rot=(0, a, 0), names="WALLPAPER_LIGHT PAPER WHITEWASH_DARK" if i % 2 else "WOOL_DARK WALLPAPER PAPER", dens=2.0, damp=0, dirt=0.4, solid=False)
+    S.frame()
+
+
+def post(S):
+    """A picket post of the line: concrete, whitewash coming off in shells, the number painted by hand on both sides."""
+    S.piece("post")
+    S.frame()
+    S.B = tilt(4.0, 235)
+
+    def skin(c, rgb):
+        rgb = old_concrete(c, rgb)
+        y = c.P[..., 1]
+        hold = 0.65 * c.n(0.10, 581, 3) + 0.35 * c.n(0.03, 582, 2) + 0.35 * ss(0.45, 0.10, y) + 0.10 * ss(0.02, 0, c.edge)
+        plate = (c.u > c.w * 0.12) & (c.u < c.w * 0.88) & (c.v > 0.09) & (c.v < 0.31) & (c.face in ("+x", "-x"))
+        on = (hold - 0.16 * plate < 0.60).astype(float) * (y > 0.12)
+        rgb = mix(rgb, ramp(0.5 + 0.7 * (c.n(0.12, 583, 2) - 0.5) + 0.25 * (c.fine - 0.5), ["WHITEWASH_DARK", "SILICATE_LIGHT", "WHITEWASH_LIGHT"]), on)
+        rgb = mix(rgb, "TAR", np.clip(on - np.roll(on, 2, 0), 0, 1) * 0.6)
+        if c.face in ("+x", "-x"):
+            mark = c.text("7", c.w * 0.27, 0.125, 0.10, 0.024, 4, 0.01)
+            rgb = mix(rgb, "COAL", mark * (c.n(0.03, 584, 2) < 0.72) * 0.95)
+        return rgb
+    S.box((0, 0.44, 0), (0.15, 1.12, 0.19), "concrete", j=0.006, skip="-y", decal=skin, dens=1.3)
+    S.box((0, 1.025, 0), (0.15, 0.055, 0.19), "concrete", taper=A(0.45, 0.6), j=0.004, skip="-y", decal=skin, dens=1.3)
+    S.frame()
+
+
+# ================================================================ where the garage men played
+
+def drum(S):
+    S.piece("drum")
+    r = S.rng
+
+    def round_(c, rgb):
+        """The boards of a flange, its three bolts, the ring the cable wore, bottle rings on top."""
+        if c.face.startswith("cap"):
+            q = (c.u + 0.01 * (c.n(0.2, 591) - 0.5)) / 0.155
+            k = np.floor(q)
+            tone = 0.80 + 0.34 * kit._hash(k, k * 0, k * 0, 11)
+            rgb = rgb * tone[..., None]
+            rgb = mix(rgb, "COAL", ((q % 1) < 0.055) * 0.9)
+            for a in (0.4, 2.5, 4.6):
+                rgb = mix(rgb, "RUST", ss(0.034, 0.018, np.hypot(c.u - c.w / 2 - 0.2 * np.cos(a), c.v - c.h / 2 - 0.2 * np.sin(a))) * 0.9)
+            rgb = mix(rgb, "COAL", c.disc(c.w / 2, c.h / 2, 0.048))
+            for a, b in ((0.31, 0.62), (0.68, 0.36), (0.60, 0.72)):
+                rgb = mix(rgb, "TAR", c.ring(a * c.w, b * c.h, 0.036, 0.008) * (c.fine > 0.35) * 0.6)
+            return mix(rgb, "MORTAR_DARK", ss(0.5, 0.75, 0.6 * c.n(0.16, 592, 3) + 0.4 * c.n(0.03, 594, 2)) * 0.4)
+        return rgb
+    S.B = tilt(2.2, 300)
+    wood = dict(tone="old", decal=round_, damp=0.25)
+    S.lathe((0, 0.0, 0), [(0.58, -0.02), (0.585, 0.055)], 16, "wood", dens=0.8, **wood)
+    S.lathe((0, 0.05, 0), [(0.27, 0), (0.27, 0.51)], 10, "wood", tone="grey", caps=False, dens=0.8,
+            decal=lambda c, rgb: mix(rgb, "COAL", (((c.u / 0.14) % 1) < 0.08) * 0.85))
+    S.lathe((0, 0.56, 0), [(0.585, 0), (0.58, 0.058)], 16, "wood", **wood)
+    t = 0.619
+    bone = dict(names="STRAW PAPER SILICATE_LIGHT", dens=2.6, damp=0, dust=0.5, solid=False)
+
+    def pips(own):
+        def f(c, rgb):
+            if c.face != "+y":
+                return mix(rgb, "WOOL_DARK", 0.4 + 0 * c.u)
+            q = np.random.default_rng(own)
+            rgb = mix(rgb, "SOOT", (np.abs(c.u - c.w / 2) < 0.0022).astype(float))
+            for h in (0.25, 0.75):
+                for a, b in (((-.12, -.25), (.12, .25), (0, 0), (.12, -.25), (-.12, .25))[:int(q.integers(0, 6))]):
+                    rgb = mix(rgb, "COAL", c.disc((h + a) * c.w, (0.5 + b) * c.h, 0.0035))
+            return rgb
+        return f
+    x, z, d = -0.27, 0.10, 0.0                                     # a game nobody finished: the row bends as such rows do
+    for i, turn_ in enumerate((0, 0, 0, 90, 0, 0, -90, 0)):
+        d += turn_
+        k = A(np.cos(np.radians(d)), 0, np.sin(np.radians(d)))
+        x, z = x + k[0] * 0.030, z + k[2] * 0.030
+        S.box((x, t + 0.006, z), (0.056, 0.012, 0.028), "stuff", rot=(0, -d + r.normal(0, 5), 0), decal=pips(i), **bone)
+        x, z = x + k[0] * 0.030, z + k[2] * 0.030
+    for i, (a, b, c_) in enumerate(((0.33, -0.20, 40), (0.37, -0.14, 65), (0.30, -0.27, 15), (-0.34, -0.22, 100))):
+        S.box((a, t + 0.006, b), (0.056, 0.012, 0.028), "stuff", rot=(0, c_, 0), decal=pips(20 + i), **bone)
+    S.lathe((0.12, t, 0.30), [(0.034, 0), (0.036, 0.02), (0.036, 0.145), (0.014, 0.195), (0.013, 0.245), (0.016, 0.25)], 7, "stuff", names="OIL_GREEN_DARK GAS_BOTTLE_GREEN MOSS", dens=1.8, big=0.3, damp=0, dust=1.6, caps=False,
+            decal=lambda c, rgb: mix(rgb, "MORTAR_DARK", 0.35 + 0.4 * ss(0.4, 0.7, c.n(0.05, 593, 2))))
+    S.frame()
+    slat = lambda c, rgb: swallowed(0.3)(c, mix(rgb, "COAL", ((c.v % 0.105) < 0.014) * 0.95)) if c.face not in ("+y", "-y") else swallowed(0.3)(c, mix(rgb, "COAL", ((c.v % 0.088) < 0.008) * 0.9))
+    for i, (sz, rot, y) in enumerate((((0.42, 0.36, 0.34), (2, 0, -3), 0.165), ((0.50, 0.30, 0.36), (0, 0, 4), 0.135), ((0.40, 0.36, 0.40), (0, 0, 84), 0.175))):
+        S.piece("crate%d" % i)
+        S.box((0, y, 0), sz, "wood", rot=rot, tone=("grey", "old", "rot")[i], j=0.012, skip="-y" if i < 2 else "", decal=slat, damp=0.6)
+        for s in (-1, 1):
+            beam(S, (s * sz[0] * 0.44, 0.02, 0.5 * sz[2] + 0.008), (s * sz[0] * 0.44, y * 2 - 0.01, 0.5 * sz[2] + 0.010), (0.016, 0.05), tone="rot") if i < 2 else None
+
+
 def infra(S):
     cfg = data()
     poles(S, cfg)
     wires(S, cfg)
     hooks(S, cfg)
     pump(S)
+    channel(S, cfg)
+    well(S)
+    crossing(S)
+    steps(S, cfg)
+    bench(S)
+    post(S)
+    drum(S)
+    for part in S.parts:                                            # grime() was made for a wet cellar: near the floor its mould turns everything into camouflage
+        if part["mat"] in ("concrete", "wood"):
+            part["o"]["damp"] = min(part["o"].get("damp", 0.12), 0.12)
     for name in {c.part["piece"] for c in S.charts} - {s[3] for s in S.solids}:   # the bake asks every piece for its solid parts
         S.solids.append((A(0, -9, 0), np.eye(3), A(0.01, 0.01, 0.01), name))
