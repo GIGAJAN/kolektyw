@@ -172,9 +172,9 @@ _comment@1 "Depot 6 stage 6…" · seed@2 "garages-b1" · leaf@3 D3 · car@4 D5 
 ## gondola.json (9 lines)
 _comment@2 "The open wagon …" · bogieAt@3 4.3 · bufferFace@4 7 · variants@5 L2
 
-## ground.json (28 lines)
-_comment@1 "Depot 6 ground …" · pxPerM@2 4 · margin@3 16 · bands@4 6 · track@5 D3 · road@6 D6 · path@7 D3 · areaSpill@8 D4 · door@9 D6 · apron@10 D10
-coal@11 D7 · oil@12 D9 · puddle@13 D9 · fenceGate@14 D2 · crossing@15 D11 · shader@16 D25
+## ground.json (29 lines)
+_comment@1 "Depot 6 ground …" · pxPerM@2 4 · margin@3 16 · bands@4 6 · track@5 D3 · road@6 D6 · bend@7 D5 · path@8 D3 · areaSpill@9 D4 · door@10 D6
+apron@11 D10 · coal@12 D7 · oil@13 D9 · puddle@14 D9 · fenceGate@15 D2 · crossing@16 D11 · shader@17 D25
 
 ## guards.json (269 lines)
 _comment@1 "Depot 6 patroll…" · enabled@2 true · count@3 4 · night@4 true · _night@5 "true = torch on…" · tuning@6 D20 · places@26 D4 · pois@32 L8
@@ -645,8 +645,8 @@ siding@13879 L181 · sidingAtFence@14967 D4
 ## vl10.json (41 lines)
 _comment@1 "The VL10 electr…" · track@2 "t6" · s@3 28 · sec@4 D27 · bogie@19 D7 · roof@22 D5 · repair@29 D16 · look@37 D3 · gearLook@38 D5 · colour@39 D1
 
-## wrecks.json (32 lines)
-_comment@1 "The wrecks of d…" · wagons@2 L12 · loco@16 D12 · stacks@30 D4
+## wrecks.json (48 lines)
+_comment@1 "The wrecks of d…" · solids@2 D14 · wagons@18 L12 · loco@32 D12 · stacks@46 D4
 
 ## yard.json (133 lines)
 _comment@1 "Depot 6 stage 6…" · defs@2 D8 · areas@12 D5 · ramp@108 D3 · plate@113 D8 · hutFloor@117 D4 · hutWindow@121 D13 · tower@126 D9

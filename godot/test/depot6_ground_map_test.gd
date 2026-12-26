@@ -64,6 +64,12 @@ func _run() -> void:
 	_check(_w("asphalt", -95.0, 60.0) > 0.9, "asphalt in the road middle: %.2f" % _w("asphalt", -95.0, 60.0))
 	_check(_w("asphalt", -93.1, 60.0) < 0.5, "asphalt edge crumbles: %.2f" % _w("asphalt", -93.1, 60.0))
 	_check(_w("cinder", -93.1, 60.0) > 0.9, "cinder under the road edge: %.2f" % _w("cinder", -93.1, 60.0))
+	# rounded bends: ring road corner round (10, 30): grass outside the curve, asphalt filled in on the inside, whole road between
+	_check(_w("asphalt", 10.8, 30.8) < 0.05 and _w("cinder", 10.1, 30.1) < 0.3, "the outside of a bend should be cut round")
+	_check(_w("asphalt", 16.4, 36.4) > 0.9, "the inside of a bend should be filled: %.2f" % _w("asphalt", 16.4, 36.4))
+	_check(_w("asphalt", 14.0, 34.0) > 0.9, "asphalt in the middle of a bend")
+	_check(_w("asphalt", -29.0, 91.6) > 0.9 and _w("asphalt", 31.5, 155.5) > 0.9 and _w("asphalt", 29.7, 155.4) > 0.9, "road ends stay square")
+	_check(_w("asphalt", 34.0, 67.0) > 0.9, "no cinder line where two road pieces meet")
 	# real-life spacing: a fire road runs 5 m from the hall wall (x -88), the office's main door (x -63.5) does not open onto the gate road
 	for rd in GameData.load_data("depot6/areas")["ROADS"]:
 		if rd["id"] == "west":
