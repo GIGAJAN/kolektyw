@@ -1,0 +1,14 @@
+{
+  "_comment": "The station bar «ПРОМИЛЬЧИК» in depot 6 (#1123, scripts/depot6/depot6_bar.gd). The house itself is the accepted one of the two look samples (data/bar/sample.json, outside.json); here only where it stands and how far it is drawn. at = where the samples' origin goes, y = lift so the room's floor clears the ground; ry = half turn (0 or 180 only: the colliders stay upright boxes), 180 = the shop window looks at the station road, so depot x = at.x - x, depot z = at.z - z. Its footprint is also in buildings.json (item bar) for trees and the ground. shellDraw = metres at which the whole house stops being drawn (deep in the fog, as the halls), interiorDraw = the same for what stands in the room (walls, ceiling, window, curtain and sign stay as long as the house, or one would see through it), margin = the slack of both switches; fadeBegin, fadeLength = distance fade of its lamps, as at the gatehouse.",
+  "at": [-19.2, 0.02, -13.2],
+  "ry": 180,
+  "shellDraw": 90,
+  "interiorDraw": 30,
+  "margin": 3,
+  "fadeBegin": 45,
+  "fadeLength": 10,
+  "_canopyLamp": "overrules the lamp of data/bar/outside.json here: the depot's night is much darker than the look sample's, so the front would sink into black",
+  "canopyLamp": { "energy": 4.0, "range": 7.0, "angle": 80.0 },
+  "_canopyGlow": "the lamp's light back up from the ground onto the canopy and its brackets, which its own cone misses; no shadow; at = in the bar's axes",
+  "canopyGlow": { "at": [-2.55, 2.0, 7.75], "energy": 0.7, "range": 2.4, "color": "TORCH_BULB" }
+}
