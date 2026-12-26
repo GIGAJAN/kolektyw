@@ -1,5 +1,19 @@
 {
   "_comment": "Hand-written (not generated). The cellar phone (#950): the numbers on the card, the words at the bottom of the picture, how you walk up to it and how a call goes (scripts/phone_set.gd, phone_view.gd, phone_art.gd). Metres from the middle of the shelf board; rot and turn in degrees. calls: key = the call phone_station.gd opens, name and number = what is pencilled on the card (after a change bake it again: tools/bake_phone.gd). What the feldsher says and costs is in health.json FELDSHER. torch.share = how far the light leans from the chosen number towards the phone. ring: seconds until the handset is up, the dial wound, and the screen of the other end opens (from the moment the ring starts).",
+  "NIGHT": {
+    "_comment": "The night call (#1133, scripts/night_call.gd). fromMinutes..toMinutes = 23:00-04:30 game time. chance = per night, after the first call. waitSeconds = real seconds from the conditions being met to the first ring. softStart = loudness of the first rings, the rest at 1. nearMeters = how close to the phone you must be (covers the whole cellar; on the allotments, the hut and the lean-to).",
+    "fromMinutes": 1380,
+    "toMinutes": 270,
+    "chance": 0.35,
+    "waitSeconds": [15, 60],
+    "rings": 8,
+    "ringEverySeconds": 4.0,
+    "softStart": [0.25, 0.55],
+    "bellVolume": 0.6,
+    "bellUnitSize": 3.0,
+    "lineVolume": 0.7,
+    "nearMeters": 22.0
+  },
   "PHONE": {
     "calls": [
       {"key": "scrapyard", "name": "Skup złomu", "number": "2-17"},

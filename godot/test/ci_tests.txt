@@ -102,6 +102,7 @@ res://test/acoustics_test.gd | ACOUSTICS OK | all
 res://test/annex_sounds_test.gd | ANNEX_SOUNDS OK | all
 res://test/muffle_test.gd | MUFFLE OK | all
 res://test/phone_test.gd | PHONE OK | all
+res://test/night_call_test.gd | NIGHT CALL OK | all
 res://test/upgrade_shop_test.gd | UPGRADE SHOP OK | all
 res://test/lombard_test.gd | LOMBARD OK | all
 res://test/shop_test.gd | SHOP OK | all

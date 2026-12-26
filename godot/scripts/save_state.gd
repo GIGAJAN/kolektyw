@@ -54,6 +54,7 @@ func _fresh_state() -> Dictionary:
 			"launchDay": 0, "heard": 0, "heardDay": 0},  # #868: the first dawn after it, the radio items heard (elevator_aftermath.gd)
 		"sheds": {},  # what you put up on the allotments, paid for once: { "electronics": 1 } (plots/plots_build.gd, #834)
 		"crafted": {},
+		"nightCall": {},  # the night call (night_call.gd, #1133): each player's own, a guest keeps his in memory
 		"shop": {"sold": {}},  # pieces the kiosk sold today: {"d3": {"splint": 1}} (shop_logic.gd)
 		"tools": [],
 		"lightFilter": "white",

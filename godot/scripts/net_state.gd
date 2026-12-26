@@ -31,7 +31,7 @@ const Keep := preload("res://scripts/guest_keep.gd")        # what is a guest's 
 signal changed   # ops or a welcome arrived: screens that show money / stash may refresh
 signal launch_started  # the elevator's lever was pulled in this room (#868): a player on the allotments plays the film there
 
-const SKIP := ["place", "bag", "picked", "dropped", "confiscated", "health", "minutes", "policeDue", "lootDay"]   # lootDay: the host's alone, sent with the welcome and the trip (#1101)
+const SKIP := ["place", "bag", "picked", "dropped", "confiscated", "health", "minutes", "policeDue", "lootDay", "nightCall"]   # lootDay: the host's alone, sent with the welcome and the trip (#1101)
 const MAX_PATHS := ["day", "elevator/stage", "elevator/launchDay", "elevator/heard", "elevator/heardDay", "upgrades", "sheds", "orders/nextId", "orders/offeredDay"]   # only ever go up
 const CAP_PATHS := ["money", "metals", "inventory", "elevator/donated"]                         # never below 0 (a double spend)
 const BOUGHT_LEVELS := ["upgrades", "sheds"]   # paid once per level: a level already there is not paid for again
@@ -576,7 +576,7 @@ func _send_welcome(id: int) -> void:
 
 func _shared_state() -> Dictionary:
 	var st: Dictionary = gs.state.duplicate(true)
-	for k in ["place", "bag", "confiscated", "health", "policeDue"]:
+	for k in ["place", "bag", "confiscated", "health", "policeDue", "nightCall"]:
 		st.erase(k)
 	return st
 
