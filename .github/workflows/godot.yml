@@ -77,6 +77,11 @@ jobs:
       - name: Export Windows build
         run: |
           mkdir -p godot/build
+          # The build of a pull request is for playing the change: test keys work in it (F3 in depot 6), never on main.
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            sed -i 's/^custom_features=""$/custom_features="playtest"/' godot/export_presets.cfg
+            grep -q '^custom_features="playtest"$' godot/export_presets.cfg
+          fi
           godot --headless --path godot --export-release "Windows" build/zlomiarz.exe 2>&1 | tee export.log
           test -s godot/build/zlomiarz.exe || { echo "::error::no zlomiarz.exe produced"; exit 1; }
           ls -la godot/build

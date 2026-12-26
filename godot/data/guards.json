@@ -514,6 +514,78 @@
     "dogMuzzle": 8219218
   },
   "GUARD_LINES": {
+    "callBack": [
+      {
+        "ru": "Слышу, слышу... Иду.",
+        "pl": "Słyszę, słyszę... Idę."
+      },
+      {
+        "ru": "Понял. Глаз не сомкну.",
+        "pl": "Jasne. Oka nie zmrużę."
+      },
+      {
+        "ru": "Вот и поспали...",
+        "pl": "No i tyle było spania..."
+      },
+      {
+        "ru": "Сейчас... только фонарь поправлю.",
+        "pl": "Zaraz... tylko latarkę poprawię."
+      }
+    ],
+    "callOut": [
+      {
+        "ru": "Мужики! У нас гости!",
+        "pl": "Chłopaki! Mamy gości!"
+      },
+      {
+        "ru": "Эй! Смотрим в оба!",
+        "pl": "Ej! Oczy otwarte!"
+      },
+      {
+        "ru": "Петрович, не спи! Тут кто-то есть!",
+        "pl": "Pietrowicz, nie śpij! Ktoś tu jest!"
+      },
+      {
+        "ru": "Всё, перекур кончился!",
+        "pl": "Koniec, po przerwie!"
+      }
+    ],
+    "wary": [
+      {
+        "ru": "Что-то неспокойно сегодня...",
+        "pl": "Coś dziś niespokojnie..."
+      },
+      {
+        "ru": "Кто-то тут ходит. Чую.",
+        "pl": "Ktoś tu łazi. Czuję to."
+      },
+      {
+        "ru": "Псы зря не лают.",
+        "pl": "Psy bez powodu nie szczekają."
+      },
+      {
+        "ru": "Ну и ночка. А чай остыл.",
+        "pl": "Co za noc. I herbata wystygła."
+      }
+    ],
+    "gap": [
+      {
+        "ru": "Вчера тут лежало...",
+        "pl": "Wczoraj tu leżało..."
+      },
+      {
+        "ru": "Кто-то тут был. Эх.",
+        "pl": "Ktoś tu był... Ech."
+      },
+      {
+        "ru": "Пусто. А ведь было.",
+        "pl": "Pusto. A przecież było."
+      },
+      {
+        "ru": "Растащили... и всё в мою смену.",
+        "pl": "Rozkradli... i zawsze na mojej zmianie."
+      }
+    ],
     "theftReport": [
       {
         "ru": "Что? Где?! Иду.",
