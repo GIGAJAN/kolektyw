@@ -153,6 +153,7 @@ res://test/guard_patrol_test.gd --fixed-fps 60 | GUARD PATROL OK | all
 res://test/guard_brain_test.gd | GUARD BRAIN OK | all
 res://test/guard_duo_test.gd | GUARD DUO OK | all
 res://test/guard_places_test.gd | GUARD PLACES OK | all
+res://test/depot6_alertness_test.gd | DEPOT6 ALERTNESS OK | all | lock=net
 res://test/guard_bribe_test.gd --fixed-fps 60 | GUARD BRIBE OK | all
 res://test/guard_corner_hearing_test.gd | GUARD CORNER OK | all
 res://test/guard_touch_test.gd | GUARD TOUCH OK | all
@@ -220,6 +221,7 @@ res://test/depot6_gallery_photo_test.gd | DEPOT6_GALLERY_PHOTO OK | all
 res://test/depot6_metal_photo_test.gd | DEPOT6_METAL_PHOTO OK | all
 res://test/depot6_surroundings_test.gd | DEPOT6_SURROUNDINGS OK | all
 res://test/depot6_hall_lamp_lights_test.gd | DEPOT6_HALL_LAMP_LIGHTS OK | all
+res://test/depot6_waking_lamps_test.gd | DEPOT6_WAKING_LAMPS OK | all
 res://test/depot6_foundry_glass_test.gd | DEPOT6_FOUNDRY_GLASS OK | all
 res://test/depot6_moon_patches_test.gd | DEPOT6_MOON_PATCHES OK | all | moonlight of the halls is stale: run godot --headless --path godot -s res://tools/bake_moon_patches.gd
 res://test/retro_pass_test.gd | RETRO_PASS OK | all
@@ -255,3 +257,4 @@ res://test/perf_places_test.gd --fixed-fps 60 | PERF PLACES OK | script+exit
 res://test/loot_roll_test.gd | LOOT ROLL OK | all
 res://test/net_loot_roll_test.gd | NET LOOT ROLL OK | all | lock=net
 res://test/export_data_test.gd | EXPORT DATA OK | all | a raw data file type is missing from include_filter in export_presets.cfg: the downloaded game would not have it
+res://test/depot6_search_routes_test.gd | SEARCH ROUTES OK | all

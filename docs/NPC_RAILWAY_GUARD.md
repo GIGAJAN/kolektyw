@@ -514,6 +514,33 @@ Only the host's guards think. They sense the guest by the same eye and ear rules
   after he is already up the ladder does nothing. A guest who leaves or is silent for 1 s: the dog goes back.
 - **What the guest hears and sees (#914):** every bark, whine, growl and yelp and the guard's "Spadaj." come from his copy of the dog and guard; his eye and noise bar have the guard's and the dog's ticks, worked out by the host's brains for him (`GUARDS.hudPerSecond`, 10 a second).
 
+## The depot wakes up (Godot, depot 6, #1131)
+The whole crew shares one hidden meter, 0-100, and three levels. Nothing on the screen says which: the world does.
+Code: `godot/scripts/depot6/depot6_alertness.gd` and `depot6_alert_sound.gd`; every number: `godot/data/depot6/alertness.json`.
+
+| Level | From | What you notice | What the guards do (4 s after the sign) |
+|---|---|---|---|
+| 1 Quiet | 0 | as before | as before |
+| 2 Wary | 35 | 2-3 barks far off, a lamp comes on, guards mutter | hear x1.15, see x1.1, Musor smokes half as often |
+| 3 Searching | 70 | a hammer on a hanging rail far off, answered from another side; one calls, one answers; more lamps | hear x1.3, see x1.15, no smoking, chases 1.5x longer, two change their rounds |
+
+- **Points:** each minute +2 (time alone stops at 45, level 2 at 17.5 minutes); a guard goes to check something +8, starts a
+  chase +25 (the same guard scores the same thing once in 20 s); a guard sees that scrap is gone +3 (1 kg) to +10 (20 kg).
+- **Missing scrap:** what counts is that somebody sees the empty place, not that you took it. He must be on his round, within
+  8 m, looking that way, nothing solid between. He stands 3 s, says a line, goes on. Once for the whole crew. Things you threw
+  out of your bag do not count. It tells him nothing about where you are.
+- **On the way** to the new round the two searchers walk briskly (`routes.hurrySpeed`, 1.8 m/s). From the far end of the map
+  it still takes up to about 3 minutes, so he may be called off before he gets there. Test in the real depot: `depot6_search_routes_test.gd`.
+- **Relief:** 90 s with no new trace drops 3 back to 2 (meter 55). Never back to 1. A new raid starts at zero.
+- **Level 3 rounds:** of Kaban, Suchar and Kapiszon (Musor follows him), the two nearest the last trace take the two rounds
+  (`pois`) nearest to it. They walk there, and get their own rounds back at level 2.
+- **Together with being jumpy** (after a search or a check) the hearing stops at x1.5 and the view at x1.25. The dog is unchanged.
+- **Joint raid:** only the host counts. The guest gets the level, hears the signs and sees the lamps; one who comes late sees
+  the lamps with no sound.
+- **Testing (debug build, host):** F3 goes to the next level (1, 2, 3, 1) and prints the meter.
+- **To plug in later:** `raise_to(level, pos)` (a shot, #1106), `trace(points, pos)` (a worker's report, #1109).
+- Not counted yet: things taken out of a fuse box and catalytic converters. Test: `godot/test/depot6_alertness_test.gd`.
+
 ## Car park watchman (Godot, #863)
 The night car park has **one watchman and one dog**: the depot's guard and dog (same brain, model, sounds, cuffing, bite).
 Numbers: `godot/data/carpark/guards.json`, all **provisional until played**. Code: `godot/scripts/carpark/carpark_watch.gd`.

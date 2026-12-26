@@ -24,6 +24,9 @@ const WORLD_MASK := 1     # what he walks on and bumps into (physics layer "worl
 const GUARD_LAYER := 2    # his own layer: rays and the player's body do not hit him yet (the brain decides when they should)
 const RADIUS := 0.3       # = the navmesh agent (shells.json "nav")
 const HEIGHT := 1.8
+const GLUE_STEPS := 5         # physics steps
+const GLUE_MIN_STEP := 0.003  # m a step: slower than this he is only starting or stopping
+const GLUE_LIFT := 0.05       # m, as at the start
 
 var guard_id := ""
 var variant := "kaban"
@@ -45,6 +48,8 @@ var visits := {}              # route index -> how many times he got there
 var _state := "patrol"        # patrol | pause | goto | hold
 var _idx := 0
 var _speed := 1.05
+var _glued := 0   # steps in a row lost on a floor seam (_unglue)
+var _hurrying := false   # until the next route point (hurry)
 var _running := false
 var _target := Vector3.ZERO
 var _arrived := false
@@ -68,12 +73,18 @@ static func create(def: Dictionary, tuning_cfg: Dictionary, night := true) -> Gu
 	g.start_index = int(def.get("start", 0))
 	g.tuning = tuning_cfg
 	g.torch_on = night
-	for p in def.get("route", []):
+	g.route = parse_route(def.get("route", []))
+	return g
+
+## A route of guards.json ({x, z, pause_s, look_yaw}) as `route` wants it.
+static func parse_route(points: Array) -> Array:
+	var out: Array = []
+	for p: Dictionary in points:
 		var yaw := NAN
 		if p.has("look_yaw"):
 			yaw = deg_to_rad(float(p["look_yaw"]))
-		g.route.append({"pos": Vector3(float(p["x"]), 0.0, float(p["z"])), "pause": float(p.get("pause_s", 0.0)), "yaw": yaw})
-	return g
+		out.append({"pos": Vector3(float(p["x"]), 0.0, float(p["z"])), "pause": float(p.get("pause_s", 0.0)), "yaw": yaw})
+	return out
 
 func _ready() -> void:
 	add_to_group("guard")
@@ -150,9 +161,16 @@ func resume_route(nearest := true) -> void:
 			if d < best:
 				best = d
 				_idx = i
+	_hurrying = false
 	_running = false
 	_speed = walk_speed
 	_go_to_waypoint()
+
+## A brisk walk to the route point he is heading for now, his own pace again from there on (#1131).
+func hurry(speed: float) -> void:
+	_hurrying = true
+	_speed = maxf(walk_speed, speed)
+	_play_move()
 
 func set_running(on: bool) -> void:
 	_running = on
@@ -194,7 +212,10 @@ func step(dt: float) -> void:
 		_:
 			_step_walk(dt)
 	velocity.y -= float(tuning.get("gravity", 9.8)) * dt
+	var from := global_position
+	var wish := _flat(velocity).length() * dt
 	move_and_slide()
+	_unglue(wish, _flat(global_position - from).length())
 	if is_on_floor() and velocity.y < 0.0:
 		velocity.y = 0.0
 	if _state == "patrol" or _state == "goto":
@@ -241,6 +262,9 @@ func _reached() -> void:
 		model.play("idle")
 		arrived.emit()
 		return
+	if _hurrying:
+		_hurrying = false
+		_speed = walk_speed
 	visits[_idx] = int(visits.get(_idx, 0)) + 1
 	waypoint_reached.emit(_idx)
 	var p: Dictionary = route[_idx]
@@ -276,6 +300,17 @@ func _aim(p: Vector3) -> void:
 func _play_move() -> void:
 	model.play("run" if _running else "walk")
 	model.speed_scale = _speed / float(tuning.get("animRunSpeed" if _running else "animWalkSpeed", 1.0))
+
+# On a seam between two floor boxes the capsule can stick for good: every slide ends on the floor and the whole step is lost,
+# with nothing in his way (#1130). A few such steps in a row and he is set down again from GLUE_LIFT up.
+func _unglue(wish: float, moved: float) -> void:
+	if wish < GLUE_MIN_STEP or moved > wish * 0.05 or not is_on_floor() or is_on_wall():
+		_glued = 0
+		return
+	_glued += 1
+	if _glued >= GLUE_STEPS:
+		_glued = 0
+		global_position.y += GLUE_LIFT
 
 # No progress for stuckSeconds: skip this point (debug builds say so).
 func _watch_stuck(dt: float) -> void:
