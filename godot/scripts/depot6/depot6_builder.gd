@@ -22,6 +22,7 @@ var bar: Depot6Bar  # «ПРОМИЛЬЧИК» right of the station (#1123); dep
 var holes: Array[Rect2] = []  # ground holes (x, z, w, d): the transfer-table pit, inspection pits, the tunnel, stairs down
 var cfg := {}
 var tree_info := {}  # groves, trunks, shrubs, meshes, tris of the groves (#490), read by the tests
+var pond := {}  # Depot6Pond.build (#1155), read by the test
 var relief := {}  # hills and scarps (Depot6Relief.build, #1147), read by the test
 var wild_plots := {}  # the wild allotments (Depot6WildPlots.build, #1147), read by the test
 var infra := {}  # poles, heat channel, pump and paths between the places (Depot6Infra.build, #1147), read by the test
@@ -241,8 +242,11 @@ func _build() -> void:
 	for h in lh["all"]:
 		holes.append(h)
 	holes.append_array(Depot6WaterStation.holes())  # the settling basins of the water works (#1125)
+	var dry := holes.duplicate()  # the trees do not hear of the pond, or their dice would fall otherwise and old trees would jump (#1155)
+	holes.append_array(Depot6Relief.holes())
 	Depot6Ground.base(zones["base"], map, cfg, holes)
 	relief = Depot6Relief.build(zones["base"], self, Depot6GroundMap.material())  # zone "base" is never switched off
+	pond = Depot6Pond.build(self)  # water and the angler's jetty (#1155)
 	var bridge := [Depot6Levels.rect(bld["BRIDGE"]["deck"])]  # the footbridge and its stairs (#724): nothing grows there, its floor is steel
 	for s: Dictionary in bld["BRIDGE"]["stairs"]:
 		bridge.append(Depot6Levels.rect(s["rect"]))
@@ -253,7 +257,7 @@ func _build() -> void:
 			Depot6MeshFence.place(zones["fences"], f)
 		else:
 			Depot6Ground.fence(zones["fences"], f, cfg)
-	tree_info = Depot6Trees.build(zones["trees"], areas, trk, bld["ITEMS"], holes + bridge, GATE_SPAWN)  # groves of birches, locusts and shrubs (#490)
+	tree_info = Depot6Trees.build(zones["trees"], areas, trk, bld["ITEMS"], dry + bridge, GATE_SPAWN)  # groves of birches, locusts and shrubs (#490)
 	Depot6Poplars.colliders(zones["trees"])  # the planted poplars' trunks (#1098)
 	var tracks := Depot6Tracks.build(zones["tracks"], cells, rects_by_id, trk["TRACKS"], bld["ITEMS"], cfg)
 	Depot6Tracks.furniture(zones["tracks"], trk, cfg)
@@ -266,6 +270,7 @@ func _build() -> void:
 	Depot6Old.station(zones["old"], bld["ITEMS"], cfg)
 	Depot6GraveyardGrowth.build(zones["old"], areas, depot2["GRAVEYARD"], cfg)  # tall grass and bushes in the wagon graveyard (#558); the wagons are an old model below
 	wild_plots = Depot6WildPlots.build(zones["old"])  # beds, palings, the leaning shed and the heap of sleepers south of it (#1147)
+	pond.merge(Depot6Pond.dress(zones["old"]))  # boards, reeds, the angler's place (#1155)
 	infra = Depot6Infra.build(zones["old"])  # dead poles, a heat channel, a pump: what once tied these places together (#1147)
 	var platform := Depot6OldPlatform.build(zones["old"], cfg, GameData.load_data("depot6/lamps"))  # benches and lamp posts on the platform (#554)
 	old_models = Depot6OldModels.build(self, bld["ITEMS"], cfg)  # old JS buildings as their own models, not grey boxes (#461)
