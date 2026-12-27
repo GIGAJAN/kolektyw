@@ -10,6 +10,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Acoustics := preload("res://scripts/acoustics.gd")
 const Sound := preload("res://scripts/night_call_sound.gd")
+const RadioKnows := preload("res://scripts/radio_knows.gd")
 const KEY := "nightCall"   # in GameState.state
 const NEVER := -10         # no night has this number
 
@@ -110,7 +111,7 @@ func _process(delta: float) -> void:
 		else:
 			_ring_on(delta)
 		return
-	if night < 0 or not _near():
+	if night < 0 or not _near() or RadioKnows.quiet_night(gs, night):  # not after the radio's line (#1134)
 		wait_left = -1.0
 		return
 	var net := get_node_or_null("/root/Net")

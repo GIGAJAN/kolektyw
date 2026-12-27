@@ -588,6 +588,7 @@ The bus stopped coming, the stop is still waiting. A 1980s roadside shelter open
 - The depot waking up (#1131, `godot/scripts/depot6/depot6_alert_sound.gd`, made in code): first six to eight barks far off toward the edge of the works, later somebody beats a hanging piece of rail with a hammer, five slow dull iron strokes, answered by three lower ones from another side. Far but plainly heard over the night (about 10 dB above it), uneasy, soft attack; no sirens, no bell, never near the player.
 - Fluorescent hum, a tube clicking on
 - Radio static, a half-heard voice in Russian (the cellar radio: tuning sweep, a warbly four-note shortwave chime, then a murmuring announcer that is never intelligible, over low static)
+- The cellar radio in Godot (#1134, `radio_static.gd`): very quiet static, made in code; it sinks to a third while the radio's other line is typed. The announcer's murmur waits for a real recording (`news.json` RADIO `voiceFile`): voices made in code sounded artificial.
 - Wind in broken windows, a loose metal sheet banging
 - Copper cable dropped on concrete: a clean, bright "tink"
 - Doors (`raidSounds.js` doorCreak / doorShut): a dry hinge squeal rising as it opens (steel doors: a lower groan), a dull thud and latch click when shut (steel: a ringing clang). Opened crouched it's a slow, faint creak.
@@ -638,6 +639,7 @@ Things that may be the hero's head or may be real. The game never says which.
 - An ordinary explanation is always possible (a crossed line, a bad night).
 - Never a false guard or alarm: the player must be able to trust the stealth sounds.
 - The telephone at home (#1133): some nights, 23:00-04:30, it rings. Unanswered it just stops.
+- The radio at home (#1134): once in many days one more line types itself under the first item, in the same hand, naming what you carried out of your last raid. Dry bulletin tone, no voice, never with the telephone.
 - The telephones of depot 6 (#1150): on some raids one that really stands there (office desks, the bar's wall) rings with the same bell for about a minute, some way off. Guards do not hear it.
 
 ## 7. Inspirations (games, films, photos)

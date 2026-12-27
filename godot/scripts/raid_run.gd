@@ -10,6 +10,7 @@
 extends Node3D
 
 const PaletteScript := preload("res://scripts/palette.gd")
+const RadioKnows := preload("res://scripts/radio_knows.gd")
 const GameData := preload("res://scripts/game_data.gd")
 const VehicleScript := preload("res://scripts/raid_vehicle.gd")
 
@@ -79,6 +80,7 @@ static func names_text(ids: Array) -> String:
 # the arrival (`away`), or said at once when he is home already.
 static func cart_note(places: Node, ids: Array, away: bool) -> void:
 	var text := "Na wózku przyjechało: %s" % names_text(ids)
+	RadioKnows.add(places.get_node("/root/GameState"), ids)  # a joint raid's cart goes past the bag (#1134)
 	if away:
 		places.pending_note = text if places.pending_note == "" else "%s\n%s" % [places.pending_note, text]
 	else:
@@ -276,6 +278,8 @@ func _leave_behind(player: Node3D) -> Array:
 
 # Online, a joint raid (net_raid.gd) may keep me on a waiting screen until my friends are done: true = it did.
 func _net_finish(outcome: String) -> bool:
+	# Every ending passes here, after its losses: the bag is what really came home (the radio may name it, #1134).
+	RadioKnows.record(_gs, place_id, _gs.state["bag"])
 	var net := get_node_or_null("/root/Net")
 	return net != null and net.online and net.raid.finish(outcome, remaining)
 
