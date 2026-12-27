@@ -15,6 +15,7 @@ class Patch:
 	var nx := 0
 	var nz := 0
 	var h := PackedFloat32Array()
+	var pond := {}  # not empty: the flat floor is cut out under this patch and its ground goes below 0
 
 	func at(x: float, z: float) -> float:
 		var fx := (x - rect.position.x) / cell
@@ -44,6 +45,22 @@ static func clear() -> void:
 	on = false
 	_patches = []
 
+# Where the flat floor of the map must be cut out: under the ponds.
+static func holes() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for p in _patches:
+		if not p.pond.is_empty():
+			out.append(p.rect)
+	return out
+
+# How deep the water stands at x, z (0 = dry ground).
+static func water(x: float, z: float) -> float:
+	if on:
+		for p in _patches:
+			if not p.pond.is_empty() and p.rect.has_point(Vector2(x, z)):
+				return maxf(float(p.pond["water"]) - p.at(x, z), 0.0)
+	return 0.0
+
 static func at(x: float, z: float) -> float:
 	if on:
 		for p in _patches:
@@ -60,6 +77,7 @@ static func _grid(p: Dictionary, d: Dictionary) -> Patch:
 	var o := Patch.new()
 	var r: Array = p["rect"]
 	o.cell = float(d["cell"])
+	o.pond = p.get("pond", {})
 	o.nx = int(round((float(r[2]) - float(r[0])) / o.cell)) + 1
 	o.nz = int(round((float(r[3]) - float(r[1])) / o.cell)) + 1
 	o.rect = Rect2(r[0], r[1], (o.nx - 1) * o.cell, (o.nz - 1) * o.cell)
@@ -81,14 +99,24 @@ static func _grid(p: Dictionary, d: Dictionary) -> Patch:
 				y = _join(y, _scarp(sc, s))
 			var l := q / float(ro["lumps_m"])
 			y *= 1.0 + float(ro["lumps"]) * n.get_noise_2d(l.x - 90.0, l.y)
+			if not o.pond.is_empty():
+				y = _pond(o.pond, s)
 			var rim := minf(minf(q.x - o.rect.position.x, o.rect.end.x - q.x), minf(q.y - o.rect.position.y, o.rect.end.y - q.y))
 			y *= smoothstep(0.0, 1.0, rim / float(p["fade"]))
-			o.h[j * o.nx + i] = y if y > 0.004 else 0.0
+			o.h[j * o.nx + i] = y if absf(y) > 0.004 else 0.0
 	return o
 
 # Two hills that touch: the higher one counts, with the crease between them filled in a little.
 static func _join(a: float, b: float) -> float:
 	return maxf(a, b) + 0.35 * minf(a, b) * (1.0 - absf(a - b) / maxf(maxf(a, b), 0.001))
+
+# A hollow with a bank all round, level at the bottom.
+static func _pond(p: Dictionary, q: Vector2) -> float:
+	var c: Array = p["at"]
+	var r: Array = p["r"]
+	var l := (q - Vector2(c[0], c[1])).rotated(-deg_to_rad(p["deg"]))
+	var inside := (1.0 - Vector2(l.x / float(r[0]), l.y / float(r[1])).length()) * minf(r[0], r[1])
+	return -float(p["depth"]) * _ramp(inside / float(p["bank"]))
 
 static func _hill(hl: Array, q: Vector2) -> float:
 	var l := (q - Vector2(hl[0], hl[1])).rotated(-deg_to_rad(hl[4]))
@@ -137,7 +165,7 @@ static func build(zone: Depot6Zone, parent: Node3D, material: Material) -> Dicti
 		for j in p.nz - 1:
 			for i in p.nx - 1:
 				var k := j * p.nx + i
-				if p.h[k] + p.h[k + 1] + p.h[k + p.nx] + p.h[k + p.nx + 1] <= 0.0:
+				if p.pond.is_empty() and p.h[k] + p.h[k + 1] + p.h[k + p.nx] + p.h[k + p.nx + 1] <= 0.0:
 					continue
 				var c := [_corner(p, i, j), _corner(p, i + 1, j), _corner(p, i + 1, j + 1), _corner(p, i, j + 1)]
 				for t: int in [0, 1, 2, 0, 2, 3]:  # clockwise seen from above: the front side in Godot
@@ -185,7 +213,7 @@ static func paint(p: Depot6GroundMap.Painter) -> void:
 		for y in range(px.position.y, px.end.y):
 			for x in range(px.position.x, px.end.x):
 				var q := p.org + (Vector2(x, y) + Vector2(0.5, 0.5)) / p.res
-				if pt.at(q.x, q.y) <= 0.0:
+				if is_zero_approx(pt.at(q.x, q.y)):
 					continue
 				var w := 0.85 * smoothstep(float(ba["from"]), float(ba["to"]), slope(q.x, q.y))
 				if w > im.get_pixel(x, y).r:

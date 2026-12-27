@@ -7,6 +7,8 @@
   "bare": { "from": 21, "to": 33 },
   "_patches": "rect [x0, z0, x1, z1] = the only place where ground rises, down to nothing over `fade` m at its edge. hills: [x, z, radius along, radius across, degrees, height]. scarps: a line walked with the steep side on its left hand seen from above on the map (x right, z up); steep = metres from foot to crest, back = metres of the long slope behind, ends = metres over which it dies out at both ends",
   "patches": [
+    { "id": "pond", "_pond": "the old water pond of the steam sheds (#1155): the flat floor is cut out under rect; at = middle, r = half length and half width of the hollow, bank = metres from its rim to the level bottom, depth and water below the ground (m)", "rect": [26, -25.5, 44, -15], "fade": 0.8, "hills": [], "scarps": [],
+      "pond": { "at": [35, -20.3], "r": [8.3, 4.7], "deg": 4, "depth": 0.95, "bank": 2.5, "water": -0.3 } },
     { "id": "meadow", "rect": [-99.5, -39.8, -28, -19.5], "fade": 2.0,
       "hills": [[-37, -31, 7.5, 6, 12, 2.3], [-62.5, -23.8, 5.0, 3.4, -8, 1.1], [-91, -23.6, 5.5, 3.4, 6, 1.3]],
       "scarps": [{ "pts": [[-95, -29], [-84, -26.5], [-72, -29.5], [-60, -28], [-47, -31]], "h": 2.6, "steep": 5.8, "back": 9.0, "ends": 7.0 }] },

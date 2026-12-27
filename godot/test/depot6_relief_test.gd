@@ -50,7 +50,7 @@ func _run() -> void:
 	quit(0 if _fails.is_empty() else 1)
 
 func _hit(x: float, z: float) -> Dictionary:
-	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 6.0, z), Vector3(x, -0.5, z))
+	var q := PhysicsRayQueryParameters3D.create(Vector3(x, 6.0, z), Vector3(x, -1.5, z))
 	q.exclude = [_player.get_rid()]
 	return _space.intersect_ray(q)
 
@@ -64,10 +64,10 @@ func _test_ground(d: Dictionary) -> void:
 			var x := r.randf_range(p.rect.position.x, p.rect.end.x)
 			var z := r.randf_range(p.rect.position.y, p.rect.end.y)
 			var y := Depot6Relief.at(x, z)
-			_check(y >= 0.0, "a hole at %.1f, %.1f" % [x, z])
+			_check(y >= 0.0 or not p.pond.is_empty(), "a hole at %.1f, %.1f" % [x, z])
 			steepest = maxf(steepest, Depot6Relief.slope(x, z))
 			var h := _hit(x, z)
-			if y > 0.05 and not h.is_empty() and (h["collider"] as Node).name == "Relief":
+			if (y > 0.05 or not p.pond.is_empty()) and not h.is_empty() and (h["collider"] as Node).name == "Relief":
 				hills += 1
 				_check(absf((h["position"] as Vector3).y - y) < 0.01, "ground at %.2f, %.2f is %.3f high, at() says %.3f" % [x, z, (h["position"] as Vector3).y, y])
 		for k in 200:  # nothing ends in a step at the edge of a patch

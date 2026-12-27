@@ -1,0 +1,5 @@
+{
+  "_comment": "The angler's pond between the station and the loco shed of depot 6 (#1155, scripts/depot6/depot6_pond.gd). The hollow and the height of the water: relief.json, patch 'pond'. Map metres, y up.",
+  "_jetty": "the deck you walk on: x0, x1, y0, y1, z0, z1. It starts on the west bank; surface = the floor's name for steps and stones (stealth.json SURFACES)",
+  "jetty": { "box": [26.7, 33.0, 0.0, 0.14, -21.2, -19.9], "surface": "wood" }
+}
