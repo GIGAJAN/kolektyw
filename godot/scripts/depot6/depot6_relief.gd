@@ -228,7 +228,7 @@ static func groves() -> Array:
 		return o)
 
 # Where no tree of these groves may stand, as a question: call(x, z). On the meadow west of the station only the usual rules hold;
-# from the garages north also the beds and paths, the guards' beats, and the wrecks and stacks (#1154).
+# round the pond also its water and paths (#1155), from the garages north also the beds and paths, the guards' beats, and the wrecks and stacks (#1154).
 static func no_tree(areas: Dictionary, no: Dictionary) -> Callable:
 	var plots := Depot6WildPlots.blocked(areas)
 	var beats := beats()
@@ -236,7 +236,7 @@ static func no_tree(areas: Dictionary, no: Dictionary) -> Callable:
 	var band: Array = no["band"]
 	return func(x: float, z: float) -> bool:
 		if z <= 77.0:
-			return false
+			return Depot6Pond.no_tree(x, z)
 		if z <= float(band[0]):
 			return plots.call(x, z, 0.8)
 		var q := Vector2(x, z)

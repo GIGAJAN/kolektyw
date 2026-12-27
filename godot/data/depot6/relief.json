@@ -40,7 +40,8 @@
     { "x": 77.2, "z": 128.9, "rad": 3.2, "trees": 4, "shrubs": 4, "mix": 0.3 },
     { "x": 82.0, "z": 103.0, "rad": 2.8, "trees": 3, "shrubs": 4, "mix": 0.6 },
     { "x": 92.5, "z": 127.4, "rad": 3.6, "trees": 5, "shrubs": 4, "mix": 0.75 },
-    { "x": 40.5, "z": 122.0, "rad": 3.0, "trees": 4, "shrubs": 4, "mix": 0.5 }
+    { "x": 40.5, "z": 122.0, "rad": 3.0, "trees": 4, "shrubs": 4, "mix": 0.5 },
+    { "x": 41.0, "z": -15.0, "rad": 2.4, "trees": 3, "shrubs": 2, "mix": 0.8 }
   ],
   "_noTrees": "band = [z0, z1] round the first track and the beat along it; the rest = metres kept free beside the guards' beats, the trodden paths, the wrecks and stacks (north of the band). New groves go at the END of the list: the trees are planted in one go and the earlier ones must not move.",
   "groveSeed": 47, "noTrees": { "band": [93.8, 99.8], "beat": 1.2, "path": 1.0, "wreck": 1.0 }

@@ -6,6 +6,7 @@ class_name Depot6Pond
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
+const SET := "pond"
 
 static func build(parent: Node3D) -> Dictionary:
 	var d := GameData.load_data("depot6/pond")
@@ -33,6 +34,26 @@ static func build(parent: Node3D) -> Dictionary:
 	body.add_child(cs)
 	return {"jetty": AABB(cs.position - shape.size * 0.5, shape.size)}
 
+# What stands, lies and grows there, into a zone: the jetty's boards, the angler's place, the rubbish in the water, the reeds.
+static func dress(zone: Depot6Zone) -> Dictionary:
+	var d := GameData.load_data("depot6/pond")
+	for piece: String in d["things"]:
+		var t: Array = d["things"][piece]
+		var a := deg_to_rad(t[2])
+		Depot6Shapes.place(zone, SET, piece, {"o": Vector2(t[0], t[1]), "vv": Vector2(sin(a), cos(a)), "fy": 0.0})
+	for s: Array in d["solids"]:
+		zone.collider(s[0], s[1], s[2], s[3], s[4], s[5])
+	return {"grown": Depot6PondGrowth.build(zone, d)}
+
+# Where no tree of the new grove may stand (Depot6Relief.no_tree): in the hollow, on or beside a path, where people go down. Far from the
+# pond the answer is always no, so the groves of the meadow stay as they are.
+static func no_tree(x: float, z: float) -> bool:
+	var q := Vector2(x, z)
+	for r: Rect2 in Depot6Relief.holes():
+		if r.grow(4.0).has_point(q):
+			return Depot6Relief.at(x, z) < -0.02 or Depot6PondGrowth.clearance(GameData.load_data("depot6/pond")).call(q) < 0.8
+	return false
+
 # The mud on the finished ground map: all of the bottom and the shore, up the bank in tongues, and round it a little bare earth. Nothing
 # follows the rect of the patch, so the cut in the flat floor cannot be seen.
 static func paint(p: Depot6GroundMap.Painter, g: Dictionary) -> void:
@@ -50,6 +71,7 @@ static func paint(p: Depot6GroundMap.Painter, g: Dictionary) -> void:
 				var from := float(m["up"]) + float(m["wander"]) * (0.75 * Depot6GroundBlend._wave(n, q, float(m["wander_m"]), 14.0) + 0.35 * Depot6GroundBlend._wave(n, q, 0.8, 15.0))
 				_raise(p.imgs["mud"], x, y, smoothstep(from - soft, from + soft, down))
 				_raise(p.imgs["dirt"], x, y, 0.85 * smoothstep(from - float(m["earth"]) - soft, from - float(m["earth"]) + soft, down))
+	Depot6Infra._spots(p, "mud", GameData.load_data("depot6/pond")["trodden"], n)
 
 static func _raise(im: Image, x: int, y: int, w: float) -> void:
 	if w > im.get_pixel(x, y).r:

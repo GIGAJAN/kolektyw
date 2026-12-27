@@ -55,14 +55,14 @@ def main():
     # dust: long thin tongues, grain by grain, never a sheet
     tongue = n3(P, (2.4, 1, 0.42), sd + 4, 3)
     film = (0.4 + 0.6 * big) * ss(0.60 - 0.25 * k["dust"], 0.80 - 0.25 * k["dust"], tongue) * ss(0.03, 0.12, rag)
-    rgb = np.where((fine < 0.50 * film)[..., None], ramp(small, "DITCH_WATER FLOOR_DARK CINDER MORTAR_DARK".split()), rgb)
+    rgb = np.where((fine < 0.26 * film)[..., None], ramp(small, "DITCH_WATER MUD FLOOR_DARK CINDER".split()), rgb)
     # grease from the sheds: rings of three dull colours, broken up
     ox, oz, orad = k["oil"]
     far = np.hypot(X - ox, Z - oz) / orad + 1.1 * (n3(P, 0.7, sd + 5, 2) - 0.5)
     q = n3(P, (1.5, 1, 0.55), sd + 10, 2)
     band = np.sin(q * 46)
     grease = (far < 0.9) & (np.abs(band) > 0.62) & (fine > 0.35) & (small > 0.40)
-    rgb = np.where(grease[..., None], np.where((band > 0)[..., None], PAL["GUARD_COAT"], np.where((q > 0.52)[..., None], PAL["LOCUST_POD"], PAL["FLOOR_DARK"])), rgb)
+    rgb = np.where(grease[..., None], np.where((band > 0)[..., None], PAL["GUARD_COAT_DARK"], np.where((q > 0.52)[..., None], PAL["LOCUST_POD"], PAL["FLOOR_DARK"])), rgb)
     # duckweed: what the west wind pushed over to the reeds, rafts torn off it, a thin beard along the rest of the shore
     lx, lz, lr = k["lee"]
     lee = ss(1.15, 0.25, np.hypot((X - lx) * 0.9, Z - lz) / lr + 0.5 * (big - 0.5))
@@ -72,7 +72,7 @@ def main():
     thin = (m > 0.93 - k["scum"]) & ~raft & (fine > 0.66)
     green = n3(P, 0.5, sd + 7, 3) > 0.40
     t = 0.45 + 0.9 * (small - 0.5) + 0.5 * (fine - 0.5)
-    skin = np.where(green[..., None], ramp(t, "DITCH_WATER GRASS_DARK MOSS MOSS_LIGHT".split()), ramp(t, "MUD WOOD_DARK DIRT WOOL_DARK".split()))
+    skin = np.where(green[..., None], ramp(t, "DITCH_WATER GRASS_DARK GRASS_DULL MOSS".split()), ramp(t, "MUD WOOD_DARK DIRT WOOL_DARK".split()))
     rgb = np.where((raft | thin)[..., None], skin, rgb)
     solid = raft | thin | grease
     # the shore: mud showing through, then a crust of scum along it, thick here and missing there
