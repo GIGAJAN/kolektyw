@@ -188,7 +188,7 @@ func _build() -> void:
 	var depot2 := GameData.load_data("depot2")
 	var st: Dictionary = cfg["streaming"]
 	var zone_cell: Dictionary = st["zoneCell"]
-	var names := (cfg["zones"] as Dictionary).keys() + ["base", "ground", "tracks", "rolling", "fences", "trees", "old", "bounds", "levels", "footbridge", "bar"]
+	var names := (cfg["zones"] as Dictionary).keys() + ["base", "ground", "tracks", "rolling", "fences", "trees", "old", "bounds", "levels", "footbridge", "bar", "busStop"]
 	for n in names:
 		zones[n] = Depot6Zone.new(n, cfg, float(zone_cell.get(n, st["cell"])))
 
@@ -264,14 +264,14 @@ func _build() -> void:
 	var bridge := [Depot6Levels.rect(bld["BRIDGE"]["deck"])]  # the footbridge and its stairs (#724): nothing grows there, its floor is steel
 	for s: Dictionary in bld["BRIDGE"]["stairs"]:
 		bridge.append(Depot6Levels.rect(s["rect"]))
-	var bushes := Depot6Ground.areas_and_roads(zones["ground"], areas, cfg, holes, trk["TRACKS"], bridge)
+	var bushes := Depot6Ground.areas_and_roads(zones["ground"], areas, cfg, holes, trk["TRACKS"], bridge + [Depot6BusStop.rect()])  # the bus stop (#1152) is not in `bridge`: that list also says what is steel
 	yard_slabs = Depot6YardSlabs.build(zones["ground"], areas, bld["ITEMS"])  # old concrete slabs over the warehouse yard
 	for f in areas["FENCES"]:
 		if Depot6MeshFence.is_mesh(f):
 			Depot6MeshFence.place(zones["fences"], f)
 		else:
 			Depot6Ground.fence(zones["fences"], f, cfg)
-	tree_info = Depot6Trees.build(zones["trees"], areas, trk, bld["ITEMS"], dry + bridge, GATE_SPAWN)  # groves of birches, locusts and shrubs (#490)
+	tree_info = Depot6Trees.build(zones["trees"], areas, trk, bld["ITEMS"], dry + bridge + [Depot6BusStop.rect()], GATE_SPAWN)  # groves of birches, locusts and shrubs (#490)
 	Depot6Poplars.colliders(zones["trees"])  # the planted poplars' trunks (#1098)
 	var tracks := Depot6Tracks.build(zones["tracks"], cells, rects_by_id, trk["TRACKS"], bld["ITEMS"], cfg)
 	Depot6Tracks.furniture(zones["tracks"], trk, cfg)
@@ -332,6 +332,7 @@ func _build() -> void:
 	var world_seed := int(get_node("/root/GameState").state["worldSeed"])
 	var heat := Depot6HeatNode.build(zones["heatNode"], cells.zone_of("wezel") as Depot6Zone, cfg, world_seed, _loot_day)  # the rival scrap collector's old heat node (#1103)
 	Depot6WaterStation.build(zones["water"], cells.zone_of("suw") as Depot6Zone)  # the old water works by the way to the car (#1125)
+	Depot6BusStop.build(zones["busStop"])  # the concrete bus stop by the station road (#1152)
 	Depot6CastSkin.build(zones.values() + cells.cells.map(func(c: Dictionary) -> Depot6Zone: return c["zone"]))  # photo concrete on whatever is still painted (#1020)
 
 	# 6. nodes: meshes (switched by distance) and colliders
