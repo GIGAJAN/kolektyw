@@ -132,7 +132,7 @@ func _test_porch() -> void:
 				break
 			await physics_frame
 		var goal := Vector3(22.0, 0.0, 68.5)
-		var path := NavigationServer3D.map_get_path(map, Vector3(13.0, 0.0, 60.0), goal, true)
+		var path := Depot6Nav.path_on(map, Vector3(13.0, 0.0, 60.0), goal)  # as the guards search: map_get_path gives up after 4096 polygons
 		var through := false
 		for i in range(1, path.size()):
 			var hit: Variant = Geometry2D.segment_intersects_segment(Vector2(path[i - 1].x, path[i - 1].z), Vector2(path[i].x, path[i].z), Vector2(16.5, 67.9), Vector2(16.5, 69.1))

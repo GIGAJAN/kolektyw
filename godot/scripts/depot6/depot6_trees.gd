@@ -5,6 +5,7 @@
 class_name Depot6Trees
 extends RefCounted
 
+const GameData := preload("res://scripts/game_data.gd")
 const SEED := 77
 const CELL := 50.0
 const EDGE_STEP := 20.0
@@ -140,7 +141,7 @@ static func _spray(b: Batch, at: Vector3, size: float, tile: int, r: RandomNumbe
 static func _birch(b: Batch, x: float, z: float, r: RandomNumberGenerator, s: float) -> float:
 	var h := (4.5 + r.randf() * 3.5) * s
 	var lean := Vector3((r.randf() - 0.5) * 0.5, 1.0, (r.randf() - 0.5) * 0.5).normalized()
-	var base := Vector3(x, 0.0, z)
+	var base := Vector3(x, Depot6Relief.at(x, z) - 0.05 * signf(Depot6Relief.at(x, z)), z)
 	var top := base + lean * h
 	_limb(b, base, top, 0.12 * s, 0.03 * s, BIRCH, 6, x)
 	# a few thin branches from the upper half, and the odd spray of leaves left
@@ -159,7 +160,7 @@ static func _birch(b: Batch, x: float, z: float, r: RandomNumberGenerator, s: fl
 
 static func _robinia(b: Batch, x: float, z: float, r: RandomNumberGenerator, s: float) -> float:
 	# a crooked trunk in three kinks, forking at the top
-	var p := Vector3(x, 0.0, z)
+	var p := Vector3(x, Depot6Relief.at(x, z) - 0.05 * signf(Depot6Relief.at(x, z)), z)
 	var pts: Array = [p]
 	for i in 3:
 		p = p + Vector3((r.randf() - 0.5) * 0.9 * s, (1.1 + r.randf() * 0.8) * s, (r.randf() - 0.5) * 0.9 * s)
@@ -200,11 +201,11 @@ static func _shrub(b: Batch, x: float, z: float, r: RandomNumberGenerator, s: fl
 		r.randf()  # keeps the draws in step: the trunks after this shrub stay where their colliders were
 		for k in 2:
 			var a := yaw + k * PI * 0.5
-			b.card(Vector3(at.x, -0.05, at.z), Vector3(cos(a), 0.0, sin(a)) * size * 1.15, Vector3(0, tall, 0) + lean, tile, mirror != (k == 1))
+			b.card(Vector3(at.x, Depot6Relief.at(at.x, at.z) - 0.05, at.z), Vector3(cos(a), 0.0, sin(a)) * size * 1.15, Vector3(0, tall, 0) + lean, tile, mirror != (k == 1))
 	# bare twigs sticking out of it
 	for i in 4:
 		var a := r.randf() * TAU
-		var from := Vector3(x, 0.0, z)
+		var from := Vector3(x, Depot6Relief.at(x, z), z)
 		_limb(b, from, from + Vector3(cos(a) * 0.9 * s, (1.0 + r.randf() * 0.9) * s, sin(a) * 0.9 * s), 0.025, 0.008, THIN, 3)
 
 # Where the groves go: one at every hand-placed TREES spot, a ring along the map edge every 20 m (kept clear of everything).
@@ -237,9 +238,9 @@ static func plan(areas: Dictionary, trk: Dictionary, env: Depot6TreesEnv) -> Arr
 	return groves
 
 # Grows every grove. Returns {cells: {key: Batch}, trunks: [[x, z, half width]], shrubs: n}.
-static func generate(groves: Array, env: Depot6TreesEnv) -> Dictionary:
+static func generate(groves: Array, env: Depot6TreesEnv, seed_ := SEED + 1, no := Callable()) -> Dictionary:
 	var r := RandomNumberGenerator.new()
-	r.seed = SEED + 1
+	r.seed = seed_
 	var cells := {}
 	var trunks: Array = []
 	var shrubs := 0
@@ -250,27 +251,27 @@ static func generate(groves: Array, env: Depot6TreesEnv) -> Dictionary:
 		var b: Batch = cells[key]
 		env.localise(g["x"], g["z"], g["rad"], g["strict"])
 		for i in int(g["trees"]):
-			var at := _place(g, env, r)
+			var at := _place(g, env, r, no)
 			if at.x > 1e8:
 				continue
 			var s := 0.7 + r.randf() * 0.5
 			var trunk := _birch(b, at.x, at.y, r, s) if r.randf() < float(g["mix"]) else _robinia(b, at.x, at.y, r, s)
 			trunks.append([at.x, at.y, trunk + 0.05])
 		for i in int(g["shrubs"]):
-			var at2 := _place(g, env, r)
+			var at2 := _place(g, env, r, no)
 			if at2.x > 1e8:
 				continue
 			_shrub(b, at2.x, at2.y, r, 0.7 + r.randf() * 0.7)
 			shrubs += 1
 	return {"cells": cells, "trunks": trunks, "shrubs": shrubs}
 
-static func _place(g: Dictionary, env: Depot6TreesEnv, r: RandomNumberGenerator) -> Vector2:
+static func _place(g: Dictionary, env: Depot6TreesEnv, r: RandomNumberGenerator, no := Callable()) -> Vector2:
 	for tries in 30:
 		var a := r.randf() * TAU
 		var d := sqrt(r.randf()) * float(g["rad"])
 		var x: float = g["x"] + cos(a) * d
 		var z: float = g["z"] + sin(a) * d
-		if env.open(x, z):
+		if env.open(x, z) and not (no.is_valid() and no.call(x, z)):
 			return Vector2(x, z)
 	return Vector2(1e9, 1e9)
 
@@ -279,14 +280,18 @@ static func build(zone: Depot6Zone, areas: Dictionary, trk: Dictionary, items: A
 	var env := Depot6TreesEnv.make(areas, trk, items, holes, spawn)
 	var groves := plan(areas, trk, env)
 	var out := generate(groves, env)
-	for t in out["trunks"]:
-		zone.collider(t[0] - t[2], t[0] + t[2], 0.0, TRUNK_TOP, t[1] - t[2], t[1] + t[2])
+	var hills := GameData.load_data("depot6/relief")
+	var beds := Depot6WildPlots.blocked(areas)
+	var far := float(hills["treesNotBeyond"])
+	var more := generate(Depot6Relief.groves(), env, int(hills["groveSeed"]), func(x: float, z: float) -> bool: return z > far or (z > 77.0 and beds.call(x, z, 0.8)))  # the groves on the hills (#1147)
+	for t in out["trunks"] + more["trunks"]:
+		var y := Depot6Relief.at(t[0], t[1])
+		zone.collider(t[0] - t[2], t[0] + t[2], maxf(y - 0.5, 0.0), y + TRUNK_TOP, t[1] - t[2], t[1] + t[2])
 	var tris := 0
-	for key in out["cells"]:
-		var b: Batch = out["cells"][key]
+	for b: Batch in (out["cells"] as Dictionary).values() + (more["cells"] as Dictionary).values():
 		var m := b.mesh()
 		if m.is_empty():
 			continue
 		zone.custom_meshes.append(m)
 		tris += b.v.size() / 3
-	return {"groves": groves.size(), "trunks": out["trunks"].size(), "shrubs": out["shrubs"], "meshes": zone.custom_meshes.size(), "tris": tris}
+	return {"groves": groves.size(), "trunks": out["trunks"].size(), "shrubs": out["shrubs"], "meshes": zone.custom_meshes.size(), "tris": tris, "more": more["trunks"]}

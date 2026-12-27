@@ -22,6 +22,9 @@ var bar: Depot6Bar  # «ПРОМИЛЬЧИК» right of the station (#1123); dep
 var holes: Array[Rect2] = []  # ground holes (x, z, w, d): the transfer-table pit, inspection pits, the tunnel, stairs down
 var cfg := {}
 var tree_info := {}  # groves, trunks, shrubs, meshes, tris of the groves (#490), read by the tests
+var relief := {}  # hills and scarps (Depot6Relief.build, #1147), read by the test
+var wild_plots := {}  # the wild allotments (Depot6WildPlots.build, #1147), read by the test
+var infra := {}  # poles, heat channel, pump and paths between the places (Depot6Infra.build, #1147), read by the test
 var vl10 := {}  # the VL10 under repair in the loco hall (#494): collider spots and bounds, read by the test
 var garages := {}  # garage leaves and interiors (Depot6Garages.build, stage 6c part B1), read by the tests
 var booth := {}  # foreman's glass booth on the gallery of the loco hall (Depot6ForemanBooth.build, #608), read by the tests
@@ -47,6 +50,7 @@ func _ready() -> void:
 	if places != null:
 		places.autostart = false
 	var t0 := Time.get_ticks_usec()
+	Depot6Relief.start()  # before _build(): trees, grass and loose things stand on the hills (#1147)
 	_build()
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	nav.start(self, GATE_SPAWN)  # before update_cells(): every hall interior still has its colliders
@@ -121,6 +125,7 @@ func _add_loot() -> void:
 func _exit_tree() -> void:
 	Depot6Character.clear()  # other places keep the plain wear layers
 	Depot6GroundMap.clear()
+	Depot6Relief.clear()
 	Depot6Shapes.clear()
 
 func _process(delta: float) -> void:
@@ -237,6 +242,7 @@ func _build() -> void:
 		holes.append(h)
 	holes.append_array(Depot6WaterStation.holes())  # the settling basins of the water works (#1125)
 	Depot6Ground.base(zones["base"], map, cfg, holes)
+	relief = Depot6Relief.build(zones["base"], self, Depot6GroundMap.material())  # zone "base" is never switched off
 	var bridge := [Depot6Levels.rect(bld["BRIDGE"]["deck"])]  # the footbridge and its stairs (#724): nothing grows there, its floor is steel
 	for s: Dictionary in bld["BRIDGE"]["stairs"]:
 		bridge.append(Depot6Levels.rect(s["rect"]))
@@ -259,6 +265,8 @@ func _build() -> void:
 	vl10 = Depot6VL10.build(zone_for, trk["TRACKS"], cfg)  # the VL10 under repair in the loco hall (#494)
 	Depot6Old.station(zones["old"], bld["ITEMS"], cfg)
 	Depot6GraveyardGrowth.build(zones["old"], areas, depot2["GRAVEYARD"], cfg)  # tall grass and bushes in the wagon graveyard (#558); the wagons are an old model below
+	wild_plots = Depot6WildPlots.build(zones["old"])  # beds, palings, the leaning shed and the heap of sleepers south of it (#1147)
+	infra = Depot6Infra.build(zones["old"])  # dead poles, a heat channel, a pump: what once tied these places together (#1147)
 	var platform := Depot6OldPlatform.build(zones["old"], cfg, GameData.load_data("depot6/lamps"))  # benches and lamp posts on the platform (#554)
 	old_models = Depot6OldModels.build(self, bld["ITEMS"], cfg)  # old JS buildings as their own models, not grey boxes (#461)
 	Depot6TailLamps.build(self, float(cfg["tracks"]["railTop"]), float((st["zoneRange"] as Dictionary).get("yard", st["range"])), float(st["margin"]))  # dead tail lanterns on three wrecks, rarely lit (#1135)

@@ -50,7 +50,7 @@ func _run() -> void:
 	_check(mat.get_shader_parameter("map_on") == 1.0 and mat.get_shader_parameter("map_ballast") != null, "the shader should hold the map")
 	for prm in mat.shader.get_shader_uniform_list():  # samplers only for the ground map and the photo pictures (#692)
 		var pn := String(prm["name"])
-		_check(prm["type"] != TYPE_OBJECT or pn.begins_with("map_") or pn in ["pics", "masks"], "unknown texture: %s" % pn)
+		_check(prm["type"] != TYPE_OBJECT or pn.begins_with("map_") or pn in ["pics", "masks", "track_pics"], "unknown texture: %s" % pn)
 	_check_pictures(mat)
 	# the worn crossing at the east gatehouse (#724) lies on the ring road, and only while depot 6 is loaded
 	var cr: Vector4 = mat.get_shader_parameter("cross_rect")
@@ -119,6 +119,7 @@ func _run() -> void:
 	_check(not Depot6GroundMap.on and Depot6GroundMap.images.is_empty(), "the map should be off after leaving depot 6")
 	_check(Depot6GroundMap.material().get_shader_parameter("map_on") == 0.0, "the shader should be switched off")
 	_check(Depot6GroundMap.material().get_shader_parameter("cross_rect") == Vector4(), "no crossing outside depot 6")
+	_check(Depot6GroundMap.material().get_shader_parameter("blend_rect") == Vector4(), "no scattered track ballast outside depot 6 (#1147)")
 	if _fails.is_empty():
 		print("DEPOT6_GROUND_MAP OK")
 		quit(0)

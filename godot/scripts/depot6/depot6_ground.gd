@@ -31,6 +31,9 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 	var bushes := []
 	var yard := Depot6YardSlabs.yard_rect(areas)  # paved with slabs (Depot6YardSlabs): earth under them, no road boxes inside
 	var road_holes := holes + [yard]
+	var flat := holes.duplicate()  # where places melt into each other (#1147) no patch may end in a step: the ground plane under them has their look
+	for q: Array in (GameData.load_data("depot6/ground").get("blend", {}) as Dictionary).get("flat", []):
+		flat.append(Rect2(q[0], q[1], float(q[2]) - float(q[0]), float(q[3]) - float(q[1])))
 	for a in areas["AREAS"]:
 		var colour: Variant = (g["areaColor"] as Dictionary).get(a["kind"])
 		if colour == null:
@@ -38,7 +41,7 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 		if a["kind"] != "cemetery":  # the gravel patch keeps its own tile
 			colour = GROUND
 		var r: Dictionary = a["rect"]
-		zone.box_cut(r["x0"], r["x1"], 0.0, float(GameData.load_data("depot6/yard_slabs")["earthTop"]) if a["kind"] == "yardGround" else float(top["area"]), r["z0"], r["z1"], colour, holes, false)
+		zone.box_cut(r["x0"], r["x1"], 0.0, float(GameData.load_data("depot6/yard_slabs")["earthTop"]) if a["kind"] == "yardGround" else float(top["area"]), r["z0"], r["z1"], colour, flat, false)
 		if a["kind"] == "thicket":  # a few low bushes so the patch is not a plain rectangle
 			for i in int(g["bushes"]["count"]):
 				var w := 1.2 + rng.randf() * 1.6
@@ -66,7 +69,8 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 		else:
 			_strip(zone, rd["pts"], rd["w"], top["road"], GROUND, road_holes)
 	for p in areas["PATHS"]:
-		_strip(zone, p["pts"], p["w"], top["path"], GROUND, holes)
+		if not p.get("winds", false):  # a winding path is drawn on the ground map only
+			_strip(zone, p["pts"], p["w"], top["path"], GROUND, holes)
 	return bushes
 
 static func _clear_of_tracks(x: float, z: float, clear: float, tracks: Array) -> bool:
