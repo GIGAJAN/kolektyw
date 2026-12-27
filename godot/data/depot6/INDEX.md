@@ -8,9 +8,9 @@ Coordinates: x west→east, z south→north, y up, metres, rounded to 0.1. `Lnnn
 _comment@1 "How depot 6 wak…" · time@2 D4 · points@8 D11 · levels@21 D4 · calm@27 D4 · gaps@33 D12 · routes@47 D4 · lines@53 D7 · sounds@62 D10
 effectDelay@93 4 · _effectDelay@94 "seconds between…" · effects@95 D4 · caps@101 D3
 
-## areas.json (1143 lines)
-AREAS@1 L14 · CHANGES@141 L18 · CROSSINGS@161 L0 · FENCES@162 L3 · GAME_NOTES@322 L7 · LOGISTICS@331 L9 · NOTES@342 L16 · PATHS@479 L15 · PIPES@650 L5
-ROADS@717 L22 · TREES@1028 L19 · VEHICLES@1106 L3
+## areas.json (1144 lines)
+AREAS@1 L14 · CHANGES@141 L18 · CROSSINGS@161 L0 · FENCES@162 L3 · GAME_NOTES@322 L7 · LOGISTICS@331 L9 · NOTES@342 L16 · PATHS@479 L15 · PIPES@650 L4
+ROADS@704 L21 · TREES@1001 L17 · VEHICLES@1071 L6
 ### FENCES (3)
 - water · L165 · mesh · x 38…98 · z 134…154 · 5 pts 38,134→38,134 · in suw
 - works · L170 · x -98…27 · z 12.8…155 · 5 pts -98,12.8→-98,12.8 · in kuznia
@@ -19,33 +19,35 @@ ROADS@717 L22 · TREES@1028 L19 · VEHICLES@1106 L3
 - wild · L542 · x 34.5…100 · z 86.9…90.2 · 10 pts 34.5,90.2→100,89.2
 - wildGarages · L637 · x 59…63 · z 77.2…90.1 · 4 pts 59.5,77.2→63,90.1
 - wildWagons · L644 · x 63…66 · z 90.1…95.5 · 3 pts 63,90.1→66,95.5
-### ROADS (22)
-- alley · L912 · alejka 7,5 m · x 34…72 · z 63.5…71
-- coal · L846 · x 7…10 · z 71 · 2 pts
-- forge · L860 · x -27.5 · z 91.2…102 · 2 pts
-- foundry · L810 · x -60…-6 · z 130…143.5 · 4 pts -60,143.5→-6,130 · in odlewnia
-- north · L773 · x -59 · z 105…156 · 2 pts
-- office · L832 · x 1.5 · z 98.5…102 · 2 pts
-- oil · L787 · x 13 · z 105…133 · 2 pts
-- oilTurn · L801 · x -6…10 · z 127…133
-- outer · L884 · x 31.5 · z 33…156 · 2 pts
-- ring · L720 · x -94…56 · z 33…105 · 6 pts -94,105→56,48.5 · in table
-- shedRoad · L978 · x 22.5…86 · z -34.5 · 2 pts
-- shedStub1 · L1001 · x 63 · z -32…-28 · 2 pts
-- shedStub2 · L1015 · x 84 · z -32…-30 · 2 pts
-- station · L956 · x -22.5…22.5 · z -41…-24.5 · 4 pts -22.5,-41→22.5,-41
-- turnGar · L922 · zawracanie · x 72…86 · z 59.7…74.7
-- turnSW · L874 · plac manewrowy · x -97…-68 · z 14.5…21.5
-- turnShed · L992 · x 86…97 · z -38.5…-30.5
-- water · L898 · x 31.5…64 · z 139 · 2 pts
-- west · L750 · x -95 · z 18…105 · 2 pts
-- westTurn · L764 · x -93…-90.5 · z 98…102
-- yardRoad · L932 · x 56…82 · z 48.5 · 2 pts
-- yardTurn · L946 · plac · x 82…96 · z 43…54
-### VEHICLES (3)
-- lorryOut1 · L1121 · x 34.7…37.2 · z 110…118.5
-- lorryOut2 · L1132 · x 34.7…37.2 · z 120.5…129
-- lorryWorks · L1109 · x 20…22.5 · z 112…120.5 · in parkCiez
+### ROADS (21)
+- alley · L885 · alejka 7,5 m · x 34…72 · z 63.5…71
+- coal · L819 · x 8…10 · z 71 · 2 pts
+- forge · L833 · x -27.5 · z 91.2…102 · 2 pts
+- foundry · L797 · x -60…-6 · z 130…143.5 · 4 pts -60,143.5→-6,130 · in odlewnia
+- north · L760 · x -59 · z 105…156 · 2 pts
+- oil · L774 · x 13 · z 105…133 · 2 pts
+- oilTurn · L788 · x -6…10 · z 127…133
+- outer · L857 · x 31.5 · z 33…156 · 2 pts
+- ring · L707 · x -94…56 · z 33…105 · 6 pts -94,105→56,48.5 · in table
+- shedRoad · L951 · x 22.5…86 · z -34.5 · 2 pts
+- shedStub1 · L974 · x 63 · z -32…-28 · 2 pts
+- shedStub2 · L988 · x 84 · z -32…-30 · 2 pts
+- station · L929 · x -22.5…22.5 · z -41…-24.5 · 4 pts -22.5,-41→22.5,-41
+- turnGar · L895 · zawracanie · x 72…86 · z 59.7…74.7
+- turnSW · L847 · plac manewrowy · x -97…-68 · z 14.5…21.5
+- turnShed · L965 · x 86…97 · z -38.5…-30.5
+- water · L871 · x 31.5…64 · z 139 · 2 pts
+- west · L737 · x -95 · z 18…105 · 2 pts
+- westTurn · L751 · x -93…-90.5 · z 98…102
+- yardRoad · L905 · x 56…82 · z 48.5 · 2 pts
+- yardTurn · L919 · plac · x 82…96 · z 43…54
+### VEHICLES (6)
+- lorryOut1 · L1122 · x 34.7…37.2 · z 110…118.5
+- lorryOut2 · L1133 · x 34.7…37.2 · z 120.5…129
+- lorryWorks1 · L1074 · x -10.9…-8.4 · z 110.3…117 · in parkMasz
+- lorryWorks2 · L1086 · x -5.7…-3.2 · z 110.3…117 · in parkMasz
+- lorryWorks3 · L1098 · x -0.5…2.1 · z 110.3…117 · in parkMasz
+- lorryWorks4 · L1110 · x 4.8…7.3 · z 110.3…117 · in parkMasz
 
 ## bar.json (14 lines)
 _comment@1 "The station bar…" · at@2 L3 · ry@3 180 · shellDraw@4 90 · interiorDraw@5 30 · margin@6 3 · fadeBegin@7 45 · fadeLength@8 10
@@ -59,74 +61,65 @@ depot@1 L21 · BOXES@24 L6 · size@32 L3 · tools@33 D6 · snapRadius@41 0.8 · 
 doorSeconds@45 0.4 · doorAngle@46 -165 · drawRangeM@47 60 · openVolume@48 0.4 · openNoise@49 D2 · pullNoise@50 D2 · wallDropM@51 0.8 · power@52 D25
 walk@79 D3 · pose@80 D5 · arc@81 0 · torch@82 D8 · caption@83 D2 · words@84 D15
 
-## buildings.json (1039 lines)
-BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L72 · ROOMS@1004 L7 · TANKS@1013 L3 · _parts@1030 L6
+## buildings.json (859 lines)
+BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L61 · ROOMS@824 L7 · TANKS@833 L3 · _parts@850 L6
 ### BRIDGE (2)
 - stairsN · L12 · x 32.4…41.4 · z 19.2…21
 - stairsS · L21 · x 22.6…30.6 · z -7…-5.2 · in peron
-### ITEMS (62)
-- bar · L890 · oldObj/bar ПРОМИЛЬЧИК · x -23.4…-14 · z -19.9…-13
-- biuro · L333 · new/BIURO ZAKŁADU · x -95.5…-63.5 · z 140.5…152.5
-- budka · L938 · oldObj/budka · x 33.5…38.5 · z -12…-8
-- budkaWag · L557 · new/budka · x 61.5…66.5 · z 29…33.5
-- bund · L493 · bund/zbiorniki oleju napędowego … · x -8…24 · z 134…152
-- dworzec · L867 · oldObj/dworzec · x -12.3…12.3 · z -13…-5
-- dystr · L480 · oldObj · x 2…3.4 · z 125.6…126.8
-- g1_0 · L678 · new · x 40…43 · z 57.7…63.2
-- g1_1 · L689 · new · x 43…46 · z 57.7…63.2
-- g1_2 · L700 · new · x 46…49 · z 57.7…63.2
-- g1_3 · L711 · new · x 49…52 · z 57.7…63.2
-- g1_4 · L722 · new · x 52…55 · z 57.7…63.2
-- g1_5 · L733 · new · x 55…58 · z 57.7…63.2
-- g1_6 · L744 · new · x 58…61 · z 57.7…63.2
-- g1_7 · L755 · new · x 61…64 · z 57.7…63.2
-- g1_8 · L766 · new · x 64…67 · z 57.7…63.2
-- g1_9 · L777 · new · x 67…70 · z 57.7…63.2
-- g2_0 · L579 · new · x 40…43 · z 71.3…76.7
-- g2_1 · L590 · new · x 43…46 · z 71.3…76.7
-- g2_2 · L601 · new · x 46…49 · z 71.3…76.7
-- g2_3 · L612 · new · x 49…52 · z 71.3…76.7
-- g2_4 · L623 · new · x 52…55 · z 71.3…76.7
-- g2_5 · L634 · new · x 55…58 · z 71.3…76.7
-- g2b_0 · L645 · new · x 61…64 · z 71.3…76.7
-- g2b_1 · L656 · new · x 64…67 · z 71.3…76.7
-- g2b_2 · L667 · new · x 67…70 · z 71.3…76.7
-- garMur · L825 · oldObj/garaże · x 86…92 · z 59.7…74.7
-- garaz · L401 · new/garaż zakładowy · x -20…-6 · z 112…125.5
-- kantor · L158 · oldObj/biuro kierownika · x -5…8 · z 88.5…98.5
-- kontenery · L442 · oldObj/kontenery (obecne) · x -1…6 · z 114…117 · in placZlomu
-- kotlownia · L143 · oldObj/kotłownia · x -3…6 · z 78…85
-- lokomotywownia · L954 · new/LOKOMOTYWOWNIA · x 56…96 · z -28…-9.5
-- magFarb · L86 · new/magazyn · x -66…-59 · z 14.5…21
-- magMat · L231 · new/magazyn · x 18…25 · z 79…98
-- magazyn · L520 · oldObj/magazyn (obecny, przesunięt… · x 67…95 · z 32…44.5
-- nastawnia · L909 · oldObj/nastawnia · x -90…-84 · z -14…-8
-- odlewnia · L277 · new/ODLEWNIA · x -46…-22 · z 109…140
-- osadniki · L814 · basin/osadniki · x 40…60 · z 143…152.5
-- parkCiez · L454 · lot/parking · x 17…25 · z 110…126
-- parkOs · L390 · lot/parking · x -56.5…-51 · z 147…153.5
-- parkUAZ · L194 · lot/parking UAZ · x 18…25 · z 46…54
-- peron · L836 · platform/peron (+16 m na wschód) · x -35…33.5 · z -7.2…-1.7
-- piasek · L311 · lot/zasieki piasku · x -50…-41 · z 147…153
-- piaskownica · L994 · new/piaskownica · x 80…88 · z -30…-24 · in lokomotywownia
-- placWoz · L121 · lot/plac wózków · x -4…7 · z 45.5…58
-- placZlomu · L427 · lot/plac złomu · x -3…8 · z 112…125
-- pompownia · L469 · new/pompownia · x 17…22 · z 128…132.5
-- portiernia · L183 · new/portiernia · x 19…23 · z 38…42
-- rampa · L545 · dock/rampa · x 78…95 · z 27.9…32
-- sklBlach · L322 · lot/skład blach · x -39…-28 · z 147…153
-- sklSzyn · L110 · lot/skład szyn (stojaki 28 m, r… · x -4…24 · z 20.5…24.5
-- skrzydlo · L879 · oldObj/skrzydło dworca · x -4.5…4.5 · z -18…-13
-- sprez · L266 · new/sprężarkownia · x -54…-48 · z 112…118
-- stolowka · L205 · new/stołówka · x 18…25 · z 58…73
-- suw · L799 · new/stacja uzdatniania wody · x 67…91 · z 138…149
+### ITEMS (53)
+- bar · L710 · oldObj/bar ПРОМИЛЬЧИК · x -23.4…-14 · z -19.9…-13
+- biuro · L198 · new/BIURO ZAKŁADU · x -95.5…-63.5 · z 140.5…152.5
+- budka · L758 · oldObj/budka · x 33.5…38.5 · z -12…-8
+- budkaWag · L377 · new/budka · x 61.5…66.5 · z 29…33.5
+- bund · L313 · bund/zbiorniki oleju napędowego … · x -8…24 · z 134…152
+- dworzec · L687 · oldObj/dworzec · x -12.3…12.3 · z -13…-5
+- dystr · L300 · oldObj · x 2…3.4 · z 125.6…126.8 · in parkMasz
+- g1_0 · L498 · new · x 40…43 · z 57.7…63.2
+- g1_1 · L509 · new · x 43…46 · z 57.7…63.2
+- g1_2 · L520 · new · x 46…49 · z 57.7…63.2
+- g1_3 · L531 · new · x 49…52 · z 57.7…63.2
+- g1_4 · L542 · new · x 52…55 · z 57.7…63.2
+- g1_5 · L553 · new · x 55…58 · z 57.7…63.2
+- g1_6 · L564 · new · x 58…61 · z 57.7…63.2
+- g1_7 · L575 · new · x 61…64 · z 57.7…63.2
+- g1_8 · L586 · new · x 64…67 · z 57.7…63.2
+- g1_9 · L597 · new · x 67…70 · z 57.7…63.2
+- g2_0 · L399 · new · x 40…43 · z 71.3…76.7
+- g2_1 · L410 · new · x 43…46 · z 71.3…76.7
+- g2_2 · L421 · new · x 46…49 · z 71.3…76.7
+- g2_3 · L432 · new · x 49…52 · z 71.3…76.7
+- g2_4 · L443 · new · x 52…55 · z 71.3…76.7
+- g2_5 · L454 · new · x 55…58 · z 71.3…76.7
+- g2b_0 · L465 · new · x 61…64 · z 71.3…76.7
+- g2b_1 · L476 · new · x 64…67 · z 71.3…76.7
+- g2b_2 · L487 · new · x 67…70 · z 71.3…76.7
+- garMur · L645 · oldObj/garaże · x 86…92 · z 59.7…74.7
+- lokomotywownia · L774 · new/LOKOMOTYWOWNIA · x 56…96 · z -28…-9.5
+- magazyn · L340 · oldObj/magazyn (obecny, przesunięt… · x 67…95 · z 32…44.5
+- nastawnia · L729 · oldObj/nastawnia · x -90…-84 · z -14…-8
+- odlewnia · L142 · new/ODLEWNIA · x -46…-22 · z 109…140
+- osadniki · L634 · basin/osadniki · x 40…60 · z 143…152.5
+- parkMasz · L278 · lot/park maszyn · x -12…8.5 · z 109.5…126.5
+- parkOs · L255 · lot/parking · x -56.5…-51 · z 147…153.5
+- peron · L656 · platform/peron (+16 m na wschód) · x -35…33.5 · z -7.2…-1.7
+- piasek · L176 · lot/zasieki piasku · x -50…-41 · z 147…153
+- piaskownica · L814 · new/piaskownica · x 80…88 · z -30…-24 · in lokomotywownia
+- placZlomu · L266 · lot/plac złomu · x -21.5…-13 · z 110…126
+- pompownia · L289 · new/pompownia · x 17…22 · z 128…132.5
+- portiernia · L120 · new/portiernia · x 19…23 · z 38…42
+- rampa · L365 · dock/rampa · x 78…95 · z 27.9…32
+- sklBlach · L187 · lot/skład blach · x -39…-28 · z 147…153
+- sklSzyn · L98 · lot/skład szyn (stojaki 28 m, r… · x -4…24 · z 20.5…24.5
+- skrzydlo · L699 · oldObj/skrzydło dworca · x -4.5…4.5 · z -18…-13
+- sprez · L131 · new/sprężarkownia · x -54…-48 · z 112…118
+- suw · L619 · new/stacja uzdatniania wody · x 67…91 · z 138…149
 - table · L70 · table/PRZESUWNICA 26 m · x -32…-6 · z 14.3…71.5
-- tankH · L508 · tank · x -5…9 · z 135.5…138.5 · in bund
-- trafo · L98 · oldObj/stacja · x -50…-44 · z 14.5…20
-- waga · L568 · scale/waga wagonowa · x 63…75 · z 24.6…27.4
-- wegiel · L132 · oldObj/skład węgla · x -3…7 · z 66…76
-- wezel · L788 · new/węzeł ciepłowniczy · x 90.5…97.5 · z 80…85.4
-- wieza · L921 · oldObj/wieża ciśnień · x -52.5…-47.5 · z -19.5…-14.5
+- tankH · L328 · tank · x -5…9 · z 135.5…138.5 · in bund
+- trafo · L86 · oldObj/stacja · x -50…-44 · z 14.5…20
+- waga · L388 · scale/waga wagonowa · x 63…75 · z 24.6…27.4
+- wegiel · L109 · oldObj/skład węgla · x -4…8 · z 66.5…74
+- wezel · L608 · new/węzeł ciepłowniczy · x 90.5…97.5 · z 80…85.4
+- wieza · L741 · oldObj/wieża ciśnień · x -52.5…-47.5 · z -19.5…-14.5
 
 ## bus_stop.json (17 lines)
 _comment@1 "The old concret…" · at@2 L3 · face@3 "S" · _at@4 "Origin of the b…" · slab@5 L6 · _slab@6 "Boxes are [x0, …" · solids@7 D7
@@ -158,9 +151,9 @@ parts@39 D26 · look@46 D11
 - W6 · L10 · mast · x -44 · z -3.1
 - W7 · L11 · mast · x -44 · z 8
 
-## character.json (41 lines)
-_comment@1 "Depot 6 'charac…" · mapResolution@2 0.5 · margin@3 4 · profiles@4 D8 · buildings@14 D18 · indoorKinds@23 L4 · sources@24 L4
-oilAlongTracks@30 D5 · shader@31 D27
+## character.json (39 lines)
+_comment@1 "Depot 6 'charac…" · mapResolution@2 0.5 · margin@3 4 · profiles@4 D8 · buildings@14 D14 · indoorKinds@22 L4 · sources@23 L3
+oilAlongTracks@28 D5 · shader@29 D27
 
 ## coach.json (10 lines)
 _comment@2 "The passenger c…" · bogieAt@3 8.5 · bufferFace@4 12.3 · variants@5 L3
@@ -174,16 +167,16 @@ _comment@2 "The flat wagon …" · bogieAt@3 4.3 · bufferFace@4 7 · variants@5
 ## foundry_windows.json (23 lines)
 _comment@1 "The see-through…" · glass@2 0.2 · windows@2 L17 · round@20 L2
 
-## foundry_zone.json (72 lines)
-_comment@1 "Depot 6 scrap y…" · doorFront@2 2.5 · doorSide@3 0.3 · ladderFoot@4 1.2 · gap@5 0.2 · obstacles@6 L3 · keepOut@7 L3 · yard@12 D8
-farm@29 D11 · pumpHouse@54 D4 · pipes@60 D4
+## foundry_zone.json (70 lines)
+_comment@1 "Depot 6 scrap y…" · doorFront@2 2.5 · doorSide@3 0.3 · ladderFoot@4 1.2 · gap@5 0.2 · obstacles@6 L2 · keepOut@7 L3 · yard@12 D8
+farm@29 D11 · pumpHouse@53 D4 · pipes@59 D4
 ### keepOut (3)
 - bundGapLane · L10 · x 6.6…9.4 · z 129…135.8
 - bundSouthLane · L11 · x 9…23 · z 134…135.8 · in bund
-- dispenserLane · L9 · x 1.4…4.4 · z 122…127.6 · in placZlomu
+- dispenserLane · L9 · x 1.4…4.4 · z 122…127.6 · in parkMasz
 
-## garages.json (36 lines)
-_comment@1 "Depot 6 stage 6…" · seed@2 "garages-b1" · leaf@3 D3 · car@4 D5 · freeInside@5 1 · rows@6 L3 · brick@11 D12 · garaz@15 D3
+## garages.json (16 lines)
+_comment@1 "Depot 6 stage 6…" · seed@2 "garages-b1" · leaf@3 D3 · car@4 D5 · freeInside@5 1 · rows@6 L3 · brick@11 D12
 
 ## geometry.json (1 lines)
 
@@ -303,15 +296,13 @@ ELEVATED@1 L1 · STAIRS_UP@18 L1
 ### STAIRS_UP (1)
 - stZap · L21 · x -43.6…-38.4 · z 52.6…53.8 · to 4 · in zaplecze
 
-## halls/warsztaty/buildings.json (386 lines)
-ITEMS@1 L4 · ANNEX@86 D10 · STRIP@152 D14
-### ITEMS (4)
-- placKol · L56 · lot/plac zestawów kołowych · x -88…-66 · z 112…136.5 · in wiata
+## halls/warsztaty/buildings.json (355 lines)
+ITEMS@1 L2 · ANNEX@55 D10 · STRIP@121 D14
+### ITEMS (2)
 - przybudowka · L4 · old/przybudówka (obecna) · x -88…-42 · z 95.2…100.2
 - warsztaty · L24 · old/warsztaty, dach „piła” (obe… · x -88…-42 · z 73.2…95.2
-- wiata · L71 · oldObj/wiata kół · x -86…-70 · z 115…131 · in placKol
 ### STRIP (1)
-- roofDoor · L170 · x -46.9…-42.4 · z 93.2…95 · in warsztaty
+- roofDoor · L139 · x -46.9…-42.4 · z 93.2…95 · in warsztaty
 
 ## halls/warsztaty/interiors.json (131 lines)
 halls@1 D1
@@ -390,54 +381,49 @@ _comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 �
 - odlewnia · L225 · x -46…-22 · z 109…140
 - sprez · L479 · x -54…-48 · z 112…118
 
-## lamps.json (61 lines)
+## lamps.json (57 lines)
 _comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D12 · flicker@5 D5 · waking@6 D6 · platform@7 D5 · office@20 D14 · gatehouse@28 D13
-moon@37 D9 · lamps@43 L15
+moon@37 D9 · lamps@43 L11
 
-## levels.json (551 lines)
-ELEVATED@1 L24 · FIRE_WALLS@208 L1 · LADDERS@223 L11 · STAIRS_UP@317 L13 · UNDER@414 D4 · VERTICAL@520 L7 · WAGONS@529 L2 · _parts@543 L5
-### ELEVATED (15)
-- antMag · L156 · x 18.5…24.5 · z 80…88 · h 3 · in magMat
-- biuroP1 · L179 · x -92.6…-67.1 · z 140.9…152.1 · h 3.3 · in biuro
-- biuroP2 · L194 · x -92.6…-67.1 · z 140.9…152.1 · h 6.6 · in biuro
+## levels.json (495 lines)
+ELEVATED@1 L22 · FIRE_WALLS@185 L1 · LADDERS@200 L9 · STAIRS_UP@274 L12 · UNDER@358 D4 · VERTICAL@464 L7 · WAGONS@473 L2 · _parts@487 L5
+### ELEVATED (13)
+- biuroP1 · L156 · x -92.6…-67.1 · z 140.9…152.1 · h 3.3 · in biuro
+- biuroP2 · L171 · x -92.6…-67.1 · z 140.9…152.1 · h 6.6 · in biuro
 - dachWag · L14 · dach wagonu na bocznicy (#7… · x -4.5…8.5 · z 15.4…18.6 · h 4.8
-- dachZb · L108 · kładka po dachach zbiorników · x -6…16 · z 143.4…144.6 · h 10 · in bund
-- estCiep · L74 · estakada ciepłociągu · x -24…-3 · z 80.9…82.1 · h 5
-- estPow · L85 · x -51.6…-50.4 · z 99…112 · h 5.5
-- galWeg · L96 · x 1.2…2.8 · z 74…79.5 · h 7
+- dachZb · L97 · kładka po dachach zbiorników · x -6…16 · z 143.4…144.6 · h 10 · in bund
+- estCiep · L74 · estakada ciepłociągu · x -24…-14 · z 80.9…82.1 · h 5
+- estPow · L86 · x -51.6…-50.4 · z 99…112 · h 5.5
 - kladka · L4 · kładka dla pieszych nad tor… · x 30.6…32.4 · z -7…21 · h 7.2
-- kladkaOs · L130 · kładka nad osadnikami · x 40…60 · z 147.1…148.3 · h 0.8 · in osadniki
-- nalewak · L119 · x 16…17 · z 127…132.5 · h 3.4
-- pomPiask · L168 · pomost piaskowania · x 64…92 · z -17.3…-14.7 · h 3.5 · in lokomotywownia
-- pomSuw · L143 · x 69…79.4 · z 143.9…145.1 · h 2.8 · in suw
+- kladkaOs · L119 · kładka nad osadnikami · x 40…60 · z 147.1…148.3 · h 0.8 · in osadniki
+- nalewak · L108 · x 16…17 · z 127…132.5 · h 3.4
+- pomPiask · L145 · pomost piaskowania · x 64…92 · z -17.3…-14.7 · h 3.5 · in lokomotywownia
+- pomSuw · L132 · x 69…79.4 · z 143.9…145.1 · h 2.8 · in suw
 - suwOdl · L63 · x -45.6…-44.8 · z 112…139 · h 7 · in odlewnia
 - zasyp · L52 · pomost zasypowy · x -31…-23 · z 137…139 · h 6 · in odlewnia
-### LADDERS (8)
-- drCiep · L256 · x -4.4…-3.6 · z 80.1…80.9 · to 5
-- drNal · L287 · x 16…17 · z 126.2…127 · to 3.4
-- drOdl · L245 · x -44.8…-44 · z 112.2…113 · to 7 · in odlewnia
-- drPiask · L297 · x 92…92.8 · z -16.4…-15.6 · to 3.5 · in lokomotywownia
-- drPow · L266 · x -50.4…-49.6 · z 104…104.8 · to 5.5
-- drWagR · L226 · x -5.4…-4.8 · z 16.7…17.3 · to 4.8
-- drWeg · L308 · x 1.6…2.4 · z 73.2…74 · to 7 · in wegiel
-- drZb · L276 · x -6.8…-6 · z 143.6…144.4 · to 10 · in bund
-### STAIRS_UP (7)
-- stBiuro1 · L388 · x -91.2…-86.2 · z 149.5…150.7 · to 3.3 · in biuro
-- stBiuro2 · L401 · x -91.2…-86.2 · z 150.9…152.1 · to 6.6 · in biuro
-- stKladkaN · L327 · x 32.4…41.4 · z 19.2…21 · to 7.2
-- stKladkaS · L320 · x 22.6…30.6 · z -7…-5.2 · to 7.2 · in peron
-- stMag · L372 · x 18.5…20.3 · z 88…92 · to 3 · in magMat
-- stSuw · L359 · x 79.4…83.2 · z 143.9…145.1 · to 2.8 · in suw
-- stZasyp · L348 · x -23…-14.5 · z 137.2…139 · to 6
+### LADDERS (6)
+- drNal · L254 · x 16…17 · z 126.2…127 · to 3.4
+- drOdl · L222 · x -44.8…-44 · z 112.2…113 · to 7 · in odlewnia
+- drPiask · L264 · x 92…92.8 · z -16.4…-15.6 · to 3.5 · in lokomotywownia
+- drPow · L233 · x -50.4…-49.6 · z 104…104.8 · to 5.5
+- drWagR · L203 · x -5.4…-4.8 · z 16.7…17.3 · to 4.8
+- drZb · L243 · x -6.8…-6 · z 143.6…144.4 · to 10 · in bund
+### STAIRS_UP (6)
+- stBiuro1 · L332 · x -91.2…-86.2 · z 149.5…150.7 · to 3.3 · in biuro
+- stBiuro2 · L345 · x -91.2…-86.2 · z 150.9…152.1 · to 6.6 · in biuro
+- stKladkaN · L284 · x 32.4…41.4 · z 19.2…21 · to 7.2
+- stKladkaS · L277 · x 22.6…30.6 · z -7…-5.2 · to 7.2 · in peron
+- stSuw · L316 · x 79.4…83.2 · z 143.9…145.1 · to 2.8 · in suw
+- stZasyp · L305 · x -23…-14.5 · z 137.2…139 · to 6
 ### UNDER (8)
-- kanTok · L509 · kanał tokarki kołowej · x -86…-78 · z 75.9…78.5 · in warsztaty
-- piwWezel · L496 · piwnica węzła · x 95.3…99.6 · z 80.4…85 · in wezel
-- piwnica · L485 · zejście do piwnicy (drzwi z… · x -49.8…-48.7 · z 98.4…99.8 · in przybudowka
-- tunel · L418 · tunel −2,5 m · x -43.6…-42 · z 34…77.2 · in zaplecze
-- zejPiw · L459 · x -49.8…-44.7 · z 98.4…99.8 · in przybudowka
-- zejWar · L447 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
-- zejWez · L471 · x 91.9…95.9 · z 83.8…85 · in wezel
-- zejZap · L435 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
+- kanTok · L453 · kanał tokarki kołowej · x -86…-78 · z 75.9…78.5 · in warsztaty
+- piwWezel · L440 · piwnica węzła · x 95.3…99.6 · z 80.4…85 · in wezel
+- piwnica · L429 · zejście do piwnicy (drzwi z… · x -49.8…-48.7 · z 98.4…99.8 · in przybudowka
+- tunel · L362 · tunel −2,5 m · x -43.6…-42 · z 34…77.2 · in zaplecze
+- zejPiw · L403 · x -49.8…-44.7 · z 98.4…99.8 · in przybudowka
+- zejWar · L391 · x -47.2…-42 · z 75.6…77.2 · in warsztaty
+- zejWez · L415 · x 91.9…95.9 · z 83.8…85 · in wezel
+- zejZap · L379 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
 ## loot.json (668 lines)
 depot@1 L95 · _parts@660 L5
@@ -631,54 +617,30 @@ _comment@1 "Depot 6 roofs (…" · shader@2 D16
 ## sheds.json (14 lines)
 _comment@1 "Depot 6 garages…" · shader@2 D11 · fencePhoto@7 D12
 
-## shells.json (387 lines)
-_comment@1 "Depot 6 grey-bo…" · colors@3 D62 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D24 · heightDefault@22 3.2
-_flushStepsComment@23 "The wall of the…" · flushSteps@24 D2 · partHeight@25 D7 · wallColor@35 D17 · wallColorDefault@41 "brick" · roofColor@42 D3
-roofColorDefault@43 "tar" · roof@45 D7 · roofGroups@49 L1 · foundry@57 D20 · roofFlatT@86 0.3 · roofWalk@87 L3 · roofKerb@88 D5
-_roofWalkComment@93 "#607: flat roof…" · saw@94 D14 · gableRise@95 3 · noPilasters@97 L2 · wear@98 D11 · pilaster@99 D5 · skins@100 D3 · facade@126 D42
-steelWindow@138 D43 · wallDetails@160 D7 · door@172 D5 · garageDoor@173 D4 · extraDoors@174 D8 · _noLeafComment@184 "Buildings whose…" · noLeaf@185 L1
-doorOverride@186 D0 · _windowsComment@187 "Real see-throug…" · windows@188 D4 · _blockWindowsComment@194 "Glass-block win…" · blockWindows@195 D1
-_blindWallsComment@196 "building id:sid…" · blindWalls@197 L1 · _windowRowsComment@198 "Hand-placed win…" · windowRows@199 D1 · patchColor@207 D2
-patchKinds@208 L2 · patchH@209 0.1 · dockH@211 1.2 · bund@212 D3 · tankVH@213 10 · tankHR@214 1.5 · chimneyH@215 L2 · wiata@216 D5 · containerH@217 2.6
-dystrH@218 1.8 · trafo@219 D5 · skip@221 L7 · props@222 L8 · wallKinds@223 L4 · oldModels@224 D9 · zones@236 D10 · cells@249 D7 · cellFloor@253 D6
-_hallFloorComment@254 "Hall floors by …" · hallFloor@255 D3 · _cellsComment@260 "hale = one cell…" · openWalls@261 L3
-_openWallsComment@266 "Shared walls re…" · columns@267 D6 · openRange@268 12 · _cellRange@269 "openRange of si…" · cellRange@270 D1 · cellOpenings@271 D1
-cellCheckSeconds@272 0.3 · floorH@273 0.1 · _floorHComment@274 "The JS floor wa…" · streaming@276 D10 · ground@289 D5 · fence@297 D23 · meshFence@305 D8
-tracks@310 D22 · table@325 D13 · levels@336 D11 · bounds@346 D3 · nav@347 D16 · graveyardGrowth@355 D9 · oldParts@373 D4
+## shells.json (373 lines)
+_comment@1 "Depot 6 grey-bo…" · colors@3 D62 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D19 · heightDefault@22 3.2
+_flushStepsComment@23 "The wall of the…" · flushSteps@24 D2 · partHeight@25 D4 · wallColor@32 D12 · wallColorDefault@38 "brick" · roofColor@39 D3
+roofColorDefault@40 "tar" · roof@42 D7 · roofGroups@46 L1 · foundry@54 D20 · roofFlatT@83 0.3 · roofWalk@84 L3 · roofKerb@85 D5
+_roofWalkComment@90 "#607: flat roof…" · saw@91 D14 · gableRise@92 3 · noPilasters@94 L2 · wear@95 D11 · pilaster@96 D5 · skins@97 D2 · facade@118 D42
+steelWindow@130 D43 · wallDetails@149 D7 · door@161 D5 · garageDoor@162 D4 · extraDoors@163 D7 · _noLeafComment@172 "Buildings whose…" · noLeaf@173 L1
+doorOverride@174 D0 · _windowsComment@175 "Real see-throug…" · windows@176 D4 · _blockWindowsComment@182 "Glass-block win…" · blockWindows@183 D1
+_blindWallsComment@184 "building id:sid…" · blindWalls@185 L1 · _windowRowsComment@186 "Hand-placed win…" · windowRows@187 D1 · patchColor@195 D2
+patchKinds@196 L2 · patchH@197 0.1 · dockH@199 1.2 · bund@200 D3 · tankVH@201 10 · tankHR@202 1.5 · chimneyH@203 L2 · dystrH@204 1.8 · trafo@205 D5
+skip@207 L7 · props@208 L6 · wallKinds@209 L4 · oldModels@210 D9 · zones@222 D10 · cells@235 D7 · cellFloor@239 D6
+_hallFloorComment@240 "Hall floors by …" · hallFloor@241 D3 · _cellsComment@246 "hale = one cell…" · openWalls@247 L3
+_openWallsComment@252 "Shared walls re…" · columns@253 D6 · openRange@254 12 · _cellRange@255 "openRange of si…" · cellRange@256 D1 · cellOpenings@257 D1
+cellCheckSeconds@258 0.3 · floorH@259 0.1 · _floorHComment@260 "The JS floor wa…" · streaming@262 D10 · ground@275 D5 · fence@283 D23 · meshFence@291 D8
+tracks@296 D22 · table@311 D13 · levels@322 D11 · bounds@332 D3 · nav@333 D16 · graveyardGrowth@341 D9 · oldParts@359 D4
 
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8
 
-## strip.json (1007 lines)
-_comment@2 "Depot 6 stage 6…" · seed@3 "strip" · doorW@4 1 · doorTop@5 2.2 · partColor@6 "silicate" · floorLift@7 0 · doorGrow@8 1 · places@9 D2
-_skinComment@23 "Photo surfaces …" · skin@24 D3 · styles@42 D5 · walls@64 L3 · faces@148 L13 · floors@295 L1 · counters@308 L2 · keep@336 D2
-kinds@458 D16 · rooms@557 L6
-### walls (3)
-- canteenBath · L66 · x 63.9 · z 64.1 · h 4.5
-- issue · L118 · x 93.9 · z 94.1 · h 4.5
-- kitchen · L88 · x 69.4 · z 69.6 · h 4.5
-### floors (1)
-- issue · L118 · x 19.9…24.6 · z 94.1…97.6 · in magMat
-### keep (12)
-- aisle · L366 · x 20.9…21.9 · z 84.9…93.6 · in magMat
-- doorway · L375 · x 18.4…21.9 · z 85.4…87.4 · in magMat
-- hatch · L339 · x 19.2…22.4 · z 68.3…70.7 · in stolowka
-- issueWin · L348 · x 20.2…23.4 · z 93.1…94.9 · in magMat
-- landing · L444 · x 18.5…20.9 · z 86.4…88 · in magMat
-- post1 · L384 · x 18.5…18.7 · z 80…80.2 · in magMat
-- post2 · L394 · x 18.5…18.7 · z 83.9…84.1 · in magMat
-- post3 · L404 · x 18.5…18.7 · z 87.8…88 · in magMat
-- post4 · L414 · x 24.3…24.5 · z 80…80.2 · in magMat
-- post5 · L424 · x 24.3…24.5 · z 83.9…84.1 · in magMat
-- post6 · L434 · x 24.3…24.5 · z 87.8…88 · in magMat
-- stairs · L357 · x 17.9…20.9 · z 87.4…93.2 · in magMat
-### rooms (6)
-- bath · L649 · x 19.9…24.6 · z 58.4…63.9 · y 0 · in stolowka
-- dining · L559 · x 18.4…24.6 · z 64.1…69.4 · y 0 · in stolowka
-- issue · L970 · x 19.9…24.6 · z 94.1…97.6 · y 0 · in magMat
-- kitchen · L596 · x 18.4…24.6 · z 69.6…72.6 · y 0 · in stolowka
-- mezz · L871 · x 18.6…24.4 · z 80.1…88 · y 3 · in magMat
-- store · L736 · x 18.4…24.6 · z 79.4…93.6 · y 0 · in magMat
+## strip.json (173 lines)
+_comment@2 "Depot 6 strip: …" · seed@3 "strip" · doorW@4 1 · doorTop@5 2.2 · partColor@6 "silicate" · floorLift@7 0 · doorGrow@8 1 · host@9 "portiernia"
+places@10 D1 · _skinComment@18 "Photo surfaces …" · skin@19 D3 · styles@33 D5 · walls@55 L0 · faces@56 L0 · floors@57 L0 · counters@58 L0 · keep@59 D2
+kinds@63 D16 · rooms@162 L1
+### rooms (1)
+- kitchen · L164 · x 17.5…25.5 · z 51…73 · y 0
 
 ## surroundings.json (78 lines)
 _comment@1 "What lies beyon…" · seed@2 746 · sides@3 D5 · ground@48 D3 · tracks@49 D1 · forest@50 D9 · above@62 D5 · shader@75 D8 · colors@76 D1

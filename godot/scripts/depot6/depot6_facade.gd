@@ -185,7 +185,7 @@ static func _windows(s: Dictionary, ops: Array, F: Dictionary, cfg: Dictionary, 
 	if not tall:
 		y0 = float(F["lowY0"])
 	# steel hall windows on tall brick / silicate walls, glass-block bands on the back rooms and annexes (#579),
-	# the small steel window on low walls; a baked skin (stolowka) draws its own, its records stay "flat"
+	# the small steel window on low walls; a baked skin draws its own, its records stay "flat"
 	var kind := "flat"
 	var SW: Dictionary = cfg["steelWindow"]
 	if (SW["blockOf"] as Dictionary).has(String(s["r"]["id"])) and not tall:

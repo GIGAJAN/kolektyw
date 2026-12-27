@@ -1,4 +1,4 @@
-# The photo look of the material store (#869, "photo": true on a prop in data/depot6/strip.json), ground floor and mezzanine:
+# The photo look of the material store (#869, "photo": true on a prop of depot6_strip.gd), ground floor and mezzanine:
 # every rack, crate and the bed and load of the hand trolley has it, and it changes ONLY the look. Same shapes and colliders, the same goods
 # (they all share the room's rng), nothing plain left on them, nothing else in the room touched, dirt climbs from the floor they stand on.
 #   godot --headless --path godot -s res://test/depot6_store_rack_test.gd      prints "DEPOT6_STORE_RACK OK"
@@ -10,6 +10,35 @@ const WORN := ["rack", "crate", "wagonik"]
 const OVERHANG := 0.12  # m, the last box on a shelf may stick out past the end of its rack
 const TROLLEY_TRIS := 36  # the bed of the trolley and the two boxes on it, 12 triangles each
 
+# The furnished rooms of the old material store (gone since #1163), kept here so the racks, crates and trolley stay tested for reuse.
+const ROOMS := [
+	{"id": "store", "floor": 0, "y": 0.0, "area": [18.4, 24.6, 79.4, 93.6], "props": [
+		{"k": "rack", "at": [20.5, 79.75], "face": "N", "photo": true},
+		{"k": "rack", "at": [22.7, 79.75], "face": "N", "photo": true},
+		{"k": "rack", "at": [19.3, 81.6], "face": "E", "photo": true},
+		{"k": "rack", "at": [21.325, 82.0], "face": "W", "w": 1.6, "photo": true},
+		{"k": "rack", "at": [21.325, 83.7], "face": "W", "w": 1.6, "photo": true},
+		{"k": "rack", "at": [23.625, 81.5], "face": "W", "photo": true},
+		{"k": "rack", "at": [23.625, 83.7], "face": "W", "photo": true},
+		{"k": "rack", "at": [23.625, 85.9], "face": "W", "photo": true},
+		{"k": "rack", "at": [23.625, 88.1], "face": "W", "photo": true},
+		{"k": "rack", "at": [23.625, 90.3], "face": "W", "photo": true},
+		{"k": "crate", "at": [22.6, 91.0], "face": "N", "photo": true},
+		{"k": "crate", "at": [22.55, 89.8], "face": "N", "w": 0.9, "d": 0.7, "h": 1.3, "photo": true},
+		{"k": "wagonik", "at": [19.6, 83.3], "face": "E", "photo": true},
+	]},
+	{"id": "mezz", "floor": 1, "y": 3.0, "area": [18.6, 24.4, 80.1, 88.0], "props": [
+		{"k": "rack", "at": [24.05, 81.2], "face": "W", "h": 1.9, "photo": true},
+		{"k": "rack", "at": [24.05, 83.4], "face": "W", "h": 1.9, "photo": true},
+		{"k": "rack", "at": [24.05, 85.6], "face": "W", "h": 1.9, "photo": true},
+		{"k": "rack", "at": [18.95, 81.2], "face": "E", "h": 1.9, "photo": true},
+		{"k": "rack", "at": [18.95, 83.4], "face": "E", "h": 1.9, "photo": true},
+		{"k": "crate", "at": [21.2, 82.0], "face": "N", "w": 0.6, "d": 0.6, "h": 0.5, "photo": true},
+		{"k": "crate", "at": [22.0, 84.5], "face": "N", "w": 0.7, "d": 0.6, "h": 0.5, "photo": true},
+		{"k": "crate", "at": [21.4, 85.2], "face": "N", "w": 0.6, "d": 0.6, "h": 1.0, "photo": true},
+	]},
+]
+
 var _fails := 0
 var _parts: Array
 
@@ -18,8 +47,8 @@ func _initialize() -> void:
 	var d: Dictionary = GameData.load_data("depot6/strip")
 	for kind: String in WORN:  # the workshop strip borrows these kinds (depot6_workshop_strip.gd), a switch here would reach it
 		_check(not d["kinds"][kind].has("photo"), "the switch is on the kind '%s', not on the props" % kind)
-	for id: String in ["store", "mezz"]:
-		_room(d, (d["rooms"] as Array).filter(func(r: Dictionary) -> bool: return r["id"] == id)[0])
+	for room: Dictionary in ROOMS:
+		_room(d, room)
 	print("DEPOT6_STORE_RACK OK" if _fails == 0 else "DEPOT6_STORE_RACK FAIL: %d" % _fails)
 	quit(0 if _fails == 0 else 1)
 

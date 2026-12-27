@@ -98,7 +98,7 @@ func _run() -> void:
 		if w["mat"] == WallPhoto.SHARED:
 			_check(is_equal_approx(numbers.get_pixel(2, w["row"]).a, float(tidy.get(w["id"], 0.0))), "%s %s: wrong tidy number in the table" % [w["id"], w["side"]])
 	print("%d of them share one material (grey brick and plaster)" % grey)
-	_check(grey >= 55, "too few grey brick and plaster walls: %d" % grey)
+	_check(grey >= 53, "too few grey brick and plaster walls: %d" % grey)
 	_check(shown.size() - grey >= 45, "too few photo walls: %d" % shown.size())
 	# the bricks run round the corners of a house: both walls count the same metres where they meet
 	var met := 0

@@ -74,12 +74,13 @@
       "id": "estCiep",
       "rect": {
         "x0": -24,
-        "x1": -3,
+        "x1": -14,
         "z0": 80.9,
         "z1": 82.1
       },
       "h": 5,
-      "label": "estakada ciepłociągu"
+      "label": "estakada ciepłociągu",
+      "postsAt": [-23.9, -19.0, -14.3]
     },
     {
       "id": "estPow",
@@ -91,18 +92,6 @@
       },
       "h": 5.5,
       "label": ""
-    },
-    {
-      "id": "galWeg",
-      "rect": {
-        "x0": 1.2,
-        "x1": 2.8,
-        "z0": 74,
-        "z1": 79.5
-      },
-      "h": 7,
-      "label": "",
-      "via": "kotlownia"
     },
     {
       "id": "dachZb",
@@ -150,18 +139,6 @@
       },
       "h": 2.8,
       "host": "suw",
-      "label": ""
-    },
-    {
-      "id": "antMag",
-      "look": "photo",
-      "rect": {
-        "x0": 18.5,
-        "x1": 24.5,
-        "z0": 80,
-        "z1": 88
-      },
-      "h": 3,
       "label": ""
     },
     {
@@ -253,16 +230,6 @@
       "host": "odlewnia"
     },
     {
-      "id": "drCiep",
-      "rect": {
-        "x0": -4.4,
-        "x1": -3.6,
-        "z0": 80.1,
-        "z1": 80.9
-      },
-      "to": 5
-    },
-    {
       "id": "drPow",
       "rect": {
         "x0": -50.4,
@@ -303,16 +270,6 @@
       },
       "to": 3.5,
       "host": "lokomotywownia"
-    },
-    {
-      "id": "drWeg",
-      "rect": {
-        "x0": 1.6,
-        "x1": 2.4,
-        "z0": 73.2,
-        "z1": 74
-      },
-      "to": 7
     }
   ],
   "STAIRS_UP": [
@@ -367,19 +324,6 @@
       "to": 2.8,
       "host": "suw",
       "up": "-x"
-    },
-    {
-      "id": "stMag",
-      "look": "photo",
-      "rect": {
-        "x0": 18.5,
-        "x1": 20.3,
-        "z0": 88,
-        "z1": 92
-      },
-      "to": 3,
-      "host": "magMat",
-      "up": "-z"
     },
     {
       "$part": "stZap"

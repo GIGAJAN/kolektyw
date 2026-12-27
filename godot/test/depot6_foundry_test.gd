@@ -124,7 +124,7 @@ func _yard_checks(b: Node3D) -> void:
 		_check(int(c[k]) > 0, "no %s props" % k)
 	_check((y["dropped"] as Array).is_empty(), "yard data drops props: %s" % str(y["dropped"]))
 	# Doors: the centre and one capsule width in front of and behind each.
-	for id in ["pompownia", "kotlownia", "garaz", "kantor", "sprez", "przybudowka", "odlewnia"]:
+	for id in ["pompownia", "sprez", "przybudowka", "odlewnia"]:
 		var ds := _door_of(b, id)
 		_check(not ds.is_empty(), "no door found for %s" % id)
 		for d in ds:
@@ -136,7 +136,7 @@ func _yard_checks(b: Node3D) -> void:
 	_check(not _blocked(8.0, 134.15), "bund gap is blocked")
 	_check(not _blocked(8.0, 133.0), "in front of the bund gap is blocked")
 	_check(not _blocked(8.0, 135.0), "behind the bund gap is blocked")
-	for l in [[-6.4, 144.0], [16.5, 126.6], [-4.0, 80.5], [-50.0, 104.4]]:
+	for l in [[-6.4, 144.0], [16.5, 126.6], [-50.0, 104.4]]:
 		_check(not _blocked(l[0], l[1]), "ladder foot %s is blocked" % str(l))
 	# The roads under the pipes and the clearance.
 	for r in y["routes"]:
@@ -156,8 +156,9 @@ func _yard_checks(b: Node3D) -> void:
 	_path("round the tanks", [Vector2(10, 135.0), Vector2(16.75, 135.0), Vector2(16.75, 150.3), Vector2(-6.85, 150.3), Vector2(-6.85, 135.0), Vector2(8, 135.0)])
 	_path("scrap yard -> dispenser -> pump house door", [Vector2(2.7, 122.4), Vector2(2.7, 124.5), Vector2(4.4, 124.5), Vector2(4.4, 128.0), Vector2(16.5, 128.0), Vector2(16.5, 130.25), Vector2(18.3, 130.25)])
 	_path("scrap yard west to east", [Vector2(-2.9, 127.5), Vector2(9.0, 127.5), Vector2(9.0, 111.8), Vector2(-2.9, 111.8)])
-	_check(_blocked(-0.9, 120.3), "scrap heap does not block")
-	_check(_blocked(7.4, 120.3), "crane post does not block")
+	_path("scrap yard: the lane along the foundry wall", [Vector2(-21.35, 109.5), Vector2(-21.35, 127.0)])
+	_check(_blocked(-17.5, 120.8), "scrap heap does not block")
+	_check(_blocked(-13.7, 120.8), "crane post does not block")
 	_check(_blocked(13.0, 137.0), "pump does not block")
 
 # The baked outside (#1018): every outer wall has its shape, no shape reaches into an opening or too deep, roofs hang no further than told.

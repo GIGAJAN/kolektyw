@@ -150,7 +150,7 @@ static func _glass(zone: Depot6Zone, cfg: Dictionary, s: Dictionary, w: Dictiona
 	var glass: Color = Palette.GLASS_DIRTY
 	var wid := absi(rng.seed) % 100003
 	var seed := int(SW["seed"])
-	var cracks := Depot6SteelWindows.block_cfg(SW, "magMat")
+	var cracks := Depot6SteelWindows.block_cfg(SW, "wezel")
 	var cracked := []
 	var papered := []
 	for j in nr:
