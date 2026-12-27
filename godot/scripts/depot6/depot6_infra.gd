@@ -7,6 +7,7 @@ extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 const SET := "infra"
+const NORTH := "infra_north"  # the pieces along the way through the wagon graveyard (#1154) have a picture of their own
 
 static func build(zone: Depot6Zone) -> Dictionary:
 	var d := GameData.load_data("depot6/infra")
@@ -15,6 +16,11 @@ static func build(zone: Depot6Zone) -> Dictionary:
 		_place(zone, String(p[0]), Vector2(p[1], p[2]), float(p[3]), Depot6Relief.at(p[1], p[2]))
 	for p: Array in hanging(d):
 		_place(zone, String(p[0]), Vector2(p[1], p[3]), float(p[4]), float(p[2]))
+	var north := standing(d["north"])
+	for p: Array in north:
+		_place(zone, String(p[0]), Vector2(p[1], p[2]), float(p[3]), Depot6Relief.at(p[1], p[2]), NORTH)
+	for p: Array in _wires(d["north"], GameData.load_data("depot6/infra_north_wires")["mid"], "north_"):
+		_place(zone, String(p[0]), Vector2(p[1], p[3]), float(p[4]), float(p[2]), NORTH)
 	for s: Array in d["solids"]:
 		var y := Depot6Relief.at((float(s[0]) + float(s[1])) * 0.5, (float(s[4]) + float(s[5])) * 0.5)
 		zone.collider(s[0], s[1], y + float(s[2]), y + float(s[3]), s[4], s[5])
@@ -22,7 +28,7 @@ static func build(zone: Depot6Zone) -> Dictionary:
 	for s: Array in walls:
 		zone.collider(s[0], s[1], s[2], s[3], s[4], s[5])
 	var grass := _feet(zone, d)
-	return {"pieces": stand.size(), "solids": (d["solids"] as Array).size() + walls.size(), "tufts": grass}
+	return {"pieces": stand.size() + north.size(), "solids": (d["solids"] as Array).size() + walls.size(), "tufts": grass}
 
 # The unfinished hut's foundation, walls and lintels as boxes [x0, x1, y0, y1, z0, z1], from the numbers its shape is made of.
 static func hut_solids(d: Dictionary) -> Array:
@@ -55,18 +61,22 @@ static func hanging(d: Dictionary) -> Array:
 	var out := []
 	for h: Array in d["hooks"]:
 		out.append(["hook_%s" % h[0], h[1], h[2], h[3], h[4]])
-	var mids: Array = GameData.load_data("depot6/infra_wires")["mid"]
+	return out + _wires(d, GameData.load_data("depot6/infra_wires")["mid"], "")
+
+# mids = the middle of every whole wire, as the bake left them.
+static func _wires(d: Dictionary, mids: Array, prefix: String) -> Array:
+	var out := []
 	for i in mids.size():
-		out.append(["wire%d" % i, mids[i][0], 0.0, mids[i][1], 0.0])
+		out.append(["%swire%d" % [prefix, i], mids[i][0], 0.0, mids[i][1], 0.0])
 	for i in (d["torn"] as Array).size():
 		for p: Dictionary in d["poles"]:
 			if p["id"] == d["torn"][i][0]:
-				out.append(["torn%d" % i, p["x"], 0.0, p["z"], 0.0])
+				out.append(["%storn%d" % [prefix, i], p["x"], Depot6Relief.at(p["x"], p["z"]), p["z"], 0.0])
 	return out
 
-static func _place(zone: Depot6Zone, piece: String, at: Vector2, degrees: float, y: float) -> void:
+static func _place(zone: Depot6Zone, piece: String, at: Vector2, degrees: float, y: float, set_name := SET) -> void:
 	var a := deg_to_rad(degrees)
-	Depot6Shapes.place(zone, SET, piece, {"o": at, "vv": Vector2(sin(a), cos(a)), "fy": y})
+	Depot6Shapes.place(zone, set_name, piece, {"o": at, "vv": Vector2(sin(a), cos(a)), "fy": y})
 
 # The trodden paths as smooth curves, the same kind as the winding ones of areas.json.
 static func curves() -> Array:

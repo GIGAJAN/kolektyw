@@ -33,14 +33,14 @@ static func build(zone: Depot6Zone, areas: Dictionary, gy: Dictionary, cfg: Dict
 	return {"tufts": out["tufts"], "bushes": out["bushes"], "weeds": out["weeds"], "meshes": meshes, "tris": tris, "cell": cell, "tuft_list": out["tuft_list"], "wild": wild}
 
 # Plans and grows everything: {cards: {key: Batch}, tufts: n, bushes: n, tuft_list: [[x, z]]}.
-# clear.call(x, z, margin) = nothing may stand there (a path). Such a plant is grown and thrown away, so all the others stay where they were.
+# clear.call(x, z, margin) = nothing may stand there (a path, a dead crane). Such a plant is grown and thrown away, so all the others stay where they were.
 static func generate(rc: Rect2, gy: Dictionary, g: Dictionary, clear := Callable()) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = int(g["seed"])
 	var solids := _solids(gy, g)
 	var cards := {}
 	var away := {}
-	var shut := func(x: float, z: float, by: float) -> bool: return z < 99.0 and clear.is_valid() and clear.call(x, z, by)
+	var shut := func(x: float, z: float, by: float) -> bool: return clear.is_valid() and clear.call(x, z, by)
 	var cell := float(g["cell"])
 	var t: Dictionary = g["tufts"]
 	var tufts := 0

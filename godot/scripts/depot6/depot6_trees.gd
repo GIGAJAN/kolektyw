@@ -281,9 +281,7 @@ static func build(zone: Depot6Zone, areas: Dictionary, trk: Dictionary, items: A
 	var groves := plan(areas, trk, env)
 	var out := generate(groves, env)
 	var hills := GameData.load_data("depot6/relief")
-	var beds := Depot6WildPlots.blocked(areas)
-	var far := float(hills["treesNotBeyond"])
-	var more := generate(Depot6Relief.groves(), env, int(hills["groveSeed"]), func(x: float, z: float) -> bool: return z > far or (z > 77.0 and beds.call(x, z, 0.8)))  # the groves on the hills (#1147)
+	var more := generate(Depot6Relief.groves(), env, int(hills["groveSeed"]), Depot6Relief.no_tree(areas, hills["noTrees"]))  # the groves on the hills (#1147)
 	for t in out["trunks"] + more["trunks"]:
 		var y := Depot6Relief.at(t[0], t[1])
 		zone.collider(t[0] - t[2], t[0] + t[2], maxf(y - 0.5, 0.0), y + TRUNK_TOP, t[1] - t[2], t[1] + t[2])

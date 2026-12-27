@@ -1,5 +1,5 @@
-# Depot 6, places that melt into each other (#1147): inside ONE rect of the ground map (data/depot6/ground.json "blend", so far the strip
-# between the tin garages and the wagon graveyard) nothing ends along a line. Drawn over the finished map, pixel by pixel: the thicket of
+# Depot 6, places that melt into each other (#1147): inside ONE rect of the ground map (data/depot6/ground.json "blend": from the tin
+# garages over the wagon graveyard to the water works, #1154) nothing ends along a line. Drawn over the finished map, pixel by pixel: the thicket of
 # the graveyard comes in by a wandering edge, the dug-over earth of the allotments is left in patches that die out toward it, ballast
 # scatters into the grass, footpaths wind. Bigger rect = more of the map; no "blend" in the numbers = the old look.
 # wild() is the one answer to "how overgrown is it here": the ground and everything that grows (depot6_wild_plots.gd) ask it.
@@ -79,6 +79,10 @@ static func paint(p: Depot6GroundMap.Painter, areas: Dictionary, tracks: Array, 
 				lines.append(run)
 	var dug: Dictionary = b["dug"]
 	var st: Dictionary = b["ballast"]
+	var join: Dictionary = b["join"]
+	var beds_end := -INF  # north of it lies no bed and no bare spot: most of the rect
+	for e: Array in beds + earth:
+		beds_end = maxf(beds_end, float(e[1]) + float(e[2]) + 2.0)
 	var px := p.px(r.position.x, r.position.y, r.end.x, r.end.y)
 	for y in range(px.position.y, px.end.y):
 		for x in range(px.position.x, px.end.x):
@@ -94,10 +98,15 @@ static func paint(p: Depot6GroundMap.Painter, areas: Dictionary, tracks: Array, 
 				w *= smoothstep(float(st["full"]), float(st["none"]), from_track)
 			# clearings in the thicket, so it is not one green field
 			var t := w * lerpf(1.0, 0.2, smoothstep(float(b["wild"]["clearing"]), 0.9, _wave(n, q, float(b["wild"]["clearing_m"]), 6.0)))
+			var north := r.end.y - q.y
+			if north < float(join["m"]) + float(join["wander"]):
+				t = lerpf(t, w, 1.0 - smoothstep(0.0, float(join["m"]), north + float(join["wander"]) * _wave(n, q, 4.0, 13.0) * smoothstep(0.0, 2.0, north)))
 			im_wild.set_pixel(x, y, Color(t, t, t))
-			if q.x < float(dug["to_x"]):
-				var d := (1.0 - w) * smoothstep(float(dug["cut"]) - 0.25, float(dug["cut"]) + 0.25, _wave(n, q, float(dug["size_m"]), 4.0)) * smoothstep(float(b["wild"]["from_x"]), float(b["wild"]["to_x"]), q.x)
+			if q.x < float(dug["to_x"]) and q.y < float(dug["to_z"]) + 2.0:
+				var d := (1.0 - w) * smoothstep(float(dug["cut"]) - 0.25, float(dug["cut"]) + 0.25, _wave(n, q, float(dug["size_m"]), 4.0)) * smoothstep(float(b["wild"]["from_x"]), float(b["wild"]["to_x"]), q.x) * (1.0 - smoothstep(float(dug["to_z"]), float(dug["to_z"]) + 2.0, q.y))
 				im_dug.set_pixel(x, y, Color(d, d, d))
+			if q.y > beds_end:
+				continue
 			for e: Array in earth:
 				var l := (q - Vector2(e[0], e[1])).rotated(deg_to_rad(e[4]))
 				var bare := clampf(1.0 - maxf(absf(l.x) - float(e[2]) * 0.5, absf(l.y) - float(e[3]) * 0.5) / 0.9 + 0.3 * _wave(n, q, 1.1, 10.0), 0.0, 1.0)

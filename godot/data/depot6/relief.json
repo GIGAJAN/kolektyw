@@ -12,7 +12,13 @@
       "scarps": [{ "pts": [[-95, -29], [-84, -26.5], [-72, -29.5], [-60, -28], [-47, -31]], "h": 2.6, "steep": 5.8, "back": 9.0, "ends": 7.0 }] },
     { "id": "strip", "rect": [34.6, 77.4, 99.5, 94.1], "fade": 0.8,
       "hills": [[46.4, 91.3, 6.5, 2.8, 3, 1.2], [81.8, 92.0, 6.5, 2.1, -2, 0.95], [79.0, 81.6, 3.6, 3.7, 0, 1.45], [37.5, 82.3, 2.8, 4.8, 0, 1.1]],
-      "scarps": [] }
+      "scarps": [] },
+    { "id": "grave_mid", "rect": [46.9, 109.9, 75.4, 117.4], "fade": 0.8,
+      "hills": [[52.6, 113.4, 4.6, 2.8, 2, 1.15], [68.8, 113.6, 5.0, 2.9, -3, 1.4]], "scarps": [] },
+    { "id": "grave_north", "rect": [50.4, 125.4, 82.4, 131.9], "fade": 0.8,
+      "hills": [[57.5, 128.6, 6.0, 2.6, 2, 1.35], [77.2, 128.8, 4.2, 2.3, 0, 1.2]], "scarps": [] },
+    { "id": "grave_wagon", "rect": [77.6, 99.9, 86.6, 106.4], "fade": 0.8,
+      "hills": [[82, 103, 3.8, 2.4, 0, 1.1]], "scarps": [] }
   ],
   "_groves": "more trees (Depot6Trees): trees and shrubs tried within rad of x, z; mix = share of birches, the rest are crooked locusts. They keep off tracks, roads, paths, houses and the things on the old allotments by themselves.",
   "groves": [
@@ -25,7 +31,15 @@
     { "x": 79, "z": 81.6, "rad": 3.2, "trees": 5, "shrubs": 4, "mix": 0.8 },
     { "x": 46.5, "z": 91.3, "rad": 4.5, "trees": 5, "shrubs": 5, "mix": 0.6 },
     { "x": 82, "z": 91.6, "rad": 4.5, "trees": 5, "shrubs": 5, "mix": 0.3 },
-    { "x": 37.6, "z": 81.5, "rad": 3.5, "trees": 3, "shrubs": 4, "mix": 0.7 }
+    { "x": 37.6, "z": 81.5, "rad": 3.5, "trees": 3, "shrubs": 4, "mix": 0.7 },
+    { "x": 52.6, "z": 113.8, "rad": 3.6, "trees": 5, "shrubs": 4, "mix": 0.7 },
+    { "x": 69.0, "z": 113.9, "rad": 3.8, "trees": 6, "shrubs": 5, "mix": 0.4 },
+    { "x": 57.5, "z": 128.8, "rad": 4.2, "trees": 6, "shrubs": 5, "mix": 0.85 },
+    { "x": 77.2, "z": 128.9, "rad": 3.2, "trees": 4, "shrubs": 4, "mix": 0.3 },
+    { "x": 82.0, "z": 103.0, "rad": 2.8, "trees": 3, "shrubs": 4, "mix": 0.6 },
+    { "x": 92.5, "z": 127.4, "rad": 3.6, "trees": 5, "shrubs": 4, "mix": 0.75 },
+    { "x": 40.5, "z": 122.0, "rad": 3.0, "trees": 4, "shrubs": 4, "mix": 0.5 }
   ],
-  "groveSeed": 47, "treesNotBeyond": 93.8
+  "_noTrees": "band = [z0, z1] round the first track and the beat along it; the rest = metres kept free beside the guards' beats, the trodden paths, the wrecks and stacks (north of the band). New groves go at the END of the list: the trees are planted in one go and the earlier ones must not move.",
+  "groveSeed": 47, "noTrees": { "band": [93.8, 99.8], "beat": 1.2, "path": 1.0, "wreck": 1.0 }
 }
