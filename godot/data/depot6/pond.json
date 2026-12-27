@@ -1,34 +1,34 @@
 {
   "_comment": "The angler's pond between the station and the loco shed of depot 6 (#1155, scripts/depot6/depot6_pond.gd). The hollow and the height of the water: relief.json, patch 'pond'. Map metres, x east, z north, y up.",
-  "_jetty": "the deck you walk on: x0, x1, y0, y1, z0, z1. It starts on the west bank; surface = the floor's name for steps and stones (stealth.json SURFACES)",
-  "jetty": { "box": [26.7, 33.0, 0.0, 0.14, -21.2, -19.9], "surface": "wood" },
+  "_jetty": "the deck you walk on: x0, x1, y0, y1, z0, z1. It runs north from the south bank; surface = the floor's name for steps and stones (stealth.json SURFACES)",
+  "jetty": { "box": [30.4, 31.7, 0.0, 0.14, -30.3, -24.0], "surface": "wood" },
   "_surface": "Look of the water (tools/depot_pond_surface.py paints one picture over the whole pond, bake again after a change). lee = where the wind leaves everything [x, z, radius]; scum = how much duckweed (0..1); dust = how much of the open water has a film of dust; oil = the greasy patch [x, z, radius]; birch = where the old birches drop their leaves [x, z]; leaves = how many. reflection = the dull smear a lamp or the moon leaves on open water (shaders/cellar_water.gdshader).",
-  "surface": { "pxPerMetre": 40, "seed": 1155, "lee": [42.0, -19.6, 5.2], "scum": 0.40, "dust": 0.10, "oil": [36.2, -22.4, 1.7], "birch": [38.6, -23.8], "leaves": 420,
+  "surface": { "pxPerMetre": 40, "seed": 1155, "lee": [30.1, -15.0, 5.2], "scum": 0.40, "dust": 0.10, "oil": [32.9, -20.8, 1.7], "birch": [34.3, -18.4], "leaves": 420,
     "reflection": { "strength": 0.14, "across": 0.10, "along": 1.5, "wobble": 1.6, "steps": 4, "texels": 40 } },
   "_mud": "wet black mud on the ground map: from the bottom up to about `up` m under the rim of the hollow, that edge pushed `wander` m (of height) in waves of wander_m and smaller ones; soft = how gradually it gives way; earth = this much higher the bare earth goes on; path = how wet the middle of the paths round the pond is (0..1), path_half = half its width (m)",
   "mud": { "up": 0.17, "wander": 0.24, "wander_m": 4.2, "soft": 0.05, "earth": 0.07, "path": 0.56, "path_half": 0.2 },
   "_trodden": "where people go down to the water: mud and earth beyond the rim, nothing grows there: [x, z, radius]",
-  "trodden": [ [26.3, -20.4, 0.95], [27.6, -19.3, 0.7], [35.4, -15.7, 0.75], [35.2, -16.5, 0.8], [27.5, -21.9, 0.6] ],
+  "trodden": [ [30.9, -30.7, 0.95], [29.8, -29.4, 0.7], [26.2, -21.6, 0.75], [27.0, -21.8, 0.8], [32.4, -29.5, 0.6] ],
   "_things": "pieces of the prop set 'pond' (tools/depot_pond_shapes.py, which reads these places and pond_ground.json, bake again after a change): [x, z, degrees]. They are modelled with the flat ground of the map at y 0, the water at -0.3.",
   "things": {
-    "jetty": [26.7, -20.55, 0], "seat": [31.95, -21.02, 0], "rod": [31.6, -20.10, 0], "posts": [34.8, -20.5, 0],
-    "rim": [37.9, -17.3, 0], "bed": [37.0, -23.0, 0], "sleeper": [39.0, -21.7, 0]
+    "jetty": [31.05, -30.3, -90], "seat": [31.52, -25.05, -90], "rod": [30.6, -25.4, -90], "posts": [31.0, -22.2, -90],
+    "rim": [27.8, -19.1, -90], "bed": [33.5, -20.0, -90], "sleeper": [32.2, -18.0, -90]
   },
   "_solids": "[x0, x1, y0, y1, z0, z1]: what is wide enough to stop you. The end of the jetty stays free for 1.5 m round.",
   "solids": [
-    [31.76, 32.12, 0.12, 0.44, -21.24, -20.92], [37.62, 38.18, -1.0, 0.09, -17.42, -17.18], [36.52, 37.48, -1.0, 0.42, -23.08, -22.92], [38.55, 39.95, -1.0, -0.08, -21.8, -21.55]
+    [31.42, 31.74, 0.12, 0.44, -25.24, -24.88], [27.68, 27.92, -1.0, 0.09, -19.38, -18.82], [33.42, 33.58, -1.0, 0.42, -20.48, -19.52], [32.05, 32.3, -1.0, -0.08, -18.45, -17.05]
   ],
   "_reeds": "cards of materials/depot6_props/pond_reeds.png in the shallows, no collision. clumps: [x, z, half length, half width, degrees, how many, lowest, tallest (m), kind]; kind = row of the picture: 0 dead reeds, 1 dull green ones, 2 bulrushes. sedge = tufts tried round the shore, between two heights of the ground, in clumps of clump_m; bank = the same on the dry brim. free = metres kept off the jetty, off things and off trodden spots",
   "growth": {
     "seed": 1155, "free": 0.35, "deepest": 0.5,
     "clumps": [
-      [41.0, -20.9, 1.1, 0.7, 70, 20, 1.5, 2.5, 0], [40.6, -19.1, 0.7, 0.5, 95, 9, 0.9, 1.7, 0], [40.9, -19.8, 1.9, 0.8, 85, 13, 1.0, 1.9, 1],
-      [39.3, -17.6, 1.6, 0.55, -30, 20, 1.2, 1.9, 2], [39.5, -23.0, 1.5, 0.55, 28, 20, 1.3, 2.2, 1],
-      [31.1, -17.9, 1.2, 0.45, 18, 13, 1.1, 1.8, 2], [29.9, -22.5, 0.9, 0.4, -18, 7, 1.0, 1.6, 0]
+      [31.4, -16.0, 1.1, 0.7, 160, 20, 1.5, 2.5, 0], [29.6, -16.4, 0.7, 0.5, 185, 9, 0.9, 1.7, 0], [30.3, -16.1, 1.9, 0.8, 175, 13, 1.0, 1.9, 1],
+      [28.1, -17.7, 1.6, 0.55, 60, 20, 1.2, 1.9, 2], [33.5, -17.5, 1.5, 0.55, 118, 20, 1.3, 2.2, 1], [28.4, -25.9, 1.2, 0.45, 108, 13, 1.1, 1.8, 2],
+      [33.0, -27.1, 0.9, 0.4, 72, 7, 1.0, 1.6, 0]
     ],
     "sedge": { "tries": 420, "ground": [-0.42, -0.10], "h": [0.30, 0.75], "clump_m": 2.2 },
     "bank": { "tries": 380, "ground": [-0.12, 0.0], "h": [0.22, 0.55], "clump_m": 3.1 },
     "_bushes": "[x, z, width, height] on the bank, the bare bushes of the graveyard",
-    "bushes": [ [43.3, -23.0, 1.5, 1.0], [42.5, -23.7, 0.9, 0.6], [30.3, -24.4, 1.2, 0.8], [41.9, -17.2, 1.3, 1.1], [28.3, -23.9, 0.8, 0.5], [31.7, -16.3, 0.9, 0.6] ]
+    "bushes": [ [33.5, -13.7, 1.5, 1.0], [34.2, -14.5, 0.9, 0.6], [34.9, -26.7, 1.2, 0.8], [27.7, -15.1, 1.3, 1.1], [36.7, -30.0, 0.8, 0.5], [26.8, -25.3, 0.9, 0.6] ]
   }
 }

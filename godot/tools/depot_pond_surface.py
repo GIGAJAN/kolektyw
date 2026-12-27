@@ -5,7 +5,7 @@
 
 Reads data/depot6/pond.json ("surface") and pond_ground.json (where the shore is), writes materials/depot6_props/pond_water.png and
 pond_water.tres (shader: shaders/cellar_water.gdshader, used as it is, like the settling basins). One picture over the whole pond by world
-position: black in the middle, silty at the rim, a skin of dust in long tongues, duckweed and leaves drifted together at the east end.
+position: black in the middle, silty at the rim, a skin of dust in long tongues, duckweed and leaves drifted together at the north end.
 The edge is no line: single texels of mud stand out of the shallows, a crust of dry scum follows them in rags.
 Alpha: 0 = nothing here (the bank shows), 0.96 open water (gives back a lamp), 1 mud, scum, leaves and weed. Palette colours only.
 """
@@ -63,7 +63,7 @@ def main():
     band = np.sin(q * 46)
     grease = (far < 0.9) & (np.abs(band) > 0.62) & (fine > 0.35) & (small > 0.40)
     rgb = np.where(grease[..., None], np.where((band > 0)[..., None], PAL["GUARD_COAT_DARK"], np.where((q > 0.52)[..., None], PAL["LOCUST_POD"], PAL["FLOOR_DARK"])), rgb)
-    # duckweed: what the west wind pushed over to the reeds, rafts torn off it, a thin beard along the rest of the shore
+    # duckweed: what the wind pushed over to the reeds in the north, rafts torn off it, a thin beard along the rest of the shore
     lx, lz, lr = k["lee"]
     lee = ss(1.15, 0.25, np.hypot((X - lx) * 0.9, Z - lz) / lr + 0.5 * (big - 0.5))
     beard = ss(0.16, 0.0, rag) * ss(0.35, 0.65, big)

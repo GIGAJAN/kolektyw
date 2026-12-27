@@ -1,6 +1,7 @@
 """The jetty of the angler's pond in depot 6 (#1155), his place at its end and what was thrown into the water, set "pond" of
 bake_depot_props.py. Where: "things" in data/depot6/pond.json; the bottom under them: pond_ground.json. Placed by
-scripts/depot6/depot6_pond.gd. Every piece stands round its own 0, 0; x east, z north, but y is the map's: 0 = the flat ground, the water
+scripts/depot6/depot6_pond.gd. Every piece stands round its own 0, 0 and is turned by its degrees (the jetty
+runs along its own x), but y is the map's: 0 = the flat ground, the water
 lies at -0.3. The top of the deck keeps to the collider (0.14) within 3 cm. Nothing here is worth carrying off.
 """
 import json
@@ -26,8 +27,11 @@ class Bottom:
     def __init__(self, at):
         g = load("pond_ground")
         self.h, self.x, self.z, self.cell = np.array(g["h"]), g["x0"] - at[0], g["z0"] - at[1], g["cell"]
+        a = np.radians(at[2])                                      # turned as Depot6Pond.dress turns it: its own z looks along (sin, cos)
+        self.s, self.c = np.sin(a), np.cos(a)
 
     def __call__(self, x, z):
+        x, z = x * self.c + z * self.s, z * self.c - x * self.s
         i, j = int(round((x - self.x) / self.cell)), int(round((z - self.z) / self.cell))
         ok = 0 <= j < self.h.shape[0] and 0 <= i < self.h.shape[1]
         return float(self.h[j, i]) if ok else 0.0

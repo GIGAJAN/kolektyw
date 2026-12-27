@@ -33,19 +33,19 @@ func _run() -> void:
 	_space = root.get_world_3d().direct_space_state
 	var r: Rect2 = Depot6Relief.holes()[0]
 	var deck: AABB = _builder.pond["jetty"]
-	var end := Vector2(deck.end.x - 0.4, deck.get_center().z)
+	var end := Vector2(deck.get_center().x, deck.end.z - 0.4)  # it runs north from the south bank
 	_test_floor(r)
 	_test_sound(r, end)
 	_test_ground_file(r)
 	_test_things(deck)
 	_test_growth(deck)
-	var from := Vector2(r.position.x - 1.5, end.y)
+	var from := Vector2(end.x, r.position.y - 1.0)
 	await _walk(from, [end], "along the jetty")
 	_check(absf(_player.global_position.y - deck.end.y) < 0.05, "on the jetty the feet are at %.2f" % _player.global_position.y)
-	await _walk_on([end + Vector2(2.5, 0.0)], "off the end of the jetty")
+	await _walk_on([end + Vector2(0.0, 2.5)], "off the end of the jetty")
 	_check(_player.global_position.y < -0.5, "the player does not stand on the bottom: %.2f" % _player.global_position.y)
 	var mid := r.get_center()
-	for out: Vector2 in [Vector2(mid.x, r.end.y + 1.0), Vector2(mid.x, r.position.y - 0.4), Vector2(r.end.x + 1.0, mid.y), Vector2(r.position.x - 1.0, mid.y - 2.5)]:
+	for out: Vector2 in [Vector2(mid.x, r.end.y + 1.0), Vector2(mid.x - 2.5, r.position.y - 0.4), Vector2(r.end.x + 1.0, mid.y), Vector2(r.position.x - 1.0, mid.y)]:
 		await _walk(mid + Vector2(1.0, 1.0), [out], "out of the water to %s" % out)
 	var d := GameData.load_data("depot6/infra")
 	var curves := Depot6Infra.curves()
@@ -112,11 +112,11 @@ func _test_things(deck: AABB) -> void:
 		var walk := -INF     # the highest board where you walk
 		for v: Vector3 in s["layer"]["pos"]:
 			var p := turn * v
-			if s["piece"] == "rod" and p.x < deck.end.x - 0.15:  # its butt lies on the boards, the twig further on is stuck between two
+			if s["piece"] == "rod" and p.z < deck.end.z - 0.15:  # its butt lies on the boards, the twig further on is stuck between two
 				low = minf(low, p.y - deck.end.y)
 			elif s["piece"] != "rod":
 				low = minf(low, p.y - (deck.end.y if s["piece"] == "seat" else Depot6Relief.at(p.x, p.z)))
-			if s["piece"] == "jetty" and absf(p.z - deck.get_center().z) < 0.6 and p.x > deck.position.x and p.x < deck.end.x:
+			if s["piece"] == "jetty" and absf(p.x - deck.get_center().x) < 0.6 and p.z > deck.position.z and p.z < deck.end.z:
 				walk = maxf(walk, p.y)
 		_check(low < 0.03 and low > -0.6, "%s: its foot is %.2f m over what it stands on" % [s["piece"], low])
 		if s["piece"] == "jetty":
@@ -127,7 +127,7 @@ func _test_things(deck: AABB) -> void:
 			tris += g.mesh.surface_get_array_len(0) / 3
 	print("%d things, %d triangles with the reeds" % [seen, tris])
 	_check(tris < MAX_TRIS, "%d triangles" % tris)
-	var end := Vector2(deck.end.x, deck.get_center().z)
+	var end := Vector2(deck.get_center().x, deck.end.z)
 	for s: Array in d["solids"]:
 		if float(s[2]) < 0.0:  # in the water
 			_check(end.distance_to(end.clamp(Vector2(s[0], s[4]), Vector2(s[1], s[5]))) > 1.5, "no room to climb off the jetty: %s" % [s])

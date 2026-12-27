@@ -366,9 +366,9 @@ paths@100 L10 · _bare@112 "bare earth on t…" · bare@113 L11 · _mud@114 "wet
 - graveyard · L107 · x 57.8…91.8 · z 95.5…133.6 · 16 pts 66,95.5→91.8,133.6
 - graveyard_road · L108 · x 34.2…58.1 · z 104…105.4 · 4 pts 34.2,104→58.1,104.5
 - hut · L106 · x -72.4…-70.9 · z -14.8…-8.3 · 4 pts -70.9,-8.3→-72.4,-14.8
-- pond · L109 · x 24.8…26.5 · z -26…-20.6 · 5 pts 24.8,-26→26.5,-20.6
-- pond_north · L110 · x 26.3…46.5 · z -22.6…-14.4 · 13 pts 26.3,-20.4→46.5,-22.6
-- pond_shore · L111 · x 34.6…35.4 · z -16…-14.6 · 3 pts 34.6,-14.6→35.4,-16
+- pond · L109 · x 24.6…31 · z -33.2…-30.6 · 5 pts 24.6,-33.2→31,-30.6
+- pond_north · L110 · x 31.3…46.5 · z -30.5…-14.9 · 13 pts 31.3,-30.5→46.5,-22.6
+- pond_shore · L111 · x 24.2…26.3 · z -21.6…-21 · 3 pts 24.2,-21→26.3,-21.6
 - station · L102 · x -55…-24.5 · z -22.5…-20.3 · 7 pts -24.5,-22.5→-55,-22.5
 - tower · L104 · x -83…-55 · z -22.5…-7.7 · 11 pts -55,-22.5→-83,-7.7
 
@@ -538,8 +538,8 @@ _comment@1 "The angler's po…" · _jetty@2 "the deck you wa…" · jetty@3 D2 �
 mud@8 D7 · _trodden@9 "where people go…" · trodden@10 L5 · _things@11 "pieces of the p…" · things@12 D7 · _solids@16 "[x0, x1, y0, y1…" · solids@17 L4
 _reeds@20 "cards of materi…" · growth@21 D8
 
-## pond_ground.json (28 lines)
-_comment@1 "Written by tool…" · x0@2 26 · z0@3 -25.5 · cell@3 0.5 · h@3 L22
+## pond_ground.json (43 lines)
+_comment@1 "Written by tool…" · x0@2 25.5 · z0@3 -31 · cell@3 0.5 · h@3 L37
 
 ## poplars.json (25 lines)
 _@1 "Planted Lombard…" · rows@2 L2 · pitch@6 L2 · bare@7 0 · jitter@8 0.7 · height@9 L2 · crown@10 L2 · foot@11 L2 · lean@12 4 · missing@13 0.1
@@ -606,7 +606,7 @@ groveSeed@46 47 · noTrees@47 D4
 - grave_north · L20 · x 50.4…125.4 · z 82.4…131.9
 - grave_wagon · L22 · x 77.6…99.9 · z 86.6…106.4
 - meadow · L12 · x -99.5…-39.8 · z -28…-19.5
-- pond · L10 · x -25.5…26 · z -15…44
+- pond · L10 · x -31…25.5 · z -13…36
 - strip · L15 · x 34.6…77.4 · z 94.1…99.5
 
 ## rolling.json (33 lines)
