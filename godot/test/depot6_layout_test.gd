@@ -303,6 +303,50 @@ func _high() -> void:
 				for g: Dictionary in w.get("windows", []):
 					_check(not _hit(Depot6Works.window_hole(g), [along[0], along[1], y0, y1], FRAME - 0.01), "%s hangs on a window of %s %s at %.2f" % [e["id"], b["id"], w["side"], g["at"]])
 		_check(home, "%s is in no new building" % e["id"])
+		if ladder:
+			continue
+		# Nothing hangs in the air or on roofing: a deck or beam has an end in a wall or legs, or lies between two others.
+		_check(not e.has("hang"), "%s hangs on rods from the roof" % e["id"])
+		var held := 2 if e.has("postsAt") else 0
+		for b: Dictionary in _d["BUILDINGS"]:
+			for w: Dictionary in b["walls"]:
+				var z := Depot6Works.axis_of(w) == "z"
+				var c := Depot6Works.faces(w)
+				if (r.end.x if z else r.end.y) > c.x and (r.position.x if z else r.position.y) < c.y and (r.end.y if z else r.end.x) > w["a"][0] and (r.position.y if z else r.position.x) < w["a"][1]:
+					held += 2
+		for o: Dictionary in lv["ELEVATED"]:
+			if o != e and is_equal_approx(o["h"], e["h"]) and _rd(o["rect"]).grow(0.05).intersects(r):
+				held += 1
+		for b: Dictionary in _d["BUILDINGS"]:  # or struts from a wall reach under it
+			for k: Dictionary in b.get("steel", {}).get("brackets", []):
+				if absf(float(k["y"]) - float(e["h"]) + 0.32) < 0.13 and float(k["edge"]) > r.position.x and float(k["edge"]) < r.end.x:
+					held += (k["at"] as Array).filter(func(at: float) -> bool: return at > r.position.y and at < r.end.y).size()
+		_check(held >= 2, "%s is carried by nothing" % e["id"])
+	for b: Dictionary in _d["BUILDINGS"]:  # brackets and pipes stand on masonry, not on glass
+		var s: Dictionary = b.get("steel", {})
+		for w: Dictionary in b["walls"]:
+			var z := Depot6Works.axis_of(w) == "z"
+			var c := Depot6Works.faces(w)
+			for g: Dictionary in w.get("windows", []):
+				var hole: Array = Depot6Works.window_hole(g)
+				for k: Dictionary in s.get("brackets", []):
+					if (k["axis"] == "z") == z and float(k["wall"]) > c.x - 0.05 and float(k["wall"]) < c.y + 0.05:
+						for at: float in k["at"]:
+							_check(not _hit(hole, [at - 0.1, at + 0.1, float(k["foot"]) - 0.15, k["y"]], FRAME - 0.01), "%s: a bracket at %.2f sits on a window" % [b["id"], at])
+				for p: Dictionary in s.get("pipes", []):
+					var rad := float(p["r"])
+					var box: Rect2
+					var h := [float(p["at"][1]) - rad, float(p["at"][1]) + rad]
+					if p["axis"] == "y":
+						box = Rect2(p["at"][0], p["at"][1], 0, 0).grow(rad)
+						h = p["a"]
+					elif p["axis"] == "x":
+						box = Rect2(p["a"][0], float(p["at"][0]) - rad, float(p["a"][1]) - float(p["a"][0]), rad * 2.0)
+					else:
+						box = Rect2(float(p["at"][0]) - rad, p["a"][0], rad * 2.0, float(p["a"][1]) - float(p["a"][0]))
+					var near: bool = (box.end.x if z else box.end.y) > c.x - 0.8 and (box.position.x if z else box.position.y) < c.y + 0.8
+					var along := [box.position.y, box.end.y] if z else [box.position.x, box.end.x]
+					_check(not near or not _hit(hole, [along[0], along[1], h[0], h[1]], FRAME - 0.01), "%s: a pipe at %s runs over a window" % [b["id"], p["at"]])
 
 # --- rooms ---------------------------------------------------------------------------------------------------------------------------------
 

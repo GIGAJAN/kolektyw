@@ -79,6 +79,7 @@ static func build(zone_of: Callable, cfg: Dictionary) -> Dictionary:
 			Depot6WorksRoofs.chimney(z, b["chimney"], _col(d, "steel"))
 		for q: Array in b.get("fallen", []):  # the piece of a high walkway that broke off lies under its gap; low enough to walk over
 			z.box(q[0], q[1], 0.1, 0.2, q[2], q[3], _col(d, "steel"))
+		Depot6WorksSteel.build(z, b.get("steel", {}))
 		if b.has("mast"):
 			Depot6WorksRoofs.mast(z, b, _col(d, "steel"))
 		_extras(z, b, d, cfg, info)

@@ -151,9 +151,9 @@ func _follow(what: String, way: PackedVector3Array, to: Vector3) -> void:
 func _high() -> void:
 	var lines := {
 		"boiler house, round over the beam": [Vector3(-4.0, 7, 91.0), Vector3(-4.0, 7, 85.8), Vector3(-11.42, 7, 85.8), Vector3(-11.42, 7, 89.4), Vector3(-13.0, 7, 89.4)],
-		"boiler house, under the roof": [Vector3(-12.0, 10.4, 89.4), Vector3(-4.0, 10.4, 89.4), Vector3(-4.0, 10.4, 86.6)],
+		"boiler house, under the roof": [Vector3(-4.0, 10.4, 86.6), Vector3(-4.0, 10.4, 93.5), Vector3(-12.6, 10.4, 93.5)],
 		"power station, over the beam": [Vector3(-2.0, 8, 91.5), Vector3(-2.0, 8, 84.5), Vector3(5.77, 8, 84.5), Vector3(5.77, 8, 88.75), Vector3(7.0, 8, 88.75)],
-		"power station, under the roof": [Vector3(6.0, 12.5, 88.75), Vector3(-2.0, 12.5, 88.75), Vector3(-2.0, 12.5, 90.8)],
+		"power station, under the roof": [Vector3(-2.0, 12.5, 83.7), Vector3(-2.0, 12.5, 80.3), Vector3(6.6, 12.5, 80.3)],
 		"bogie hall, crane driver's stand": [Vector3(2.2, 5.6, 58.0), Vector3(2.2, 5.6, 51.0), Vector3(6.2, 5.6, 51.0)],
 	}
 	for what: String in lines:
