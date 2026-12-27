@@ -69,8 +69,8 @@ func _parts() -> void:
 	for mi: MeshInstance3D in meshes:
 		for v in mi.mesh.get_faces():
 			faces.append(mi.global_transform * v)
-	_check(absf(_drawn_at(faces, Vector3(9.0, 1.5, -20.9), Vector3(0, 0, 1)) - 1.15) < 0.04, "the back wall is not drawn on its box")
-	_check(_drawn_at(faces, Vector3(9.0, 1.5, -20.9), Vector3(0, 0, -1)) == INF, "the road side is drawn shut")
+	_check(absf(_drawn_at(faces, Vector3(12.0, 1.5, -20.9), Vector3(0, 0, 1)) - 1.15) < 0.04, "the back wall is not drawn on its box")
+	_check(_drawn_at(faces, Vector3(12.0, 1.5, -20.9), Vector3(0, 0, -1)) == INF, "the road side is drawn shut")
 
 func _drawn_at(faces: PackedVector3Array, from: Vector3, dir: Vector3) -> float:
 	var best := INF
@@ -98,11 +98,11 @@ func _growth() -> void:
 
 func _sight() -> void:
 	var space := _place.get_world_3d().direct_space_state
-	var me := Vector3(9.0, 1.5, -20.8)
+	var me := Vector3(12.0, 1.5, -20.8)
 	var skip: Array[RID] = [_player.get_rid()]
-	var behind := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(9.0, 1.5, -17.0), me, 0xFFFFFFFF, skip))
+	var behind := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(12.0, 1.5, -17.0), me, 0xFFFFFFFF, skip))
 	_check(not behind.is_empty() and absf((behind["position"] as Vector3).z + 19.6) < 0.05, "seen from behind through the wall: %s" % behind)
-	_check(space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(9.0, 1.5, -24.5), me, 0xFFFFFFFF, skip)).is_empty(), "something stands between the road and the shelter")
+	_check(space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(12.0, 1.5, -24.5), me, 0xFFFFFFFF, skip)).is_empty(), "something stands between the road and the shelter")
 	# feet and stones hear concrete, never the steel of the footbridge
 	var floor_hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(me, me + Vector3.DOWN * 3.0, 0xFFFFFFFF, skip))
 	_check(absf((floor_hit["position"] as Vector3).y - SLAB_TOP) < 0.005, "the slab is at %s" % floor_hit["position"])
@@ -138,25 +138,25 @@ func _go(to: Vector2, frames := 400) -> Vector3:
 	return _player.global_position
 
 func _walk() -> void:
-	_player.global_position = Vector3(9.0, 0.02, -24.5)  # on the station road
+	_player.global_position = Vector3(12.0, 0.02, -24.5)  # on the station road
 	_player.velocity = Vector3.ZERO
 	for i in 30:
 		await physics_frame
-	var p := await _go(Vector2(9.0, -20.9))
-	_check(Vector2(p.x - 9.0, p.z + 20.9).length() < 0.3 and absf(p.y - SLAB_TOP) < 0.03, "from the road he got to %s" % p)
+	var p := await _go(Vector2(12.0, -20.9))
+	_check(Vector2(p.x - 12.0, p.z + 20.9).length() < 0.3 and absf(p.y - SLAB_TOP) < 0.03, "from the road he got to %s" % p)
 	_check(String(_player.get("stealth").get("surface")) == "concrete", "his steps sound like %s" % _player.get("stealth").get("surface"))
-	p = await _go(Vector2(9.0, -21.0))
-	p = await _go(Vector2(7.6, -20.8))
-	p = await _go(Vector2(5.0, -20.8), 150)
-	_check(p.x > 7.15, "through the west wall to %s" % p)
-	p = await _go(Vector2(13.0, -20.8), 300)
-	_check(p.x < 11.05, "through the east wall to %s" % p)
-	p = await _go(Vector2(10.75, -20.8))
-	p = await _go(Vector2(10.75, -17.0), 200)  # past the end of the bench, straight at the back wall
+	p = await _go(Vector2(12.0, -21.0))
+	p = await _go(Vector2(10.6, -20.8))
+	p = await _go(Vector2(8.0, -20.8), 150)
+	_check(p.x > 10.15, "through the west wall to %s" % p)
+	p = await _go(Vector2(16.0, -20.8), 300)
+	_check(p.x < 14.05, "through the east wall to %s" % p)
+	p = await _go(Vector2(13.75, -20.8))
+	p = await _go(Vector2(13.75, -17.0), 200)  # past the end of the bench, straight at the back wall
 	_check(p.z < -19.75 and p.z > -20.5, "at the back wall from inside he got to %s" % p)
-	p = await _go(Vector2(10.75, -21.0))
-	p = await _go(Vector2(9.0, -24.5))
+	p = await _go(Vector2(13.75, -21.0))
+	p = await _go(Vector2(12.0, -24.5))
 	_check(p.z < -24.0, "no way out again: %s" % p)
-	_player.global_position = Vector3(9.0, 0.05, -17.5)
-	p = await _go(Vector2(9.0, -22.0), 200)
+	_player.global_position = Vector3(12.0, 0.05, -17.5)
+	p = await _go(Vector2(12.0, -22.0), 200)
 	_check(p.z > -19.6, "through the back wall from behind to %s" % p)
