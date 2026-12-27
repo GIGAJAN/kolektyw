@@ -96,6 +96,7 @@ res://test/bag_test.gd | BAG OK | all
 res://test/pickup_hud_test.gd --fixed-fps 60 | PICKUP HUD OK | all
 res://test/bag_travel_test.gd | BAG_TRAVEL OK | all
 res://test/vehicles_test.gd | VEHICLES OK | all
+res://test/folding_bike_test.gd | FOLDING BIKE OK | all
 res://test/cable_test.gd | CABLE OK | all
 res://test/stove_test.gd | STOVE OK | all
 res://test/strip_test.gd | STRIP OK | all

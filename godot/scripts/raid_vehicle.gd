@@ -1,21 +1,22 @@
-# The vehicle that stands at the raid exit (port of src/raid/car.js and createBike() in src/raid/vehicleModels.js).
+# The vehicle that stands at the raid exit (the car: port of src/raid/car.js).
 # Boxes and tubes, flat palette colours. Models point along +X with the wheels on y = 0, like in JS.
-# build("car") = the faded red Łada, build("bike") = the old bicycle,
+# build("car") = the faded red Łada, build("bike") = the old folding bicycle (folding_bike.gd, #1160),
 # build("van") = the UAZ van (#687, so far only in the garage yard). size("car") = the box collider's size.
 extends RefCounted
 
 const PaletteScript := preload("res://scripts/palette.gd")
+const FoldingBike := preload("res://scripts/folding_bike.gd")
 
 # Collider boxes (width along X, height, depth along Z), centred at half height.
 const CAR_BOX := Vector3(4.2, 1.5, 1.7)
-const BIKE_BOX := Vector3(1.9, 1.0, 0.5)
+const BIKE_BOX := Vector3(1.55, 1.05, 0.55)
 const VAN_BOX := Vector3(4.36, 2.1, 1.94)
 
 static func size(kind: String) -> Vector3:
 	return BIKE_BOX if kind == "bike" else VAN_BOX if kind == "van" else CAR_BOX
 
 static func build(kind: String) -> Node3D:
-	return _bike() if kind == "bike" else _van() if kind == "van" else _car()
+	return FoldingBike.build() if kind == "bike" else _van() if kind == "van" else _car()
 
 static func _mat(colour: Color, rough := 0.8) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -98,49 +99,3 @@ static func _van() -> Node3D:
 			_wheel(van, rubber, 0.38, 0.22, Vector3(x, 0.38, z))
 			_wheel(van, hub, 0.17, 0.24, Vector3(x, 0.38, z))
 	return van
-
-# A thin rod between two points (the frame).
-static func _tube(parent: Node3D, mat: Material, a: Vector3, b: Vector3) -> void:
-	var mi := MeshInstance3D.new()
-	var mesh := CylinderMesh.new()
-	mesh.top_radius = 0.022
-	mesh.bottom_radius = 0.022
-	mesh.height = a.distance_to(b)
-	mesh.radial_segments = 6
-	mi.mesh = mesh
-	mi.material_override = mat
-	mi.position = (a + b) * 0.5
-	mi.basis = Basis(Quaternion(Vector3.UP, (b - a).normalized()))
-	parent.add_child(mi)
-
-static func _bike() -> Node3D:
-	var bike := Node3D.new()
-	bike.name = "Bike"
-	var lean := Node3D.new()  # tilts the whole bike a few degrees on its kickstand
-	lean.rotation.x = 0.12
-	bike.add_child(lean)
-	var rust := _mat(PaletteScript.RUST)
-	var steel := _mat(PaletteScript.FOG_RAID)
-	var rubber := _mat(PaletteScript.FOG_DEPOT, 0.95)
-	for x in [-0.58, 0.58]:
-		var tyre := MeshInstance3D.new()
-		var torus := TorusMesh.new()
-		torus.inner_radius = 0.31
-		torus.outer_radius = 0.37
-		torus.rings = 16
-		torus.ring_segments = 6
-		tyre.mesh = torus
-		tyre.material_override = rubber
-		tyre.rotation.x = PI / 2.0
-		tyre.position = Vector3(x, 0.36, 0)
-		lean.add_child(tyre)
-	_tube(lean, rust, Vector3(-0.58, 0.36, 0), Vector3(-0.12, 0.78, 0))
-	_tube(lean, rust, Vector3(-0.12, 0.78, 0), Vector3(0.42, 0.78, 0))
-	_tube(lean, rust, Vector3(-0.12, 0.78, 0), Vector3(0.0, 0.34, 0))
-	_tube(lean, rust, Vector3(0.0, 0.34, 0), Vector3(0.42, 0.78, 0))
-	_tube(lean, rust, Vector3(0.0, 0.34, 0), Vector3(-0.58, 0.36, 0))
-	_tube(lean, steel, Vector3(0.42, 0.78, 0), Vector3(0.58, 0.36, 0))       # fork
-	_box(lean, steel, Vector3(0.06, 0.04, 0.5), Vector3(0.42, 0.88, 0))      # handlebar
-	_box(lean, steel, Vector3(0.18, 0.05, 0.1), Vector3(-0.14, 0.86, 0))     # saddle
-	_box(lean, steel, Vector3(0.4, 0.03, 0.2), Vector3(-0.7, 0.62, 0))       # rear rack
-	return bike

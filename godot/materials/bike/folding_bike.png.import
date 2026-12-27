@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cy7c16mi2g5oh"
-path="res://.godot/imported/bike.png-bd95786c3c489b5ba52b214171f2e93a.ctex"
+uid="uid://hvdu252qximl"
+path="res://.godot/imported/folding_bike.png-7105fbd781b359d98a45a21347386217.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://materials/garage/bike.png"
-dest_files=["res://.godot/imported/bike.png-bd95786c3c489b5ba52b214171f2e93a.ctex"]
+source_file="res://materials/bike/folding_bike.png"
+dest_files=["res://.godot/imported/folding_bike.png-7105fbd781b359d98a45a21347386217.ctex"]
 
 [params]
 
