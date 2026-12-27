@@ -504,15 +504,15 @@ groups@39 L48 · spots@89 L195
 ## material_allowlist.json (24 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L11 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D16
 
-## moon_patches.json (1131 lines)
+## moon_patches.json (1147 lines)
 _comment@2 "Moonlight in th…" · look@3 D16 · halls@66 D6
 ### halls (6)
-- halaLok · L503 · x -88…57.2 · z -34…73.2 · in table
+- halaLok · L519 · x -88…57.2 · z -34…73.2 · in table
 - halaWag · L67 · x -88…31.5 · z -34…52.3
-- lakiernia · L837 · x -88…23 · z -34…31.5
-- odlewnia · L902 · x -46…109 · z -22…140
+- lakiernia · L853 · x -88…23 · z -34…31.5
+- odlewnia · L918 · x -46…109 · z -22…140
 - warsztaty · L304 · x -88…73.2 · z -42…95.2 · in table
-- zaplecze · L737 · x -88…52.3 · z -34…57.2
+- zaplecze · L753 · x -88…52.3 · z -34…57.2
 
 ## office.json (171 lines)
 _comment@1 "Depot 6 office …" · zone@2 "biuro" · seed@3 "biuro" · partColor@4 "plaster" · partT@5 0.2 · doorW@6 0.9 · doorTop@7 2.2 · floors@8 L3
