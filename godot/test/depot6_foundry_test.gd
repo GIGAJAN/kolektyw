@@ -155,7 +155,7 @@ func _yard_checks(b: Node3D) -> void:
 	_path("gate -> foundry road -> bund gap", [Vector2(-38, 139.8), Vector2(-38, 143.5), Vector2(-12, 143.5), Vector2(-12, 130), Vector2(8, 130), Vector2(8, 134.5), Vector2(8, 135.0), Vector2(10, 135.0)])
 	_path("round the tanks", [Vector2(10, 135.0), Vector2(16.75, 135.0), Vector2(16.75, 150.3), Vector2(-6.85, 150.3), Vector2(-6.85, 135.0), Vector2(8, 135.0)])
 	_path("scrap yard -> dispenser -> pump house door", [Vector2(2.7, 122.4), Vector2(2.7, 124.5), Vector2(4.4, 124.5), Vector2(4.4, 128.0), Vector2(16.5, 128.0), Vector2(16.5, 130.25), Vector2(18.3, 130.25)])
-	_path("scrap yard west to east", [Vector2(-2.9, 127.5), Vector2(9.0, 127.5), Vector2(9.0, 111.8), Vector2(-2.9, 111.8)])
+	_path("machine park, behind the four lorries (#1163)", [Vector2(-2.9, 127.5), Vector2(9.0, 127.5), Vector2(9.0, 118.6), Vector2(-11.5, 118.6)])
 	_path("scrap yard: the lane along the foundry wall", [Vector2(-21.35, 109.5), Vector2(-21.35, 127.0)])
 	_check(_blocked(-17.5, 120.8), "scrap heap does not block")
 	_check(_blocked(-13.7, 120.8), "crane post does not block")

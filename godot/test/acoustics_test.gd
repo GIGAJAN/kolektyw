@@ -40,7 +40,7 @@ const SPOTS := [
 	["depot", "gatehouse", Vector3(21, 1.7, 40), "small"],
 	["depot", "office gatehouse", Vector3(-65, 1.7, 148), "small"],
 	["depot", "compressor house", Vector3(-51, 1.7, 115), "small"],
-	["depot", "depot yard", Vector3(0, 1.7, 100), "yard"],
+	["depot", "depot yard", Vector3(12, 1.7, 100), "yard"],
 	["depot", "warehouse yard", Vector3(62, 1.7, 50), "yard"],
 	["depot", "open tracks", Vector3(0, 1.7, -35), "open"],
 	["plots", "plots", Vector3(0, 1.7, 0), "open"],

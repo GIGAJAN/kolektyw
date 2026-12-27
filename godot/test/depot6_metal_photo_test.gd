@@ -11,6 +11,7 @@ const ALLOWED := {
 	"Old_magazyn": "old exported model: its own look (Depot6OldSkin, depot6_old_photo_test)",
 	"Old_dworzec": "the same", "Old_wieza": "the same", "Old_budka": "the same", "Old_nastawnia": "the same",
 	"Doors": "handles and hinges of scripts/swing_door.gd, shared with the other places",
+	"WorksLocked": "the same handles and hinges, on the shut doors of the new works buildings (#1163)",
 	"CellarDoor": "the same leaf, shut for good (#945)",
 }
 # The solid boxes of the railings as they were with the sheet parapets (main, before #896). The pipes must not change them.

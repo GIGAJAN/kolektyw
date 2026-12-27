@@ -127,6 +127,11 @@ func _test_walls_and_doors() -> void:
 	var leafed := []  # garage gaps that have swing leaves (stage 6c B1): a shut leaf blocks half of them or all, by design
 	for gr in _builder.garages["garages"]:
 		leafed.append(gr["gap"])
+	for w in Depot6Works.data()["BUILDINGS"]:  # so do the gates of the new works buildings that are not wide open (#1163); depot6_works_test.gd walks into every room
+		for side: Dictionary in w["walls"]:
+			for g: Dictionary in side.get("openings", []):
+				if g["kind"] == "gate" and g.get("state", "") in ["shut", "ajar"]:
+					leafed.append(Vector2(side["c"], g["at"]) if side["side"] in ["W", "E"] else Vector2(g["at"], side["c"]))
 	for d in doors:
 		if leafed.any(func(g: Vector2) -> bool: return absf(g.x - float(d["x"])) < 0.05 and absf(g.y - float(d["z"])) < 0.05):
 			continue
