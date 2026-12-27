@@ -1,17 +1,17 @@
 # The game's own vehicle models (raid_vehicle.gd) made ready to be looked at from close by (#687): the same parts in the same
 # places, but as one mesh with one whole painted picture (garage_yard_art.gd), big boxes with softened edges and a leaning cabin.
+# The bicycle has its own picture already (folding_bike.gd) and stands here as it is.
 # A picture holds the vehicle's side, front, top and back (see place()); every point takes the pixel that lies straight behind it.
 extends RefCounted
 
 const Raid := preload("res://scripts/raid_vehicle.gd")
 
-# l, h, w = metres the pictures cover (length, height, width; w 0 = only the side). soft = radius of the big boxes' edges.
+# l, h, w = metres the pictures cover (length, height, width). soft = radius of the big boxes' edges.
 # door = the driver's door on the side picture (x, y from the ground). screen = where the price card leans [x, y, z, lean in degrees].
 # roof = where the sack lies. lamps = [x, y, z, half size].
 const KINDS := {
 	"car": {"l": 4.4, "h": 1.6, "w": 1.8, "soft": 0.07, "door": Rect2(-0.18, 0.36, 0.9, 1.04), "side": 0.845, "screen": Vector4(0.74, 1.22, 0.3, 36.0), "roof": Vector3(-0.25, 1.5, 0.0), "lamps": Vector4(2.1, 0.7, 0.6, 0.075)},
 	"van": {"l": 4.6, "h": 2.3, "w": 2.1, "soft": 0.3, "door": Rect2(0.98, 0.72, 0.78, 1.18), "side": 0.945, "screen": Vector4(2.1, 1.62, 0.4, 14.0), "roof": Vector3(0.1, 2.06, 0.1), "lamps": Vector4(2.2, 1.0, 0.62, 0.09)},
-	"bike": {"l": 2.1, "h": 1.1, "w": 0.0, "soft": 0.0, "roof": Vector3(-0.72, 0.64, -0.07), "lamps": Vector4(0.6, 0.8, 0.0, 0.05)},
 }
 
 # Where a point of the vehicle is on its picture, in metres. `face`: 0 side, 1 front, 2 top, 3 back.
@@ -30,7 +30,7 @@ static func place(k: Dictionary, p: Vector3, face: int) -> Vector2:
 
 static func sheet_size(k: Dictionary) -> Vector2:
 	var w: float = k["w"]
-	return Vector2(k["l"] + w, k["h"] + (maxf(w, k["h"]) if w > 0.0 else 0.0))
+	return Vector2(k["l"] + w, k["h"] + (maxf(w, k["h"])))
 
 # The boxes stand straight; a real windscreen, bonnet and loaf do not.
 static func lean(kind: String, p: Vector3) -> Vector3:
@@ -63,10 +63,10 @@ static func _walk(st: SurfaceTool, kind: String, n: Node3D, xf: Transform3D) -> 
 		var m := (n as MeshInstance3D).mesh
 		var c := ((n as MeshInstance3D).material_override as StandardMaterial3D).albedo_color
 		if c != Palette.NIGHT_SKY:  # the glass is painted on the body itself
-			if m is BoxMesh and (m as BoxMesh).size.x > 1.0 and kind != "bike":
+			if m is BoxMesh and (m as BoxMesh).size.x > 1.0:
 				_soft_box(st, kind, xf, (m as BoxMesh).size * 0.5)
 			else:
-				_plain(st, kind, xf, m, m is CylinderMesh or m is TorusMesh)
+				_plain(st, kind, xf, m, m is CylinderMesh)
 	for c in n.get_children():
 		_walk(st, kind, c, xf * (c as Node3D).transform)
 
@@ -75,9 +75,7 @@ static func _vertex(st: SurfaceTool, kind: String, p: Vector3, face: int) -> voi
 	st.set_uv(place(k, p, face) / sheet_size(k))
 	st.add_vertex(lean(kind, p))
 
-static func _face(k: Dictionary, n: Vector3) -> int:
-	if float(k["w"]) <= 0.0:
-		return 0
+static func _face(n: Vector3) -> int:
 	var a := n.abs()
 	if a.z >= a.x and a.z >= a.y:
 		return 0
@@ -92,7 +90,7 @@ static func _plain(st: SurfaceTool, kind: String, xf: Transform3D, m: Mesh, roun
 	for i in range(0, idx.size(), 3):
 		var p := [xf * v[idx[i]], xf * v[idx[i + 1]], xf * v[idx[i + 2]]]
 		var n: Vector3 = (p[2] - p[0]).cross(p[1] - p[0])
-		var f := 0 if round else _face(KINDS[kind], n)  # a wheel is painted as seen from the side, its tread takes the rim's black
+		var f := 0 if round else _face(n)  # a wheel is painted as seen from the side, its tread takes the rim's black
 		for q: Vector3 in p:
 			_vertex(st, kind, q, f)
 
@@ -113,7 +111,7 @@ static func _soft_box(st: SurfaceTool, kind: String, xf: Transform3D, h: Vector3
 		var w: Vector3 = f[1]
 		var us: Array = lines[u.abs().max_axis_index()]
 		var ws: Array = lines[w.abs().max_axis_index()]
-		var face := _face(KINDS[kind], f[2])
+		var face := _face(f[2])
 		for i in us.size() - 1:
 			for j in ws.size() - 1:
 				var c := []

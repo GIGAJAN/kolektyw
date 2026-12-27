@@ -5,6 +5,7 @@ extends "res://scripts/bench_set.gd"
 
 const Art := preload("res://scripts/garage_yard_art.gd")
 const Rides := preload("res://scripts/garage_yard_rides.gd")
+const FoldingBike := preload("res://scripts/folding_bike.gd")
 
 const TIN_Y := 0.88  # the drum's lid
 
@@ -204,15 +205,18 @@ func _drum(c: Dictionary) -> void:
 
 func _ride(id: String, s: Dictionary, beam: Dictionary) -> void:
 	var kind: String = s["model"]
-	var k: Dictionary = Rides.KINDS[kind]
+	var k: Dictionary = Rides.KINDS.get(kind, {})  # the bicycle has none: it is the raid's own model with its own picture
 	var n := Node3D.new()
 	n.name = id.capitalize()
 	add_child(n)
 	rides[id] = n
-	var mi := MeshInstance3D.new()
-	mi.mesh = Rides.mesh(kind)
-	mi.material_override = mat(kind)
-	n.add_child(mi)
+	if kind == "bike":
+		n.add_child(Rides.Raid.build(kind))
+	else:
+		var mi := MeshInstance3D.new()
+		mi.mesh = Rides.mesh(kind)
+		mi.material_override = mat(kind)
+		n.add_child(mi)
 	var mine := Node3D.new()
 	var used := Node3D.new()
 	n.add_child(mine)
@@ -220,17 +224,18 @@ func _ride(id: String, s: Dictionary, beam: Dictionary) -> void:
 	bits[id]["owned"] = mine
 	bits[id]["current"] = used
 	if kind == "bike":
-		_bike_bits(n, used, k)
-	else:
-		_door(mine, kind, k)
-		_card(id, n, k)
+		_sack(mine, FoldingBike.SACK, 0.6)
+		_bike_lamp(used, beam)
+		return
+	_door(mine, kind, k)
+	_card(id, n, k)
 	if kind == "car":
 		_bonnet(used)
-	_sack(mine, k["roof"], 0.6 if kind == "bike" else 1.0)
+	_sack(mine, k["roof"], 1.0)
 	# Lit headlamps: the lenses glow and one tired beam lies on the ground
 	var l: Vector4 = k["lamps"]
 	var st := _st()
-	for z: float in ([0.0] if is_zero_approx(l.z) else [-l.z, l.z]):
+	for z: float in [-l.z, l.z]:
 		var p := Rides.lean(kind, Vector3(l.x, l.y, z)) + Vector3(0.035, 0, 0)
 		if kind == "car":
 			_quad(st, p + Vector3(0, l.w, l.w), p + Vector3(0, l.w, -l.w), p + Vector3(0, -l.w, -l.w), p + Vector3(0, -l.w, l.w))
@@ -239,14 +244,28 @@ func _ride(id: String, s: Dictionary, beam: Dictionary) -> void:
 	var lens := _done(st, "res://materials/lombard/bulb.png", used)
 	lens.material_override = _glow_mat("res://materials/lombard/bulb.png")
 	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_beam(used, Vector3(l.x + 0.1, l.y, 0.0), 0.0, beam, 1.0)
+
+func _beam(to: Node3D, at: Vector3, turned: float, beam: Dictionary, share: float) -> void:
 	var b := SpotLight3D.new()
 	b.light_color = Palette.TORCH_BULB
-	b.light_energy = float(beam["energy"]) * (0.5 if kind == "bike" else 1.0)
+	b.light_energy = float(beam["energy"]) * share
 	b.spot_range = float(beam["range"])
 	b.spot_angle = float(beam["angle"])
-	b.position = Vector3(l.x + 0.1, l.y, 0.0)
-	b.rotation_degrees = Vector3(-float(beam["down"]), -90.0, 0.0)
-	used.add_child(b)
+	b.position = at
+	b.rotation_degrees = Vector3(-float(beam["down"]), turned - 90.0, 0.0)
+	to.add_child(b)
+
+# The dynamo lamp shines on the bicycle you ride; it looks where the turned front wheel looks.
+func _bike_lamp(to: Node3D, beam: Dictionary) -> void:
+	var way := FoldingBike.lamp_way()
+	var at := FoldingBike.lamp_at()
+	var st := _st()
+	_cy(st, Transform3D(Basis(Quaternion(Vector3.UP, way)), at + way * 0.003), 0.033, 0.02, 0.008, 8)
+	var lens := _done(st, "res://materials/lombard/bulb.png", to)
+	lens.material_override = _glow_mat("res://materials/lombard/bulb.png")
+	lens.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_beam(to, at + way * 0.1, FoldingBike.TURN, beam, 0.5)
 
 # The driver's door stands open: a black hole in the body, the leaf swung out with the keys left in its lock.
 func _door(to: Node3D, kind: String, k: Dictionary) -> void:
@@ -306,27 +325,6 @@ func _bonnet(to: Node3D) -> void:
 	_quad(st, tip + Vector3(0, 0, -w), b + Vector3(0, 0, -w), b + Vector3(0, 0, w), tip + Vector3(0, 0, w), Rect2(u, v - u))
 	_tube(st, [b.lerp(a, 0.55) + Vector3(0, 0, -0.6), b.lerp(tip, 0.62) + Vector3(0, 0, -0.6)], 0.012, 3)
 	_done(st, "car", to)
-
-# What the raid's bicycle leaves out: spokes, cranks and pedals; the dynamo lamp shines when you ride it.
-func _bike_bits(to: Node3D, _used: Node3D, _k: Dictionary) -> void:
-	var frame := Node3D.new()
-	frame.rotation.x = 0.12  # leans on its stand like the model
-	to.add_child(frame)
-	var st := _st()
-	for x: float in [-0.58, 0.58]:
-		_quad(st, Vector3(x - 0.35, 0.71, 0), Vector3(x + 0.35, 0.71, 0), Vector3(x + 0.35, 0.01, 0), Vector3(x - 0.35, 0.01, 0))
-	_done(st, "spokes", frame)
-	mat("spokes").transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	st = _st()
-	_cy(st, Transform3D(Basis(Vector3.RIGHT, PI * 0.5), Vector3(0, 0.34, 0.035)), 0.09, 0.09, 0.01, 10)
-	_bx(st, _at(Vector3(0.06, 0.28, 0.06), Vector3(0, 0, 45)), Vector3(0.17, 0.025, 0.02))
-	_bx(st, _at(Vector3(-0.06, 0.4, -0.06), Vector3(0, 0, 45)), Vector3(0.17, 0.025, 0.02))
-	_bx(st, _at(Vector3(0.12, 0.22, 0.11)), Vector3(0.09, 0.025, 0.09))
-	_bx(st, _at(Vector3(-0.12, 0.46, -0.11)), Vector3(0.09, 0.025, 0.09))
-	_bx(st, _at(Vector3(0.0, 0.2, -0.06), Vector3(24, 0, 0)), Vector3(0.025, 0.42, 0.02))  # the stand
-	_bx(st, _at(Vector3(0.56, 0.8, 0)), Vector3(0.08, 0.09, 0.09))
-	_bx(st, _at(Vector3(0.45, 0.83, 0), Vector3(0, 0, -40)), Vector3(0.03, 0.12, 0.03))
-	_done(st, "res://materials/title/steel.png", frame)
 
 # Your sack: canvas, tied at the neck, sagging to one side.
 func _sack(to: Node3D, at: Vector3, size: float) -> void:
