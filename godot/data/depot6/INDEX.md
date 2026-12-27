@@ -162,6 +162,9 @@ oilAlongTracks@30 D5 · shader@31 D27
 ## coach.json (10 lines)
 _comment@2 "The passenger c…" · bogieAt@3 8.5 · bufferFace@4 12.3 · variants@5 L3
 
+## entries.json (11 lines)
+_comment@1 "Where a trip to…" · entries@2 L6
+
 ## flat_wagon.json (13 lines)
 _comment@2 "The flat wagon …" · bogieAt@3 4.3 · bufferFace@4 7 · variants@5 L3 · wrecks@10 L1
 

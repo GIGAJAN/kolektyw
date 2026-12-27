@@ -1,6 +1,7 @@
 # Depot 6, stage 3 (#376): builds the whole grey-box map in _ready() from godot/data/depot6/*.json, in zones that are
 # merged per colour (few draw calls), switch off by distance, and carry box colliders. No lights. Loot and cables: data/depot6/loot.json (#404).
-# Debug spawn: `godot --path godot res://scenes/places/depot6.tscn -- at=x,z` (facing +z). Default: outside the east gate.
+# Debug spawn: `godot --path godot res://scenes/places/depot6.tscn -- at=x,z` (facing +z). Default: outside the east gate;
+# a trip starts at one of data/depot6/entries.json instead (#1157, depot6_entries.gd).
 # Coordinates are the plan's: world position = (x, height, z), exactly as the JS game and the baked depot.glb.
 extends Node3D
 
@@ -8,6 +9,7 @@ const LootRoll := preload("res://scripts/loot_roll.gd")
 const GameData := preload("res://scripts/game_data.gd")
 const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
 const CuffPropsScript := preload("res://scripts/cuff_props.gd")
+const Entries := preload("res://scripts/depot6/depot6_entries.gd")
 const GATE_SPAWN := Vector2(31.5, 33)  # outside the east gate, looking west (yaw +90 degrees: the player looks along -Z)
 
 var build_ms := 0.0
@@ -43,7 +45,16 @@ var guards := Depot6Guards.new()  # patrolling guards, spawned when the mesh is 
 var swing_doors := Depot6Doors.new()  # leaves in the door gaps, opened with E (data/doors.json)
 var _segs: Array = []  # wall pieces of the shells, for the doors
 var _loot_day := 0  # the day of this raid's loot roll and of the traces at the heat node
+var entry_id := ""  # where this trip started (#1157), "" = the east gate; read by the cart and the guards
 var _acc := 0.0
+
+# Before every child's _ready: the bike is built at its place there, and the guards' mesh is baked round it (#1157).
+func _enter_tree() -> void:
+	if Entries.next == "":
+		return
+	entry_id = Entries.next
+	Entries.next = ""   # used once
+	Entries.apply(self, entry_id)
 
 func _ready() -> void:
 	# depot6 is not in places.gd yet: do not let "go to the saved place" pull us away when it is opened with F6.
@@ -102,7 +113,9 @@ func _add_loot() -> void:
 	valve.setup(zone_nodes["water"], sp)
 	add_child(valve)
 	if get_node("/root/GameState").state["cart_repaired"]:  # until the wreck at home is repaired there is none (#852)
-		add_child(preload("res://scripts/scrap_cart.gd").placed("depot"))  # the handcart by the vehicle (#850, data/cart.json)
+		var cart := preload("res://scripts/scrap_cart.gd").placed("depot")  # the handcart by the vehicle (#850, data/cart.json)
+		cart.set("spot_override", Entries.cart_spot(entry_id))
+		add_child(cart)
 	var stones := PickupSpawnerScript.new()   # the throwing stones (#323): own file, so the loot numbers stay put
 	stones.place_id = "depot"
 	stones.data_name = "depot6/stones"
