@@ -2,10 +2,13 @@
 #   godot --headless --fixed-fps 60 --path godot -s res://test/depot6_pond_test.gd   -> DEPOT6 POND OK
 # Shallow everywhere, closed floor (nobody falls out of the map); you walk the jetty dry, step off its end, wade and get out on every side;
 # water sounds like water, the jetty like wood; a guard finds a way to you in the water and on the jetty; it keeps off tracks and trees.
+# What stands there stands on the deck, the ground or the bottom; nothing grows on the jetty or a path; the paths round it can be walked.
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const DEEPEST := 0.75
+const MAX_TRIS := 4500          # boards, things and growth together, without the trees
+const OLD_BIRCHES := [Vector2(39.1, -26.4), Vector2(39.4, -30.1)]
 
 var _fails: Array[String] = []
 var _builder: Node3D
@@ -33,6 +36,9 @@ func _run() -> void:
 	var end := Vector2(deck.end.x - 0.4, deck.get_center().z)
 	_test_floor(r)
 	_test_sound(r, end)
+	_test_ground_file(r)
+	_test_things(deck)
+	_test_growth(deck)
 	var from := Vector2(r.position.x - 1.5, end.y)
 	await _walk(from, [end], "along the jetty")
 	_check(absf(_player.global_position.y - deck.end.y) < 0.05, "on the jetty the feet are at %.2f" % _player.global_position.y)
@@ -41,6 +47,16 @@ func _run() -> void:
 	var mid := r.get_center()
 	for out: Vector2 in [Vector2(mid.x, r.end.y + 1.0), Vector2(mid.x, r.position.y - 0.4), Vector2(r.end.x + 1.0, mid.y), Vector2(r.position.x - 1.0, mid.y - 2.5)]:
 		await _walk(mid + Vector2(1.0, 1.0), [out], "out of the water to %s" % out)
+	var d := GameData.load_data("depot6/infra")
+	var curves := Depot6Infra.curves()
+	for i in curves.size():
+		var id := String(d["paths"][i]["id"])
+		if id.begins_with("pond"):
+			var way: Array[Vector2] = []
+			for k in range(0, curves[i].size(), 4):
+				way.append(curves[i][k][0])
+			way.append(curves[i][-1][0])
+			await _walk(way[0], way, "path " + id)
 	await _test_nav(mid, Vector3(end.x, deck.end.y, end.y))
 	for f in _fails:
 		print("DEPOT6 POND FAIL: %s" % f)
@@ -71,6 +87,65 @@ func _test_floor(r: Rect2) -> void:
 	for t: Array in _builder.zones["trees"].boxes:
 		var o: Vector3 = t[0]
 		_check(Depot6Relief.water(o.x, o.z) == 0.0, "a tree stands in the water at %s" % o)
+
+# The Python bakes (water, props) paint and stand things by this file: it must be the hollow of the game.
+func _test_ground_file(r: Rect2) -> void:
+	var g := GameData.load_data("depot6/pond_ground")
+	var off := 0.0
+	for j in (g["h"] as Array).size():
+		for i in (g["h"][j] as Array).size():
+			var q := Vector2(float(g["x0"]) + i * float(g["cell"]), float(g["z0"]) + j * float(g["cell"])).min(r.end - Vector2.ONE * 0.001)
+			off = maxf(off, absf(float(g["h"][j][i]) - Depot6Relief.at(q.x, q.y)))
+	_check(off < 0.01, "pond_ground.json is %.2f m off: run tools/depot6_pond_ground.gd and bake the pond again" % off)
+
+func _test_things(deck: AABB) -> void:
+	var d := GameData.load_data("depot6/pond")
+	var tris := 0
+	var seen := 0
+	for s: Dictionary in (_builder.zones["old"] as Depot6Zone).shapes:
+		if s["set"] != "pond":
+			continue
+		seen += 1
+		tris += (s["layer"]["idx"] as PackedInt32Array).size() / 3
+		var turn := Transform3D(Basis(Vector3.UP, s["yaw"]), s["pos"])
+		var low := INF       # over what is under it: the deck for his things, the ground or the bottom for the rest
+		var walk := -INF     # the highest board where you walk
+		for v: Vector3 in s["layer"]["pos"]:
+			var p := turn * v
+			if s["piece"] == "rod" and p.x < deck.end.x - 0.15:  # its butt lies on the boards, the twig further on is stuck between two
+				low = minf(low, p.y - deck.end.y)
+			elif s["piece"] != "rod":
+				low = minf(low, p.y - (deck.end.y if s["piece"] == "seat" else Depot6Relief.at(p.x, p.z)))
+			if s["piece"] == "jetty" and absf(p.z - deck.get_center().z) < 0.6 and p.x > deck.position.x and p.x < deck.end.x:
+				walk = maxf(walk, p.y)
+		_check(low < 0.03 and low > -0.6, "%s: its foot is %.2f m over what it stands on" % [s["piece"], low])
+		if s["piece"] == "jetty":
+			_check(absf(walk - deck.end.y) < 0.03, "the boards lie at %.3f m, you walk at %.3f" % [walk, deck.end.y])
+	_check(seen == (d["things"] as Dictionary).size(), "%d things of %d" % [seen, (d["things"] as Dictionary).size()])
+	for g: MeshInstance3D in _builder.find_children("*", "MeshInstance3D", true, false):
+		if g.mesh is ArrayMesh and g.mesh.get_surface_count() > 0 and g.mesh.surface_get_material(0) == Depot6PondGrowth.material():
+			tris += g.mesh.surface_get_array_len(0) / 3
+	print("%d things, %d triangles with the reeds" % [seen, tris])
+	_check(tris < MAX_TRIS, "%d triangles" % tris)
+	var end := Vector2(deck.end.x, deck.get_center().z)
+	for s: Array in d["solids"]:
+		if float(s[2]) < 0.0:  # in the water
+			_check(end.distance_to(end.clamp(Vector2(s[0], s[4]), Vector2(s[1], s[5]))) > 1.5, "no room to climb off the jetty: %s" % [s])
+	for o: Vector2 in OLD_BIRCHES:
+		_check(_builder.zones["trees"].boxes.any(func(t: Array) -> bool: return Vector2(t[0].x, t[0].z).distance_to(o) < 0.15), "the old birch at %s has moved" % o)
+
+func _test_growth(deck: AABB) -> void:
+	var lines := Depot6Infra.curves()
+	var box := Rect2(deck.position.x, deck.position.z, deck.size.x, deck.size.z)
+	var n := {}
+	for g: Array in _builder.pond["grown"]:
+		var q := Vector2(g[0], g[1])
+		n[g[3]] = int(n.get(g[3], 0)) + 1
+		_check(not box.grow(0.3).has_point(q), "%s grow on the jetty at %s" % [g[3], q])
+		_check(Depot6GroundBlend.off_paths(lines, q) > 0.2, "%s grow on a path at %s" % [g[3], q])
+		_check((Depot6Relief.water(q.x, q.y) > 0.0 and Depot6Relief.water(q.x, q.y) < 0.55) if g[3] == "reeds" else Depot6Relief.water(q.x, q.y) < 0.2, "%s in the wrong place: %s" % [g[3], q])
+	print("grown: %s" % n)
+	_check(int(n.get("reeds", 0)) > 40 and int(n.get("sedge", 0)) > 30, "bare banks: %s" % n)
 
 func _test_sound(r: Rect2, end: Vector2) -> void:
 	var s := _builder.get_node("Surface") as Depot6Surface

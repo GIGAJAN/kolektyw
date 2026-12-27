@@ -72,6 +72,18 @@ static func paint(p: Depot6GroundMap.Painter, g: Dictionary) -> void:
 				_raise(p.imgs["mud"], x, y, smoothstep(from - soft, from + soft, down))
 				_raise(p.imgs["dirt"], x, y, 0.85 * smoothstep(from - float(m["earth"]) - soft, from - float(m["earth"]) + soft, down))
 	Depot6Infra._spots(p, "mud", GameData.load_data("depot6/pond")["trodden"], n)
+	# down the middle of the paths round it the ground never dries: a ragged string of mud, so they can be followed in the grass
+	var paths: Array = GameData.load_data("depot6/infra")["paths"]
+	var hw := float(m["path_half"])
+	for pa: Dictionary in paths.filter(func(q: Dictionary) -> bool: return String(q["id"]).begins_with("pond")):
+		for s: Array in Depot6GroundBlend.curve(pa, g["blend"], n):
+			var at: Vector2 = s[0]
+			var box := p.px(at.x - hw - 0.4, at.y - hw - 0.4, at.x + hw + 0.4, at.y + hw + 0.4)
+			for y in range(box.position.y, box.end.y):
+				for x in range(box.position.x, box.end.x):
+					var q := p.org + (Vector2(x, y) + Vector2(0.5, 0.5)) / p.res
+					var full := float(m["path"]) + 0.3 * Depot6GroundBlend._wave(n, q, 2.4, 18.0)
+					_raise(p.imgs["mud"], x, y, clampf(full * (1.0 - maxf(q.distance_to(at) - hw, 0.0) / 0.4), 0.0, 1.0))
 
 static func _raise(im: Image, x: int, y: int, w: float) -> void:
 	if w > im.get_pixel(x, y).r:

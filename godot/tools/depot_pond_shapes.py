@@ -105,7 +105,7 @@ def jetty(S, at):
         x += w + r.uniform(0.0, 0.016)
         k += 1
     # the last board hangs over the edge by one nail; a half-rotten one lies along the side as a kerb
-    S.box((6.40, 0.045, 0.10), (0.15, 0.032, 1.15), "wood", rot=(9, 7, -24), j=0.006, tone="grey", decal=drowned(grey_wood))
+    S.box((6.41, -0.005, 0.10), (0.15, 0.032, 1.15), "wood", rot=(9, 7, -24), j=0.006, tone="grey", decal=drowned(grey_wood))
     beam(S, (3.5, 0.135, 0.71), (5.55, 0.115, 0.76), (0.05, 0.09), tone="old", j=0.007, decal=grey_wood)
     S.piece("posts")                                               # it was longer once
     g = Bottom(load("pond")["things"]["posts"])
@@ -256,9 +256,9 @@ def wreck(S, things):
     S.tube([(a, -0.02, 0.01), (0.0, -0.05, -0.02), (b, -0.03, 0.02)], 0.013, 5, "metal", **bar)
     for k, (x, bend) in enumerate(((-0.25, 0.01), (-0.09, 0.05), (0.08, -0.02), (0.25, 0.02))):
         if k == 2:                                                 # one bar has come loose at the bottom
-            S.tube([(x, h + 0.03, -0.03), (x + 0.03, 0.17, 0.06), (x + 0.10, 0.03, 0.14)], 0.007, 4, "metal", solid=False, damp=0.2, **IRON)
+            S.tube([(x, h + 0.03, -0.03), (x + 0.03, 0.17, 0.06), (x + 0.10, 0.03, 0.14)], 0.010, 4, "metal", solid=False, damp=0.2, **IRON)
             continue
-        S.tube([(x, h + 0.03, -0.025), (x + bend, 0.15, 0.02), (x, -0.04, -0.01)], 0.007, 4, "metal", solid=False, damp=0.2, **IRON)
+        S.tube([(x, h + 0.03, -0.025), (x + bend, 0.15, 0.02), (x, -0.04, -0.01)], 0.010, 4, "metal", solid=False, damp=0.2, **IRON)
     for x in (a, b):
         beam(S, (x, 0.0, 0.01), (x, 0.09, 0.012), (0.035, 0.05), mat="metal", damp=0, **IRON)
     S.frame()
