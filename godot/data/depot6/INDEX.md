@@ -597,17 +597,17 @@ _comment@1 "Written by tool…" · meshes@1 L21
 ## props_wild.json (28 lines)
 _comment@1 "Written by tool…" · meshes@1 L26
 
-## relief.json (48 lines)
+## relief.json (50 lines)
 _comment@1 "Hills and scarp…" · cell@2 0.5 · maxSlope@3 42 · seed@3 1147 · _rough@3 "hills are not s…" · rough@4 D4 · _bare@5 "a slope steeper…"
-bare@6 D2 · _patches@7 "rect [x0, z0, x…" · patches@8 L6 · _groves@24 "more trees (Dep…" · groves@25 L18 · _noTrees@45 "band = [z0, z1]…"
-groveSeed@46 47 · noTrees@47 D4
+bare@6 D2 · _patches@7 "rect [x0, z0, x…" · patches@8 L6 · _groves@26 "more trees (Dep…" · groves@27 L18 · _noTrees@47 "band = [z0, z1]…"
+groveSeed@48 47 · noTrees@49 D4
 ### patches (6)
-- grave_mid · L18 · x 46.9…109.9 · z 75.4…117.4
-- grave_north · L20 · x 50.4…125.4 · z 82.4…131.9
-- grave_wagon · L22 · x 77.6…99.9 · z 86.6…106.4
-- meadow · L12 · x -99.5…-39.8 · z -28…-19.5
+- grave_mid · L20 · x 46.9…109.9 · z 75.4…117.4
+- grave_north · L22 · x 50.4…125.4 · z 82.4…131.9
+- grave_wagon · L24 · x 77.6…99.9 · z 86.6…106.4
+- meadow · L14 · x -99.5…-39.8 · z -28…-19.5
 - pond · L10 · x -31…25.5 · z -13…36
-- strip · L15 · x 34.6…77.4 · z 94.1…99.5
+- strip · L17 · x 34.6…77.4 · z 94.1…99.5
 
 ## rolling.json (33 lines)
 _comment@1 "Wagons and the …" · kinds@2 D8 · placements@12 L18

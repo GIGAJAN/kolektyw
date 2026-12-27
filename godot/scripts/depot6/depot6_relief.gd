@@ -100,23 +100,48 @@ static func _grid(p: Dictionary, d: Dictionary) -> Patch:
 			var l := q / float(ro["lumps_m"])
 			y *= 1.0 + float(ro["lumps"]) * n.get_noise_2d(l.x - 90.0, l.y)
 			if not o.pond.is_empty():
-				y = _pond(o.pond, s)
+				y = _pond(o.pond, q, n)
 			var rim := minf(minf(q.x - o.rect.position.x, o.rect.end.x - q.x), minf(q.y - o.rect.position.y, o.rect.end.y - q.y))
 			y *= smoothstep(0.0, 1.0, rim / float(p["fade"]))
 			o.h[j * o.nx + i] = y if absf(y) > 0.004 else 0.0
+	if not o.pond.is_empty():
+		_settle(o, float(o.pond["steepest"]))
 	return o
 
 # Two hills that touch: the higher one counts, with the crease between them filled in a little.
 static func _join(a: float, b: float) -> float:
 	return maxf(a, b) + 0.35 * minf(a, b) * (1.0 - absf(a - b) / maxf(maxf(a, b), 0.001))
 
-# A hollow with a bank all round, level at the bottom.
-static func _pond(p: Dictionary, q: Vector2) -> float:
+# A hollow with a bank all round, level at the bottom. Its shore is no oval: lobes push it out into bays and in as tongues of land, two
+# waves fray it, and the bank is steep here and a shallow marsh there.
+static func _pond(p: Dictionary, q: Vector2, n: FastNoiseLite) -> float:
 	var c: Array = p["at"]
 	var r: Array = p["r"]
 	var l := (q - Vector2(c[0], c[1])).rotated(-deg_to_rad(p["deg"]))
-	var inside := (1.0 - Vector2(l.x / float(r[0]), l.y / float(r[1])).length()) * minf(r[0], r[1])
-	return -float(p["depth"]) * _ramp(inside / float(p["bank"]))
+	var inside := (1.0 - Vector2(l.x / float(r[0]), l.y / float(r[1])).length()) * minf(r[0], r[1])  # metres from the shore, inwards
+	for b: Array in p["lobes"]:
+		inside += float(b[3]) * (0.5 + 0.5 * cos(PI * minf(q.distance_to(Vector2(b[0], b[1])) / float(b[2]), 1.0)))
+	for f: Array in p["fray"]:
+		inside += float(f[0]) * 1.4 * n.get_noise_2d(q.x / float(f[1]) + 13.0, q.y / float(f[1]) - 7.0)
+	var k: Array = p["bank"]
+	var t := clampf(0.5 + n.get_noise_2d(q.x / float(k[2]) - 31.0, q.y / float(k[2]) + 5.0), 0.0, 1.0)
+	return -float(p["depth"]) * _ramp(inside / lerpf(k[0], k[1], t))
+
+# Earth slides down a bank steeper than `deg`: no corner lies lower under its neighbours than that slope allows, so whatever the lobes make
+# of the shore, you can climb out everywhere.
+static func _settle(o: Patch, deg: float) -> void:
+	var fall := tan(deg_to_rad(deg)) * o.cell
+	for back: bool in [false, true, false, true]:
+		var s := -1 if back else 1
+		for m in o.h.size():
+			var k := o.h.size() - 1 - m if back else m
+			var i := k % o.nx
+			var j := k / o.nx
+			for d: Vector2i in [Vector2i(-1, 0), Vector2i(0, -1), Vector2i(-1, -1), Vector2i(1, -1)]:
+				var a := i + d.x * s
+				var b := j + d.y * s
+				if a >= 0 and b >= 0 and a < o.nx and b < o.nz:
+					o.h[k] = maxf(o.h[k], o.h[b * o.nx + a] - fall * (1.414 if d.x * d.y != 0 else 1.0))
 
 static func _hill(hl: Array, q: Vector2) -> float:
 	var l := (q - Vector2(hl[0], hl[1])).rotated(-deg_to_rad(hl[4]))
