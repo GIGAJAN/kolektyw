@@ -232,8 +232,8 @@
     "heatNode": ["wezel"],
     "water": ["suw", "osadniki"],
     "worksPower": ["kotlarnia", "elektrownia", "nastElek"],
-    "worksStore": ["sklad2"],
-    "worksBogie": ["halaWoz"],
+    "worksStore": ["sklad2", "sklad2_S", "sklad2_N"],
+    "worksBogie": ["halaWoz", "halaWoz_N"],
     "worksMotor": ["garCiez", "dyspoz"],
     "worksCanteen": ["stolowka", "laznia"]
   },
