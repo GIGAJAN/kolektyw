@@ -1,0 +1,11 @@
+{
+  "_comment": "Where a trip to depot 6 starts (#1157, scripts/depot6/depot6_entries.gd): one of these is drawn per trip, the same for a whole room. x, z on the plan; yawDeg: 0 looks to -z, 90 to -x, 180 to +z, -90 to +x. player = where he stands, bike = the way home, cart = the handcart (when repaired). The bike and the cart never stand on the tracks: both at least 3.0 m from the centre line of every track (tracks.json). The cart starts within cart.json exitRadiusM of the bike, so what you load on it there counts as brought home. Keep the spots clear of colliders and every guard poi with a point at least places.minStartDistance (guards.json) from each player spot; test/depot6_entries_test.gd checks both. Without a trip the scene keeps the old east gate.",
+  "entries": [
+    { "id": "bar", "player": { "x": -19.2, "z": -23, "yawDeg": 180 }, "bike": { "x": -15.5, "z": -22.9, "yawDeg": 0 }, "cart": { "x": -12.4, "z": -22.8, "yawDeg": 90 } },
+    { "id": "busStop", "player": { "x": 9, "z": -23.2, "yawDeg": 90 }, "bike": { "x": 13.5, "z": -22.8, "yawDeg": 0 }, "cart": { "x": 16.2, "z": -22.8, "yawDeg": 90 } },
+    { "id": "road", "player": { "x": 31.5, "z": 152, "yawDeg": 0 }, "bike": { "x": 33.3, "z": 153.5, "yawDeg": 90 }, "cart": { "x": 29.5, "z": 153.3, "yawDeg": 0 } },
+    { "id": "tracksWest", "player": { "x": -97, "z": 3, "yawDeg": -90 }, "bike": { "x": -97, "z": 5, "yawDeg": 0 }, "cart": { "x": -94, "z": 5.2, "yawDeg": 90 } },
+    { "id": "tracksEast", "player": { "x": 97, "z": 4.2, "yawDeg": 90 }, "bike": { "x": 97.3, "z": 6, "yawDeg": 0 }, "cart": { "x": 94, "z": 6, "yawDeg": 90 } },
+    { "id": "garages", "player": { "x": 59.5, "z": 79.5, "yawDeg": 0 }, "bike": { "x": 56.8, "z": 79.2, "yawDeg": 0 }, "cart": { "x": 62.5, "z": 79.2, "yawDeg": 0 } }
+  ]
+}

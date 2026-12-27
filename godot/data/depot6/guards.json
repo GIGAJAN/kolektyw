@@ -25,9 +25,9 @@
     "_gravity": "metres per second squared, keeps him on the floor"
   },
   "places": {
-    "_comment": "Random places (#1117, scripts/depot6/depot6_guard_places.gd): every raid each guard draws one of \"pois\", never two the same; one that follows (D) starts followerBehind metres back on his leader's. Nobody starts closer than minStartDistance (flat metres) to entry, where you come in. A guard's own \"route\" below is only walked when \"pois\" is empty.",
+    "_comment": "Random places (#1117, scripts/depot6/depot6_guard_places.gd): every raid each guard draws one of \"pois\", never two the same; one that follows (D) starts followerBehind metres back on his leader's. Nobody starts closer than minStartDistance (flat metres) to entry, where you come in (on a trip: the drawn spot of entries.json, not this one). A guard's own \"route\" below is only walked when \"pois\" is empty.",
     "entry": { "x": 31.5, "z": 33 },
-    "minStartDistance": 13,
+    "minStartDistance": 25,
     "followerBehind": 4
   },
   "pois": [
