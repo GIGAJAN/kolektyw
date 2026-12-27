@@ -39,7 +39,10 @@ import depot_machines_shapes                                      # noqa: E402
 import depot_heat_shapes                                          # noqa: E402
 import depot_annex_shapes                                         # noqa: E402
 import depot_node_shapes                                          # noqa: E402
+import depot_wild_shapes                                          # noqa: E402
 import depot_water_shapes                                         # noqa: E402
+import depot_infra_shapes                                         # noqa: E402
+import depot_infra_north_shapes                                   # noqa: E402
 import depot_fence_shapes                                         # noqa: E402
 import depot_bus_stop_shapes                                      # noqa: E402
 
@@ -52,6 +55,9 @@ SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1), "canteen": (depot_canteen_s
         "heat": (depot_heat_shapes.heat, 1024, 1.0),
         "annex": (depot_annex_shapes.annex, 1024, 1.0),
         "node": (depot_node_shapes.node, 1024, 1.0),
+        "wild": (depot_wild_shapes.wild, 1024, 0.98),
+        "infra": (depot_infra_shapes.infra, 1024, 0.98),
+        "infra_north": (depot_infra_north_shapes.north, 1024, 0.98),
         "water": (depot_water_shapes.water, 1024, 1.15),
         "mesh_fence": (depot_fence_shapes.mesh_fence, 1024, 1.12),
         "bus_stop": (depot_bus_stop_shapes.bus_stop, 1024, 1.1),

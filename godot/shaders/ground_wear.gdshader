@@ -91,6 +91,20 @@ uniform float cross_track_wear = 0.2; // and how much of that the wheels took
 uniform float cross_dirty = 0.7;      // tone of the dirty paint
 uniform float cross_seed = 0.0;
 
+// inside this rect (min x, min z, max x, max z) the ballast is the photo ballast of the track beds, scattering stone by stone (#1147).
+// All 0 = nowhere (set by Depot6GroundMap.install() only); numbers: ground.json "blend"
+uniform sampler2DArray track_pics : source_color, filter_nearest_mipmap, repeat_enable;  // layers: Depot6TrackMesh.LAYERS
+uniform vec4 blend_rect = vec4(0.0);
+uniform float blend_loose = 0.8;      // share of single stones beyond the edge
+uniform float blend_stone = 7.0;      // cells per metre they are set in
+uniform float blend_weeds = 0.4;      // share of the ballast with weeds in it
+uniform float blend_rust = 0.15;      // and with rust dust
+uniform float blend_damp = 0.0;       // this much more of a footpath is dark, trodden wet
+uniform float blend_feather = 1.5;    // m over which the look gives way at the edge of the rect
+const float TRACK_BALLAST = 0.0;
+const float TRACK_RUSTY = 2.0;
+const float TRACK_WEEDS = 3.0;
+
 varying vec3 w_pos;
 
 void vertex() {
@@ -161,6 +175,18 @@ vec3 ballast(vec2 sn) {
 	float tone = 0.93 + 0.15 * cl.z - 0.03 * hash12(floor(sn * TEXELS) + 8.0);  // stones +-8%
 	tone *= 1.0 - 0.22 * step(cl.y - cl.x, 0.09);  // dark gaps
 	return c_ballast * min(tone, light_cap);
+}
+
+// Which track picture a hard pixel of scattered ballast shows, or -1 = no stone here. w = weight of the ballast.
+float stones(vec2 sn, float w, float g, float cell) {
+	float s1 = stains(sn, 0.35, 1.0) + g * 0.4;
+	float layer = TRACK_BALLAST;
+	if (s1 > 1.0 - blend_rust) layer = TRACK_RUSTY;
+	if (s1 * 0.6 + (1.0 - w) * 0.8 > 1.0 - blend_weeds) layer = TRACK_WEEDS;
+	if (cut(w, edge_noise(sn, 5.0)) > 0.5) return layer;
+	if (cell > 4.0) return -1.0;  // a single stone is smaller than a pixel there
+	vec3 cl = cellular(sn * blend_stone);
+	return cl.z < w * w * blend_loose * 1.6 && cl.x < 0.2 + 0.25 * fract(cl.z * 57.0) ? TRACK_BALLAST : -1.0;
 }
 
 // The crossing: PAINT, PAINT_DIRTY, PAINT_FRESH or -1 where none is left. Hand-painted, so no two stripes are alike.
@@ -242,6 +268,7 @@ void fragment() {
 
 	float layer = GRASS;
 	bool is_ballast = false;
+	float track_layer = -1.0;
 	bool holds_water = false;
 	float w_coal = 0.0;
 	float w_oil = 0.0;
@@ -261,6 +288,9 @@ void fragment() {
 		w_oil = texture(map_oil, q).r;
 		w_puddle = texture(map_puddle, q).r;
 		float wet = stains(sn, 1.0, 1.0) + g * 0.3;
+		vec2 in_blend = min(xz - blend_rect.xy, blend_rect.zw - xz);
+		bool blended = blend_rect.z > blend_rect.x && min(in_blend.x, in_blend.y) > blend_feather * edge_noise(sn, 12.0);
+		if (blended && w_ballast > 0.02) track_layer = stones(sn, w_ballast, g, cell);
 
 		if (w_asphalt > 0.02 && cut(w_asphalt, edge_noise(sn, 7.0)) > 0.5) {
 			vec2 a = asphalt(sn, g, cell);
@@ -268,7 +298,9 @@ void fragment() {
 			holds_water = a.y > 0.5;
 		} else if (w_cinder > 0.02 && cut(w_cinder, edge_noise(sn, 6.0)) > 0.5) {
 			layer = stains(sn, 0.6, 17.0) + g * 0.3 > 0.8 ? MUD_WET : CINDER;
-		} else if (w_ballast > 0.02 && cut(w_ballast - w_thicket * weed_cut, edge_noise(sn, 5.0)) > 0.5) {
+		} else if (blended && w_ballast > 0.02 && track_layer > -0.5) {
+			is_ballast = true;
+		} else if (!blended && w_ballast > 0.02 && cut(w_ballast - w_thicket * weed_cut, edge_noise(sn, 5.0)) > 0.5) {
 			is_ballast = true;  // sparser where the thicket has grown over old tracks
 		} else if (w_apron > 0.02 && cut(w_apron, edge_noise(sn, 8.0)) > 0.5) {
 			layer = w_apron > 0.9 || wet > 0.6 ? GRAVEL_DAMP : GRAVEL;  // the north side of a wall never dries
@@ -276,7 +308,7 @@ void fragment() {
 			layer = wet > 1.0 - 1.5 * wet_share ? MUD_WET : MUD;
 		} else if (w_dirt > 0.02 && cut(w_dirt, edge_noise(sn, 3.0)) > 0.5) {
 			float low = 1.0 - wet;  // the lowest spots are mud, damp earth round them
-			layer = low < mud_in_dirt ? MUD : (low < mud_in_dirt + wet_share ? DIRT_DAMP : DIRT);
+			layer = low < mud_in_dirt ? MUD : (low < mud_in_dirt + wet_share + (blended ? blend_damp : 0.0) ? DIRT_DAMP : DIRT);
 			if (stains(sn, 0.45, 21.0) + g * 0.3 > 0.93) layer = GRAVEL_DAMP;  // trodden-in rubble
 			if (w_dirt < 0.9 && stains(sn, 0.3, 27.0) + g * 0.3 > 0.72) layer = GRASS_DEAD;  // grass pokes through a path
 		} else {
@@ -313,7 +345,13 @@ void fragment() {
 
 	vec3 col;
 	if (is_ballast && !coaly) {
-		col = ballast(sn);
+		if (track_layer > -0.5) {
+			vec2 part = floor(sn / 7.0 + 0.3 * vec2(stains(sn, 0.4, 3.0), stains(sn, 0.4, 7.0)));
+			vec2 from = floor(vec2(hash12(part), hash12(part + 31.0)) * 32.0) / 32.0;
+			col = textureLod(track_pics, vec3(np / PIC_M + from, track_layer), lod).rgb;
+		} else {
+			col = ballast(sn);
+		}
 		if (oily) col = mix(col, c_asphalt * oil_dark, 0.7);
 	} else if (layer > PUDDLE + 0.5) {
 		col = layer == PAINT_FRESH ? c_paint_fresh : c_paint * (layer == PAINT_DIRTY ? cross_dirty : 1.0);

@@ -262,7 +262,7 @@ func _case_depot6() -> void:
 		sky.exclude = own
 		var roof := space.intersect_ray(sky)
 		_check(roof.is_empty(), "(6) %s has something low above it: %s %s" % [str(at), str(roof.get("position")), "" if roof.is_empty() else str((roof["collider"] as Node).get_path())])
-		var path := NavigationServer3D.map_get_path(map, start, at, true)
+		var path := Depot6Nav.path_on(map, start, at)  # as the guards search: map_get_path gives up after 4096 polygons
 		var gap := INF if path.is_empty() else Vector2(path[-1].x - at.x, path[-1].z - at.z).length()
 		_check(gap <= 1.2, "(6) %s cannot be walked to (path ends %.1f m short)" % [str(at), gap])
 		print("CUFFS RUB case 6: edge %s, path ends %.2f m from it, usable free-handed %s" % [str(a), gap, str((props.call("edge_node", i).get_node("Spot") as Interactable).enabled)])
