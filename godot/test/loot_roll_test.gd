@@ -12,7 +12,10 @@ const LootRoll := preload("res://scripts/loot_roll.gd")
 const NIGHTS := 1000
 const SEED := 4242
 # area -> wanted average share of the value in %, as planned in #1099
-const SHARES := {"gate": 10.0, "halls": 25.0, "workshops": 20.0, "foundry": 10.0, "office": 20.0, "loco": 10.0, "trafo": 5.0, "water": 5.0}
+# The new works buildings (#1162, accepted 27.12): the store and the power station took theirs from the halls and the office.
+const SHARES := {"gate": 10.0, "halls": 19.0, "workshops": 20.0, "foundry": 10.0, "office": 16.0, "loco": 10.0, "trafo": 5.0, "water": 5.0, "store": 6.0, "power": 4.0}
+# areas with a pool of their own that count into a bigger one
+const PART_OF := {"motor": "gate", "dispatch": "gate", "canteen": "gate", "steel": "workshops"}
 const SLACK := 3.0                  # share points either way (#1099's; the person allows 5)
 const SWING := [0.5, 1.5]           # one area's night (without the exceptional things) over its own average
 const SWING_NIGHTS := 0.9           # ... on at least this share of the nights
@@ -90,9 +93,10 @@ func _nights() -> void:
 	var area_of := {}
 	var cand := {}
 	for s: Dictionary in spots:
-		area_of[s["id"]] = s["area"]
-		cand[s["area"]] = int(cand.get(s["area"], 0)) + 1
-		_check(SHARES.has(s["area"]), "spot %s is in no area" % s["id"])
+		var a: String = PART_OF.get(s["area"], s["area"])
+		area_of[s["id"]] = a
+		cand[a] = int(cand.get(a, 0)) + 1
+		_check(SHARES.has(a), "spot %s is in no area" % s["id"])
 	var box_area := {}
 	for b: Dictionary in d["boxes"]["BOXES"]:
 		for a: String in d["rules"]["areas"]:
@@ -100,7 +104,7 @@ func _nights() -> void:
 				for it: Dictionary in d["buildings"]:
 					var r: Dictionary = it.get("rect", {})
 					if it.get("id") == bld and Rect2(r["x0"], r["z0"], r["x1"] - r["x0"], r["z1"] - r["z0"]).grow(0.4).has_point(Vector2(b["pos"][0], b["pos"][2])):
-						box_area[b["id"]] = a
+						box_area[b["id"]] = PART_OF.get(a, a)
 	_check(box_area.size() == (d["boxes"]["BOXES"] as Array).size(), "an electrical box is in no area: %s" % str(box_area))
 
 	var value := {}    # area -> sum over the nights

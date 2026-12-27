@@ -49,7 +49,8 @@ static func candidates(d: Dictionary) -> Array:
 			heavy = float(d["items"][e["item"]]["weightKg"]) >= float(rules["heavyKg"])
 		var y := float(pos[1])
 		out.append({"id": String(e["id"]), "pos": pos, "area": area, "wall": e.has("spot"), "heavy": heavy,
-			"table": not e.has("spot") and y > float(table[0]) and y < float(table[1]),
+			# "floor": the spot lies on a floor as high as a table (the ramp floor of the new store)
+			"table": not e.has("spot") and not e.get("floor", false) and y > float(table[0]) and y < float(table[1]),
 			"cart": e.get("cart", false) or (rules["cartSpots"] as Array).has(e["id"]), "src": e})
 	return out
 

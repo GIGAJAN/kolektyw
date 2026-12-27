@@ -145,7 +145,8 @@ func _every_candidate(b: Node3D, runs: Dictionary) -> void:
 				for off: Vector2 in [Vector2.ZERO, Vector2(0.2, 0.2), Vector2(-0.2, 0.2), Vector2(0.2, -0.2), Vector2(-0.2, -0.2)]:
 					var down := _hit(meshes, Vector3(at.x + off.x, at.y + 2.2, at.z + off.y), Vector3.DOWN, 3.0)
 					_check(down >= INF or at.y + 2.2 - down < floor_y + 0.04, "%s has something %.2f m over the floor above it" % [tag, at.y + 2.2 - down - floor_y])
-		if stand.y > 2.0:
+		var works := Depot6Works.rects().any(func(q: Dictionary) -> bool: return stand.x > q["x0"] and stand.x < q["x1"] and stand.z > q["z0"] and stand.z < q["z1"])
+		if stand.y > 2.0 and not works:  # the guards' mesh climbs the stairs of the new works buildings (#1163)
 			var ok := false
 			for p: Vector2 in upper.get(snappedf(float(c["pos"][1]), 0.1), []):
 				ok = ok or p.distance_to(Vector2(stand.x, stand.z)) < 0.8
@@ -236,7 +237,7 @@ func _run() -> void:
 		elif n is PickupScript:
 			loose.append(n)
 	_check(cables.size() >= 20 and cables.size() <= 26, "%d cables (want 20-26)" % cables.size())
-	_check(loose.size() >= 80 and loose.size() <= 115, "%d loose pieces (want 80-115)" % loose.size())
+	_check(loose.size() >= 80 and loose.size() <= 140, "%d loose pieces (want 80-140)" % loose.size())
 	_check(LootRoll.floor_list().size() == cables.size() + loose.size(), "a piece of the roll was not spawned")
 	var kg := 0.0
 	var bag: float = gs.bag_capacity()
