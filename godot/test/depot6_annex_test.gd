@@ -61,7 +61,7 @@ func _run() -> void:
 	map.add_child(body)
 	for id: String in ROUTES:
 		await _walk(body, id, ROUTES[id])
-	var door: SwingDoor = annex["cellar_door"]
+	var door: SwingDoor = map.find_child("CellarDoor", true, false)
 	door.interactable.used.emit()
 	for i in 30:
 		await physics_frame

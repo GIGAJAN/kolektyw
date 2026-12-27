@@ -1,6 +1,6 @@
 # Headless test of depot 6 stage 6c part A1 (#507, scripts/depot6/depot6_office.gd): office rooms, gatehouses, barriers.
 #   godot --headless --path godot -s res://test/depot6_office_test.gd
-# Checks: the player WALKS, on each of the 3 floors, from the stairwell east landing through the stairwell door into the
+# Checks: the player WALKS, on each of the 3 floors, from the stairwell landing through the stairwell door into the
 # corridor along it and into every room through its door (and a wall between two doors stops him); on the ground floor
 # from the west door through the vestibule and corridor to the gatehouse; a ray at eye height out through each gatehouse
 # window hits nothing within 1.5 m (and the wall next to a window is hit); no partition overlaps the stair flights or
@@ -95,10 +95,7 @@ func _run() -> void:
 # No partition overlaps the stair flights or the landings (the only walls there are the ones the plan names).
 func _test_partitions(off: Dictionary) -> void:
 	var keep_out := [
-		AABB(Vector3(-92.6, -1.0, 148.0), Vector3(1.4, 12.0, 4.1)),   # west landing + vestibule strip
-		AABB(Vector3(-86.2, -1.0, 148.0), Vector3(1.6, 12.0, 4.1)),   # east landing (x -86.2 .. -84.6)
-		AABB(Vector3(-91.2, -1.0, 149.5), Vector3(5.0, 12.0, 1.2)),   # flight 1
-		AABB(Vector3(-91.2, -1.0, 150.9), Vector3(5.0, 12.0, 1.2)),   # flight 2
+		AABB(Vector3(-92.6, -1.0, 148.0), Vector3(8.0, 12.0, 4.1)),   # the whole stairwell: floor landings, flights, half landings (#1164)
 	]
 	for p in off["partitions"]:
 		var bb: AABB = p["aabb"]
@@ -334,7 +331,7 @@ func _flood(off: Dictionary, fi: int, shell: Array) -> void:
 				blocked[iz * nx + ix] = 1
 	var seen := PackedByteArray()
 	seen.resize(nx * nz)
-	var seed := Vector2i(roundi((-85.4 - gx0) / cell), roundi((149.0 - gz0) / cell))
+	var seed := Vector2i(roundi((-91.8 - gx0) / cell), roundi((149.0 - gz0) / cell))
 	_check(blocked[seed.y * nx + seed.x] == 0, "floor %d: the stairwell landing is blocked" % fi)
 	var queue: Array[Vector2i] = [seed]
 	seen[seed.y * nx + seed.x] = 1
@@ -397,7 +394,6 @@ func _test_props(off: Dictionary) -> void:
 	var cols: Array = off.get("prop_colliders", [])
 	_check(cols.size() >= 60, "too few prop colliders: %d" % cols.size())
 	var everywhere: Array[Rect2] = [
-		Rect2(-91.2, 149.5, 5.0, 1.2).grow(0.6), Rect2(-91.2, 150.9, 5.0, 1.2).grow(0.6),
 		Rect2(-92.6, 148.0, 8.2, 4.1), Rect2(-95.1, 144.4, 2.5, 4.2)]
 	var solid_only: Array[Rect2] = [Rect2(-92.6, 145.8, 25.4, 2.0)]  # the corridor
 	var ground: Array[Rect2] = [
@@ -459,7 +455,7 @@ func _walk_floor(fi: int, off: Dictionary) -> void:
 	var y: float = FLOOR_Y[fi] + 0.05
 	var fy: float = FLOOR_Y[fi]
 	var tag := "floor %d" % fi
-	await _reach(tag + ": landing to corridor", Vector3(-85.4, y, 149.0), Vector3(-85.4, y, 146.8), fy)
+	await _reach(tag + ": landing to corridor", Vector3(-91.8, y, 149.0), Vector3(-91.8, y, 146.8), fy)
 	await _reach(tag + ": along the corridor", Vector3(-91.5, y, 146.8), Vector3(-68.0, y, 146.8), fy, 10.0)
 	for p in off["partitions"]:  # through every door of the corridor walls, 1.4 m into the room behind it (the grid walk below goes deeper)
 		if int(p["floor"]) != fi or not (p["id"] in ["corrS", "corrN"]):
@@ -467,7 +463,7 @@ func _walk_floor(fi: int, off: Dictionary) -> void:
 		var south: bool = p["id"] == "corrS"
 		for g in p["gaps"]:
 			var dx := (float(g[0]) + float(g[1])) * 0.5
-			if not south and dx < -84.0 and dx > -87.0:
+			if not south and dx < -90.0:
 				continue  # the stairwell door: walked above
 			await _reach("%s: %s door %.1f" % [tag, p["id"], dx], Vector3(dx, y, 146.8), Vector3(dx, y, 144.4 if south else 149.2), fy)
 	if fi == 0:  # a wall between two doors holds: walking south from x -79.6 stops at the corridor wall (z 145.8)

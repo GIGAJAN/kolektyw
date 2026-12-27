@@ -255,7 +255,7 @@ static func _ground_floor(z: Depot6Zone, b: Dictionary, d: Dictionary) -> void:
 	for r: Array in b.get("rects", [b["rect"]]):
 		if b.has("plinth") and r == b["rects"][0]:
 			continue
-		z.box(r[0] + PULL, r[1] - PULL, 0.0, 0.1, r[2] + PULL, r[3] - PULL, _col(d, "floor"), false)
+		z.box_cut(r[0] + PULL, r[1] - PULL, 0.0, 0.1, r[2] + PULL, r[3] - PULL, _col(d, "floor"), Depot6Under.rects("open"), false)
 
 static func _extras(z: Depot6Zone, b: Dictionary, d: Dictionary, cfg: Dictionary, info: Dictionary) -> void:
 	var steel := _col(d, "steel")

@@ -97,6 +97,9 @@ def depot():
     for t in levels["UNDER"].get("cellars", []):
         r = t["rect"]
         out.append(box(t["id"], "small", r["x0"], r["x1"], r["z0"], r["z1"], -t["depth"] - 0.3, -0.2))
+    under = load("depot6/works_tunnel.json")
+    for t in under["rooms"] + under["niches"]:
+        out.append(box(t["id"], t["preset"], *t["rect"], -under["depth"] - 0.3, -0.2))
     for s in levels["UNDER"]["stairs"]:
         r = s["rect"]
         out.append(box(s["id"], "corridor", r["x0"], r["x1"], r["z0"], r["z1"], -3.0, 0.6))

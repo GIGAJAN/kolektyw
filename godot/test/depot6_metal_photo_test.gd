@@ -12,7 +12,7 @@ const ALLOWED := {
 	"Old_dworzec": "the same", "Old_wieza": "the same", "Old_budka": "the same", "Old_nastawnia": "the same",
 	"Doors": "handles and hinges of scripts/swing_door.gd, shared with the other places",
 	"WorksLocked": "the same handles and hinges, on the shut doors of the new works buildings (#1163)",
-	"CellarDoor": "the same leaf, shut for good (#945)",
+	"UnderLocked": "the same, on the shut doors of the office cellar (#1164)",
 }
 # The solid boxes of the railings as they were with the sheet parapets (main, before #896). The pipes must not change them.
 # Two less since the new office (#740): 11.2 m on each upper floor stood right against its west wall, across the new corridor window.
@@ -21,8 +21,9 @@ const ALLOWED := {
 # Plus the two landings under the open skylights (#612): three sides each (9.2 m), less the 2 m gap each opens in its crane walkway.
 # Less 0.55 m: 11 railing ends now stop 5 cm inside an outer wall, with their deck (Depot6Levels.off_facade).
 # And 3 boxes, 9.2 m round the cellar stairs of the old heat node (#1103).
-const RAIL_BOXES := 162
-const RAIL_METRES := 1252.15
+# And 3 boxes, 1.5 m at the well end of the three half landings of the office stairs (#1164).
+const RAIL_BOXES := 165
+const RAIL_METRES := 1253.65
 
 var _fails: Array[String] = []
 

@@ -40,7 +40,10 @@ func build(builder: Node3D, segs: Array) -> void:
 		add_child(d)
 		if bar_door:
 			(builder.get("bar") as Depot6Bar).dress_door()
-		d.set_want((1 if start_open else 0) if bar_door else _start_of(d), true, true)  # the closed bar starts shut
+		if g["from"] == "tunnel":
+			d.name = "CellarDoor"
+			d.only_from = 1 if d.to_local(Vector3(d.global_position.x - 1.0, d.global_position.y, d.global_position.z)).z > 0.0 else -1
+		d.set_want((1 if start_open else 0) if bar_door else (0 if d.only_from != 0 else _start_of(d)), true, true)  # the closed bar starts shut
 		d.occupied_fn = _occupied.bind(d)
 		d.asked.connect(_on_asked)
 		doors.append(d)
@@ -85,6 +88,8 @@ func _gaps(builder: Node3D, segs: Array) -> Array:
 		_add_rect(out, r, true, 0.0, float(GameData.load_data("depot6/buildings")["ANNEX"]["doorTop"]), "workshop")
 	for g: Dictionary in (builder.get("works") as Dictionary)["gaps"]:
 		_add(out, g["axis"], g["a"], g["b"], g["c0"], g["c1"], g["y"], g["top"], "works")
+	var c: Dictionary = GameData.load_data("depot6/buildings")["ANNEX"]["cellarDoor"]  # at the foot of the annex stairs, bolted from the corridor behind it (#1164)
+	out.append({"axis": "z", "a": c["z0"], "b": c["z1"], "c0": float(c["x"]) - 0.075, "c1": float(c["x"]) + 0.075, "y": c["y"], "top": c["top"], "from": "tunnel"})
 	out.append((builder.get("bar") as Depot6Bar).door_gap())  # LAST: a door's number is the same on every computer
 	return out
 
@@ -168,6 +173,8 @@ func _on_asked(d: SwingDoor) -> void:
 func use(d: SwingDoor, player: Node3D) -> void:
 	if d.is_open() and d.in_doorway(player.global_position):
 		return
+	if d.only_from != 0 and (d.is_open() or d.bolted_for(player.global_position)):
+		return
 	var to := 0 if d.is_open() else d.side_away_from(player.global_position)
 	var quiet := player.has_method("stealth_state") and bool((player.call("stealth_state") as Dictionary).get("crouched", false))
 	if player.has_method("hand_door_push"):
@@ -214,10 +221,21 @@ func _physics_process(delta: float) -> void:
 	if _acc < float(_cfg["guardCheckSeconds"]):
 		return
 	_acc = 0.0
+	_bolts()
 	for n in get_tree().get_nodes_in_group("guard"):
 		var g := n as GuardPatrol
 		if g != null and g.agent != null and g.get_state() in ["patrol", "goto"]:
 			_open_for(g)
+
+# What a bolted door says depends on the side you stand on; once open it has nothing more to say.
+func _bolts() -> void:
+	var player := get_tree().get_first_node_in_group("player") as Node3D
+	for d in doors:
+		if d.only_from == 0 or player == null:
+			continue
+		var text := "" if d.is_open() else String(GameData.load_data("depot6/buildings")["ANNEX"]["cellarDoor"]["text"]) if d.bolted_for(player.global_position) else String(_cfg["texts"]["open"])
+		if d.interactable.prompt_text != text:
+			d.interactable.prompt_text = text
 
 # Opens the shut doors on the next stretch of his path, away from him. No noise for the guards: he knows it is him.
 func _open_for(g: GuardPatrol) -> void:
@@ -229,7 +247,7 @@ func _open_for(g: GuardPatrol) -> void:
 		var to := path[i] if step.length() <= left else from + step.normalized() * left
 		for k in doors.size():
 			var d := doors[k]
-			if not d.is_open() and _crosses(d, from, to):
+			if not d.is_open() and d.only_from == 0 and _crosses(d, from, to):
 				var side := d.side_away_from(g.global_position)
 				var net := NetDoors.shared(self)
 				if net != null:

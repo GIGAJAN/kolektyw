@@ -154,6 +154,7 @@
     },
     {
       "id": "biuroP1",
+      "holes": [{"x0": -88.9, "x1": -84.6, "z0": 148.0, "z1": 152.1}],
       "rect": {
         "x0": -92.6,
         "x1": -67.1,
@@ -169,6 +170,7 @@
     },
     {
       "id": "biuroP2",
+      "holes": [{"x0": -88.9, "x1": -84.6, "z0": 148.0, "z1": 152.1}],
       "rect": {
         "x0": -92.6,
         "x1": -67.1,
@@ -181,7 +183,10 @@
       "posts": false,
       "host": "biuro",
       "label": ""
-    }
+    },
+    {"id": "biuroS0", "rect": {"x0": -86.5, "x1": -84.6, "z0": 148.0, "z1": 152.1}, "h": -1.25, "mat": "concrete", "rails": ["x0"], "railGaps": [{"x0": -87.5, "x1": -85.0, "z0": 147.9, "z1": 149.8}, {"x0": -87.5, "x1": -85.0, "z0": 150.3, "z1": 152.2}], "posts": false, "host": "biuro", "label": "spocznik"},
+    {"id": "biuroS1", "rect": {"x0": -85.9, "x1": -84.6, "z0": 148.0, "z1": 152.1}, "h": 1.65, "mat": "concrete", "rails": ["x0"], "railGaps": [{"x0": -87.5, "x1": -85.0, "z0": 147.9, "z1": 149.8}, {"x0": -87.5, "x1": -85.0, "z0": 150.3, "z1": 152.2}], "posts": false, "host": "biuro", "label": "spocznik"},
+    {"id": "biuroS2", "rect": {"x0": -85.9, "x1": -84.6, "z0": 148.0, "z1": 152.1}, "h": 4.95, "mat": "concrete", "rails": ["x0"], "railGaps": [{"x0": -87.5, "x1": -85.0, "z0": 147.9, "z1": 149.8}, {"x0": -87.5, "x1": -85.0, "z0": 150.3, "z1": 152.2}], "posts": false, "host": "biuro", "label": "spocznik"}
   ],
   "FIRE_WALLS": [
     {
@@ -328,33 +333,12 @@
     {
       "$part": "stZap"
     },
-    {
-      "id": "stBiuro1",
-      "rect": {
-        "x0": -91.2,
-        "x1": -86.2,
-        "z0": 149.5,
-        "z1": 150.7
-      },
-      "to": 3.3,
-      "host": "biuro",
-      "up": "+x",
-      "mat": "concrete"
-    },
-    {
-      "id": "stBiuro2",
-      "rect": {
-        "x0": -91.2,
-        "x1": -86.2,
-        "z0": 150.9,
-        "z1": 152.1
-      },
-      "from": 3.3,
-      "to": 6.6,
-      "host": "biuro",
-      "up": "-x",
-      "mat": "concrete"
-    }
+    {"id": "stBiuroP1", "rect": {"x0": -88.9, "x1": -86.5, "z0": 150.3, "z1": 152.1}, "from": -2.5, "to": -1.25, "host": "biuro", "up": "+x", "mat": "concrete", "wall": 152.15},
+    {"id": "stBiuroP2", "rect": {"x0": -88.9, "x1": -86.5, "z0": 148.0, "z1": 149.8}, "from": -1.25, "to": 0, "host": "biuro", "up": "-x", "mat": "concrete", "wall": 147.95},
+    {"id": "stBiuro1a", "rect": {"x0": -88.9, "x1": -85.9, "z0": 150.3, "z1": 152.1}, "from": 0, "to": 1.65, "host": "biuro", "up": "+x", "mat": "concrete", "wall": 152.15},
+    {"id": "stBiuro1b", "rect": {"x0": -88.9, "x1": -85.9, "z0": 148.0, "z1": 149.8}, "from": 1.65, "to": 3.3, "host": "biuro", "up": "-x", "mat": "concrete", "wall": 147.95},
+    {"id": "stBiuro2a", "rect": {"x0": -88.9, "x1": -85.9, "z0": 150.3, "z1": 152.1}, "from": 3.3, "to": 4.949999999999999, "host": "biuro", "up": "+x", "mat": "concrete", "wall": 152.15},
+    {"id": "stBiuro2b", "rect": {"x0": -88.9, "x1": -85.9, "z0": 148.0, "z1": 149.8}, "from": 4.949999999999999, "to": 6.6, "host": "biuro", "up": "-x", "mat": "concrete", "wall": 147.95}
   ],
   "UNDER": {
     "tunnels": [

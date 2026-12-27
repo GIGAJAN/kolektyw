@@ -83,7 +83,7 @@ func _growth() -> void:
 			_check(not r.has_point(at), "a tree at %s stands in the way" % at)
 
 func _path(a: Vector3, b: Vector3) -> PackedVector3Array:
-	return NavigationServer3D.map_get_path(_map, a, b, true)
+	return Depot6Nav.path_on(_map, a, b)  # as in the game: the plain call gives up after 4096 polygons
 
 func _rooms() -> void:
 	for b: Dictionary in Depot6Works.data()["BUILDINGS"]:

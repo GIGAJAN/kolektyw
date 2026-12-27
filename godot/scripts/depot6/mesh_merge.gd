@@ -341,7 +341,7 @@ func prism(pts: PackedVector2Array, y0: float, y1: float, colour: String) -> voi
 		_tri(b, a0, a2, a3, nrm)
 	for i in range(1, n - 1):
 		_tri(b, Vector3(pts[0].x, y1, pts[0].y), Vector3(pts[i].x, y1, pts[i].y), Vector3(pts[i + 1].x, y1, pts[i + 1].y), Vector3.UP)
-		if y0 > 0.001:
+		if y0 > 0.001 or (y0 < -0.15 and y1 - y0 < 0.35):  # nobody sees undersides in the earth, but a slab there is the ceiling of something dug out (#1164)
 			_tri(b, Vector3(pts[0].x, y0, pts[0].y), Vector3(pts[i].x, y0, pts[i].y), Vector3(pts[i + 1].x, y0, pts[i + 1].y), Vector3.DOWN)
 
 # A colour that is (or is remapped to) "prop:<part>" wears the photo look of the hall props: number of the part, else -1.
@@ -430,7 +430,7 @@ func prism_uv(pts: PackedVector2Array, y0: float, y1: float, sides: Array, top: 
 	_piece(b, top, amax - amin, cmax - cmin, y1)
 	for i in range(1, n - 1):
 		_tri(b, Vector3(pts[0].x, y1, pts[0].y), Vector3(pts[i].x, y1, pts[i].y), Vector3(pts[i + 1].x, y1, pts[i + 1].y), Vector3.UP, tuv[0], tuv[i], tuv[i + 1])
-		if y0 > 0.001:
+		if y0 > 0.001 or (y0 < -0.15 and y1 - y0 < 0.35):  # nobody sees undersides in the earth, but a slab there is the ceiling of something dug out (#1164)
 			_tri(b, Vector3(pts[0].x, y0, pts[0].y), Vector3(pts[i].x, y0, pts[i].y), Vector3(pts[i + 1].x, y0, pts[i + 1].y), Vector3.DOWN, tuv[0], tuv[i], tuv[i + 1])
 
 # extrude() of a photo prop for wheel discs (#499): the rim wraps like a cylinder (u from the ORIGINAL point order, even when

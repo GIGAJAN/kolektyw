@@ -103,6 +103,11 @@ Parallel only where the files differ (column "Files").
 guard who is after somebody. It made the platform walkable for guards, so `shells.json` `nav.platformHop` lets them hop on and off its
 edge. Test: `godot/test/depot6_footbridge_test.gd`.
 
+**Under the works (#1164):** `works_tunnel.json` lists the free space of the corridors, `depot6_under.gd` puts walls, floor and lid round it and
+wears the ground on top, so roads and trees know nothing of it. The old tunnel and the annex cellar open into it (`joins`). The office stairwell is
+in `levels.json` (`stBiuro*` flights with `wall`, `biuroS*` half landings, `holes` in the floors) and `office.json` `railings`. The annex cellar door
+opens only from the corridor (`SwingDoor.only_from`, `depot6_doors.gd`). Test: `depot6_under_test.gd` walks all of it.
+
 **New works buildings (#1162; stage 1a #1163):** the old boiler house, foreman's office, canteen, material store, company garage, paint store and
 bogie yard are gone (what they held and where it goes: `DEPOT6_WORKS_INVENTORY.md`). The new ones are one data file, `godot/data/depot6/works.json`:
 walls with windows and openings, partitions, floors, stairs, roofs, and `rooms` (`closed` = the door says "Zamknięte"). `depot6_works.gd` builds it with

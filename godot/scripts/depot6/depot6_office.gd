@@ -40,6 +40,9 @@ static func build(zone_of: Callable) -> Dictionary:
 		var b: Array = s["box"]
 		oz.box(b[0], b[1], b[2], b[3], b[4], b[5], String(s["colour"]), true)
 		info["solids"].append({"id": s["id"], "aabb": AABB(Vector3(b[0], b[2], b[4]), Vector3(b[1] - b[0], b[3] - b[2], b[5] - b[4]))})
+	for q: Dictionary in d["railings"]:
+		Depot6Works._rail(oz, q, Depot6Works.data())
+		info["solids"].append({"id": "railing", "aabb": AABB(Vector3(float(q["c"]) - 0.03, q["y"], q["a"][0]), Vector3(0.06, 1.0, float(q["a"][1]) - float(q["a"][0])))})
 	faces = _split_wet(faces, d)
 	for f in faces:
 		_face(zone_of.call(f["zone"]), d["lamperia"], f, info)
