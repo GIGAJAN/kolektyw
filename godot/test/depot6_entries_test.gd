@@ -172,6 +172,7 @@ func _entry(id: String) -> void:
 		_check(_flat(cart.global_position, _v(e["cart"])) < 0.05 and _faces(cart, e["cart"]["yawDeg"]), "%s: cart at %s" % [id, cart.global_position])
 		_check(_hits(cart).is_empty(), "%s: cart inside %s" % [id, _hits(cart)])
 		cart_m = _flat(cart.global_position, bike.global_position)
+		_check(cart_m <= float(cart.cfg["exitRadiusM"]), "%s: the cart starts %.1f m from the bike, too far to count at the exit" % [id, cart_m])
 	var bike_rail := _to_track(bike.global_position)
 	var cart_rail := _to_track(cart.global_position) if cart != null else {"m": 0.0, "id": "no cart"}
 	_check(float(bike_rail.m) >= OFF_TRACK_M, "%s: bike %.2f m from track %s" % [id, bike_rail.m, bike_rail.id])
