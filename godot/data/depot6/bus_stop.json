@@ -1,0 +1,17 @@
+{
+  "_comment": "The old concrete bus stop by the station road, east of the station (#1152, scripts/depot6/depot6_bus_stop.gd). Map metres, y up; open to the road (-z). Its look: tools/depot_bus_stop_shapes.py, which follows these boxes; move a box and the shape has to move with it (and be baked again).",
+  "at": [15.0, 0, -19.4],
+  "face": "S",
+  "_at": "Origin of the baked piece: the slab's back corner at its east end. face S = its front looks to the road, so its width runs towards -x.",
+  "slab": [9.6, 15.0, 0, 0.10, -22.0, -19.4],
+  "_slab": "Boxes are [x0, x1, y0, y1, z0, z1]. The slab's rect also keeps bushes and trees away.",
+  "solids": {
+    "back": [10.0, 14.2, 0.1, 2.35, -19.75, -19.6],
+    "west": [10.0, 10.15, 0.1, 2.35, -21.3, -19.75],
+    "east": [14.05, 14.2, 0.1, 2.35, -21.3, -19.75],
+    "roof": [9.75, 14.45, 2.35, 2.52, -21.75, -19.45],
+    "bench": [10.4, 13.4, 0.1, 0.55, -20.2, -19.77],
+    "bin": [14.45, 14.85, 0.1, 0.8, -20.2, -19.8],
+    "post": [14.71, 14.79, 0.1, 2.7, -21.64, -21.56]
+  }
+}
