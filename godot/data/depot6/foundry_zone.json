@@ -63,7 +63,7 @@
     "post": 0.3,
     "routes": [
       {"id": "heat", "zone": "strip", "axis": "x", "a": -14.0, "b": -24.0, "c": 81.9, "lanes": [-0.45, 0.48, 0.93], "r": 0.2, "top": 4.73, "pal": "WOOL", "band": "WOOL_DARK", "posts": [-19.0], "halfW": 1.1},
-      {"id": "air", "zone": "foundry", "axis": "z", "a": 112.0, "b": 100.2, "c": -52.0, "lanes": [0.0, -0.5], "r": 0.2, "top": 5.5, "pal": "PAINT_GREEN_FADED", "band": "STEEL_DARK", "posts": [], "halfW": 0.0},
+      {"id": "air", "zone": "foundry", "axis": "z", "a": 112.7, "down": 3.0, "b": 100.2, "c": -52.0, "lanes": [0.0, -0.5], "r": 0.2, "top": 5.5, "pal": "PAINT_GREEN_FADED", "band": "STEEL_DARK", "posts": [], "halfW": 0.0},
       {"id": "airStub", "zone": "foundry", "axis": "x", "a": -48.0, "b": -46.0, "c": 116.6, "lanes": [0.0], "r": 0.15, "top": 3.3, "pal": "PAINT_GREEN_FADED", "band": "STEEL_DARK", "posts": [], "halfW": 0.0}
     ]
   }

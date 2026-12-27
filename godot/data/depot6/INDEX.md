@@ -344,6 +344,41 @@ _comment@1 "The new works b…" · ITEMS@2 L12
 - sklad2_S · L8 · new/magazyn, skrzydło południowe · x -78…-65 · z 109…115
 - stolowka · L14 · new/stołówka · x 17.5…25.5 · z 51…73
 
+## halls/works/levels.json (36 lines)
+ELEVATED@1 L20 · LADDERS@23 L10
+### ELEVATED (20)
+- eleB1 · L13 · belka bez poręczy · x 5.6…6 · z 85…88.3 · h 8 · in elektrownia
+- eleB2 · L17 · belka pod dachem · x -1.4…1.5 · z 88.6…88.9 · h 12.5 · in elektrownia
+- eleG1 · L16 · pomost pod dachem, wschód · x 1.5…6.4 · z 88.3…89.3 · h 12.5 · in elektrownia
+- eleG2 · L18 · pomost pod dachem, zachód · x -2.7…-1.4 · z 87…91.3 · h 12.5 · in elektrownia
+- eleP1 · L12 · kładka przez halę maszyn · x -1.4…7.7 · z 84…85 · h 8 · in elektrownia
+- eleP2E · L15 · zerwana kładka, wschód · x 4.6…7.7 · z 88.3…89.3 · h 8 · in elektrownia
+- eleP2W · L14 · zerwana kładka, zachód · x -1.4…2.2 · z 88.3…89.3 · h 8 · in elektrownia
+- eleW · L11 · pomost nad szatniami · x -2.7…-1.4 · z 82…92.6 · h 8 · in elektrownia
+- kotB1 · L5 · belka bez poręczy · x -11.6…-11.3 · z 86.3…88.9 · h 7 · in kotlarnia
+- kotB2 · L9 · belka pod dachem · x -9…-4.6 · z 89.2…89.6 · h 10.4 · in kotlarnia
+- kotE · L3 · pomost przy ścianie elektro… · x -4.6…-3.4 · z 84.6…92 · h 7 · in kotlarnia
+- kotG1 · L8 · pomost pod dachem, zachód · x -12.4…-9 · z 88.9…89.9 · h 10.4 · in kotlarnia
+- kotG2 · L10 · pomost pod dachem, wschód · x -4.6…-3.4 · z 86…92 · h 10.4 · in kotlarnia
+- kotP1 · L4 · kładka przez kotlarnię · x -13.7…-4.6 · z 85.3…86.3 · h 7 · in kotlarnia
+- kotP2E · L7 · zerwana kładka, wschód · x -7…-4.6 · z 88.9…89.9 · h 7 · in kotlarnia
+- kotP2W · L6 · zerwana kładka, zachód · x -13.7…-9.4 · z 88.9…89.9 · h 7 · in kotlarnia
+- wozB1 · L21 · belka do suwnicy · x 2.8…5.4 · z 50.8…51.2 · h 5.6 · in halaWoz
+- wozK · L22 · podest suwnicowego · x 5.4…7 · z 50.1…51.9 · h 5.6 · in halaWoz
+- wozP1 · L19 · pomost nad torami, południe · x 1.6…2.8 · z 27.6…43.4 · h 5.6 · in halaWoz
+- wozP2 · L20 · pomost nad torami, północ · x 1.6…2.8 · z 45.8…58.4 · h 5.6 · in halaWoz
+### LADDERS (10)
+- drEle0 · L29 · x 1…1.6 · z 86.2…86.8 · to 3.1 · in elektrownia
+- drEleE · L31 · x 6.7…7.3 · z 88.5…89.1 · to 12.5 · in elektrownia
+- drEleG · L32 · x -2.3…-1.7 · z 91.6…92.2 · to 12.5 · in elektrownia
+- drEleW · L30 · x -2.3…-1.7 · z 81.1…81.7 · to 8 · in elektrownia
+- drKot0 · L25 · x -7.1…-6.5 · z 93.7…94.3 · to 3.1 · in kotlarnia
+- drKotE · L26 · x -4.3…-3.7 · z 92.3…92.9 · to 7 · in kotlarnia
+- drKotG · L28 · x -4.3…-3.7 · z 85.1…85.7 · to 10.4 · in kotlarnia
+- drKotW · L27 · x -13.3…-12.7 · z 89.1…89.7 · to 10.4 · in kotlarnia
+- drWozN · L34 · x 1.9…2.5 · z 58.7…59.3 · to 5.6 · in halaWoz
+- drWozS · L33 · x 1.9…2.5 · z 26.7…27.3 · to 5.6 · in halaWoz
+
 ## heat_node.json (119 lines)
 _comment@1 "The old heat no…" · _pieces@2 "piece, at = [x,…" · outside@3 L14 · inside@19 L16 · _solids@37 "Plain boxes [x0…" · solids_outside@38 L14
 solids_inside@54 L9 · _shadow@65 "The meshes of t…" · shadow@66 L8 · _growth@76 "The thicket tha…" · growth@77 D13 · _steam@113 "A thin wisp out…"
@@ -401,8 +436,8 @@ _comment@1 "Depot 6 hall in…" · ps1@2 D3 · inset@15 0.5 · headroom@16 0.8 �
 _comment@1 "Depot 6 sodium …" · dead@2 0.3 · model@3 D12 · light@4 D12 · flicker@5 D5 · waking@6 D6 · platform@7 D5 · office@20 D14 · gatehouse@28 D13
 moon@37 D9 · lamps@43 L14
 
-## levels.json (495 lines)
-ELEVATED@1 L22 · FIRE_WALLS@185 L1 · LADDERS@200 L9 · STAIRS_UP@274 L12 · UNDER@358 D4 · VERTICAL@464 L7 · WAGONS@473 L2 · _parts@487 L5
+## levels.json (496 lines)
+ELEVATED@1 L22 · FIRE_WALLS@185 L1 · LADDERS@200 L9 · STAIRS_UP@274 L12 · UNDER@358 D4 · VERTICAL@464 L7 · WAGONS@473 L2 · _parts@487 L6
 ### ELEVATED (13)
 - biuroP1 · L156 · x -92.6…-67.1 · z 140.9…152.1 · h 3.3 · in biuro
 - biuroP2 · L171 · x -92.6…-67.1 · z 140.9…152.1 · h 6.6 · in biuro
@@ -444,9 +479,9 @@ ELEVATED@1 L22 · FIRE_WALLS@185 L1 · LADDERS@200 L9 · STAIRS_UP@274 L12 · UN
 ## loot.json (671 lines)
 depot@1 L95 · _parts@663 L5
 
-## loot_roll.json (280 lines)
+## loot_roll.json (287 lines)
 _comment@1 "Random loot of …" · areas@2 D14 · heavyKg@18 10 · tableY@19 L2 · cartSpots@20 L1 · exceptional@21 D2 · rare@29 D2 · boxes@38 D2
-groups@39 L46 · spots@87 L190
+groups@39 L48 · spots@89 L195
 
 ## material_allowlist.json (24 lines)
 _comment@1 "Justified excep…" · nodePrefixes@2 L11 · texturePrefixes@3 L5 · materials@4 L0 · why@5 D16
@@ -739,69 +774,69 @@ _comment@1 "What is left of…" · _beds@2 "the sunken blac…" · beds@3 L7 · 
 pieces@15 L36 · _solids@37 "[x0, x1, y0, y1…" · solids@38 L4 · _keep_clear@44 "[x0, x1, z0, z1…" · keep_clear@45 L11 · _growth@50 "fields = rects …"
 growth@51 D14
 
-## works.json (791 lines)
+## works.json (794 lines)
 _comment@1 "New works build…" · wallT@2 0.4 · partT@3 0.1 · slabT@4 0.2 · roofT@5 0.3 · colors@6 D6 · windowStyle@7 D4 · tallStyle@8 D5
-lockText@9 "Zamknięte" · BUILDINGS@10 L9 · GARAGE_STRIP@778 D1 · LORRY@779 D7 · LORRIES@780 D4 · BOILER@781 D6 · YARD_PATH@782 D6
+lockText@9 "Zamknięte" · BUILDINGS@10 L9 · GARAGE_STRIP@781 D1 · LORRY@782 D7 · LORRIES@783 D4 · BOILER@784 D6 · YARD_PATH@785 D6
 ### BUILDINGS (59)
-- dys_poczekalnia · L695 · ordinary/poczekalnia kierowcow · x 19.9…22.4 · z 116.5…118.6 · in dyspoz
-- dys_pokoj · L694 · core/pokoj dyspozytora · x 19.9…25.1 · z 113.4…118.6 · in dyspoz
-- dys_wc · L696 · ordinary/toaleta · x 22.6…25.1 · z 116.5…118.6 · in dyspoz
-- dyspoz · L654 · dyspozytornia · x 19.5…25.5 · z 113…119 · h 7
-- ele_akumulatory · L168 · ordinary/akumulatornia · x -2.6…0.5 · z 80.5…83.3 · in elektrownia
-- ele_biuro · L171 · ordinary/biuro zmianowe · x 4.5…7.6 · z 89.4…92.6 · in elektrownia
-- ele_hala · L167 · core/hala maszyn i kotlow · x -2.6…7.6 · z 76.4…92.6 · in elektrownia
-- ele_szatnia · L169 · ordinary/szatnia palaczy · x -2.6…0.5 · z 83.5…86.4 · in elektrownia
-- ele_wc · L170 · ordinary/toaleta · x -2.6…0.5 · z 86.6…89.4 · in elektrownia
-- elektrownia · L99 · elektrownia · x -3…8 · z 76…93 · h 17
-- garCiez · L604 · garaze ciezarowek · x 17.5…25.5 · z 90…113 · h 5.5
-- gar_czesci · L649 · ordinary/sklad czesci · x 20.7…22.8 · z 90.4…92.8 · in garCiez
-- gar_hala · L647 · core/stanowiska 1-4 · x 17.9…25.1 · z 93…112.6 · in garCiez
-- gar_kierowcy · L650 · ordinary/pokoj kierowcow · x 23…25.1 · z 90.4…92.8 · in garCiez
-- gar_warsztat · L648 · ordinary/warsztacik · x 17.9…20.5 · z 90.4…92.8 · in garCiez
-- halaWoz · L514 · hala wozkow · x -4…8.5 · z 26…65 · h 7.2
-- kot_butle · L95 · ordinary/sklad butli · x -13.6…-10.8 · z 76.4…79.4 · in kotlarnia
-- kot_hala · L91 · core/hala kotlarni · x -13.6…-3.4 · z 76.4…99.6 · in kotlarnia
-- kot_majster · L94 · ordinary/pokoj majstra · x -6…-3.4 · z 96.9…99.6 · in kotlarnia
-- kot_narzedziownia · L93 · ordinary/narzedziownia · x -6…-3.4 · z 94.1…96.7 · in kotlarnia
-- kot_szatnia · L92 · ordinary/szatnia · x -6…-3.4 · z 91.3…93.9 · in kotlarnia
+- dys_poczekalnia · L698 · ordinary/poczekalnia kierowcow · x 19.9…22.4 · z 116.5…118.6 · in dyspoz
+- dys_pokoj · L697 · core/pokoj dyspozytora · x 19.9…25.1 · z 113.4…118.6 · in dyspoz
+- dys_wc · L699 · ordinary/toaleta · x 22.6…25.1 · z 116.5…118.6 · in dyspoz
+- dyspoz · L657 · dyspozytornia · x 19.5…25.5 · z 113…119 · h 7
+- ele_akumulatory · L170 · ordinary/akumulatornia · x -2.6…0.5 · z 80.5…83.3 · in elektrownia
+- ele_biuro · L173 · ordinary/biuro zmianowe · x 4.5…7.6 · z 89.4…92.6 · in elektrownia
+- ele_hala · L169 · core/hala maszyn i kotlow · x -2.6…7.6 · z 76.4…92.6 · in elektrownia
+- ele_szatnia · L171 · ordinary/szatnia palaczy · x -2.6…0.5 · z 83.5…86.4 · in elektrownia
+- ele_wc · L172 · ordinary/toaleta · x -2.6…0.5 · z 86.6…89.4 · in elektrownia
+- elektrownia · L100 · elektrownia · x -3…8 · z 76…93 · h 17
+- garCiez · L607 · garaze ciezarowek · x 17.5…25.5 · z 90…113 · h 5.5
+- gar_czesci · L652 · ordinary/sklad czesci · x 20.7…22.8 · z 90.4…92.8 · in garCiez
+- gar_hala · L650 · core/stanowiska 1-4 · x 17.9…25.1 · z 93…112.6 · in garCiez
+- gar_kierowcy · L653 · ordinary/pokoj kierowcow · x 23…25.1 · z 90.4…92.8 · in garCiez
+- gar_warsztat · L651 · ordinary/warsztacik · x 17.9…20.5 · z 90.4…92.8 · in garCiez
+- halaWoz · L516 · hala wozkow · x -4…8.5 · z 26…65 · h 7.2
+- kot_butle · L96 · ordinary/sklad butli · x -13.6…-10.8 · z 76.4…79.4 · in kotlarnia
+- kot_hala · L92 · core/hala kotlarni · x -13.6…-3.4 · z 76.4…99.6 · in kotlarnia
+- kot_majster · L95 · ordinary/pokoj majstra · x -6…-3.4 · z 96.9…99.6 · in kotlarnia
+- kot_narzedziownia · L94 · ordinary/narzedziownia · x -6…-3.4 · z 94.1…96.7 · in kotlarnia
+- kot_szatnia · L93 · ordinary/szatnia · x -6…-3.4 · z 91.3…93.9 · in kotlarnia
 - kotlarnia · L13 · kotlarnia · x -14…-3 · z 76…100 · h 13
-- laz_bielizna · L775 · ordinary/sklad bielizny · x 23.1…25.1 · z 76.5…80.6 · in laznia
-- laz_natryski · L773 · core/natryski · x 19.9…25.1 · z 73…76.3 · in laznia
-- laz_szatnia · L774 · ordinary/szatnia · x 19.9…22.9 · z 76.5…80.6 · in laznia
-- laznia · L750 · laznia · x 19.5…25.5 · z 73…81 · h 3.3
-- mag_archiwum · L508 · ordinary/archiwum · x -71.5…-65.4 · z 109.4…114.6 · in sklad2_S
-- mag_biuro · L507 · ordinary/biuro magazyniera · x -78…-71.7 · z 109.4…114.6 · in sklad2_S
-- mag_hala · L496 · core/hala z regalami · x -95.6…-78.4 · z 109.4…130.6 · in sklad2
-- mag_hala1 · L497 · core/hala z regalami, pietro · x -95.6…-78.4 · z 109.4…130.6 · in sklad2
-- mag_lakiernia · L509 · ordinary/lakiernia modeli · x -78…-71.7 · z 125.4…130.6 · in sklad2_N
-- mag_modelarnia · L498 · core/modelarnia · x -95.6…-78.4 · z 109.4…130.6 · in sklad2
-- mag_portier · L503 · ordinary/dyzurka · x -68.7…-65.4 · z 109.4…114.6 · in sklad2_S
-- mag_rampa · L501 · core/rampa · x -78…-75 · z 115…125
-- mag_schody · L499 · core/klatka schodowa · x -95.6…-93 · z 124.7…130.6 · in sklad2
-- mag_sklad · L506 · ordinary/skladzik · x -78…-75 · z 125.4…130.6 · in sklad2_N
-- mag_suszarnia · L510 · ordinary/suszarnia drewna · x -71.5…-65.4 · z 125.4…130.6 · in sklad2_N
-- mag_szatnia · L505 · ordinary/szatnia · x -74.8…-70 · z 125.4…130.6 · in sklad2_N
-- mag_waga · L504 · ordinary/waga i wydawka · x -69.8…-65.4 · z 125.4…130.6 · in sklad2_N
-- mag_winda · L500 · core/szyb windy · x -87.8…-84.2 · z 123.2…126.8 · in sklad2
-- mag_zejscie · L502 · core/skrzydlo z zejsciem do podz… · x -78…-68.9 · z 109.4…114.6 · in sklad2_S
-- nas_archiwum · L245 · ordinary/archiwum · x 1.3…3.1 · z 93…96.3 · in nastElek
-- nas_biuro · L246 · ordinary/biuro energetyka · x 1.3…3.1 · z 96.5…99.6 · in nastElek
-- nas_schody · L241 · core/klatka schodowa · x -3…-0.4 · z 93…99.6 · in nastElek
-- nas_sterownia · L242 · core/sala sterowania · x -0.3…3.1 · z 93…99.6 · in nastElek
-- nas_szatnia · L244 · ordinary/szatnia · x 1.3…3.1 · z 96.5…99.6 · in nastElek
-- nas_wc · L243 · ordinary/toaleta · x 1.3…3.1 · z 93…96.3 · in nastElek
-- nastElek · L175 · nastawnia elektrowni · x -3…3.5 · z 93…100 · h 10.5
-- sklad2 · L250 · magazyn z modelarnia · x -96…-65 · z 109…131 · h 12
-- sto_kuchnia · L744 · core/kuchnia · x 17.9…25.1 · z 68.1…72.6 · in stolowka
-- sto_sala · L743 · core/sala · x 17.9…25.1 · z 51.4…67.9 · in stolowka
-- sto_spizarnia · L745 · ordinary/spizarnia · x 22.7…25.1 · z 68.1…70 · in stolowka
-- sto_wc · L746 · ordinary/toaleta · x 22.9…25.1 · z 65.5…67.9 · in stolowka
-- stolowka · L700 · stolowka · x 17.5…25.5 · z 51…73 · h 4.2
-- woz_hala · L596 · core/hala z torami · x -3.6…8.1 · z 26.4…59.6 · in halaWoz
-- woz_kancelaria · L600 · ordinary/kancelaria · x 1.8…3.6 · z 61.7…64.6 · in halaWoz_N
-- woz_narzedzia · L599 · ordinary/narzedziownia · x 0…1.7 · z 61.7…64.6 · in halaWoz_N
-- woz_szatnia · L598 · ordinary/szatnia · x -1.8…-0.1 · z 61.7…64.6 · in halaWoz_N
-- woz_wc · L597 · ordinary/toaleta · x -3.6…-1.9 · z 61.7…64.6 · in halaWoz_N
+- laz_bielizna · L778 · ordinary/sklad bielizny · x 23.1…25.1 · z 76.5…80.6 · in laznia
+- laz_natryski · L776 · core/natryski · x 19.9…25.1 · z 73…76.3 · in laznia
+- laz_szatnia · L777 · ordinary/szatnia · x 19.9…22.9 · z 76.5…80.6 · in laznia
+- laznia · L753 · laznia · x 19.5…25.5 · z 73…81 · h 3.3
+- mag_archiwum · L510 · ordinary/archiwum · x -71.5…-65.4 · z 109.4…114.6 · in sklad2_S
+- mag_biuro · L509 · ordinary/biuro magazyniera · x -78…-71.7 · z 109.4…114.6 · in sklad2_S
+- mag_hala · L498 · core/hala z regalami · x -95.6…-78.4 · z 109.4…130.6 · in sklad2
+- mag_hala1 · L499 · core/hala z regalami, pietro · x -95.6…-78.4 · z 109.4…130.6 · in sklad2
+- mag_lakiernia · L511 · ordinary/lakiernia modeli · x -78…-71.7 · z 125.4…130.6 · in sklad2_N
+- mag_modelarnia · L500 · core/modelarnia · x -95.6…-78.4 · z 109.4…130.6 · in sklad2
+- mag_portier · L505 · ordinary/dyzurka · x -68.7…-65.4 · z 109.4…114.6 · in sklad2_S
+- mag_rampa · L503 · core/rampa · x -78…-75 · z 115…125
+- mag_schody · L501 · core/klatka schodowa · x -95.6…-93 · z 124.7…130.6 · in sklad2
+- mag_sklad · L508 · ordinary/skladzik · x -78…-75 · z 125.4…130.6 · in sklad2_N
+- mag_suszarnia · L512 · ordinary/suszarnia drewna · x -71.5…-65.4 · z 125.4…130.6 · in sklad2_N
+- mag_szatnia · L507 · ordinary/szatnia · x -74.8…-70 · z 125.4…130.6 · in sklad2_N
+- mag_waga · L506 · ordinary/waga i wydawka · x -69.8…-65.4 · z 125.4…130.6 · in sklad2_N
+- mag_winda · L502 · core/szyb windy · x -87.8…-84.2 · z 123.2…126.8 · in sklad2
+- mag_zejscie · L504 · core/skrzydlo z zejsciem do podz… · x -78…-68.9 · z 109.4…114.6 · in sklad2_S
+- nas_archiwum · L247 · ordinary/archiwum · x 1.3…3.1 · z 93…96.3 · in nastElek
+- nas_biuro · L248 · ordinary/biuro energetyka · x 1.3…3.1 · z 96.5…99.6 · in nastElek
+- nas_schody · L243 · core/klatka schodowa · x -3…-0.4 · z 93…99.6 · in nastElek
+- nas_sterownia · L244 · core/sala sterowania · x -0.3…3.1 · z 93…99.6 · in nastElek
+- nas_szatnia · L246 · ordinary/szatnia · x 1.3…3.1 · z 96.5…99.6 · in nastElek
+- nas_wc · L245 · ordinary/toaleta · x 1.3…3.1 · z 93…96.3 · in nastElek
+- nastElek · L177 · nastawnia elektrowni · x -3…3.5 · z 93…100 · h 10.5
+- sklad2 · L252 · magazyn z modelarnia · x -96…-65 · z 109…131 · h 12
+- sto_kuchnia · L747 · core/kuchnia · x 17.9…25.1 · z 68.1…72.6 · in stolowka
+- sto_sala · L746 · core/sala · x 17.9…25.1 · z 51.4…67.9 · in stolowka
+- sto_spizarnia · L748 · ordinary/spizarnia · x 22.7…25.1 · z 68.1…70 · in stolowka
+- sto_wc · L749 · ordinary/toaleta · x 22.9…25.1 · z 65.5…67.9 · in stolowka
+- stolowka · L703 · stolowka · x 17.5…25.5 · z 51…73 · h 4.2
+- woz_hala · L599 · core/hala z torami · x -3.6…8.1 · z 26.4…59.6 · in halaWoz
+- woz_kancelaria · L603 · ordinary/kancelaria · x 1.8…3.6 · z 61.7…64.6 · in halaWoz_N
+- woz_narzedzia · L602 · ordinary/narzedziownia · x 0…1.7 · z 61.7…64.6 · in halaWoz_N
+- woz_szatnia · L601 · ordinary/szatnia · x -1.8…-0.1 · z 61.7…64.6 · in halaWoz_N
+- woz_wc · L600 · ordinary/toaleta · x -3.6…-1.9 · z 61.7…64.6 · in halaWoz_N
 
 ## wrecks.json (48 lines)
 _comment@1 "The wrecks of d…" · solids@2 D14 · wagons@18 L12 · loco@32 D12 · stacks@46 D4

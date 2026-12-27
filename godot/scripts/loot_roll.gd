@@ -44,6 +44,7 @@ static func candidates(d: Dictionary) -> Array:
 			if rect.grow(0.4).has_point(at) and rect.get_area() < size:
 				size = rect.get_area()
 				area = r[1]
+		area = e.get("area", area)  # the high walkways have a pool of their own (#1163): the climb always pays
 		var heavy: bool = e.get("heavy", false)
 		if e.has("item"):  # a fixed spot of loot.json: heavy things stay where they were
 			heavy = float(d["items"][e["item"]]["weightKg"]) >= float(rules["heavyKg"])

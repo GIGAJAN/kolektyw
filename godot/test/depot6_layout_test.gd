@@ -27,6 +27,9 @@ func _initialize() -> void:
 	for b: Dictionary in _d["BUILDINGS"]:
 		_walls(b)
 		_rooms(b)
+		_doorways(b)
+		_gable(b)
+	_high()
 	_strip()
 	_lorries()
 	_lamps()
@@ -157,7 +160,10 @@ func _runs() -> void:
 						ok = ok or Geometry2D.get_closest_point_to_segment(e, o[1][i], o[1][i + 1]).distance_to(e) < float(o[2]) + 1.0
 			_check(ok, "%s ends in the air at %s" % [l[0], e])
 	var lv := GameData.load_data("depot6/levels")
+	var inside := GameData.load_data("depot6/halls/works/levels")
 	for e: Dictionary in lv["ELEVATED"] + lv["LADDERS"] + lv["STAIRS_UP"]:
+		if (inside["ELEVATED"] + inside["LADDERS"]).any(func(o: Dictionary) -> bool: return o["id"] == e["id"]):
+			continue  # the walkways high in the halls: _high()
 		var r := _rd(e["rect"])
 		for m: Array in mine:
 			_check(not r.intersects((m[1] as Rect2).grow(-0.05)), "%s stands in %s" % [e["id"], m[0]])
@@ -235,6 +241,68 @@ func _on_glass(b: Dictionary, w: Dictionary, axis: String, h: Array, name: Strin
 	for l: Dictionary in lamps:
 		if l["id"] == b["id"] and l["side"] == w["side"]:
 			_check(not _hit(h, [float(l["at"]) - 0.1, float(l["at"]) + 0.1, float(l["y"]) - 0.2, float(l["y"]) + 0.2], FRAME), "%s: a lamp hangs on it" % name)
+
+# Nothing built stands within 0.9 m before or behind a doorway or gate (an inner wall once stood in the middle of one, #1163).
+func _doorways(b: Dictionary) -> void:
+	for w: Dictionary in (b["walls"] as Array) + (b.get("parts", []) as Array):
+		var axis: String = w["axis"] if w.has("axis") else Depot6Works.axis_of(w)
+		var c := float(w["c"])
+		for o: Dictionary in w.get("openings", []):
+			if o["kind"] == "grate":
+				continue
+			var h: Array = Depot6Works.hole_of(o)
+			for q: Dictionary in _d["BUILDINGS"]:
+				for p: Dictionary in q.get("parts", []):
+					if p == w or p["y"][0] > h[2] + 1.9 or p["y"][1] < h[2] + 0.1:
+						continue
+					var bad: bool
+					if p["axis"] == axis:
+						bad = absf(float(p["c"]) - c) > 0.01 and absf(float(p["c"]) - c) < 1.3 and p["a"][0] < h[1] - 0.05 and p["a"][1] > h[0] + 0.05
+					else:
+						bad = float(p["c"]) > h[0] + 0.0 and float(p["c"]) < h[1] and p["a"][0] < c + 1.3 and p["a"][1] > c - 1.3
+					_check(not bad, "%s: an inner wall of %s at %s %.2f stands in the doorway at %.2f, %.2f" % [b["id"], q["id"], p["axis"], p["c"], c, o["at"]])
+
+# The stepped gables stand higher than the roof everywhere: else you see the sky between wall and roof.
+func _gable(b: Dictionary) -> void:
+	for r: Dictionary in b["roofs"]:
+		if r["kind"] != "gable":
+			continue
+		var q: Array = r["rect"]
+		var mid: float = (q[0] + q[1]) / 2.0
+		for w: Dictionary in b["walls"]:
+			if not w["side"] in ["N", "S"]:
+				continue
+			var x: float = w["a"][0]
+			while x <= w["a"][1]:
+				var top := float(w["y"][1])
+				for k: Array in w.get("cut", []):
+					if x >= k[0] and x <= k[1]:
+						top = minf(top, k[2])
+				var roof: float = lerpf(r["ridge"], r["y"], absf(x - mid) / (q[1] - mid)) + float(_d["roofT"])
+				_check(top > roof + 0.02, "%s %s gable at x %.1f: %.2f m high, the roof %.2f" % [b["id"], w["side"], x, top, roof])
+				x += 0.1
+
+# Walkways and ladders high in the halls: 30 cm off every window frame of the wall they run along.
+func _high() -> void:
+	var lv := GameData.load_data("depot6/halls/works/levels")
+	for e: Dictionary in lv["ELEVATED"] + lv["LADDERS"]:
+		var r := _rd(e["rect"])
+		var ladder: bool = e.has("to")
+		var y0 := float(e.get("from", 0.0)) if ladder else float(e["h"]) - 0.32
+		var y1 := float(e["to"]) + 0.3 if ladder else float(e["h"]) + 1.0
+		var home := false
+		for b: Dictionary in _d["BUILDINGS"]:
+			for q: Array in b.get("rects", [b["rect"]]):
+				home = home or _r(q).encloses(r)
+			for w: Dictionary in b["walls"]:
+				var z := Depot6Works.axis_of(w) == "z"
+				var across := [r.position.x, r.end.x] if z else [r.position.y, r.end.y]
+				var along := [r.position.y, r.end.y] if z else [r.position.x, r.end.x]
+				if across[0] > float(w["c"]) + 0.8 or across[1] < float(w["c"]) - 0.8:
+					continue
+				for g: Dictionary in w.get("windows", []):
+					_check(not _hit(Depot6Works.window_hole(g), [along[0], along[1], y0, y1], FRAME - 0.01), "%s hangs on a window of %s %s at %.2f" % [e["id"], b["id"], w["side"], g["at"]])
+		_check(home, "%s is in no new building" % e["id"])
 
 # --- rooms ---------------------------------------------------------------------------------------------------------------------------------
 

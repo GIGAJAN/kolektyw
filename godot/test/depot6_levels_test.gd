@@ -87,7 +87,8 @@ func _run() -> void:
 	_finish()
 
 # Stairs or a ladder arrive on this walkway.
-func _has_way_up(lv: Dictionary, slab: Dictionary) -> bool:
+func _has_way_up(lv: Dictionary, slab: Dictionary, seen := []) -> bool:
+	seen.append(slab["id"])
 	for st in lv["stairs"]:
 		var hi: Vector3 = st["hi"]
 		if absf(hi.y - float(slab["h"])) < 0.01 and (slab["rect"] as Rect2).grow(0.05).has_point(Vector2(hi.x, hi.z)):
@@ -95,6 +96,9 @@ func _has_way_up(lv: Dictionary, slab: Dictionary) -> bool:
 	for l in lv["ladders"]:
 		var ex: Vector3 = l["exit"]
 		if absf(ex.y - float(slab["h"])) < 0.01 and (slab["rect"] as Rect2).has_point(Vector2(ex.x, ex.z)):
+			return true
+	for o in lv["slabs"]:  # or it goes on from one that has: decks and beams in a row (#1163)
+		if not seen.has(o["id"]) and absf(float(o["h"]) - float(slab["h"])) < 0.01 and (o["rect"] as Rect2).grow(0.05).intersects(slab["rect"]) and _has_way_up(lv, o, seen):
 			return true
 	return false
 

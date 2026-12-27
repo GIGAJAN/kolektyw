@@ -2,7 +2,7 @@
   "_comment": "The new works buildings (#1163) for everything that reads ITEMS: ground map, trees, dirt, index. One item per straight block (the yard of the store is outdoors). What they are made of: ../../works.json; test/depot6_layout_test.gd checks that both say the same.",
   "ITEMS": [
     {"id": "kotlarnia", "kind": "new", "works": true, "label": "kotlarnia", "rect": {"x0": -14, "x1": -3, "z0": 76, "z1": 100}, "doors": [[-14, 94.2, -14, 95.3], [-10.5, 100, -6.5, 100, 4.2], [-10.2, 76, -6.8, 76, 3.8]]},
-    {"id": "elektrownia", "kind": "new", "works": true, "label": "elektrownia", "rect": {"x0": -3, "x1": 8, "z0": 76, "z1": 93}, "doors": [[8, 85.35, 8, 87.85, 3.0], [-0.1, 93, 1.0, 93], [-3, 90.6, -3, 91.8]]},
+    {"id": "elektrownia", "kind": "new", "works": true, "label": "elektrownia", "rect": {"x0": -3, "x1": 8, "z0": 76, "z1": 93}, "doors": [[8, 85.35, 8, 87.85, 3.0], [-0.1, 93, 1.0, 93], [-3, 89.8, -3, 90.9]]},
     {"id": "nastElek", "kind": "new", "works": true, "label": "nastawnia elektrowni", "rect": {"x0": -3, "x1": 3.5, "z0": 93, "z1": 100}, "doors": [[-0.1, 100, 1.0, 100]]},
     {"id": "sklad2", "kind": "new", "works": true, "label": "magazyn z modelarnią", "rect": {"x0": -96, "x1": -78, "z0": 109, "z1": 131}, "doors": [[-78, 117.35, -78, 119.65, 2.5], [-78, 121.5, -78, 124.1, 2.4]]},
     {"id": "sklad2_S", "kind": "new", "works": true, "label": "magazyn, skrzydło południowe", "rect": {"x0": -78, "x1": -65, "z0": 109, "z1": 115}, "doors": [[-70.15, 115, -69.05, 115]]},

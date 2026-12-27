@@ -46,7 +46,8 @@ static func _arch(z: Depot6Zone, b: Dictionary, r: Dictionary, t: float, d: Dict
 		var x := lerpf(q[0], q[1], float(i) / ARCH_N)
 		line.append(Vector2(x, arch_y(x, q[0], q[1], y, top)))
 	_shell(z, line, t, q[2], q[3], Depot6Works._col(d, "roof"))
-	z.collider(q[0], q[1], y, y + t, q[2], q[3])
+	for i in ARCH_N:  # solid along the arch, not flat across: you stand up on the walkway under it
+		z.collider(line[i].x, line[i + 1].x, minf(line[i].y, line[i + 1].y), maxf(line[i].y, line[i + 1].y) + t, q[2], q[3])
 	var wall: Array = b["rects"][0]   # the ends of the building go up to the arch
 	var w := float(d["wallT"])
 	var prof := PackedVector2Array([Vector2(wall[1], y), Vector2(wall[0], y)])
@@ -72,18 +73,15 @@ static func _shaft(z: Depot6Zone, b: Dictionary, r: Dictionary, t: float, d: Dic
 		Depot6Works._outer_wall(z, b, wall, d, cfg, info)
 	z.box(q[0] - 0.2, q[1] + 0.2, y[1], y[1] + t, q[2] - 0.2, q[3] + 0.2, Depot6Works._col(d, "roof"))
 
-# Tapered, in steps between iron hoops. The collider only at the foot: nobody touches the rest.
-static func chimney(z: Depot6Zone, c: Dictionary, colour: String, hoop: String) -> void:
+# Only the iron hoops and the cap: the brick shaft itself is drawn by Depot6Props.chimney (buildings.json CHIMNEYS), two of them flicker.
+static func chimney(z: Depot6Zone, c: Dictionary, hoop: String) -> void:
 	const N := 5
 	var h := float(c["h"])
+	var r := float(c["r"])
 	var at := Vector2(c["at"][0], c["at"][1])
-	for i in N:
-		var r0 := lerpf(float(c["r"]), float(c["rTop"]), float(i) / (N - 1))
-		_drum(z, at, r0, h * i / N, h * (i + 1) / N, colour)
-		if i > 0:
-			_drum(z, at, r0 + 0.14, h * i / N - 0.12, h * i / N + 0.12, hoop)
-	_drum(z, at, float(c["rTop"]) + 0.25, h - 0.9, h, hoop)
-	z.collider(at.x - float(c["r"]), at.x + float(c["r"]), 0.0, h, at.y - float(c["r"]), at.y + float(c["r"]))
+	for i in range(1, N):
+		_drum(z, at, r + 0.14, h * i / N - 0.12, h * i / N + 0.12, hoop)
+	_drum(z, at, r + 0.25, h - 0.9, h + 0.05, hoop)
 
 static func _drum(z: Depot6Zone, at: Vector2, r: float, y0: float, y1: float, colour: String) -> void:
 	var pts := PackedVector2Array()

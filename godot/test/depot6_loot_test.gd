@@ -146,7 +146,9 @@ func _every_candidate(b: Node3D, runs: Dictionary) -> void:
 					var down := _hit(meshes, Vector3(at.x + off.x, at.y + 2.2, at.z + off.y), Vector3.DOWN, 3.0)
 					_check(down >= INF or at.y + 2.2 - down < floor_y + 0.04, "%s has something %.2f m over the floor above it" % [tag, at.y + 2.2 - down - floor_y])
 		var works := Depot6Works.rects().any(func(q: Dictionary) -> bool: return stand.x > q["x0"] and stand.x < q["x1"] and stand.z > q["z0"] and stand.z < q["z1"])
-		if stand.y > 2.0 and not works:  # the guards' mesh climbs the stairs of the new works buildings (#1163)
+		if String(c["src"].get("area", "")).begins_with("high"):  # guards do not climb ladders: it lies on a walkway, depot6_levels_test.gd checks the way up
+			_check((GameData.load_data("depot6/levels")["ELEVATED"] as Array).any(func(e: Dictionary) -> bool: return is_equal_approx(float(e["h"]), float(c["pos"][1])) and minf(Depot6Levels.rect(e["rect"]).size.x, Depot6Levels.rect(e["rect"]).size.y) > 0.6 and Depot6Levels.rect(e["rect"]).grow(-0.25).has_point(Vector2(stand.x, stand.z))), tag + " lies on no walkway")
+		elif stand.y > 2.0 and not works:  # the guards' mesh climbs the stairs of the new works buildings (#1163)
 			var ok := false
 			for p: Vector2 in upper.get(snappedf(float(c["pos"][1]), 0.1), []):
 				ok = ok or p.distance_to(Vector2(stand.x, stand.z)) < 0.8

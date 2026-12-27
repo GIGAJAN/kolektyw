@@ -15,7 +15,7 @@ const SEED := 4242
 # The new works buildings (#1162, accepted 27.12): the store and the power station took theirs from the halls and the office.
 const SHARES := {"gate": 10.0, "halls": 19.0, "workshops": 20.0, "foundry": 10.0, "office": 16.0, "loco": 10.0, "trafo": 5.0, "water": 5.0, "store": 6.0, "power": 4.0}
 # areas with a pool of their own that count into a bigger one
-const PART_OF := {"motor": "gate", "dispatch": "gate", "canteen": "gate", "steel": "workshops"}
+const PART_OF := {"motor": "gate", "dispatch": "gate", "canteen": "gate", "steel": "workshops", "highPower": "power", "highSteel": "workshops"}
 const SLACK := 3.0                  # share points either way (#1099's; the person allows 5)
 const SWING := [0.5, 1.5]           # one area's night (without the exceptional things) over its own average
 const SWING_NIGHTS := 0.9           # ... on at least this share of the nights

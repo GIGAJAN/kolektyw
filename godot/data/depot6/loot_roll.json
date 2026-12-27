@@ -54,6 +54,8 @@
     {"area": "power", "on": "floor", "n": [1, 1], "items": {"power_cable_copper": 0.5, "motor_winding": 0.5}},
     {"area": "power", "on": "floor", "n": [2, 2], "items": {"telephone_cable": 0.5, "extension_cord": 0.5}},
     {"area": "power", "on": "floor", "n": [2, 2], "items": {"relay_silver": 1.0}},
+    {"area": "highPower", "on": "floor", "n": [1, 1], "items": {"power_cable_copper": 0.6, "relay_silver": 0.4}},
+    {"area": "highSteel", "on": "floor", "n": [2, 2], "items": {"power_cable_copper": 0.6, "relay_silver": 0.4}},
     {"area": "store", "on": "heavy", "n": [3, 3], "items": {"scrap_radiator": 0.4, "scrap_beam": 0.3, "lead_sheathed_cable": 0.3}},
     {"area": "store", "on": "wall", "n": [1, 1], "items": {"extension_cord": 0.4, "coax_cable": 0.4, "telephone_cable": 0.2}},
     {"area": "store", "on": "floor", "n": [2, 2], "items": {"motor_winding": 0.5, "power_cable_copper": 0.5}},
@@ -275,6 +277,11 @@
     {"id": "x188", "pos": [20.6, 0.0, 77.6]},
     {"id": "x189", "pos": [22.2, 0.0, 80]},
     {"id": "x232", "pos": [20.7, 3.0, 115.7]},
-    {"id": "x233", "pos": [23.0, 3.0, 115.8]}
+    {"id": "x233", "pos": [23.0, 3.0, 115.8]},
+    {"id": "x234", "pos": [-4.0, 10.4, 91.2], "area": "highSteel"},
+    {"id": "x235", "pos": [-12.0, 7.0, 85.8], "area": "highSteel"},
+    {"id": "x236", "pos": [6.2, 5.6, 51.0], "area": "highSteel"},
+    {"id": "x237", "pos": [-2.0, 12.5, 87.7], "area": "highPower"},
+    {"id": "x238", "pos": [6.9, 8.0, 84.5], "area": "highPower"}
   ]
 }
