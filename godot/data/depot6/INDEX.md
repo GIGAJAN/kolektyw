@@ -187,9 +187,9 @@ _comment@2 "The open wagon …" · bogieAt@3 4.3 · bufferFace@4 7 · variants@5
 _comment@1 "Depot 6 ground …" · pxPerM@2 4 · margin@3 16 · bands@4 6 · track@5 D3 · road@6 D6 · bend@7 D5 · path@8 D3 · areaSpill@9 D4 · door@10 D6
 apron@11 D10 · coal@12 D7 · oil@13 D9 · puddle@14 D9 · fenceGate@15 D2 · crossing@16 D11 · blend@17 D16 · shader@33 D25
 
-## guards.json (269 lines)
-_comment@1 "Depot 6 patroll…" · enabled@2 true · count@3 4 · night@4 true · _night@5 "true = torch on…" · tuning@6 D20 · places@26 D4 · pois@32 L8
-bribe@148 D7 · guards@161 L4
+## guards.json (292 lines)
+_comment@1 "Depot 6 patroll…" · enabled@2 true · count@3 4 · night@4 true · _night@5 "true = torch on…" · tuning@6 D20 · places@26 D4 · pois@32 L9
+bribe@171 D7 · guards@184 L4
 
 ## hall_clanks.json (27 lines)
 _comment@1 "Something metal…" · near@2 25 · gap@3 L2 · maxPerRaid@4 3 · minDist@5 15 · maxDist@6 45 · retry@7 20 · calmAfter@8 12 · guardClear@9 15

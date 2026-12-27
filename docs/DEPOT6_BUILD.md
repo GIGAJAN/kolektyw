@@ -103,6 +103,16 @@ Parallel only where the files differ (column "Files").
 guard who is after somebody. It made the platform walkable for guards, so `shells.json` `nav.platformHop` lets them hop on and off its
 edge. Test: `godot/test/depot6_footbridge_test.gd`.
 
+**New works buildings (#1162; stage 1a #1163):** the old boiler house, foreman's office, canteen, material store, company garage, paint store and
+bogie yard are gone (what they held and where it goes: `DEPOT6_WORKS_INVENTORY.md`). The new ones are one data file, `godot/data/depot6/works.json`:
+walls with windows and openings, partitions, floors, stairs, roofs, and `rooms` (`closed` = the door says "Zamknięte"). `depot6_works.gd` builds it with
+`_roofs`, `_gates` and `_yard` (lorries, old boiler, slab path). `halls/works/buildings.json` holds the same outlines for whatever reads ITEMS
+(one item per straight block, so the yard of the store stays outdoors): change both. Loot has a pool per building (`loot_roll.json` areas `motor`,
+`dispatch`, `canteen`, `power`, `store`, `steel`; `loot_roll_test.gd` adds them up into the agreed shares). A guard beat, `zaklady`, goes round the
+power station and the garages; `tyly_hal` looks into the yard of the store. The guards' mesh is cut the "monotone" way, or stairs that turn back lead
+through ceilings. Until 1c (#1165) the heat pipe deck `estCiep` ends on the wall of the kotlarnia and has no ladder. Tests: `depot6_layout_test.gd`
+(numbers only), `depot6_works_test.gd` (every open room walked to).
+
 Order: 1 → 2 → 3 → 4 → 5 → (6a ‖ 6b ‖ 6c ‖ 6d) → 7 → 8. Stage 1 can run beside stage 2 (different files).
 Every stage ends with something you can walk through at `?debug&scene=depot6&at=x,z`.
 
