@@ -35,7 +35,7 @@ func _check() -> String:
 			low[part] = minf(low[part], q.y)
 	print("%d triangles, box %s from %s, lowest: %s" % [v.size() / 3, box.size, box.position, low])
 	var want: Vector3 = Raid.size("bike")
-	if absf(box.size.x - want.x) > 0.06 or absf(box.end.y - want.y) > 0.06 or box.size.z > want.z + 0.12:
+	if absf(box.size.x - want.x) > 0.06 or absf(box.end.y - want.y) > 0.09 or box.size.z > want.z + 0.12:
 		return "it is %s, the box you bump into is %s" % [box.size, want]
 	for part: String in low:
 		if absf(low[part]) > 0.015:

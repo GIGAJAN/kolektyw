@@ -9,7 +9,7 @@ const FoldingBike := preload("res://scripts/folding_bike.gd")
 
 # Collider boxes (width along X, height, depth along Z), centred at half height.
 const CAR_BOX := Vector3(4.2, 1.5, 1.7)
-const BIKE_BOX := Vector3(1.55, 1.05, 0.55)
+const BIKE_BOX := Vector3(1.55, 1.0, 0.55)  # the grips stick out above it: any higher and it hides the "[E]" spot from its end
 const VAN_BOX := Vector3(4.36, 2.1, 1.94)
 
 static func size(kind: String) -> Vector3:
