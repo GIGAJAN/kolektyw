@@ -198,3 +198,45 @@ static func groves() -> Array:
 		var o := g.duplicate()
 		o["strict"] = false
 		return o)
+
+# Where no tree of these groves may stand, as a question: call(x, z). On the meadow west of the station only the usual rules hold;
+# from the garages north also the beds and paths, the guards' beats, and the wrecks and stacks (#1154).
+static func no_tree(areas: Dictionary, no: Dictionary) -> Callable:
+	var plots := Depot6WildPlots.blocked(areas)
+	var beats := beats()
+	var wrecks := footprints(Depot6Wrecks.solids())
+	var band: Array = no["band"]
+	return func(x: float, z: float) -> bool:
+		if z <= 77.0:
+			return false
+		if z <= float(band[0]):
+			return plots.call(x, z, 0.8)
+		var q := Vector2(x, z)
+		return z < float(band[1]) or plots.call(x, z, float(no["path"])) or off_beats(beats, q) < float(no["beat"]) or off_boxes(wrecks, q) < float(no["wreck"])
+
+# Every guard's walk as pairs of points.
+static func beats() -> Array:
+	var out := []
+	for g: Dictionary in GameData.load_data("depot6/guards")["pois"]:
+		var ro: Array = g["route"]
+		for i in ro.size():
+			var to: Dictionary = ro[(i + 1) % ro.size()]
+			out.append([Vector2(ro[i]["x"], ro[i]["z"]), Vector2(to["x"], to["z"])])
+	return out
+
+static func off_beats(list: Array, q: Vector2) -> float:
+	var best := INF
+	for b: Array in list:
+		best = minf(best, Geometry2D.get_closest_point_to_segment(q, b[0], b[1]).distance_to(q))
+	return best
+
+# Solids {xf, size} seen from above: [turn back to its own axes, half its size].
+static func footprints(solids: Array) -> Array:
+	return solids.map(func(s: Dictionary) -> Array: return [(s["xf"] as Transform3D).affine_inverse(), (s["size"] as Vector3) * 0.5])
+
+static func off_boxes(list: Array, q: Vector2) -> float:
+	var best := INF
+	for b: Array in list:
+		var l: Vector3 = (b[0] as Transform3D) * Vector3(q.x, 0.0, q.y)
+		best = minf(best, Vector2(maxf(absf(l.x) - b[1].x, 0.0), maxf(absf(l.z) - b[1].z, 0.0)).length())
+	return best

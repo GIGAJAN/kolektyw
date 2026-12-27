@@ -42,6 +42,7 @@ import depot_node_shapes                                          # noqa: E402
 import depot_wild_shapes                                          # noqa: E402
 import depot_water_shapes                                         # noqa: E402
 import depot_infra_shapes                                         # noqa: E402
+import depot_infra_north_shapes                                   # noqa: E402
 import depot_fence_shapes                                         # noqa: E402
 
 DATA, MATS = os.path.join(HERE, "..", "data", "depot6"), os.path.join(HERE, "..", "materials", "depot6_props")
@@ -55,6 +56,7 @@ SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1), "canteen": (depot_canteen_s
         "node": (depot_node_shapes.node, 1024, 1.0),
         "wild": (depot_wild_shapes.wild, 1024, 0.98),
         "infra": (depot_infra_shapes.infra, 1024, 0.98),
+        "infra_north": (depot_infra_north_shapes.north, 1024, 0.98),
         "water": (depot_water_shapes.water, 1024, 1.15),
         "mesh_fence": (depot_fence_shapes.mesh_fence, 1024, 1.12),
         "machines": (depot_machines_shapes.machines, 1024, 1.0)}

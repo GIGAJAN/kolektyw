@@ -205,6 +205,7 @@ def wires(S, cfg):
             return A(p["x"], 0, p["z"]) + tip(p, side)
         h = K[name]
         return A(h[1], h[2], h[3]) + (A(0.27, 0.06, 0.22 * side) if h[0] == "wall" else A(0, 1.02, 0.0))
+    S.frame()                                                      # the last pole leaves its lean behind
     mids = []
     for i, (a, sa, b, sb, sag) in enumerate(cfg["wires"]):
         S.piece("wire%d" % i)
