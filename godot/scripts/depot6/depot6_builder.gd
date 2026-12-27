@@ -92,6 +92,7 @@ func _ready() -> void:
 	else:
 		update_cells()
 	_add_loot()
+	add_child(preload("res://scripts/depot6/depot6_phones.gd").new())  # now and then a telephone rings (#1150, data/depot6/phones.json)
 
 # Floor items and wall cables: today's roll over the spots of data/depot6/loot.json + loot_roll.json (#404, #1101). After the build, because the cables snap to the wall
 # colliders made in _build() (the flat boxes of the zones, not the hall props).

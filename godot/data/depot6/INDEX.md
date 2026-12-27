@@ -539,6 +539,10 @@ _gatehousesComment@175 "Rooms outside t…" · gatehouses@176 L3 · _barriersCom
 - gatePortiernia · L179 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
 - warsztatLok · L180 · x 58.4…67.6 · z -27.6…-22.5 · in lokomotywownia
 
+## phones.json (17 lines)
+_comment@1 "The ringing tel…" · chance@2 0.5 · firstSeconds@3 L2 · minDist@4 15 · maxDist@5 70 · retry@6 20 · ringSeconds@7 60 · ringEvery@8 4
+softStart@9 L3 · volume@10 0.6 · unit@11 7 · max@12 90 · lineVolume@13 0.7 · reach@14 1.6 · hangUp@15 2.2
+
 ## pond.json (34 lines)
 _comment@1 "The angler's po…" · _jetty@2 "the deck you wa…" · jetty@3 D2 · _surface@4 "Look of the wat…" · surface@5 D9 · _mud@7 "wet black mud o…"
 mud@8 D7 · _trodden@9 "where people go…" · trodden@10 L5 · _things@11 "pieces of the p…" · things@12 D7 · _solids@16 "[x0, x1, y0, y1…" · solids@17 L4

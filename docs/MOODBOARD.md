@@ -638,6 +638,7 @@ Things that may be the hero's head or may be real. The game never says which.
 - An ordinary explanation is always possible (a crossed line, a bad night).
 - Never a false guard or alarm: the player must be able to trust the stealth sounds.
 - The telephone at home (#1133): some nights, 23:00-04:30, it rings. Unanswered it just stops.
+- The telephones of depot 6 (#1150): on some raids one that really stands there (office desks, the bar's wall) rings with the same bell for about a minute, some way off. Guards do not hear it.
 
 ## 7. Inspirations (games, films, photos)
 
