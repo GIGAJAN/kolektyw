@@ -1,5 +1,10 @@
 {
-  "_comment": "The angler's pond between the station and the loco shed of depot 6 (#1155, scripts/depot6/depot6_pond.gd). The hollow and the height of the water: relief.json, patch 'pond'. Map metres, y up.",
+  "_comment": "The angler's pond between the station and the loco shed of depot 6 (#1155, scripts/depot6/depot6_pond.gd). The hollow and the height of the water: relief.json, patch 'pond'. Map metres, x east, z north, y up.",
   "_jetty": "the deck you walk on: x0, x1, y0, y1, z0, z1. It starts on the west bank; surface = the floor's name for steps and stones (stealth.json SURFACES)",
-  "jetty": { "box": [26.7, 33.0, 0.0, 0.14, -21.2, -19.9], "surface": "wood" }
+  "jetty": { "box": [26.7, 33.0, 0.0, 0.14, -21.2, -19.9], "surface": "wood" },
+  "_surface": "Look of the water (tools/depot_pond_surface.py paints one picture over the whole pond, bake again after a change). lee = where the wind leaves everything [x, z, radius]; scum = how much duckweed (0..1); dust = how much of the open water has a film of dust; oil = the greasy patch [x, z, radius]; birch = where the old birches drop their leaves [x, z]; leaves = how many. reflection = the dull smear a lamp or the moon leaves on open water (shaders/cellar_water.gdshader).",
+  "surface": { "pxPerMetre": 40, "seed": 1155, "lee": [42.0, -19.6, 5.2], "scum": 0.40, "dust": 0.30, "oil": [36.2, -22.4, 1.7], "birch": [38.6, -23.8], "leaves": 420,
+    "reflection": { "strength": 0.14, "across": 0.10, "along": 1.5, "wobble": 1.6, "steps": 4, "texels": 40 } },
+  "_mud": "wet black mud on the ground map: from the bottom up to about `up` m under the rim of the hollow, that edge pushed `wander` m (of height) in waves of wander_m and smaller ones; soft = how gradually it gives way; earth = this much higher the bare earth goes on",
+  "mud": { "up": 0.15, "wander": 0.13, "wander_m": 2.6, "soft": 0.05, "earth": 0.07 }
 }

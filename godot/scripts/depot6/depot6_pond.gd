@@ -1,6 +1,7 @@
 # The angler's pond of depot 6 (#1155): the old water pond of the steam sheds, between the station and the loco shed. The hollow itself is
 # ground (Depot6Relief, patch "pond"); here are the sheet of water and the jetty. The water is shallow everywhere: you and the guards wade
-# through it, and it is loud to walk in (Depot6Surface answers "water"). Numbers: data/depot6/pond.json.
+# through it, and it is loud to walk in (Depot6Surface answers "water"). Numbers: data/depot6/pond.json. Pictures and shapes:
+# tools/depot_pond_surface.py (the water), set "pond" of tools/bake_depot_props.py (jetty, the angler's things), tools/depot_pond_reeds.py.
 class_name Depot6Pond
 extends RefCounted
 
@@ -15,7 +16,7 @@ static func build(parent: Node3D) -> Dictionary:
 		var mi := MeshInstance3D.new()
 		mi.name = "PondWater"
 		mi.mesh = plane
-		mi.material_override = load("res://materials/depot6_props/water_surface.tres")
+		mi.material_override = load("res://materials/depot6_props/pond_water.tres")
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.position = Vector3(c.x, Depot6Relief.at(c.x, c.y) + Depot6Relief.water(c.x, c.y), c.y)
 		parent.add_child(mi)
@@ -31,3 +32,25 @@ static func build(parent: Node3D) -> Dictionary:
 	cs.position = Vector3(b[0] + b[1], b[2] + b[3], b[4] + b[5]) * 0.5
 	body.add_child(cs)
 	return {"jetty": AABB(cs.position - shape.size * 0.5, shape.size)}
+
+# The mud on the finished ground map: all of the bottom and the shore, up the bank in tongues, and round it a little bare earth. Nothing
+# follows the rect of the patch, so the cut in the flat floor cannot be seen.
+static func paint(p: Depot6GroundMap.Painter, g: Dictionary) -> void:
+	var m: Dictionary = GameData.load_data("depot6/pond")["mud"]
+	var n := Depot6GroundBlend.noise(g["blend"])
+	var soft := float(m["soft"])
+	for r: Rect2 in Depot6Relief.holes():
+		var px := p.px(r.position.x, r.position.y, r.end.x, r.end.y)
+		for y in range(px.position.y, px.end.y):
+			for x in range(px.position.x, px.end.x):
+				var q := p.org + (Vector2(x, y) + Vector2(0.5, 0.5)) / p.res
+				var down := -Depot6Relief.at(q.x, q.y)
+				if down <= 0.0:
+					continue
+				var from := float(m["up"]) + float(m["wander"]) * (0.75 * Depot6GroundBlend._wave(n, q, float(m["wander_m"]), 14.0) + 0.35 * Depot6GroundBlend._wave(n, q, 0.8, 15.0))
+				_raise(p.imgs["mud"], x, y, smoothstep(from - soft, from + soft, down))
+				_raise(p.imgs["dirt"], x, y, 0.85 * smoothstep(from - float(m["earth"]) - soft, from - float(m["earth"]) + soft, down))
+
+static func _raise(im: Image, x: int, y: int, w: float) -> void:
+	if w > im.get_pixel(x, y).r:
+		im.set_pixel(x, y, Color(w, w, w))
