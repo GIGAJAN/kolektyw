@@ -624,7 +624,7 @@ _comment@1 "Depot 6 roofs (…" · shader@2 D16
 ## sheds.json (14 lines)
 _comment@1 "Depot 6 garages…" · shader@2 D11 · fencePhoto@7 D12
 
-## shells.json (385 lines)
+## shells.json (387 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D62 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D24 · heightDefault@22 3.2
 _flushStepsComment@23 "The wall of the…" · flushSteps@24 D2 · partHeight@25 D7 · wallColor@35 D17 · wallColorDefault@41 "brick" · roofColor@42 D3
 roofColorDefault@43 "tar" · roof@45 D7 · roofGroups@49 L1 · foundry@57 D20 · roofFlatT@86 0.3 · roofWalk@87 L3 · roofKerb@88 D5
@@ -637,7 +637,7 @@ dystrH@218 1.8 · trafo@219 D5 · skip@221 L7 · props@222 L8 · wallKinds@223 L
 _hallFloorComment@254 "Hall floors by …" · hallFloor@255 D3 · _cellsComment@260 "hale = one cell…" · openWalls@261 L3
 _openWallsComment@266 "Shared walls re…" · columns@267 D6 · openRange@268 12 · _cellRange@269 "openRange of si…" · cellRange@270 D1 · cellOpenings@271 D1
 cellCheckSeconds@272 0.3 · floorH@273 0.1 · _floorHComment@274 "The JS floor wa…" · streaming@276 D10 · ground@289 D5 · fence@297 D23 · meshFence@305 D8
-tracks@310 D22 · table@325 D13 · levels@336 D11 · bounds@346 D3 · nav@347 D13 · graveyardGrowth@353 D9 · oldParts@371 D4
+tracks@310 D22 · table@325 D13 · levels@336 D11 · bounds@346 D3 · nav@347 D16 · graveyardGrowth@355 D9 · oldParts@373 D4
 
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8

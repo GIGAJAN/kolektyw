@@ -43,6 +43,8 @@ func start(root: Node3D, gate: Vector2) -> void:
 	nm.agent_height = float(_cfg["agentHeight"])
 	nm.agent_max_climb = float(_cfg["maxClimb"])
 	nm.agent_max_slope = float(_cfg["maxSlope"])
+	nm.detail_sample_distance = float(_cfg["detailDistance"])  # how closely the mesh follows uneven ground (the pond)
+	nm.detail_sample_max_error = float(_cfg["detailError"])
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nm.geometry_collision_mask = WorldLayers.BODY
 	nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
