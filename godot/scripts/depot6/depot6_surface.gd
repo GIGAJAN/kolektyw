@@ -49,6 +49,9 @@ static func _pts(a: Array) -> PackedVector2Array:
 
 ## The floor name (a stealth.json SURFACES key) at world point `p`.
 func surface_at(p: Vector3) -> String:
+	var deep := Depot6Relief.water(p.x, p.z)
+	if deep > 0.0 and p.y < Depot6Relief.at(p.x, p.z) + 0.3:  # wading, not on the jetty over it (#1155)
+		return "water" if deep > 0.15 else "puddle"
 	if p.y - Depot6Relief.at(p.x, p.z) > float(_cfg["upstairsHeight"]):
 		return String(_cfg["upstairs"])   # a slab, a deck, a stair: indoors
 	var q := Vector2(p.x, p.z)
