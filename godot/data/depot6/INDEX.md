@@ -184,9 +184,9 @@ _comment@1 "Depot 6 stage 6…" · seed@2 "garages-b1" · leaf@3 D3 · car@4 D5 
 ## gondola.json (9 lines)
 _comment@2 "The open wagon …" · bogieAt@3 4.3 · bufferFace@4 7 · variants@5 L2
 
-## ground.json (43 lines)
+## ground.json (45 lines)
 _comment@1 "Depot 6 ground …" · pxPerM@2 4 · margin@3 16 · bands@4 6 · track@5 D3 · road@6 D6 · bend@7 D5 · path@8 D3 · areaSpill@9 D4 · door@10 D6
-apron@11 D10 · coal@12 D7 · oil@13 D9 · puddle@14 D9 · fenceGate@15 D2 · crossing@16 D11 · blend@17 D14 · shader@31 D25
+apron@11 D10 · coal@12 D7 · oil@13 D9 · puddle@14 D9 · fenceGate@15 D2 · crossing@16 D11 · blend@17 D16 · shader@33 D25
 
 ## guards.json (269 lines)
 _comment@1 "Depot 6 patroll…" · enabled@2 true · count@3 4 · night@4 true · _night@5 "true = torch on…" · tuning@6 D20 · places@26 D4 · pois@32 L8
@@ -343,11 +343,12 @@ _comment@1 "The quiet near …" · ear@2 1.6 · thicket@3 L4 · emitters@4 D5 ·
 _comment@1 "What the scrap …" · first@2 D4 · sets@3 D5 · _traces@10 "piece (tools/ba…" · traces@11 D9 · _tally@22 "His strokes on …" · tally@23 D4
 _smoke@24 "Over fresh ash:…" · smoke@25 D9
 
-## infra.json (91 lines)
+## infra.json (114 lines)
 _comment@1 "Small dead infr…" · _poles@2 "id, x, z, lean …" · poles@3 L7 · _hooks@12 "where a wire en…" · hooks@13 L2 · _wires@14 "[from, side, to…"
 wires@15 L8 · torn@21 L4 · _pieces@27 "[piece, x, z, d…" · pieces@28 L28 · _hut@36 "a railwaymen's …" · hut@37 D5 · _channel@50 "the troughs fro…"
-channel@51 L5 · _steps@58 "the logs up the…" · steps@59 L7 · _feet@60 "old grass stand…" · feet@61 L36 · growSeed@68 1148 · _solids@69 "[x0, x1, y0, y1…"
-solids@70 L20 · _paths@78 "trodden paths p…" · paths@79 L5 · _bare@86 "bare earth on t…" · bare@87 L8 · _mud@88 "wet black spots…" · mud@89 L2
+channel@51 L5 · _steps@58 "the logs up the…" · steps@59 L7 · _feet@60 "old grass stand…" · feet@61 L50 · _north@70 "the way through…" · north@71 D4
+growSeed@84 1148 · _solids@85 "[x0, x1, y0, y1…" · solids@86 L29 · _keep_clear@97 "[x0, x1, z0, z1…" · keep_clear@98 L8 · _paths@99 "trodden paths p…"
+paths@100 L7 · _bare@109 "bare earth on t…" · bare@110 L11 · _mud@111 "wet black spots…" · mud@112 L2
 ### poles (7)
 - pole0 · L5 · x -28 · z -11.5 · h 6.5
 - pole1 · L6 · x -41 · z -11 · h 6.4
@@ -356,12 +357,20 @@ solids@70 L20 · _paths@78 "trodden paths p…" · paths@79 L5 · _bare@86 "bare
 - pole4 · L9 · x -79.5 · z -10.8 · h 6.2
 - pole5 · L10 · x 58.4 · z 86.5 · h 6
 - pole6 · L11 · x 75.4 · z 82.8 · h 6.2
-### paths (5)
-- bench · L82 · x -57.9…-55 · z -29…-22.5 · 6 pts -55,-22.5→-57.9,-29
-- bridge · L84 · x -57.2…-56.8 · z -8.7…-3.6 · 3 pts -57.2,-8.7→-56.8,-3.6
-- hut · L85 · x -72.4…-70.9 · z -14.8…-8.3 · 4 pts -70.9,-8.3→-72.4,-14.8
-- station · L81 · x -55…-24.5 · z -22.5…-20.3 · 7 pts -24.5,-22.5→-55,-22.5
-- tower · L83 · x -83…-55 · z -22.5…-7.7 · 11 pts -55,-22.5→-83,-7.7
+### north (2)
+- pole7 · L74 · x 56.4 · z 103.2 · h 7.2
+- pole8 · L75 · x 55.6 · z 116.4 · h 6.6
+### paths (7)
+- bench · L103 · x -57.9…-55 · z -29…-22.5 · 6 pts -55,-22.5→-57.9,-29
+- bridge · L105 · x -57.2…-56.8 · z -8.7…-3.6 · 3 pts -57.2,-8.7→-56.8,-3.6
+- graveyard · L107 · x 57.8…91.8 · z 95.5…133.6 · 16 pts 66,95.5→91.8,133.6
+- graveyard_road · L108 · x 34.2…58.1 · z 104…105.4 · 4 pts 34.2,104→58.1,104.5
+- hut · L106 · x -72.4…-70.9 · z -14.8…-8.3 · 4 pts -70.9,-8.3→-72.4,-14.8
+- station · L102 · x -55…-24.5 · z -22.5…-20.3 · 7 pts -24.5,-22.5→-55,-22.5
+- tower · L104 · x -83…-55 · z -22.5…-7.7 · 11 pts -55,-22.5→-83,-7.7
+
+## infra_north_wires.json (2 lines)
+_comment@1 "Written by tool…" · mid@1 L1
 
 ## infra_wires.json (2 lines)
 _comment@1 "Written by tool…" · mid@1 L8
@@ -553,6 +562,9 @@ _comment@1 "Written by tool…" · meshes@1 L9
 ## props_infra.json (52 lines)
 _comment@1 "Written by tool…" · meshes@1 L50
 
+## props_infra_north.json (12 lines)
+_comment@1 "Written by tool…" · meshes@1 L10
+
 ## props_machines.json (16 lines)
 _comment@1 "Written by tool…" · meshes@1 L14
 
@@ -571,10 +583,14 @@ _comment@1 "Written by tool…" · meshes@1 L21
 ## props_wild.json (28 lines)
 _comment@1 "Written by tool…" · meshes@1 L26
 
-## relief.json (31 lines)
+## relief.json (45 lines)
 _comment@1 "Hills and scarp…" · cell@2 0.5 · maxSlope@3 42 · seed@3 1147 · _rough@3 "hills are not s…" · rough@4 D4 · _bare@5 "a slope steeper…"
-bare@6 D2 · _patches@7 "rect [x0, z0, x…" · patches@8 L2 · _groves@16 "more trees (Dep…" · groves@17 L10 · groveSeed@29 47 · treesNotBeyond@30 93.8
-### patches (2)
+bare@6 D2 · _patches@7 "rect [x0, z0, x…" · patches@8 L5 · _groves@22 "more trees (Dep…" · groves@23 L17 · _noTrees@42 "band = [z0, z1]…"
+groveSeed@43 47 · noTrees@44 D4
+### patches (5)
+- grave_mid · L16 · x 46.9…109.9 · z 75.4…117.4
+- grave_north · L18 · x 50.4…125.4 · z 82.4…131.9
+- grave_wagon · L20 · x 77.6…99.9 · z 86.6…106.4
 - meadow · L10 · x -99.5…-39.8 · z -28…-19.5
 - strip · L13 · x 34.6…77.4 · z 94.1…99.5
 
@@ -712,10 +728,10 @@ drain@21 D13 · partition@29 D4 · _labCeiling@30 "Solid lid over …" · labCei
 surface@35 D6 · _silt@37 "Look of the dra…" · silt@38 D6 · _pieces@40 "piece of prop s…" · outside@41 L8 · inside@51 L10 · solids_outside@63 L3
 solids_inside@68 L5
 
-## wild_plots.json (62 lines)
+## wild_plots.json (67 lines)
 _comment@1 "What is left of…" · _beds@2 "the sunken blac…" · beds@3 L7 · _earth@12 "bare trodden sp…" · earth@13 L2 · _pieces@14 "[piece, x, z, d…"
 pieces@15 L36 · _solids@37 "[x0, x1, y0, y1…" · solids@38 L4 · _keep_clear@44 "[x0, x1, z0, z1…" · keep_clear@45 L11 · _growth@50 "fields = rects …"
-growth@51 D12
+growth@51 D14
 
 ## wrecks.json (48 lines)
 _comment@1 "The wrecks of d…" · solids@2 D14 · wagons@18 L12 · loco@32 D12 · stacks@46 D4

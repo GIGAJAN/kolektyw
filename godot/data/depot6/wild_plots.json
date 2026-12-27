@@ -60,8 +60,8 @@
     ],
     "_fields_north": "the same, planted after everything above (#1154): the seam between the graveyard and the thicket of the water works, and the side of the road",
     "fields_north": [
-      {"rect": [38, 100, 129.2, 133.5], "floor": 0.3, "bushes": 34, "weeds": 60, "tufts": 330},
-      {"rect": [34.4, 38, 99, 133.5], "floor": 0.2, "bushes": 20, "weeds": 60, "tufts": 260}
+      {"rect": [38, 100, 129.2, 133.5], "floor": 0.3, "bushes": 22, "weeds": 35, "tufts": 200},
+      {"rect": [34.4, 38, 99, 133.5], "floor": 0.2, "bushes": 12, "weeds": 35, "tufts": 160}
     ]
   }
 }

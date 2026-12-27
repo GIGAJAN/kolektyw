@@ -13,6 +13,7 @@ const NEW_TREES := 28              # at least so many more on the hills of the g
 const TREES := [57, 55, -1261.5]   # trunks of the old groves, of the first ten groves on the hills, and the sum of all x of the latter (rounded): they may not move
 const MAX_TRIS := 21000
 const OVER_TRACK := 6.0
+const BEAT := [22.0, 22.0, 23.9, 22.0, 22.0, 7.5, 23.6]  # m a guard walked on each leg of the graveyard beat before #1154 (the last one goes round a wagon)
 
 var _fails: Array[String] = []
 var _builder: Node3D
@@ -206,3 +207,18 @@ func _test_guard_way() -> void:
 	for p: Vector3 in way:
 		door = door or (p.x > -73.1 and p.x < -71.7 and absf(p.z + 13.5) < 1.2)
 	_check(door, "the way in is not through the doorway: %s" % [way])
+	for g: Dictionary in GameData.load_data("depot6/guards")["pois"]:  # the beat through the graveyard is as short as before (#1154)
+		if g["id"] != "cmentarzysko":
+			continue
+		var ro: Array = g["route"]
+		for i in ro.size():
+			var a := Vector3(ro[i]["x"], 0.0, ro[i]["z"])
+			var b := Vector3(ro[(i + 1) % ro.size()]["x"], 0.0, ro[(i + 1) % ro.size()]["z"])
+			var leg := nav.path(a, b)
+			var walked := 0.0
+			for k in range(1, leg.size()):
+				walked += leg[k].distance_to(leg[k - 1])
+			_check(not leg.is_empty() and leg[-1].distance_to(b) < 0.6 and walked < float(BEAT[i]) + 0.5, "the guard's beat is blocked from %s to %s: %.1f m walked" % [a, b, walked])
+	var gate := Vector3(91.75, 0.0, 135.2)
+	var through := nav.path(Vector3(63, 0.0, 90.1), gate)
+	_check(not through.is_empty() and through[-1].distance_to(gate) < 0.8, "a guard finds no way from the garages to the hole in the fence")
