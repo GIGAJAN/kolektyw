@@ -40,6 +40,7 @@ res://test/depot6_heat_node_test.gd --fixed-fps 60 | DEPOT6 HEAT NODE OK | all
 res://test/depot6_wild_plots_test.gd --fixed-fps 60 | DEPOT6 WILD PLOTS OK | all
 res://test/depot6_infra_test.gd --fixed-fps 60 | DEPOT6 INFRA OK | all
 res://test/depot6_relief_test.gd --fixed-fps 60 | DEPOT6 RELIEF OK | all
+res://test/depot6_pond_test.gd --fixed-fps 60 | DEPOT6 POND OK | all
 res://test/depot6_water_station_test.gd --fixed-fps 60 | DEPOT6 WATER STATION OK | all
 res://test/depot6_water_valve_test.gd --fixed-fps 60 | DEPOT6 WATER VALVE OK | all
 res://test/depot6_heat_traces_test.gd | DEPOT6 HEAT TRACES OK | all
@@ -113,6 +114,7 @@ res://test/hall_clanks_test.gd | HALL CLANKS OK | all
 res://test/annex_sounds_test.gd | ANNEX_SOUNDS OK | all
 res://test/muffle_test.gd | MUFFLE OK | all
 res://test/phone_test.gd | PHONE OK | all
+res://test/night_call_test.gd | NIGHT CALL OK | all
 res://test/upgrade_shop_test.gd | UPGRADE SHOP OK | all
 res://test/lombard_test.gd | LOMBARD OK | all
 res://test/shop_test.gd | SHOP OK | all
@@ -176,6 +178,7 @@ res://test/cuff_scene_test.gd | CUFF SCENE OK | all
 res://test/guard_model_test.gd | GUARD MODEL OK | all
 res://test/guard_merge.gd | GUARD MERGE OK | all
 res://test/guard_draw_range_test.gd | GUARD DRAW RANGE OK | all
+res://test/depot6_entries_test.gd --fixed-fps 60 | DEPOT6 ENTRIES OK | all
 res://test/depot6_loot_test.gd | DEPOT6 LOOT OK | all
 res://test/loot_daily_test.gd | LOOT DAILY OK | all
 res://test/exit_markers_test.gd | EXIT MARKERS OK | all

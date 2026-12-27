@@ -3,12 +3,14 @@
 # mends your legs and arms for money, #788; see phone_calls.gd), Kiosk (shop_panel.gd).
 # Replaces the "Skup złomu" pin of the wall map. Baked by tools/bake_place.gd (place_setup.json "stations" -> "phone").
 # The thing itself: phone_set.gd; picking and dialling a number: phone_view.gd; numbers and words: data/phone.json.
+# Some nights it rings by itself: night_call.gd (#1133).
 extends Node3D
 
 const InteractableScript := preload("res://scripts/interactable.gd")
 const GameData := preload("res://scripts/game_data.gd")
 const PhoneSet := preload("res://scripts/phone_set.gd")
 const PhoneView := preload("res://scripts/phone_view.gd")
+const NightCall := preload("res://scripts/night_call.gd")
 const ScrapyardScript := preload("res://scripts/scrapyard_panel.gd")
 const LombardScript := preload("res://scripts/lombard_panel.gd")
 const GaragePanel := preload("res://scripts/garage_panel.gd")  # vehicles (#434)
@@ -19,6 +21,7 @@ const UpgradeShop := preload("res://scripts/upgrade_shop.gd")  # station upgrade
 @export var max_distance := 2.6
 
 var view: PhoneView
+var night: NightCall
 var scrapyard: Node
 var lombard: Node
 var shop: Node
@@ -52,6 +55,12 @@ func _ready() -> void:
 	view.called.connect(call_number)
 	view.agreed.connect(agree_feldsher)
 	view.left.connect(_release)
+	night = NightCall.new()
+	night.name = "NightCall"
+	add_child(night)
+	night.setup(model)
+	night.ring_changed.connect(func(on: bool) -> void: it.prompt_text = "Odbierz" if on else "Zadzwoń")
+	view.put_down.connect(night.hang_up)
 	scrapyard = ScrapyardScript.new()
 	scrapyard.name = "Scrapyard"
 	add_child(scrapyard)
@@ -69,7 +78,12 @@ func open(instant := false) -> void:
 	get_tree().paused = true
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	view.open(get_parent().get_node_or_null("Player") as Node3D, instant)
+	var player := get_parent().get_node_or_null("Player") as Node3D
+	if night.ringing:
+		night.answer()
+		view.listen(player, instant)
+	else:
+		view.open(player, instant)
 
 func _release() -> void:
 	get_tree().paused = false

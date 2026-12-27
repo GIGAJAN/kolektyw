@@ -52,6 +52,17 @@ func _sunk() -> Array:
 func _takeable(n: Node) -> bool:
 	return n.visible and n.get_children().any(func(c: Node) -> bool: return c is Interactable and c.enabled)
 
+# A place to stand 0.9 m from a piece with nothing between it and his eyes: which pieces lie here is rolled anew every run, and one spot
+# has the wall between two basins right to its south.
+func _beside(at: Vector3) -> Vector3:
+	for side: Vector3 in [Vector3(0, 0, -0.9), Vector3(0, 0, 0.9), Vector3(0.9, 0, 0), Vector3(-0.9, 0, 0)]:
+		var q := PhysicsRayQueryParameters3D.create(at + side + Vector3(0, 1.7, 0), at + Vector3(0, 0.1, 0))
+		q.exclude = [_player.get_rid()]
+		if _map.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			return at + side + Vector3(0, 0.1, 0)
+	_check(false, "nowhere to stand by the piece at %s" % at)
+	return at
+
 func _run() -> void:
 	load("res://scripts/depot6/depot6_guards.gd").set("roll_places", false)
 	_map = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
@@ -104,7 +115,7 @@ func _run() -> void:
 	# down there he takes one
 	var one: Node3D = _sunk()[0]
 	var id: String = one.spot_id
-	await _put(one.global_position + Vector3(0, 0.1, -0.9), one.global_position + Vector3(0, 0.1, 0))
+	await _put(_beside(one.global_position), one.global_position + Vector3(0, 0.1, 0))
 	_check(_player.stealth.surface == "puddle", "on the drained floor he walks on %s" % _player.stealth.surface)
 	_check(hands.aimed != null and hands.aimed.get_parent() == one, "he does not aim at the piece before him")
 	Input.action_press("interact")

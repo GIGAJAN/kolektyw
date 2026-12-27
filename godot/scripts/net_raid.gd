@@ -19,6 +19,7 @@ extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
 const Travel := preload("res://scripts/travel.gd")
+const Entries := preload("res://scripts/depot6/depot6_entries.gd")
 const ChalkWait := preload("res://scripts/chalk_wait.gd")
 const VoteLine := preload("res://scripts/vote_line.gd")
 const VOTE_LAYER := 47   # over the HUD, under the menu (50)
@@ -216,11 +217,13 @@ func _check_vote() -> void:
 	_raid = {"place": place, "states": states}
 	var gs: Node = _net.state_sync.gs
 	gs.state["lootDay"] = int(gs.state["day"])   # one roll day for the whole room, even if it turns midnight on the way (#1101)
-	_go.rpc(place, states, int(gs.state["lootDay"]))
+	var entry := Entries.pick() if place == "depot" else ""   # one start for the whole room, drawn by the host (#1157)
+	_go.rpc(place, states, int(gs.state["lootDay"]), entry)
 
 @rpc("authority", "call_local", "reliable")
-func _go(place_id: String, states: Dictionary, loot_day: int) -> void:
+func _go(place_id: String, states: Dictionary, loot_day: int, entry: String) -> void:
 	_close_vote()
+	Entries.next = entry
 	_net.state_sync.gs.state["lootDay"] = loot_day
 	raid_place = place_id
 	raid_states = states.duplicate()

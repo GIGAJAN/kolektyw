@@ -7,12 +7,18 @@ const PaletteScript := preload("res://scripts/palette.gd")
 const HudPixel := preload("res://scripts/hud_pixel.gd")
 const GameData := preload("res://scripts/game_data.gd")
 const NightGate := preload("res://scripts/night_gate.gd")
+const Entries := preload("res://scripts/depot6/depot6_entries.gd")
 
 static func minutes_for(place: Dictionary) -> int:
 	var d := GameData.load_data("travel_places")
 	return roundi(float(place["km"]) / float(d["footKmh"]) * 60.0 + float(d["loadingMinutes"]))
 
 static func go(owner: Node, place: Dictionary, fade_seconds := 0.3, card_seconds := 1.2) -> void:
+	# Where in depot 6 this trip starts (#1157). In a joint raid the host's draw is already there (net_raid.gd _go).
+	if String(place["id"]) != "depot":
+		Entries.next = ""
+	elif Entries.next == "":
+		Entries.next = Entries.pick()
 	var top := CanvasLayer.new()
 	top.layer = 100  # above the retro pass and the map panel
 	owner.add_child(top)
