@@ -80,6 +80,25 @@ func _test_ground(d: Dictionary) -> void:
 	print("%d pieces, %d triangles, %d tufts" % [seen, tris, _builder.infra["tufts"]])
 	_check(tris < MAX_TRIS, "%d triangles" % tris)
 
+# Both ends of every whole wire touch the pole or the hook they are tied to (they once hung a metre beside the insulators).
+func _test_wire_ends(which: String, d: Dictionary) -> void:
+	var by := {}
+	for s: Dictionary in _pieces():
+		by[String(s["piece"])] = s
+	for i in (d["wires"] as Array).size():
+		var w: Array = d["wires"][i]
+		var line: Array = _corners(by["%swire%d" % [which, i]])
+		for id: String in [w[0], w[2]]:
+			var holder: Dictionary = by.get(id, by.get("hook_" + id, {}))
+			_check(not holder.is_empty(), "%swire%d is tied to nothing: %s" % [which, i, id])
+			if holder.is_empty():
+				continue
+			var gap := INF
+			for h: Vector3 in _corners(holder):
+				for v: Vector3 in line:
+					gap = minf(gap, h.distance_to(v))
+			_check(gap < 0.15, "%swire%d hangs %.2f m from %s" % [which, i, gap, id])
+
 # Only the broken ends may come down to you, and never onto a path; over a track a wire hangs high above anything that ran there.
 func _test_wires() -> void:
 	var low := INF
@@ -99,6 +118,8 @@ func _test_wires() -> void:
 			for i in range(1, ends.size()):  # the pieces of the wire that pass over the first track of the graveyard
 				if ends[i - 1].z < 100.0 and ends[i].z > 96.0:
 					over = minf(over, minf(ends[i - 1].y, ends[i].y))
+	_test_wire_ends("", GameData.load_data("depot6/infra"))
+	_test_wire_ends("north_", GameData.load_data("depot6/infra")["north"])
 	print("the lowest whole wire hangs at %.2f m, over the first track of the graveyard at %.2f m" % [low, over])
 	_check(over < 100.0 and over >= OVER_TRACK, "a wire %.2f m over the track" % over)
 	_check(low > WIRE_MIN, "a wire hangs at %.2f m" % low)
