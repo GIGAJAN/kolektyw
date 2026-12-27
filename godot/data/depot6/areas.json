@@ -31,6 +31,12 @@
     },
     {
       "kind": "thicket",
+      "rect": {"x0": -23.6, "x1": -14.3, "z0": 73.5, "z1": 100},
+      "bushes": false,
+      "label": "zarośnięte podwórze między kuźnią a kotlarnią (#1163)"
+    },
+    {
+      "kind": "thicket",
       "rect": {
         "x0": 34,
         "x1": 100,

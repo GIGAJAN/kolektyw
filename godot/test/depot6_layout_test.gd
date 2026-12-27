@@ -29,6 +29,7 @@ func _initialize() -> void:
 		_rooms(b)
 	_strip()
 	_lorries()
+	_lamps()
 	if _fails.is_empty():
 		print("DEPOT6 LAYOUT OK")
 		quit(0)
@@ -36,6 +37,27 @@ func _initialize() -> void:
 	for f in _fails:
 		print("DEPOT6 LAYOUT FAIL: %s" % f)
 	quit(1)
+
+# The street lamps on the new walls: 30 cm off every window, off every doorway and gate, and off a gate leaf that stands open.
+func _lamps() -> void:
+	var of := {}
+	for b: Dictionary in _d["BUILDINGS"]:
+		of[b["id"]] = b
+	for l: Dictionary in GameData.load_data("depot6/lamps")["lamps"]:
+		if not of.has(l["id"]):
+			continue
+		var b: Dictionary = of[l["id"]]
+		var r: Array = (b.get("rects", [b.get("rect")]) as Array)[int(l["part"])]
+		var c := float(r[["W", "E", "S", "N"].find(l["side"])])
+		var plate := Rect2(float(l["at"]) - 0.15, float(l["y"]) - 0.2, 0.3, 0.6)
+		var walls: Array = (b["walls"] as Array).filter(func(w: Dictionary) -> bool: return w["side"] == l["side"] and is_equal_approx(w["c"], c) and l["at"] > w["a"][0] and l["at"] < w["a"][1])
+		_check(not walls.is_empty(), "the lamp of %s hangs on no wall" % l["id"])
+		for w: Dictionary in walls:
+			for g: Dictionary in w.get("windows", []):
+				_check(not Rect2(float(g["at"]) - float(g["w"]) / 2.0, g["sill"], g["w"], g["h"]).grow(0.29).intersects(plate), "the lamp of %s is too close to a window at %s" % [l["id"], g["at"]])
+			for g: Dictionary in w.get("openings", []):
+				var half := float(g["w"]) * (1.0 if g["kind"] == "gate" else 0.5)
+				_check(not Rect2(float(g["at"]) - half, g["y"], half * 2.0, g["top"]).intersects(plate), "the lamp of %s hangs in the way of %s" % [l["id"], g["at"]])
 
 func _check(ok: bool, why: String) -> void:
 	if not ok:
@@ -65,7 +87,7 @@ func _spacing() -> void:
 	var others := mine.duplicate()
 	var table := Rect2()
 	for it: Dictionary in _items:
-		if ids.has(it["id"]) or it["kind"] in ["lot", "bund", "tank", "scale", "basin", "platform", "dock"] or not it.has("rect"):
+		if it.get("works", false) or it["kind"] in ["lot", "bund", "tank", "scale", "basin", "platform", "dock"] or not it.has("rect"):
 			continue
 		if it["id"] in ["wegiel", "dystr", "table"]:  # the coal lies by the power station, the fuel pump stands in the machine park, the table is an open yard
 			continue

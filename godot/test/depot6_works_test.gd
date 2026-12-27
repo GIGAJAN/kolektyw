@@ -60,6 +60,7 @@ func _run() -> void:
 		await _walk(w[0], w[1], w[2])
 	await _boiler()
 	_check(int(_b.works["yard"]["lorries"]) == 4, "four lorries wanted")
+	_growth()
 	if _fails.is_empty():
 		print("DEPOT6 WORKS OK")
 		quit(0)
@@ -67,6 +68,18 @@ func _run() -> void:
 	for f in _fails:
 		print("DEPOT6 WORKS FAIL: %s" % f)
 	quit(1)
+
+# No trunk before the garages, in a gateway, or against a wall with windows.
+func _growth() -> void:
+	var clear := [Rect2(9.0, 77.0, 8.5, 48.0), Rect2(-78.0, 115.0, 14.0, 10.0)]
+	for d: Array in GameData.load_data("depot6/halls/works/buildings")["ITEMS"].reduce(func(all: Array, it: Dictionary) -> Array: return all + it["doors"], []):
+		clear.append(Rect2(minf(d[0], d[2]), minf(d[1], d[3]), absf(d[2] - d[0]), absf(d[3] - d[1])).grow(1.6))
+	for r: Dictionary in Depot6Works.rects():
+		clear.append(Rect2(r["x0"], r["z0"], r["x1"] - r["x0"], r["z1"] - r["z0"]).grow(0.5))
+	for b: Array in (_b.zones["trees"] as Depot6Zone).boxes:
+		var at := Vector2(b[0].x, b[0].z)
+		for r: Rect2 in clear:
+			_check(not r.has_point(at), "a tree at %s stands in the way" % at)
 
 func _path(a: Vector3, b: Vector3) -> PackedVector3Array:
 	return NavigationServer3D.map_get_path(_map, a, b, true)

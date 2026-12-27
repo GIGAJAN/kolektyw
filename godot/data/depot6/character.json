@@ -18,7 +18,8 @@
     "warsztaty": "workshop", "przybudowka": "workshop", "halaWag": "workshop", "zaplecze": "workshop",
     "g1_*": "garage", "g2_*": "garage", "g2b_*": "garage", "garMur": "garage", 
     "lakiernia": "paint",
-    "magazyn": "store"
+    "magazyn": "store", "sklad2*": "store",
+    "kotlarnia": "forge", "elektrownia": "boiler", "halaWoz*": "workshop", "garCiez": "garage"
   },
   "indoorKinds": ["hall", "old", "new", "oldObj"],
   "sources": [
