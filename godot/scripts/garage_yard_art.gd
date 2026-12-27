@@ -9,7 +9,7 @@ const Rides := preload("res://scripts/garage_yard_rides.gd")
 
 const DIR := "res://materials/garage/"
 const NAMES := ["ground", "puddle", "row", "eaves", "door0", "door1", "door2", "door3", "door4", "door_in", "inside", "sky", "chain",
-	"car", "van", "bike", "spokes", "bay", "card", "drum", "drum_top"]
+	"car", "van", "bay", "card", "drum", "drum_top"]
 
 # The yard as seen from above, metres: x -8 .. 8, z -1 .. 9. The top of the picture is at the garages.
 const YARD := Rect2(-8.0, -1.0, 16.0, 10.0)
@@ -518,49 +518,6 @@ func _van() -> Title.Sheet:
 		d.rot(d.top(q[0], q[1]), q[2], q[3])
 	_road_dirt(d, 0.72)
 	s.grain(0.06)
-	return s
-
-func _bike() -> Title.Sheet:  # only its side; thin tubes, so the paint is laid by place: green left between the rust, chrome, leather
-	var d := _body("bike", 150.0, 6892)
-	var s := d.s
-	s.base([Palette.RUST, Palette.RUST.lerp(Palette.RUST_BRIGHT, 0.5), Palette.OXIDE_RED], 0.12)
-	s.dirt(Palette.PAINT_GREEN_FADED, 0.95, 0.09, 3, 0.45, func(x: float, _y: float) -> float: return 0.93 - absf(x - 0.52) * 0.8)
-	d.fill(d.at(0.36, 1.1), d.at(0.6, 0.83), Palette.PHONE_GREY)
-	d.fill(d.at(-0.3, 0.95), d.at(0.05, 0.82), Palette.WOOD_DARK)
-	s.scratches(d.at(-0.3, 0.0).x, d.at(0, 0.95).y, 0.35, 0.13, 20, Palette.VARNISH_LIGHT, 0.7, 0.04)
-	d.fill(d.at(-1.0, 0.66), d.at(-0.48, 0.58), Palette.STEEL_DARK)
-	s.scratches(d.at(-1.0, 0.0).x, d.at(0, 0.66).y, 0.5, 0.07, 26, Palette.ALUMINIUM, 0.6, 0.04)
-	for x: float in [-0.58, 0.58]:
-		var o := d.at(x, 0.36)
-		for y in range(int((o.y - 0.4) * s.ppm), int((o.y + 0.4) * s.ppm)):
-			for i in range(int((o.x - 0.4) * s.ppm), int((o.x + 0.4) * s.ppm)):
-				var r := Vector2(i / s.ppm - o.x, y / s.ppm - o.y).length()
-				if r > 0.295 and r < 0.4:
-					s.mix(i, y, Palette.DIRT if s.rng.randf() < 0.18 else Palette.FELT_GREY if r < 0.325 else Palette.FELT_BLACK, 1.0)
-	s.grain(0.08)
-	return s
-
-func _spokes() -> Title.Sheet:  # one bicycle wheel's inside, alpha: rim, spokes, hub; one spoke is missing, two are bent
-	var s := _s(0.7, 0.7, 150.0, 6893)
-	s.clear_alpha()
-	var o := Vector2(0.35, 0.35)
-	var dot := func(p: Vector2, c: Color) -> void:
-		var i := Vector2i(p * s.ppm)
-		if i.x >= 0 and i.y >= 0 and i.x < s.w and i.y < s.h:
-			s.p[i.y * s.w + i.x] = c
-	for i in 500:
-		var a := i * TAU / 500.0
-		for r: float in [0.298, 0.305, 0.312]:
-			dot.call(o + Vector2.from_angle(a) * r, Palette.RUST if s.rng.randf() < 0.35 else Palette.PHONE_GREY)
-	for n in 18:
-		if n == 7:
-			continue
-		var a := n * TAU / 18.0
-		for i in 50:
-			var r := 0.3 * i / 50.0
-			dot.call(o + Vector2.from_angle(a + (0.25 if n % 2 else -0.25) * (1.0 - r / 0.3) + (0.05 * sin(r * 12.0) if n in [3, 11] else 0.0)) * r, Palette.RUST if (n + i / 9) % 3 == 0 else Palette.ALUMINIUM)
-	for i in 150:
-		dot.call(o + Vector2.from_angle(i * 0.7) * 0.03 * (i / 150.0), Palette.STEEL_DARK)
 	return s
 
 func _bay() -> Title.Sheet:  # under the bonnet, from above, 1.1 (along the car) x 1.4: block, filter pan, battery, hoses
