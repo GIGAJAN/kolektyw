@@ -1,0 +1,142 @@
+# The new works buildings of depot 6 as built (#1163; the numbers alone: depot6_layout_test.gd).
+#   godot --headless --path godot -s res://test/depot6_works_test.gd --fixed-fps 60
+# Checks: the guards' mesh leads from the east gate into every open room on every floor and into no shut one; the player WALKS from outside
+# up to the highest floors and back out, round the back of the garages from the hole in the fence, through the yard path and into the old
+# boiler and out; every shut door says so; every other doorway got a leaf; four lorries stand on their wheels.
+# Prints "DEPOT6 WORKS OK" (exit 0) or "DEPOT6 WORKS FAIL: <reason>" (exit 1).
+extends SceneTree
+
+const GameData := preload("res://scripts/game_data.gd")
+const OUT := Vector3(12.0, 0.1, 80.0)   # on the ring road
+# [what, from, to]: the player follows the guards' mesh there on foot. "mag_*" are the warehouse floors.
+const WALKS := [
+	["control room", Vector3(0.45, 0.1, 102.0), Vector3(1.5, 7.0, 95.0)],
+	["pattern shop", Vector3(-63.0, 0.1, 120.0), Vector3(-90.0, 8.6, 114.0)],
+	["lift cage", Vector3(-90.0, 4.9, 125.0), Vector3(-86.0, 4.9, 125.0)],
+	["warehouse wing, upstairs", Vector3(-82.0, 4.9, 112.0), Vector3(-74.0, 4.9, 112.0)],
+	["dispatcher's room", Vector3(17.5, 0.1, 115.3), Vector3(21.0, 3.0, 117.5)],
+	["dispatcher's room, back out", Vector3(21.0, 3.0, 117.5), Vector3(17.5, 0.1, 115.3)],
+	["boiler house from the yard", Vector3(-16.5, 0.1, 94.75), Vector3(-9.0, 0.1, 85.0)],
+	["bogie hall", Vector3(-6.0, 0.1, 35.7), Vector3(2.0, 0.1, 50.0)],
+	["canteen kitchen", Vector3(15.0, 0.1, 61.15), Vector3(20.0, 0.1, 70.5)],
+	["showers", Vector3(17.5, 0.1, 79.5), Vector3(22.0, 0.1, 74.6)],
+	["behind the garages, south", Vector3(29.0, 0.1, 104.0), Vector3(17.0, 0.1, 85.5)],
+	["behind the garages, north", Vector3(29.0, 0.1, 104.0), Vector3(17.0, 0.1, 121.5)],
+	["the overgrown yard", Vector3(-20.4, 0.1, 102.0), Vector3(-20.6, 0.1, 73.5)],
+]
+
+var _fails: Array[String] = []
+var _b: Node3D
+var _player: CharacterBody3D
+var _map: RID
+
+func _initialize() -> void:
+	load("res://scripts/depot6/depot6_guards.gd").set("roll_places", false)
+	Depot6Doors.start_open = true
+	DirAccess.remove_absolute("user://save.json")
+	_run()
+
+func _check(ok: bool, why: String) -> void:
+	if not ok:
+		_fails.append(why)
+
+func _ticks(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+func _run() -> void:
+	_b = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
+	root.add_child(_b)
+	await _ticks(3)
+	_player = _b.get_node("Player") as CharacterBody3D
+	var nav: Depot6Nav = _b.nav
+	if not nav.ready_ok:
+		await nav.nav_ready
+	_map = nav.region.get_navigation_map()
+	_b.guards.process_mode = Node.PROCESS_MODE_DISABLED   # nobody catches the walker
+	_rooms()
+	_doors()
+	for w: Array in WALKS:
+		await _walk(w[0], w[1], w[2])
+	await _boiler()
+	_check(int(_b.works["yard"]["lorries"]) == 4, "four lorries wanted")
+	if _fails.is_empty():
+		print("DEPOT6 WORKS OK")
+		quit(0)
+		return
+	for f in _fails:
+		print("DEPOT6 WORKS FAIL: %s" % f)
+	quit(1)
+
+func _path(a: Vector3, b: Vector3) -> PackedVector3Array:
+	return NavigationServer3D.map_get_path(_map, a, b, true)
+
+func _rooms() -> void:
+	for b: Dictionary in Depot6Works.data()["BUILDINGS"]:
+		for r: Dictionary in b["rooms"]:
+			if r["id"] == "mag_rampa":
+				continue
+			var q: Array = r["rect"]
+			var y: float = maxf(float(r["y"][0]), 0.05)
+			var best := INF
+			for u: float in [0.2, 0.35, 0.5, 0.65, 0.8]:  # some spot of the room: the middle may be a stair hole
+				for v: float in [0.2, 0.35, 0.5, 0.65, 0.8]:
+					var p := Vector3(lerpf(q[0], q[1], u), y, lerpf(q[2], q[3], v))
+					var way := _path(OUT, p)
+					if not way.is_empty():
+						best = minf(best, way[-1].distance_to(p))
+				if best < 0.3:
+					break
+			if r.get("closed", false):
+				_check(best > 0.3, "the shut room %s can be walked into" % r["id"])
+			else:
+				_check(best < 0.3, "no way into %s (%.2f m short)" % [r["id"], best])
+
+func _doors() -> void:
+	var doors: Depot6Doors = _b.swing_doors
+	var mine := func(p: Vector3) -> bool: return Depot6Works.rects().any(func(r: Dictionary) -> bool: return p.x > r["x0"] - 0.1 and p.x < r["x1"] + 0.1 and p.z > r["z0"] - 0.1 and p.z < r["z1"] + 0.1)
+	var n := doors.doors.filter(func(d: SwingDoor) -> bool: return mine.call(d.middle())).size()
+	_check(n == (_b.works["gaps"] as Array).size(), "%d leaves for %d doorways" % [n, (_b.works["gaps"] as Array).size()])
+	for g: Dictionary in doors.skipped:
+		_check(g["from"] != "works", "a doorway without a leaf at %s %.2f, y %.1f" % [g["axis"], g["a"], g["y"]])
+	for d: SwingDoor in _b.works["locked_doors"]:
+		_check(d.interactable.prompt_text == "Zamknięte" and not d.is_open(), "%s does not say that it is shut" % d.name)
+		_check(not doors.doors.has(d), "%s can be opened" % d.name)
+
+# On foot along the guards' path, straight from corner to corner.
+func _walk(what: String, from: Vector3, to: Vector3) -> void:
+	var way := _path(from, to)
+	if way.is_empty() or way[-1].distance_to(to) > 0.5:
+		_check(false, "%s: no way (ends at %s)" % [what, way[-1] if not way.is_empty() else null])
+		return
+	await _follow(what, way, to)
+
+func _follow(what: String, way: PackedVector3Array, to: Vector3) -> void:
+	_player.global_position = way[0] + Vector3.UP * 0.1
+	_player.velocity = Vector3.ZERO
+	await _ticks(5)
+	Input.action_press("move_forward")
+	var i := 1
+	var still := 0
+	while i < way.size() and still < 240:
+		var p := _player.global_position
+		var d := Vector2(way[i].x - p.x, way[i].z - p.z)
+		if d.length() < (0.12 if still < 60 else 0.3):  # a corner the wall keeps the body off counts as turned
+			i += 1
+			still = 0
+			continue
+		still += 1
+		_player.rotation.y = atan2(-d.x, -d.y)
+		await physics_frame
+	Input.action_release("move_forward")
+	await _ticks(5)
+	var end := _player.global_position
+	_check(end.distance_to(to) < 0.8, "%s: got stuck at %s on the way to %s" % [what, end, to])
+
+func _boiler() -> void:
+	var b: Dictionary = Depot6Works.data()["BOILER"]
+	var x := float(b["x"])
+	var out := Vector3(x, 0.05, float(b["z"][1]) + 1.2)
+	var deep := Vector3(x, 0.05, float(b["z"][0]) + 0.8)
+	await _follow("into the boiler", PackedVector3Array([out, deep]), deep)
+	await _follow("out of the boiler", PackedVector3Array([deep, out]), out)

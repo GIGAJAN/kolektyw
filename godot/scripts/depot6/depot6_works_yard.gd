@@ -68,7 +68,7 @@ static func _boiler(z: Depot6Zone, b: Dictionary) -> void:
 	for i in N:
 		var y0 := (c.y + ri) * i / N
 		var y1 := (c.y + ri) * (i + 1) / N
-		var half := minf(_half(y0 - c.y, ri), _half(y1 - c.y, ri))
+		var half := _half((y0 + y1) / 2.0 - c.y, ri)
 		if i == 0:
 			half = _half(y1 - c.y, ri) - 0.1   # over the curved bottom you step, you do not trip
 		for sg: float in [-1.0, 1.0]:
