@@ -2,7 +2,7 @@
 #   godot --headless --path godot -s res://test/depot6_entries_test.gd --fixed-fps 60
 # Checks: (1) the draw: every spot about as often; a trip draws one, a trip elsewhere clears it; (2) every spot has, at every
 # guard place, a route point far enough from it; (3) the real scene at every spot: player, bike, door and cart there and free,
-# a way to the east gate, no guard near; (4) without a trip still the east gate. Prints "DEPOT6 ENTRIES OK" (exit 0) or
+# a way to the east gate, no guard near, bike and cart off the tracks; (4) without a trip still the east gate. Prints "DEPOT6 ENTRIES OK" (exit 0) or
 # "DEPOT6 ENTRIES FAIL: <reason>" (exit 1). The room sharing one start is in net_loot_roll_test.gd.
 extends SceneTree
 
@@ -14,6 +14,7 @@ const Cart := preload("res://scripts/scrap_cart.gd")
 const IDS := ["bar", "busStop", "road", "tracksWest", "tracksEast", "garages"]
 const GATE := Vector3(31.5, 0.0, 33.0)
 const PICKS := 600
+const OFF_TRACK_M := 3.0  # bike and cart centres, from the centre line of every track
 const TIMEOUT_MS := 60000
 
 var _fails: Array[String] = []
@@ -53,6 +54,18 @@ func _run() -> void:
 		for f in _fails:
 			print("DEPOT6 ENTRIES FAIL: ", f)
 		quit(1)
+
+# Flat metres from `at` to the nearest track centre line (the segments of data/depot6/tracks.json, not only its points).
+func _to_track(at: Vector3) -> Dictionary:
+	var p := Vector2(at.x, at.z)
+	var best := {"m": INF, "id": ""}
+	for t: Dictionary in GameData.load_data("depot6/tracks")["TRACKS"]:
+		var pts: Array = t["pts"]
+		for i in pts.size() - 1:
+			var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, _xz(pts[i]), _xz(pts[i + 1])))
+			if d < float(best.m):
+				best = {"m": d, "id": t["id"]}
+	return best
 
 func _draw() -> void:
 	var count := {}
@@ -159,6 +172,11 @@ func _entry(id: String) -> void:
 		_check(_flat(cart.global_position, _v(e["cart"])) < 0.05 and _faces(cart, e["cart"]["yawDeg"]), "%s: cart at %s" % [id, cart.global_position])
 		_check(_hits(cart).is_empty(), "%s: cart inside %s" % [id, _hits(cart)])
 		cart_m = _flat(cart.global_position, bike.global_position)
+	var bike_rail := _to_track(bike.global_position)
+	var cart_rail := _to_track(cart.global_position) if cart != null else {"m": 0.0, "id": "no cart"}
+	_check(float(bike_rail.m) >= OFF_TRACK_M, "%s: bike %.2f m from track %s" % [id, bike_rail.m, bike_rail.id])
+	_check(float(cart_rail.m) >= OFF_TRACK_M, "%s: cart %.2f m from track %s" % [id, cart_rail.m, cart_rail.id])
+	print("DEPOT6 ENTRIES %-10s nearest track: bike %.1f m (%s), cart %.1f m (%s)" % [id, bike_rail.m, bike_rail.id, cart_rail.m, cart_rail.id])
 	var path: PackedVector3Array = b.nav.path(player.global_position, GATE)
 	_check(path.size() > 1 and _flat(path[0], player.global_position) < 1.0 and _flat(path[path.size() - 1], GATE) < 1.0,
 			"%s: no way to the east gate (%d points, ends %s)" % [id, path.size(), path[path.size() - 1] if path.size() > 0 else Vector3.ZERO])

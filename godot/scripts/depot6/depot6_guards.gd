@@ -61,7 +61,7 @@ func start(builder: Node3D) -> void:
 					place_rng.seed = place_seed
 				else:
 					place_rng.randomize()
-				list = Places.draw(list, _from_entry(cfg, String(builder.get("entry_id"))), place_rng)
+				list = Places.draw(list, _from_entry(cfg, builder.get("entry_id")), place_rng)
 				for def: Dictionary in list:
 					if def.has("poi"):
 						places[String(def["id"])] = def["poi"]
@@ -111,8 +111,8 @@ func add_dog(i: int) -> DogBrain:
 	return dog
 
 # "Nobody starts near where you come in" counts from this trip's entry (#1157). A copy: the GameData cache stays as it is.
-static func _from_entry(cfg: Dictionary, entry_id: String) -> Dictionary:
-	var entry := Entries.find(entry_id)
+static func _from_entry(cfg: Dictionary, entry_id: Variant) -> Dictionary:
+	var entry := {} if entry_id == null else Entries.find(entry_id)   # null: a test's stand-in builder
 	if entry.is_empty():
 		return cfg
 	var out := cfg.duplicate()
