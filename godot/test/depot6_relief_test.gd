@@ -36,6 +36,7 @@ func _run() -> void:
 	_test_trees(d)
 	_check((_builder.get_node("Surface") as Depot6Surface).surface_at(Vector3(-68, Depot6Relief.at(-68, -31), -31)) != "concrete", "a hill sounds like an upstairs floor")
 	await _walk(Vector2(-70, -21), [Vector2(-70, -30), Vector2(-66, -38)], "over the scarp")
+	await _walk(Vector2(68.8, 116.9), [Vector2(68.4, 114.2), Vector2(70.2, 110.6)], "over the hill between the wagons")
 	await _walk(Vector2(81.8, 88.8), [Vector2(81.8, 91.0), Vector2(76.5, 94.4)], "over the bank by the wagons")
 	await _test_guard_way()
 	_builder.queue_free()
@@ -106,6 +107,15 @@ func _test_clear() -> void:
 			var z := lerpf(q["z0"], q["z1"], k / 20.0)
 			for s: Vector2 in [Vector2(x, q["z0"]), Vector2(x, q["z1"]), Vector2(q["x0"], z), Vector2(q["x1"], z)]:
 				_check(Depot6Relief.at(s.x, s.y) < 0.02, "a hill at the wall of %s" % it["id"])
+	var wrecks := Depot6Relief.footprints(Depot6Wrecks.solids())  # nor under a wreck, the engine or a stack (#1154)
+	for p in Depot6Relief._patches:
+		for j in range(0, p.nz):
+			for i in range(0, p.nx):
+				var q: Vector2 = p.rect.position + Vector2(i, j) * p.cell
+				if p.h[j * p.nx + i] > 0.02:
+					_check(Depot6Relief.off_boxes(wrecks, q) > 0.2, "a hill under a wreck or a stack at %s" % q)
+		for o in Depot6Relief._patches:
+			_check(o == p or not o.rect.intersects(p.rect), "two patches overlap: %s, %s" % [o.rect, p.rect])
 	for s: Array in GameData.load_data("depot6/wild_plots")["solids"]:
 		_check(Depot6Relief.at(s[0], s[4]) + Depot6Relief.at(s[1], s[5]) < 0.02, "a hill under the shed or the heap")
 
@@ -117,9 +127,14 @@ func _test_trees(d: Dictionary) -> void:
 	print("%d more trees of %d tried" % [more.size(), want])
 	_check(more.size() >= want * 0.85, "only %d of %d trees found a place" % [more.size(), want])
 	var curves := Depot6GroundBlend.curves(GameData.load_data("depot6/areas"), GameData.load_data("depot6/ground")["blend"])
+	var beats := Depot6Relief.beats()
+	var wrecks := Depot6Relief.footprints(Depot6Wrecks.solids())
+	var paths := Depot6Infra.curves()
 	for t: Array in more:
+		var q := Vector2(t[0], t[1])
+		_check(Depot6Relief.off_beats(beats, q) >= 1.2 and Depot6Relief.off_boxes(wrecks, q) >= 1.0 and Depot6GroundBlend.off_paths(paths, q) >= 0.8, "a tree on a beat, a path or a wreck at %s" % q)
 		_check(Depot6GroundBlend.off_paths(curves, Vector2(t[0], t[1])) > 0.7, "a tree on a path at %s" % [t])
-		_check(t[1] < 94.0, "a tree by the guard's beat at %s" % [t])
+		_check(t[1] < 94.0 or t[1] >= 99.8, "a tree by the first track at %s" % [t])
 		_check(not _solid_free(t), "no trunk to touch at %s" % [t])
 
 # Is there nothing to bump into a metre above the ground at the foot of this tree?

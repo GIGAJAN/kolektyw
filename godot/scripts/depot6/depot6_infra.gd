@@ -71,7 +71,7 @@ static func _wires(d: Dictionary, mids: Array, prefix: String) -> Array:
 	for i in (d["torn"] as Array).size():
 		for p: Dictionary in d["poles"]:
 			if p["id"] == d["torn"][i][0]:
-				out.append(["%storn%d" % [prefix, i], p["x"], Depot6Relief.at(p["x"], p["z"]), p["z"], 0.0])
+				out.append(["%storn%d" % [prefix, i], p["x"], 0.0, p["z"], 0.0])
 	return out
 
 static func _place(zone: Depot6Zone, piece: String, at: Vector2, degrees: float, y: float, set_name := SET) -> void:

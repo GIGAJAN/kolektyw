@@ -88,6 +88,7 @@ def crane(S):
 
 def line(S, cfg):
     old.poles(S, cfg["north"])
+    S.frame()                                                      # the last pole leaves its lean behind
     P = {p["id"]: p for p in cfg["poles"] + cfg["north"]["poles"]}
     mids = []
     for i, (a, sa, b, sb, sag) in enumerate(cfg["north"]["wires"]):
@@ -117,16 +118,16 @@ def plate(own, text=""):
         rim = c.edge + 0.05 * (c.n(0.05, 621 + own, 2) - 0.5)
         rgb = mix(rgb, ramp(c.fine, ["RUST", "GUARD_BOOTS", "BRICK_SOOT"]), ss(0.13, 0.07, rim) * 0.75)
         rgb = mix(rgb, ramp(c.fine, ["COAL", "TAR", "LEAD_GREY"]), ss(0.040, 0.026, rim) * 0.9)
-        lie = ss(0.55, 0.68, c.n(0.32, 622 + own, 3))
-        rgb = mix(rgb, ramp(c.fine, ["MUD", "MORTAR_DARK", "DIRT"]), lie * 0.75)
-        return mix(rgb, ramp(c.fine, ["GRASS_DARK", "MOSS", "GRASS_DULL"]), ss(0.60, 0.70, c.n(0.13, 623 + own, 3)) * 0.6)
+        lie = ss(0.52, 0.66, c.n(0.30, 622 + own, 4))
+        rgb = mix(rgb, ramp(c.fine, ["MUD", "RUST", "SOOT", "MORTAR_DARK"]), lie * 0.75)
+        return mix(rgb, ramp(c.fine, ["GRASS_DARK", "MOSS", "GRASS_DULL"]), ss(0.60, 0.70, c.n(0.09, 623 + own, 3) - 0.5 * ss(0.02, 0.22, c.edge) * 0.4) * 0.7)
     return f
 
 
 def cutter(S):
     r = S.rng
     S.piece("cutter")
-    skin = dict(paint=RED, amount=0.62, damp=0.2)
+    skin = dict(paint=RED, amount=0.50, damp=0.2, dust=0.15)
     for z, L in ((-0.42, 1.9), (0.44, 1.7)):                       # laid on two sleepers, as one does so that the torch has air under it
         S.box((-0.25, 0.045, z), (L, 0.15, 0.23), "wood", rot=(0, r.normal(0, 4), 0), j=0.012, skip="-y", tone="dark", damp=0.2, decal=old.tarred)
     y = 0.13
@@ -176,7 +177,7 @@ def trolley(S):
                 continue
             x = -0.90 + 0.164 * k
             cut = r.uniform(0.0, 0.30) if k in (2, 9) else 0.0
-            S.box((x, 0.055, -cut / 2), (0.150, 0.032, 1.24 - cut), "wood", rot=(0, r.normal(0, 0.8), 0), j=0.007, tone=("rot", "old", "grey")[k % 3], damp=0, dens=0.95, decal=lambda c, rgb: swallowed(0.45)(c, grey_wood(c, rgb)))
+            S.box((x, 0.055, -cut / 2), (0.150, 0.032, 1.24 - cut), "wood", rot=(0, r.normal(0, 0.8), 0), j=0.007, tone=("rot", "dark", "old")[k % 3], damp=0, dust=0.1, dens=0.95, decal=lambda c, rgb: swallowed(0.35)(c, mix(grey_wood(c, rgb), ramp(c.n((0.05, 0.05, 0.6), 631, 2), ["TAR", "WOOD_DARK", "MORTAR_DARK"]), 0.55)))
         for i, x in enumerate((-0.62, 0.62)):
             S.tube([(x, -0.17, -0.80), (x, -0.17, 0.80)], 0.028, 6, "metal", **iron)
             for z in (-0.46, 0.46):
@@ -193,7 +194,7 @@ def trolley(S):
         a, b = A(-0.80, 1.13, 0), A(0.76, 0.69, 0)
         beam(S, a, b, (0.05, 0.065), mat="metal", damp=0, **IRON)
         for q in (a, b):
-            S.tube([q - A(0, 0, 0.36), q + A(0, 0, 0.36)], 0.021, 6, "wood", tone="grey", damp=0)
+            S.tube([q - A(0, 0, 0.36), q + A(0, 0, 0.36)], 0.021, 6, "wood", tone="dark", damp=0, dust=0.1)
         beam(S, (0.28, 0.80, 0), (0.52, 0.05, 0), (0.030, 0.040), mat="metal", damp=0, **IRON)                       # the rod down to the crank
         S.frame()
     settle(S, make, 0.07)
@@ -237,7 +238,7 @@ def fire(S):
         if k == 3:
             continue
         L = 1.36 if k != 4 else 0.92
-        S.box((-0.68 + L / 2 + r.normal(0, 0.01), 0.415 - 0.010 * abs(k - 1.5), -0.17 + 0.088 * k), (L, 0.024, 0.076), "wood", rot=(0, r.normal(0, 0.7), 1.0 if k != 4 else 2.5), j=0.004, tone="brown", damp=0, dens=1.1,
+        S.box((-0.68 + L / 2 + r.normal(0, 0.01), 0.415 - 0.010 * abs(k - 1.5), -0.17 + 0.088 * k), (L, 0.024, 0.076), "wood", rot=(0, r.normal(0, 0.7), 1.0 if k != 4 else 2.5), j=0.004, tone="brown", damp=0, dust=0.1, dens=1.1,
               decal=lambda c, rgb: swallowed(0.25)(c, mix(rgb, ramp(c.fine, ["MORTAR_DARK", "SILICATE_DARK"]), ss(0.44, 0.58, c.n((0.22, 0.05, 0.05), 651, 3)) * 0.8)))
     for x in (-0.50, 0.46):
         beam(S, (x, 0.385, -0.20), (x, 0.385, 0.20), (0.035, 0.05), mat="metal", damp=0, **IRON)

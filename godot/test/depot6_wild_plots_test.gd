@@ -58,9 +58,14 @@ func _test_growth(areas: Dictionary, curves: Array) -> void:
 	var rc := Rect2(38, 92, 62, 38)
 	var old := Depot6GraveyardGrowth.generate(rc, gy, g)
 	var now := Depot6GraveyardGrowth.generate(rc, gy, g, Depot6WildPlots.blocked(areas))
+	var no := Depot6WildPlots.blocked(areas)
 	var keep := func(p: Array) -> bool: return p[1] >= 99.0
-	for k: String in ["tuft_list", "bush_list", "weed_list"]:
-		_check((old[k] as Array).filter(keep) == (now[k] as Array).filter(keep), "the graveyard north of z 99 changed: %s" % k)
+	for k: String in ["tuft_list", "bush_list", "weed_list"]:  # the graveyard north of z 99 is only thinned: on the paths and where something new stands (#1154)
+		var was := (old[k] as Array).filter(keep)
+		var is_now := (now[k] as Array).filter(keep)
+		var half := func(p: Array) -> float: return p[2] * 0.5 if k == "bush_list" else 0.3
+		_check(is_now == was.filter(func(p: Array) -> bool: return not no.call(p[0], p[1], half.call(p))), "the graveyard north of z 99 changed: %s" % k)
+		_check(is_now.size() > was.size() * 0.8, "%s: only %d of %d left" % [k, is_now.size(), was.size()])
 	var wild := Depot6WildPlots.grow({}, areas, gy, g)
 	_check(wild == Depot6WildPlots.grow({}, areas, gy, g), "the growth is not the same every time")
 	var all := wild.map(func(p: Array) -> Vector2: return Vector2(p[0], p[1]))
@@ -93,8 +98,16 @@ func _test_ground(curves: Array, b: Dictionary) -> void:
 				break
 	_check(edge.size() > 20 and float(edge.max()) - float(edge.min()) > 3.0, "the edge of the thicket is a line: %s" % [edge])
 	print("the thicket begins between z %.1f and z %.1f" % [edge.min(), edge.max()])
+	for z: float in [98.0, 108.0, 122.0]:
+		_check(Depot6GroundMap.sample("ballast", 66, z) > 0.9 and Depot6GroundMap.sample("ballast", 66, z + 5.2) < 0.05, "ballast of the track at z %d" % z)
+	var step := 0.0  # no line where the graveyard meets the water works
+	for x in range(40, 98):
+		for z in [130.5, 133.5]:
+			step = maxf(step, absf(Depot6GroundMap.sample("thicket", x, z - 0.2) - Depot6GroundMap.sample("thicket", x, z + 0.2)))
+	_check(step < 0.35, "the thicket begins along a line: a step of %.2f" % step)
+	print("largest step of the thicket at the water works %.2f" % step)
 	_check(Depot6GroundMap.sample("ballast", 60, 96.4) > 0.9 and Depot6GroundMap.sample("ballast", 60, 91.5) < 0.05, "ballast beside the first track, none 6 m off")
-	_check(Depot6GroundMap.material().get_shader_parameter("blend_rect") == Vector4(34, 77, 100, 99), "the sample's rect: %s" % Depot6GroundMap.material().get_shader_parameter("blend_rect"))
+	_check(Depot6GroundMap.material().get_shader_parameter("blend_rect") == Vector4(34, 77, 100, 133.5), "the rect: %s" % Depot6GroundMap.material().get_shader_parameter("blend_rect"))
 
 func _solid(x: float, y: float, z: float) -> bool:
 	var q := PhysicsPointQueryParameters3D.new()

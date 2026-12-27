@@ -9,8 +9,10 @@ const STONE := 0.05
 const TRACK_FREE := 2.0
 const ROUTE_FREE := 1.2
 const WIRE_MIN := 2.6
-const TREES := [57, 55, -1261.5]   # trunks of the old groves, of the hills' groves, and the sum of all x of the latter (rounded): they may not move
-const MAX_TRIS := 16000
+const NEW_TREES := 28              # at least so many more on the hills of the graveyard (#1154)
+const TREES := [57, 55, -1261.5]   # trunks of the old groves, of the first ten groves on the hills, and the sum of all x of the latter (rounded): they may not move
+const MAX_TRIS := 21000
+const OVER_TRACK := 6.0
 
 var _fails: Array[String] = []
 var _builder: Node3D
@@ -52,14 +54,14 @@ func _run() -> void:
 	quit(0 if _fails.is_empty() else 1)
 
 func _pieces() -> Array:
-	return (_builder.zones["old"] as Depot6Zone).shapes.filter(func(s: Dictionary) -> bool: return s["set"] == "infra")
+	return (_builder.zones["old"] as Depot6Zone).shapes.filter(func(s: Dictionary) -> bool: return s["set"] in ["infra", "infra_north"])
 
 func _corners(s: Dictionary) -> Array:
 	var turn := Transform3D(Basis(Vector3.UP, s["yaw"]), s["pos"])
 	return Array(s["layer"]["pos"] as PackedVector3Array).map(func(v: Vector3) -> Vector3: return turn * v)
 
 func _test_ground(d: Dictionary) -> void:
-	var stand := Depot6Infra.standing(d)
+	var stand := Depot6Infra.standing(d) + Depot6Infra.standing(d["north"])
 	var names := stand.map(func(p: Array) -> String: return p[0])
 	var tris := 0
 	var seen := 0
@@ -77,15 +79,27 @@ func _test_ground(d: Dictionary) -> void:
 	print("%d pieces, %d triangles, %d tufts" % [seen, tris, _builder.infra["tufts"]])
 	_check(tris < MAX_TRIS, "%d triangles" % tris)
 
-# Only the broken ends may come down to you; nothing hangs over the tracks.
+# Only the broken ends may come down to you, and never onto a path; over a track a wire hangs high above anything that ran there.
 func _test_wires() -> void:
 	var low := INF
+	var over := INF
+	var curves := Depot6Infra.curves()
 	for s: Dictionary in _pieces():
-		if (s["piece"] as String).begins_with("wire"):
+		if String(s["piece"]).begins_with("north_torn"):
+			for v: Vector3 in _corners(s):
+				_check(v.y > WIRE_MIN or Depot6GroundBlend.off_paths(curves, Vector2(v.x, v.z)) > 0.0, "%s hangs on a path at %s" % [s["piece"], v])
+				_check(v.y > Depot6Relief.at(v.x, v.z) - 0.05, "%s runs into the ground at %s" % [s["piece"], v])
+		elif "wire" in String(s["piece"]):
 			for v: Vector3 in _corners(s):
 				low = minf(low, v.y)
 				_check(v.z < -4.0 or v.z > 70.0, "%s hangs over the tracks at %s" % [s["piece"], v])
-	print("the lowest whole wire hangs at %.2f m" % low)
+			var ends := _corners(s)
+			ends.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.z < b.z)
+			for i in range(1, ends.size()):  # the pieces of the wire that pass over the first track of the graveyard
+				if ends[i - 1].z < 100.0 and ends[i].z > 96.0:
+					over = minf(over, minf(ends[i - 1].y, ends[i].y))
+	print("the lowest whole wire hangs at %.2f m, over the first track of the graveyard at %.2f m" % [low, over])
+	_check(over < 100.0 and over >= OVER_TRACK, "a wire %.2f m over the track" % over)
 	_check(low > WIRE_MIN, "a wire hangs at %.2f m" % low)
 
 func _test_solids(d: Dictionary, curves: Array) -> void:
@@ -116,10 +130,10 @@ func _test_solids(d: Dictionary, curves: Array) -> void:
 func _test_trees(curves: Array) -> void:
 	var more: Array = _builder.tree_info["more"]
 	var sum := 0.0
-	for t: Array in more:
+	for t: Array in more.slice(0, TREES[1]):
 		sum += float(t[0])
 	print("trees: %d old, %d on the hills, sum of x %.1f" % [_builder.tree_info["trunks"], more.size(), sum])
-	_check(int(_builder.tree_info["trunks"]) == TREES[0] and more.size() == TREES[1] and absf(sum - float(TREES[2])) < 1.0, "the trees have moved")
+	_check(int(_builder.tree_info["trunks"]) == TREES[0] and more.size() >= TREES[1] + NEW_TREES and absf(sum - float(TREES[2])) < 1.0, "the trees have moved")
 	for b: Array in (_builder.zones["trees"] as Depot6Zone).boxes:  # every trunk, the old groves and the poplars too
 		var q := Vector2(b[0].x, b[0].z)
 		_check(Depot6GroundBlend.off_paths(curves, q) - float(b[1].x) * 0.5 > 0.25 and Depot6GroundBlend.off_paths(curves, q) >= 0.6, "a tree %.2f m from a path at %s" % [Depot6GroundBlend.off_paths(curves, q), q])
@@ -173,6 +187,8 @@ func _test_walks(d: Dictionary, curves: Array) -> void:
 	await _walk(path["tower"][0], path["tower"], "tower to the signal box")
 	await _walk(path["bridge"][0], path["bridge"], "over the footbridge")
 	_check(_player.global_position.distance_to(Vector3(path["bridge"][-1].x, 0.0, path["bridge"][-1].y)) < 0.6, "the footbridge does not lead over the ditch")
+	await _walk(Vector2(59.5, 77.6), [Vector2(59.5, 82), Vector2(60.5, 86), Vector2(63, 90.1), Vector2(64.5, 93)] + path["graveyard"] + [Vector2(91.75, 135.2)], "from the garages through the graveyard and the hole in the fence")
+	await _walk(path["graveyard_road"][0], path["graveyard_road"], "from the road into the graveyard")
 	await _walk(path["hut"][0], path["hut"] + [Vector2(-73.8, -16.0)], "path to the hut")
 	await _walk(Vector2(-73.8, -16.0), [Vector2(-77.3, -16.2)], "out of the hut by the west", true)
 
