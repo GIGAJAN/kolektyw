@@ -7,6 +7,7 @@ extends "res://scripts/walk_up_view.gd"
 signal dialled                   # now it rings
 signal called(key: String)
 signal agreed
+signal put_down                 # hung up after only listening
 
 const PhoneSet := preload("res://scripts/phone_set.gd")
 const YES := "yes"
@@ -17,6 +18,7 @@ var line := ""
 var offer := 0
 var marked := 0                  # the numbers in order, then "Niech przyjdzie"
 var ringing := -1                # the row that is being dialled, -1 = nobody
+var listening := false           # you answered it (#1133): nothing to pick, only to hang up
 var _phone: PhoneSet
 var _calls: Array
 var _since := 0.0                # seconds since that number was picked
@@ -48,8 +50,23 @@ func open(player: Node3D, instant := false) -> void:
 	marked = 0
 	ringing = -1
 	_held = false
+	listening = false
 	_phone.write("", "")
 	enter(player, _controls(), _id(0), instant)
+
+# It rang and you lift the handset. The card is out of reach: the only control is the phone itself.
+func listen(player: Node3D, instant := false) -> void:
+	if is_open():
+		return
+	talk = null
+	line = ""
+	offer = 0
+	ringing = -1
+	listening = true
+	_held = true
+	_phone.write("", "")
+	_phone.point(-1)
+	enter(player, _controls().filter(func(c: Dictionary) -> bool: return c["id"] == HANG), HANG, instant)
 
 func hang_up(instant := false) -> void:
 	talk = null
@@ -60,6 +77,9 @@ func hang_up(instant := false) -> void:
 		_phone.lift(0.0)
 	_phone.wind(0, 0.0)
 	_phone.point(-1)
+	if listening:
+		put_down.emit()  # the sound stops as the handset goes down, not when you have stepped back
+		listening = false
 	leave(instant)
 
 # What came from the other end; `price` > 0 = something to agree to.
@@ -109,6 +129,9 @@ func _move(row: int) -> void:
 
 # The mouse and the keys share one mark; it stays where it was while the torch wanders elsewhere.
 func _focused(id: String) -> void:
+	if listening:
+		_say()
+		return
 	for i in picks():
 		if _id(i) == id:
 			marked = i
@@ -116,7 +139,10 @@ func _focused(id: String) -> void:
 	_say()
 
 func _picked(id: String) -> void:
-	if ringing >= 0:
+	if listening:
+		if id == HANG:
+			hang_up()
+	elif ringing >= 0:
 		_connect()
 	elif id == HANG:
 		hang_up()
@@ -134,7 +160,9 @@ func _say() -> void:
 	if caption == null:
 		return
 	var w: Dictionary = _cfg["words"]
-	if ringing >= 0:
+	if listening:
+		caption.write("", "", w["footRinging"])
+	elif ringing >= 0:
 		caption.write("", String(w["ringing"]) % [_calls[ringing]["name"], _calls[ringing]["number"]], w["footRinging"])
 	elif talk != null:
 		var said: Array = talk.words()
@@ -178,6 +206,8 @@ func _input(event: InputEvent) -> void:
 	var code := key.physical_keycode
 	if code == KEY_ESCAPE:
 		hang_up()
+	elif listening:
+		return
 	elif talk != null and talk.key(KEY_E if event.is_action("interact") else code):
 		_say()
 	elif code == KEY_E or code == KEY_ENTER or code == KEY_KP_ENTER or event.is_action("interact"):

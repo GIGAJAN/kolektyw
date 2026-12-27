@@ -571,6 +571,7 @@ Where taxi drivers wait for a fare and fathers behind with their child support n
 - Echoes are real, measured from the space you stand in (browser version: `src/audio/acoustics/`; Godot: `godot/scripts/acoustics.gd`, `godot/data/acoustics.json`, so far only the cellar corridor and depot 6's wagon hall, #968; `docs/ACOUSTICS.md`): an empty warehouse rings for seconds, a stairwell rings a bit, furnished flats are dead, fields and yards are dry with at most one faint slap-back off a far wall or treeline. Sounds behind a wall are dull and quieter, never silent. Music and menu clicks stay dry.
 - Dripping water, steps in puddles
 - Distant trains and a horn that never gets closer (trains never come into the yard)
+- The night call (#1133): an old two-gong bell made in code (`godot/scripts/night_call_sound.gd`), the first rings soft; in the handset, real recordings (`godot/sounds/phone/`) through an old telephone of cheap plastic: either far-off wheels over rail joints or your own allotment at night (slow steps that come up and stop, then someone out of breath at the mouthpiece), then a dry click and a dead line.
 - Stove crackle, kettle starting to sing
 - Depot 6 empty halls (#1137, `depot6_hall_clanks.gd`, from real recordings, CC0: Kenney, OpenGameArt and Freesound authors, through the npm package game-sound-effects 0.2.6; the hall's echo is in the files, so they skip the room reverb): very rarely something metal falls far off (a spanner hopping on concrete, a big nut rolling to a stop, a pipe ringing, a tin sheet flopping), with the hall's echo. Soft, longer and lower than anything you throw, never a shock; no steps, keys or voices; never explained; silent while a guard is hunting. Now and then one of the workshop's lathes or presses is heard running (hum, gear whine, swarf hiss; or flywheel, thump and clack), worn and heavy; come within 12 m and it runs down, and you find it cold and still.
 - The pushed scrap cart (#851, `godot/scripts/cart_sound.gd`, made in code): a dry axle squeak once a wheel turn, loose planks knocking on angle iron (more with a load and on slabs or ballast), one dull iron clank into a wall, a step or a rail. Quiet and worn, never a cartoon squeal.
@@ -618,6 +619,16 @@ Where taxi drivers wait for a fare and fathers behind with their child support n
 - Smoke break: a match struck (dry scratch, a flare, then a long tired exhale) when a guard lights up (`src/raid/sounds/raidSounds.js`, 'match').
 - Militia raid (`src/cellar/policeRaid.js`): three dull knuckle knocks on wood, a heavy low thud and splintering when the door goes, boots on concrete, and a muffled radio murmur nobody can understand. No shouting voices, only the caption text.
 - The radio's accident news (manhole lids, #1128, `godot/data/karma.json`): text in the radio's dry, warm voice. Nobody ever dies, the victim is never mocked; the worse the karma, the more serious, with neighbours helping.
+
+## Oddities (magical realism)
+
+Things that may be the hero's head or may be real. The game never says which.
+
+- Never explained: no note, message, meter, reward or penalty.
+- Rare and soft. No shock scares.
+- An ordinary explanation is always possible (a crossed line, a bad night).
+- Never a false guard or alarm: the player must be able to trust the stealth sounds.
+- The telephone at home (#1133): some nights, 23:00-04:30, it rings. Unanswered it just stops.
 
 ## 7. Inspirations (games, films, photos)
 
