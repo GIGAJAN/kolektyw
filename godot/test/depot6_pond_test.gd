@@ -8,7 +8,7 @@ extends SceneTree
 const GameData := preload("res://scripts/game_data.gd")
 const DEEPEST := 0.75
 const MAX_TRIS := 4500          # boards, things and growth together, without the trees
-const OLD_BIRCHES := [Vector2(39.1, -26.4), Vector2(39.4, -30.1)]
+const OLD_BIRCHES := [Vector2(38.7, -27.4), Vector2(43.7, -26.7)]
 
 var _fails: Array[String] = []
 var _builder: Node3D

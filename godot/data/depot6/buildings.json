@@ -31,9 +31,9 @@
   },
   "CHIMNEYS": [
     [
-      5,
-      84,
-      0.7
+      -1.2,
+      77.8,
+      1.5
     ],
     [
       -28,
@@ -83,18 +83,6 @@
       "deadEnd": "z0"
     },
     {
-      "id": "magFarb",
-      "kind": "new",
-      "rect": {
-        "x0": -66,
-        "x1": -59,
-        "z0": 14.5,
-        "z1": 21
-      },
-      "label": "magazyn\nfarb",
-      "flammable": true
-    },
-    {
       "id": "trafo",
       "kind": "oldObj",
       "rect": {
@@ -118,66 +106,15 @@
       "label": "skład szyn (stojaki 28 m, rozładunek z toru)"
     },
     {
-      "id": "placWoz",
-      "kind": "lot",
-      "rect": {
-        "x0": -4,
-        "x1": 7,
-        "z0": 45.5,
-        "z1": 58
-      },
-      "label": "plac wózków\nwagonowych"
-    },
-    {
       "id": "wegiel",
       "kind": "oldObj",
       "rect": {
-        "x0": -3,
-        "x1": 7,
-        "z0": 66,
-        "z1": 76
+        "x0": -4,
+        "x1": 8,
+        "z0": 66.5,
+        "z1": 74
       },
       "label": "skład węgla"
-    },
-    {
-      "id": "kotlownia",
-      "kind": "oldObj",
-      "rect": {
-        "x0": -3,
-        "x1": 6,
-        "z0": 78,
-        "z1": 85
-      },
-      "label": "kotłownia\n(obecna)",
-      "labelAt": [
-        0.9,
-        81.2
-      ]
-    },
-    {
-      "id": "kantor",
-      "kind": "oldObj",
-      "rect": {
-        "x0": -5,
-        "x1": 8,
-        "z0": 88.5,
-        "z1": 98.5
-      },
-      "parts": [
-        {
-          "x0": -5,
-          "x1": 8,
-          "z0": 88.5,
-          "z1": 96
-        },
-        {
-          "x0": -1,
-          "x1": 4,
-          "z0": 96,
-          "z1": 98.5
-        }
-      ],
-      "label": "biuro kierownika\nwydziału (kantor)"
     },
     {
       "id": "portiernia",
@@ -189,78 +126,6 @@
         "z1": 42
       },
       "label": "portiernia"
-    },
-    {
-      "id": "parkUAZ",
-      "kind": "lot",
-      "rect": {
-        "x0": 18,
-        "x1": 25,
-        "z0": 46,
-        "z1": 54
-      },
-      "label": "parking UAZ\n(obecny)"
-    },
-    {
-      "id": "stolowka",
-      "kind": "new",
-      "rect": {
-        "x0": 18,
-        "x1": 25,
-        "z0": 58,
-        "z1": 73
-      },
-      "parts": [
-        {
-          "x0": 18,
-          "x1": 25,
-          "z0": 64,
-          "z1": 73
-        },
-        {
-          "x0": 19.5,
-          "x1": 25,
-          "z0": 58,
-          "z1": 64,
-          "label": "łaźnia"
-        }
-      ],
-      "label": "stołówka"
-    },
-    {
-      "id": "magMat",
-      "kind": "new",
-      "rect": {
-        "x0": 18,
-        "x1": 25,
-        "z0": 79,
-        "z1": 98
-      },
-      "parts": [
-        {
-          "x0": 18,
-          "x1": 25,
-          "z0": 79,
-          "z1": 94
-        },
-        {
-          "x0": 19.5,
-          "x1": 25,
-          "z0": 94,
-          "z1": 98
-        }
-      ],
-      "label": "magazyn\nmateriałów",
-      "labelAt": [
-        22.2,
-        91.6
-      ]
-    },
-    {
-      "$part": "placKol"
-    },
-    {
-      "$part": "wiata"
     },
     {
       "id": "sprez",
@@ -398,72 +263,27 @@
       "label": "parking\nsłużbowy"
     },
     {
-      "id": "garaz",
-      "kind": "new",
-      "rect": {
-        "x0": -20,
-        "x1": -6,
-        "z0": 112,
-        "z1": 125.5
-      },
-      "parts": [
-        {
-          "x0": -20,
-          "x1": -6,
-          "z0": 112,
-          "z1": 122
-        },
-        {
-          "x0": -20,
-          "x1": -14,
-          "z0": 122,
-          "z1": 125.5,
-          "label": "biuro"
-        }
-      ],
-      "label": "garaż zakładowy"
-    },
-    {
       "id": "placZlomu",
       "kind": "lot",
       "rect": {
-        "x0": -3,
-        "x1": 8,
-        "z0": 112,
-        "z1": 125
-      },
-      "label": "plac złomu",
-      "labelAt": [
-        2.5,
-        121.5
-      ]
-    },
-    {
-      "id": "kontenery",
-      "kind": "oldObj",
-      "rect": {
-        "x0": -1,
-        "x1": 6,
-        "z0": 114,
-        "z1": 117
-      },
-      "label": "kontenery (obecne)",
-      "in": "placZlomu"
-    },
-    {
-      "id": "parkCiez",
-      "kind": "lot",
-      "rect": {
-        "x0": 17,
-        "x1": 25,
+        "x0": -21.5,
+        "x1": -13,
         "z0": 110,
         "z1": 126
       },
-      "label": "parking\nciężarówek",
-      "labelAt": [
-        21,
-        123.5
-      ]
+      "label": "plac złomu",
+      "labelAt": [-17.2, 123]
+    },
+    {
+      "id": "parkMasz",
+      "kind": "lot",
+      "rect": {
+        "x0": -12,
+        "x1": 8.5,
+        "z0": 109.5,
+        "z1": 126.5
+      },
+      "label": "park maszyn"
     },
     {
       "id": "pompownia",

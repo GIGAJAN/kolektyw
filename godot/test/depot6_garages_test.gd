@@ -1,9 +1,9 @@
 # Headless test of depot 6 stage 6c part B1 (#507, scripts/depot6/depot6_garages.gd): garage leaves and interiors.
 #   godot --headless --path godot -s res://test/depot6_garages_test.gd
 # Checks: the player WALKS into one ajar garage of each row (g1, g2, g2b) from the alley, into garMur's ajar garage from the
-# road, into the company garage through its vehicle gate and into its office through the person door; a closed garage of
+# road; a closed garage of
 # each row (and a closed brick garage) stops him; no prop collider stands in the door gap or 1 m inside it; about 40 % of
-# the row garages are ajar; the garaz keep-outs (gate, person door) hold no prop.
+# the row garages are ajar.
 # Also: no two faces of the garage sheets lie in one plane, and no hall floor ends level with an outer wall (both flickered).
 # Prints "DEPOT6 GARAGES OK" (exit 0) or "DEPOT6 GARAGES FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -102,8 +102,6 @@ func _run() -> void:
 			else:
 				var end: Vector3 = await _walk(a, b, 4.0)
 				_check(_progress(a, b, end) < 0.6, "closed %s did not stop the player" % gr["id"])
-	await _walks_in("garaz gate", Vector3(-11, 0.1, 124.0), Vector3(-11, 0.1, 118.5))
-	await _walks_in("garaz person door", Vector3(-18, 0.1, 127.0), Vector3(-18, 0.1, 123.5))
 	_finish()
 
 func _v3(v: Vector2) -> Vector3:
@@ -158,7 +156,7 @@ func _test_flicker() -> void:
 			level += 1
 	_check(level == 0, "%d faces of the hall floors end in the outer face of the foundry" % level)
 
-# No prop collider in a door gap or the 1 m inside it (and none in the garaz gate and person door keep-outs).
+# No prop collider in a door gap or the 1 m inside it .
 func _test_keepouts(g: Dictionary) -> void:
 	for k in g["keep"]:
 		var kr: Rect2 = k
@@ -166,8 +164,8 @@ func _test_keepouts(g: Dictionary) -> void:
 			var cb: AABB = c
 			_check(not kr.intersects(Rect2(cb.position.x, cb.position.z, cb.size.x, cb.size.z)), "prop collider at (%.1f, %.1f) stands in a keep-out" % [cb.position.x, cb.position.z])
 	var dropped: Array = g["dropped"]
-	_check(dropped.size() <= 3, "too many garaz props dropped: %s" % str(dropped))
-	_check(g["props"] >= 20, "too few interior pieces: %d" % g["props"])
+	_check(dropped.is_empty(), "garage props dropped: %s" % str(dropped))
+	_check(g["props"] >= 8, "too few interior pieces: %d" % g["props"])
 
 func _finish() -> void:
 	var ms := Time.get_ticks_msec() - _started_ms

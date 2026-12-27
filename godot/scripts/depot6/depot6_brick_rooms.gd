@@ -2,7 +2,7 @@
 # photo brick inside as on the outer walls. Which rooms and how worn: data/wall_photo.json "brickRooms". Their walls, heights and openings come from the
 # plan. Like Depot6RoomSkin this only gives triangles another material and a row in the table of walls: shapes and colliders stay. A wall
 # shared with a hall changes on this room's side only.
-# Despite the name also the two plastered garages (company garage garaz, brick garages garMur) and the sand house (piaskownica): a building whose walls are "plaster" in the plan
+# Despite the name also the plastered brick garages (garMur) and the sand house (piaskownica): a building whose walls are "plaster" in the plan
 # gets the photo plaster of its outside, coming off down to the brick.
 class_name Depot6BrickRooms
 extends RefCounted
