@@ -1,0 +1,9 @@
+{"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
+  {"piece": "jetty", "layer": "solid", "at": 0, "vertices": 1404, "corners": 2874},
+  {"piece": "posts", "layer": "solid", "at": 31152, "vertices": 96, "corners": 336},
+  {"piece": "seat", "layer": "solid", "at": 33840, "vertices": 951, "corners": 2256},
+  {"piece": "rod", "layer": "solid", "at": 56178, "vertices": 214, "corners": 696},
+  {"piece": "rim", "layer": "solid", "at": 61958, "vertices": 270, "corners": 1008},
+  {"piece": "bed", "layer": "solid", "at": 69770, "vertices": 255, "corners": 774},
+  {"piece": "sleeper", "layer": "solid", "at": 76436, "vertices": 24, "corners": 36}
+]}

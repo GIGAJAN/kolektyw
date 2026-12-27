@@ -1,6 +1,6 @@
 # Headless test of the night call (#1133, night_call.gd, night_call_sound.gd): the window and the night's number, who gets a
 # call and when, the bell and the answered handset on the real cellar phone, a guest's memory, the generated sounds.
-#   godot --headless --path godot -s res://test/night_call_test.gd [-- <folder to export the sounds as wav>]
+#   godot --headless --path godot -s res://test/night_call_test.gd
 # Prints "NIGHT CALL OK" (exit 0) or "NIGHT CALL FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -37,6 +37,8 @@ func _run() -> void:
 		why = await _at_home()
 	if why == "":
 		why = _sounds()
+	if why == "":
+		why = _line_runs(_place.find_child("Phone", true, false).night)
 	if why == "":
 		print("NIGHT CALL OK")
 		quit(0)
@@ -87,6 +89,8 @@ func _rules() -> String:
 		if v == was or not Sound.VARIANTS.has(v):
 			return "variant %s after %s" % [v, was]
 		was = v
+	if not Sound.VARIANTS.has(NightCall.next_variant("cellar", dice)):  # a save from before "home"
+		return "an old save with last = cellar gets no variant"
 	return ""
 
 func _phone_rings() -> String:
@@ -135,13 +139,13 @@ func _phone_rings() -> String:
 	night.memory()["rang"] = 3
 	night.cfg["chance"] = 1.0
 	night.cfg["ringEverySeconds"] = 4.0
-	night.force_variant = "cellar"
+	night.force_variant = "home"
 	if not await _until(func() -> bool: return night.ringing):
 		return "no second call"
 	it.used.emit()
 	if night.ringing or not night.listening or not view.listening or not paused or it.prompt_text != "Zadzwoń":
 		return "answering: ringing %s, listening %s, paused %s" % [night.ringing, night.listening, paused]
-	if night.line.stream == null or night.line.process_mode != Node.PROCESS_MODE_ALWAYS or night.memory()["last"] != "cellar":
+	if night.line.stream == null or night.line.process_mode != Node.PROCESS_MODE_ALWAYS or night.memory()["last"] != "home":
 		return "no sound on the line"
 	if not await _until(func() -> bool: return view.screen.k >= 1.0 and not view.screen.is_moving()) or view._hand < 1.0:
 		return "the view or the handset did not come up"
@@ -181,7 +185,7 @@ func _phone_rings() -> String:
 	if not await _until(func() -> bool: return not night.ringing):
 		return "it goes on ringing in the morning"
 	# the save keeps it, an old save without the key loads
-	_gs.state["nightCall"] = {"rang": 7, "rolled": 7, "last": "rails"}
+	_gs.state["nightCall"] = {"rang": 7, "rolled": 7, "last": "cellar"}
 	_gs.save_game()
 	_gs.reset_state()
 	if not _gs.load_game() or int(_gs.state["nightCall"]["rang"]) != 7:
@@ -223,40 +227,52 @@ func _at_home() -> String:
 		return "it rang with you across the garden"
 	return ""
 
+# The bell is made in code; the handset is the approved recordings: they load, have their lengths, only the dead line loops.
 func _sounds() -> String:
-	var out_dir := OS.get_cmdline_user_args()[0] if not OS.get_cmdline_user_args().is_empty() else ""
-	var began := Time.get_ticks_msec()
-	var from := Sound.clips()
-	print("source clips read in %d ms (main thread)" % (Time.get_ticks_msec() - began))
-	for k: String in from:
-		for clip: PackedFloat32Array in from[k]:
-			if _peak(clip) < 0.01:
-				return "source clip %s is silent" % k
-	var all := {"bell": null, "rails": null, "cellar": null, "dead": Sound.dead_line()}
-	for name_: String in ["bell", "rails", "cellar", "dead"]:
-		var at := Time.get_ticks_msec()
-		var w: AudioStreamWAV = all[name_] if name_ == "dead" else (Sound.bell() if name_ == "bell" else Sound.handset(name_, from))
-		var ms := Time.get_ticks_msec() - at
-		var n := w.data.size() / 2
-		var peak := 0.0
-		var sum := 0.0
-		for i in n:
-			var v := absf(w.data.decode_s16(i * 2) / 32768.0)
-			peak = maxf(peak, v)
-			sum += v * v
-		var rms := sqrt(sum / n)
-		print("%s: %.1f s, peak %.2f, RMS %.3f, made in %d ms" % [name_, float(n) / w.mix_rate, peak, rms, ms])
-		if peak > 0.99 or peak < 0.05 or rms < 0.004:
-			return "%s is silent or clipped (peak %.2f, RMS %.3f)" % [name_, peak, rms]
-		if out_dir != "":
-			w.save_to_wav(out_dir.path_join(name_ + ".wav"))
+	var w := Sound.bell()
+	var peak := 0.0
+	for i in w.data.size() / 2:
+		peak = maxf(peak, absf(w.data.decode_s16(i * 2) / 32768.0))
+	print("bell: peak %.2f" % peak)
+	if peak > 0.785 or peak < 0.05:
+		return "the bell is silent or clipped (peak %.2f)" % peak
+	for t: Array in [["rails", 20.0], ["home", 25.5], ["dead", 4.0]]:
+		var st: AudioStreamOggVorbis = Sound.dead_line() if t[0] == "dead" else Sound.handset(t[0])
+		if st == null:
+			return "%s does not load" % t[0]
+		# decoded to the end of the file (a loop would go on for ever, so one round of it)
+		var play := st.instantiate_playback()
+		play.start()
+		var got := play.mix_audio(1.0, int(st.get_length() * AudioServer.get_mix_rate()))
+		var top := 0.0
+		for v in got:
+			top = maxf(top, maxf(absf(v.x), absf(v.y)))
+		print("%s: %.2f s, peak %.2f, loops %s" % [t[0], st.get_length(), top, st.loop])
+		if absf(st.get_length() - t[1]) > 0.05 or top < 0.05 or top > 0.785:
+			return "%s: wrong length or loudness (%.2f s, peak %.2f)" % [t[0], st.get_length(), top]
+		if st.loop != (t[0] == "dead"):
+			return "%s: only the dead line may loop" % t[0]
 	return ""
 
-func _peak(a: PackedFloat32Array) -> float:
-	var top := 0.0
-	for v in a:
-		top = maxf(top, absf(v))
-	return top
+# Answered: the recording, then after its click the dead line; hanging up in the middle stops it.
+func _line_runs(night: Node) -> String:
+	for v: String in Sound.VARIANTS:
+		night.variant = v
+		night.answer()
+		if night.line.stream != Sound.handset(v):
+			return "%s is not on the line" % v
+		night.line.finished.emit()  # the recording is over (its click is its end)
+		if night.line.stream != Sound.dead_line():
+			return "%s: no dead line after the click" % v
+		night.hang_up()
+		if night.line.stream != null or night.line.playing:
+			return "%s: hanging up left the line on" % v
+		night.answer()
+		night.hang_up()  # early, in the middle of the recording
+		night.line.finished.emit()
+		if night.line.stream != null or night.line.playing:
+			return "%s: the dead line came after hanging up" % v
+	return ""
 
 func _wait(seconds: float) -> void:
 	var stop := Time.get_ticks_msec() + int(seconds * 1000)

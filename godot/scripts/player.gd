@@ -149,6 +149,7 @@ var stealth_light: float:
 
 func _ready() -> void:
 	_load_numbers()
+	collision_mask |= WorldLayers.MESH
 	collision_mask |= 1 << 2   # physics layer 3 "dog": you cannot walk through a guard's dog (nothing else looks at that layer)
 	_stairs = StairsScript.new(_cfg)
 	_ledge = LedgeScript.new(_cfg)

@@ -9,8 +9,8 @@ extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 const KINDS := ["ballast", "cinder", "asphalt", "dirt", "mud", "thicket", "allotment", "apron", "coal", "oil", "puddle"]
-# palette colour -> shader uniform (only what the shader still draws itself: the ballast)
-const COLORS := {"c_ballast": "BALLAST", "c_asphalt": "ASPHALT"}
+# palette colour -> shader uniform (only what the shader draws itself: the ballast, the paint of the crossing)
+const COLORS := {"c_ballast": "BALLAST", "c_asphalt": "ASPHALT", "c_paint": "WHITEWASH_DARK", "c_paint_fresh": "WHITEWASH_LIGHT"}
 # photo pictures (#692, tools/bake_photo_ground.py), in the order of the layer numbers in the shader
 const TEX := "res://textures/photo/ground_%s.png"
 const LAYERS := ["asphalt", "asphalt_wet", "asphalt_worn", "dirt", "dirt_damp", "mud", "mud_wet", "grass", "grass_dark", "grass_dead",
@@ -269,6 +269,15 @@ static func _coal(p: Painter, bld: Dictionary, g: Dictionary) -> void:
 	for i in range(1, pts.size()):
 		p.segment("coal", Vector2(pts[i - 1][0], pts[i - 1][1]), Vector2(pts[i][0], pts[i][1]), float(cg["trailPlateau"]), float(cg["trailSpill"]), float(cg["trailTaper"]) if i == pts.size() - 1 else 1.0)
 
+# Footprints of the buildings: a bend may not run into a wall.
+static func _solids(bld: Dictionary) -> Array:
+	var out := []
+	for it in bld["ITEMS"]:
+		for q in it.get("parts", [it.get("rect")]):
+			if q != null:
+				out.append(Rect2(q["x0"], q["z0"], q["x1"] - q["x0"], q["z1"] - q["z0"]))
+	return out
+
 # bld = buildings.json, trk = tracks.json, areas = areas.json, g = ground.json. Returns {images, rect}.
 static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictionary) -> Dictionary:
 	var m: Dictionary = trk["MAP"]
@@ -284,18 +293,25 @@ static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictio
 			p.grow(kind_of[a["kind"]], r["x0"], r["z0"], r["x1"], r["z1"], 1.0, 2.0 * float((g["areaSpill"] as Dictionary).get(a["kind"], 0.5)))
 	# 2. roads: asphalt with a crumbling edge over cinder that reaches out as a shoulder
 	var salt := 0
+	var strips := []
 	for rd in areas["ROADS"]:
 		salt += 31
 		if rd.has("rect"):
 			var q: Dictionary = rd["rect"]
-			_road(p, Rect2(q["x0"], q["z0"], q["x1"] - q["x0"], q["z1"] - q["z0"]), g, salt)
+			strips.append(Rect2(q["x0"], q["z0"], q["x1"] - q["x0"], q["z1"] - q["z0"]))
+			_road(p, strips[-1], g, salt)
 		else:
 			var pts: Array = rd["pts"]
 			for i in range(1, pts.size()):
-				_road(p, _strip_rect(pts[i - 1], pts[i], float(rd["w"])), g, salt + i)
+				strips.append(_strip_rect(pts[i - 1], pts[i], float(rd["w"])))
+				_road(p, strips[-1], g, salt + i)
+	for j: Rect2 in Depot6RoadBends.joints(strips, float(g["road"]["crumble"])):
+		p.rect("asphalt", j.position.x, j.position.y, j.end.x, j.end.y, 1.0)
 	# 3. paths: trodden dirt, not full weight so the grass pokes through the middle, ragged brim
 	var pg: Dictionary = g["path"]
 	for pa in areas["PATHS"]:
+		if pa.get("winds", false):
+			continue  # drawn by Depot6GroundBlend
 		var pts2: Array = pa["pts"]
 		for i in range(1, pts2.size()):
 			var rc := _strip_rect(pts2[i - 1], pts2[i], float(pa["w"]))
@@ -363,6 +379,7 @@ static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictio
 			else:
 				slanted.append([a2, b2])
 	p.flush()  # rectangles first, then the slanted pieces keep the max themselves
+	Depot6RoadBends.paint(p.imgs["asphalt"], p.imgs["cinder"], org, p.res, Depot6RoadBends.corners(strips, _solids(bld), g["bend"]), g["road"])
 	for s in slanted:
 		p.segment("ballast", s[0], s[1], full, spill)
 	_coal(p, bld, g)
@@ -370,6 +387,12 @@ static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictio
 	for k in KINDS:
 		if k != "ballast":
 			(p.imgs[k] as Image).fill_rect(p.px(y.position.x, y.position.y, y.end.x, y.end.y), Color.BLACK)
+	if g.has("blend") and (areas["PATHS"] as Array).any(func(q: Dictionary) -> bool: return q.get("winds", false)):  # only depot 6 itself: other places borrow these numbers, not its paths (#1147)
+		var plots := GameData.load_data("depot6/wild_plots")
+		Depot6GroundBlend.paint(p, areas, trk["TRACKS"], g, plots["beds"], plots["earth"])
+		Depot6Relief.paint(p)
+		Depot6Infra.paint(p, g)
+		Depot6Pond.paint(p, g)
 	return {"images": p.imgs, "rect": Vector4(org.x, org.y, 1.0 / size.x, 1.0 / size.y)}
 
 # Weight 0..1 of one kind at a world position (tests and tools); 0 outside the map or with no map.
@@ -404,13 +427,36 @@ static func install() -> void:
 	for k in KINDS:
 		mat.set_shader_parameter("map_" + k, ImageTexture.create_from_image(_under_slabs(k, images[k])))
 	mat.set_shader_parameter("map_rect", rect)
+	_crossing(mat, GameData.load_data("depot6/ground")["crossing"])
+	_blend(mat, GameData.load_data("depot6/ground").get("blend", {}))
 	mat.set_shader_parameter("map_on", 1.0)
 	on = true
+
+# The worn pedestrian crossing at the east gatehouse (#724). Only depot 6 sets it: everywhere else its size stays 0 = no paint.
+static func _crossing(mat: ShaderMaterial, c: Dictionary) -> void:
+	var a: Array = c["min"]
+	var b: Array = c["max"]
+	mat.set_shader_parameter("cross_rect", Vector4(a[0], a[1], b[0] - a[0], b[1] - a[1]))
+	mat.set_shader_parameter("cross_tracks", Vector2(c["tracks"][0], c["tracks"][1]))
+	for k: String in ["stripe", "period", "track_w", "left", "track_wear", "dirty", "seed"]:
+		mat.set_shader_parameter("cross_" + k, float(c[k]))
+
+# Real stones instead of the plain ballast colour, inside one rect (#1147): the pictures of the bed under the rails, so there is no join.
+static func _blend(mat: ShaderMaterial, b: Dictionary) -> void:
+	if b.is_empty():
+		return
+	var r: Array = b["rect"]
+	mat.set_shader_parameter("blend_rect", Vector4(r[0], r[1], r[2], r[3]))
+	mat.set_shader_parameter("track_pics", Depot6TrackMesh.material().get_shader_parameter("pics"))
+	for k: String in b["shader"]:
+		mat.set_shader_parameter("blend_" + k, float(b["shader"][k]))
 
 # Depot 6 calls this when it leaves the tree: the material falls back to plain grass.
 static func clear() -> void:
 	if _mat != null:
 		_mat.set_shader_parameter("map_on", 0.0)
+		_mat.set_shader_parameter("cross_rect", Vector4())
+		_mat.set_shader_parameter("blend_rect", Vector4())
 		for k in KINDS:
 			_mat.set_shader_parameter("map_" + k, null)
 	on = false

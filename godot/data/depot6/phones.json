@@ -1,0 +1,17 @@
+{
+  "_comment": "The ringing telephones of depot 6 (#1150, scripts/depot6/depot6_phones.gd). chance = per raid, rings at most once. firstSeconds = raid seconds until it starts, a random moment in between. minDist..maxDist = metres from the player at that moment; none that far = look again every retry s. ringSeconds = how long nobody may answer. softStart = loudness of the first rings, the rest at 1; ringEvery = one ring and about 3 s of quiet, as at home. unit, max = how the bell carries: clear at 25 m in the open, faint at 60 m. reach = how close E works (m), hangUp = walking farther than this from the telephone (m, level distance) puts the handset down.",
+  "chance": 0.5,
+  "firstSeconds": [180, 720],
+  "minDist": 15.0,
+  "maxDist": 70.0,
+  "retry": 20.0,
+  "ringSeconds": 60.0,
+  "ringEvery": 4.0,
+  "softStart": [0.25, 0.45, 0.65],
+  "volume": 0.6,
+  "unit": 7.0,
+  "max": 90.0,
+  "lineVolume": 0.7,
+  "reach": 1.6,
+  "hangUp": 2.2
+}

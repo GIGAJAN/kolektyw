@@ -1,0 +1,21 @@
+{"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
+  {"piece": "span0", "layer": "solid", "at": 0, "vertices": 40, "corners": 60},
+  {"piece": "span0", "layer": "cut", "at": 800, "vertices": 78, "corners": 282},
+  {"piece": "span1", "layer": "solid", "at": 3020, "vertices": 40, "corners": 60},
+  {"piece": "span1", "layer": "cut", "at": 3820, "vertices": 78, "corners": 282},
+  {"piece": "span2", "layer": "solid", "at": 6040, "vertices": 40, "corners": 60},
+  {"piece": "span2", "layer": "cut", "at": 6840, "vertices": 76, "corners": 276},
+  {"piece": "span3", "layer": "solid", "at": 9008, "vertices": 40, "corners": 60},
+  {"piece": "span3", "layer": "cut", "at": 9808, "vertices": 78, "corners": 282},
+  {"piece": "span4", "layer": "solid", "at": 12028, "vertices": 40, "corners": 60},
+  {"piece": "span4", "layer": "cut", "at": 12828, "vertices": 78, "corners": 282},
+  {"piece": "span5", "layer": "solid", "at": 15048, "vertices": 40, "corners": 60},
+  {"piece": "span5", "layer": "cut", "at": 15848, "vertices": 84, "corners": 294},
+  {"piece": "torn", "layer": "solid", "at": 18200, "vertices": 40, "corners": 60},
+  {"piece": "torn", "layer": "cut", "at": 19000, "vertices": 126, "corners": 456},
+  {"piece": "leafa", "layer": "solid", "at": 22588, "vertices": 111, "corners": 354},
+  {"piece": "leafa", "layer": "cut", "at": 25558, "vertices": 48, "corners": 210},
+  {"piece": "leafb", "layer": "solid", "at": 27070, "vertices": 111, "corners": 354},
+  {"piece": "leafb", "layer": "cut", "at": 30040, "vertices": 54, "corners": 222},
+  {"piece": "gatepost", "layer": "solid", "at": 31684, "vertices": 54, "corners": 192}
+]}

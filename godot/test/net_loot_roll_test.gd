@@ -1,6 +1,7 @@
 # Random loot in a joint raid (#1101): a host, a guest and a late joiner in ONE process (as net_loot_test.gd). Both
 # guests came with their own seed and day and must see the host's floor, also the one who joins after midnight; a piece
-# taken by a guest is gone for the others; an id from another day's roll is refused.
+# taken by a guest is gone for the others; an id from another day's roll is refused. Both start at the same entry of depot 6
+# (#1157): each side's trip sees what its own _go received.
 #   godot --headless --path godot -s res://test/net_loot_roll_test.gd
 # Prints "NET LOOT ROLL OK" (exit 0) or "NET LOOT ROLL FAIL: <reason>" (exit 1). No scenes: floor pieces are fakes.
 extends SceneTree
@@ -8,6 +9,7 @@ extends SceneTree
 const NetScript := preload("res://scripts/net.gd")
 const StateScript := preload("res://scripts/save_state.gd")
 const LootRoll := preload("res://scripts/loot_roll.gd")
+const Entries := preload("res://scripts/depot6/depot6_entries.gd")
 
 var _fails: Array[String] = []
 
@@ -92,10 +94,18 @@ func _run() -> void:
 	g1.join("127.0.0.1:%d" % port, "Ola")
 	_check(await _until(func(): return h.players.size() == 2 and int(gs1.state["worldSeed"]) == 111), "no welcome: seed %s" % gs1.state["worldSeed"])
 
+	# The entry each side travels with; the spoil afterwards shows the guest does not just read the host's static var.
+	var entries := {}
+	Entries.next = "stale"
+	for side: Array in [["host", h], ["guest", g1]]:
+		(side[1] as Node).raid.trip_fn = func(_p):
+			entries[side[0]] = Entries.next
+			Entries.next = "stale"
 	_check(h.raid.propose("depot"), "no vote")
 	_check(await _until(func(): return g1.raid.vote_open), "the guest heard no vote")
 	g1.raid.answer(true)
 	_check(await _until(func(): return g1.raid.raid_place == "depot" and h.raid.raid_place == "depot"), "the raid did not start")
+	_check(not Entries.find(String(entries.get("host", ""))).is_empty() and entries.get("host") == entries.get("guest"), "depot entries: %s" % entries)
 	_check(int(hgs.state["lootDay"]) == 3 and int(gs1.state["lootDay"]) == 3, "pinned days %s / %s" % [hgs.state["lootDay"], gs1.state["lootDay"]])
 	var host_floor := _floor_of(hgs)
 	_check(host_floor.size() > 100 and _floor_of(gs1) == host_floor, "the guest's floor is not the host's")

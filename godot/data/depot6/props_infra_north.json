@@ -1,0 +1,12 @@
+{"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
+  {"piece": "crane", "layer": "solid", "at": 0, "vertices": 1183, "corners": 3138},
+  {"piece": "pole7", "layer": "solid", "at": 29114, "vertices": 306, "corners": 888},
+  {"piece": "pole8", "layer": "solid", "at": 36950, "vertices": 298, "corners": 846},
+  {"piece": "north_wire0", "layer": "solid", "at": 44506, "vertices": 48, "corners": 198},
+  {"piece": "north_torn0", "layer": "solid", "at": 45970, "vertices": 36, "corners": 144},
+  {"piece": "north_torn1", "layer": "solid", "at": 47050, "vertices": 32, "corners": 126},
+  {"piece": "north_torn2", "layer": "solid", "at": 48002, "vertices": 16, "corners": 54},
+  {"piece": "cutter", "layer": "solid", "at": 48442, "vertices": 640, "corners": 1836},
+  {"piece": "trolley", "layer": "solid", "at": 64746, "vertices": 1127, "corners": 2916},
+  {"piece": "fire", "layer": "solid", "at": 92188, "vertices": 697, "corners": 1404}
+]}

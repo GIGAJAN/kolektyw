@@ -17,7 +17,8 @@ static func build(zone: Depot6Zone, areas: Dictionary, gy: Dictionary, cfg: Dict
 			rc = Rect2(float(q["x0"]), float(q["z0"]), float(q["x1"]) - float(q["x0"]), float(q["z1"]) - float(q["z0"]))
 	if rc.size == Vector2.ZERO:
 		return {}
-	var out := generate(rc, gy, g)
+	var out := generate(rc, gy, g, Depot6WildPlots.blocked(areas))
+	var wild := Depot6WildPlots.grow(out["cards"], areas, gy, g)  # it goes on over the old allotments, thinner and thinner (#1147)
 	var cell := float(g["cell"])
 	var tris := 0
 	var meshes := 0
@@ -29,14 +30,17 @@ static func build(zone: Depot6Zone, areas: Dictionary, gy: Dictionary, cfg: Dict
 		zone.custom_meshes.append(m)
 		tris += int(m["tris"])
 		meshes += 1
-	return {"tufts": out["tufts"], "bushes": out["bushes"], "weeds": out["weeds"], "meshes": meshes, "tris": tris, "cell": cell, "tuft_list": out["tuft_list"]}
+	return {"tufts": out["tufts"], "bushes": out["bushes"], "weeds": out["weeds"], "meshes": meshes, "tris": tris, "cell": cell, "tuft_list": out["tuft_list"], "wild": wild}
 
 # Plans and grows everything: {cards: {key: Batch}, tufts: n, bushes: n, tuft_list: [[x, z]]}.
-static func generate(rc: Rect2, gy: Dictionary, g: Dictionary) -> Dictionary:
+# clear.call(x, z, margin) = nothing may stand there (a path, a dead crane). Such a plant is grown and thrown away, so all the others stay where they were.
+static func generate(rc: Rect2, gy: Dictionary, g: Dictionary, clear := Callable()) -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = int(g["seed"])
 	var solids := _solids(gy, g)
 	var cards := {}
+	var away := {}
+	var shut := func(x: float, z: float, by: float) -> bool: return clear.is_valid() and clear.call(x, z, by)
 	var cell := float(g["cell"])
 	var t: Dictionary = g["tufts"]
 	var tufts := 0
@@ -54,8 +58,10 @@ static func generate(rc: Rect2, gy: Dictionary, g: Dictionary) -> Dictionary:
 				continue
 			scale = float(t["railScale"])
 		var h := lerpf(float(t["h"][0]), float(t["h"][1]), r.randf()) * scale
-		_tuft(_cards(cards, x, z, cell), x, z, h, r.randf() < float(t["dry"]), int(t["blades"][0]) + int(r.randf() * (int(t["blades"][1]) - int(t["blades"][0]) + 1)), r)
-		tuft_list.append([x, z])
+		var gone: bool = shut.call(x, z, 0.3)
+		_tuft(_cards(away if gone else cards, x, z, cell), x, z, h, r.randf() < float(t["dry"]), int(t["blades"][0]) + int(r.randf() * (int(t["blades"][1]) - int(t["blades"][0]) + 1)), r)
+		if not gone:
+			tuft_list.append([x, z])
 		tufts += 1
 	var bu: Dictionary = g["bushes"]
 	var bushes := 0
@@ -69,8 +75,10 @@ static func generate(rc: Rect2, gy: Dictionary, g: Dictionary) -> Dictionary:
 		var half := size.x * 0.5
 		if _blocked(solids, bx, bz, half + float(bu["margin"])) or _near_track(gy, bz, bx, half + float(bu["trackClear"])):
 			continue
-		_bush(_cards(cards, bx, bz, cell), bx, bz, size, bu, r)
-		bush_list.append([bx, bz, size.x, size.y])
+		var gone: bool = shut.call(bx, bz, half)
+		_bush(_cards(away if gone else cards, bx, bz, cell), bx, bz, size, bu, r)
+		if not gone:
+			bush_list.append([bx, bz, size.x, size.y])
 		bushes += 1
 	var wd: Dictionary = g["weeds"]
 	var weed_list: Array = []
@@ -86,8 +94,10 @@ static func generate(rc: Rect2, gy: Dictionary, g: Dictionary) -> Dictionary:
 		if _blocked(solids, wx, wz, float(wd["margin"])) and absf(wz - float(tr[0])) > float(wd["railHalf"]):
 			continue  # between the rails even under a wagon, otherwise clear of the solids
 		var dry := r.randf() >= float(wd["green"])
-		_weed(_cards(cards, wx, wz, cell), wx, wz, wd, dry, r)
-		weed_list.append([wx, wz, dry])
+		var gone: bool = shut.call(wx, wz, 0.3)
+		_weed(_cards(away if gone else cards, wx, wz, cell), wx, wz, wd, dry, r)
+		if not gone:
+			weed_list.append([wx, wz, dry])
 		wn += 1
 	return {"cards": cards, "tufts": tufts, "bushes": bushes, "tuft_list": tuft_list, "bush_list": bush_list, "weeds": wn, "weed_list": weed_list}
 
@@ -119,7 +129,7 @@ static func _bush(c: Depot6Trees.Batch, x: float, z: float, size: Vector2, bu: D
 	var tile := Depot6Trees.BUSH + int(r.randf() * 4.0)
 	var yaw := r.randf() * PI
 	var lean := Vector3(r.randf() - 0.5, 0.0, r.randf() - 0.5) * float(bu["lean"]) * h
-	var foot := Vector3(x, -float(bu["sink"]), z)
+	var foot := Vector3(x, Depot6Relief.at(x, z) - float(bu["sink"]), z)
 	for k in 3:
 		var a := yaw + k * PI / 3.0
 		var along := Vector3(cos(a), 0.0, sin(a)) * w * 0.5
@@ -139,7 +149,7 @@ static func _weed(c: Depot6Trees.Batch, x: float, z: float, wd: Dictionary, dry:
 	var h := lerpf(float(wd["height"][0]), float(wd["height"][1]), r.randf())
 	var yaw := r.randf() * PI
 	var lean := Vector3(r.randf() - 0.5, 0.0, r.randf() - 0.5) * float(wd["lean"]) * h
-	var foot := Vector3(x, -float(wd["sink"]), z)
+	var foot := Vector3(x, Depot6Relief.at(x, z) - float(wd["sink"]), z)
 	for k in 2:
 		var a := yaw + k * PI * 0.5
 		c.card(foot, Vector3(cos(a), 0.0, sin(a)) * w * 0.5, Vector3(0.0, h, 0.0) + lean, Depot6Trees.WEED + (2 if dry else 0) + k, yaw > 1.5)
@@ -203,4 +213,4 @@ static func _tuft(b: Depot6Trees.Batch, x: float, z: float, h: float, dry: bool,
 		r.randf()  # the old blades drew this many numbers: the bushes and weeds after them stay where they were
 	for k in 2:
 		var a := yaw + k * PI * 0.5
-		b.card(Vector3(x, -0.04, z), Vector3(cos(a), 0.0, sin(a)) * w, Vector3(0.0, h, 0.0) + lean * (1.0 - 1.6 * k), tile + (blades + k) % 2, yaw > 1.5)
+		b.card(Vector3(x, Depot6Relief.at(x, z) - 0.04, z), Vector3(cos(a), 0.0, sin(a)) * w, Vector3(0.0, h, 0.0) + lean * (1.0 - 1.6 * k), tile + (blades + k) % 2, yaw > 1.5)

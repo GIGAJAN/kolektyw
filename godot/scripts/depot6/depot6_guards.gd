@@ -6,6 +6,7 @@ extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
 const Places := preload("res://scripts/depot6/depot6_guard_places.gd")
+const Entries := preload("res://scripts/depot6/depot6_entries.gd")
 
 signal spawned
 
@@ -16,6 +17,7 @@ var done := false   # spawning is finished (also true when guards are off), read
 var dogs: Array[DogBrain] = []   # a dog at the heel of some of them (#542, scripts/npc/dog_brain.gd): chance per guard from data/dog.json, "dogChance" in guards.json overrides
 var place_id := "depot"   # the travel id a joint raid goes by (as depot6_doors.gd)
 var bribe: GuardBribe   # host only: Kaban's and Suchar's open hand (#1117, scripts/npc/guard_bribe.gd)
+var alertness: Depot6Alertness   # how awake the whole crew is (#1131); a guest's only shows the host's level
 var net_guards: Node = null   # tests put their own NetGuards here
 var _draw_end := 0.0
 var _draw_margin := 0.0
@@ -59,7 +61,7 @@ func start(builder: Node3D) -> void:
 					place_rng.seed = place_seed
 				else:
 					place_rng.randomize()
-				list = Places.draw(list, cfg, place_rng)
+				list = Places.draw(list, _from_entry(cfg, builder.get("entry_id")), place_rng)
 				for def: Dictionary in list:
 					if def.has("poi"):
 						places[String(def["id"])] = def["poi"]
@@ -78,6 +80,9 @@ func start(builder: Node3D) -> void:
 			if cfg.has("bribe") and not brains.is_empty():
 				bribe = GuardBribe.create(cfg["bribe"], brains)
 				add_child(bribe)
+			if not host or not brains.is_empty():
+				alertness = Depot6Alertness.create(self, host)
+				add_child(alertness)
 		else:
 			push_warning("Depot6Guards: no walkable mesh, no guards")
 	var net := NetGuards.shared(self)
@@ -104,3 +109,13 @@ func add_dog(i: int) -> DogBrain:
 	dog.set_draw_range(_draw_end, _draw_margin)
 	dogs.append(dog)
 	return dog
+
+# "Nobody starts near where you come in" counts from this trip's entry (#1157). A copy: the GameData cache stays as it is.
+static func _from_entry(cfg: Dictionary, entry_id: Variant) -> Dictionary:
+	var entry := {} if entry_id == null else Entries.find(entry_id)   # null: a test's stand-in builder
+	if entry.is_empty():
+		return cfg
+	var out := cfg.duplicate()
+	out["places"] = (cfg["places"] as Dictionary).duplicate()
+	out["places"]["entry"] = entry["player"]
+	return out

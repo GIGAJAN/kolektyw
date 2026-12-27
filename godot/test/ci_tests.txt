@@ -30,11 +30,21 @@ res://test/depot6_garages_test.gd --fixed-fps 60 | DEPOT6 GARAGES OK | all
 res://test/depot6_shapes_test.gd | DEPOT6SHAPES OK | all
 res://test/depot6_tank_flat_test.gd | TANK FLAT OK | all
 res://test/depot6_wrecks_test.gd | DEPOT6 WRECKS OK | all
+res://test/tail_lamps_test.gd | TAIL LAMPS OK | all
+res://test/depot6_graveyard_walk_test.gd --fixed-fps 60 | GRAVEYARD WALK OK | all
 res://test/depot6_old_concrete_test.gd | DEPOT6 OLD CONCRETE OK | all
 res://test/depot6_workshop_strip_test.gd --fixed-fps 60 | DEPOT6 WSTRIP OK | all
 res://test/depot6_annex_test.gd --fixed-fps 60 | DEPOT6 ANNEX OK | all
 res://test/depot6_bar_test.gd --fixed-fps 60 | DEPOT6 BAR OK | all
+res://test/depot6_phones_test.gd | DEPOT6 PHONES OK | all
+res://test/depot6_bus_stop_test.gd --fixed-fps 60 | DEPOT6 BUS STOP OK | all
 res://test/depot6_heat_node_test.gd --fixed-fps 60 | DEPOT6 HEAT NODE OK | all
+res://test/depot6_wild_plots_test.gd --fixed-fps 60 | DEPOT6 WILD PLOTS OK | all
+res://test/depot6_infra_test.gd --fixed-fps 60 | DEPOT6 INFRA OK | all
+res://test/depot6_relief_test.gd --fixed-fps 60 | DEPOT6 RELIEF OK | all
+res://test/depot6_pond_test.gd --fixed-fps 60 | DEPOT6 POND OK | all
+res://test/depot6_water_station_test.gd --fixed-fps 60 | DEPOT6 WATER STATION OK | all
+res://test/depot6_water_valve_test.gd --fixed-fps 60 | DEPOT6 WATER VALVE OK | all
 res://test/depot6_heat_traces_test.gd | DEPOT6 HEAT TRACES OK | all
 res://test/depot6_roof_walk_test.gd --fixed-fps 60 | DEPOT6 ROOF WALK OK | all
 res://test/movement_test.gd --fixed-fps 60 | MOVEMENT OK | all
@@ -89,16 +99,20 @@ res://test/bag_test.gd | BAG OK | all
 res://test/pickup_hud_test.gd --fixed-fps 60 | PICKUP HUD OK | all
 res://test/bag_travel_test.gd | BAG_TRAVEL OK | all
 res://test/vehicles_test.gd | VEHICLES OK | all
+res://test/folding_bike_test.gd | FOLDING BIKE OK | all
 res://test/cable_test.gd | CABLE OK | all
 res://test/stove_test.gd | STOVE OK | all
 res://test/strip_test.gd | STRIP OK | all
 res://test/dismantle_test.gd | DISMANTLE OK | all
 res://test/station_looks_test.gd | STATION LOOKS OK | all
+res://test/manhole_art_test.gd | MANHOLE ART OK | all
+res://test/manhole_test.gd --fixed-fps 60 | MANHOLE OK | all
 res://test/scrap_station_test.gd | SCRAP_STATION OK | all
 res://test/bed_test.gd | BED OK | all
 res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
 res://test/cellar_sounds_test.gd | CELLAR_SOUNDS OK | all
 res://test/acoustics_test.gd | ACOUSTICS OK | all
+res://test/hall_clanks_test.gd | HALL CLANKS OK | all
 res://test/annex_sounds_test.gd | ANNEX_SOUNDS OK | all
 res://test/muffle_test.gd | MUFFLE OK | all
 res://test/phone_test.gd | PHONE OK | all
@@ -109,6 +123,7 @@ res://test/lombard_test.gd | LOMBARD OK | all
 res://test/shop_test.gd | SHOP OK | all
 res://test/news_test.gd | NEWS OK | all
 res://test/heat_test.gd | HEAT OK | all
+res://test/karma_test.gd | KARMA OK | all
 res://test/elevator_test.gd | ELEVATOR OK | all
 res://test/raid_test.gd | RAID OK | all
 res://test/raid_watch_test.gd --fixed-fps 60 | RAID WATCH OK | all
@@ -155,6 +170,8 @@ res://test/guard_patrol_test.gd --fixed-fps 60 | GUARD PATROL OK | all
 res://test/guard_brain_test.gd | GUARD BRAIN OK | all
 res://test/guard_duo_test.gd | GUARD DUO OK | all
 res://test/guard_places_test.gd | GUARD PLACES OK | all
+res://test/depot6_alertness_test.gd | DEPOT6 ALERTNESS OK | all | lock=net
+res://test/guard_edge_test.gd | GUARD EDGE OK | all
 res://test/guard_bribe_test.gd --fixed-fps 60 | GUARD BRIBE OK | all
 res://test/guard_corner_hearing_test.gd | GUARD CORNER OK | all
 res://test/guard_touch_test.gd | GUARD TOUCH OK | all
@@ -164,6 +181,7 @@ res://test/cuff_scene_test.gd | CUFF SCENE OK | all
 res://test/guard_model_test.gd | GUARD MODEL OK | all
 res://test/guard_merge.gd | GUARD MERGE OK | all
 res://test/guard_draw_range_test.gd | GUARD DRAW RANGE OK | all
+res://test/depot6_entries_test.gd --fixed-fps 60 | DEPOT6 ENTRIES OK | all
 res://test/depot6_loot_test.gd | DEPOT6 LOOT OK | all
 res://test/loot_daily_test.gd | LOOT DAILY OK | all
 res://test/exit_markers_test.gd | EXIT MARKERS OK | all
@@ -222,11 +240,13 @@ res://test/depot6_gallery_photo_test.gd | DEPOT6_GALLERY_PHOTO OK | all
 res://test/depot6_metal_photo_test.gd | DEPOT6_METAL_PHOTO OK | all
 res://test/depot6_surroundings_test.gd | DEPOT6_SURROUNDINGS OK | all
 res://test/depot6_hall_lamp_lights_test.gd | DEPOT6_HALL_LAMP_LIGHTS OK | all
+res://test/depot6_waking_lamps_test.gd | DEPOT6_WAKING_LAMPS OK | all
 res://test/depot6_foundry_glass_test.gd | DEPOT6_FOUNDRY_GLASS OK | all
 res://test/depot6_moon_patches_test.gd | DEPOT6_MOON_PATCHES OK | all | moonlight of the halls is stale: run godot --headless --path godot -s res://tools/bake_moon_patches.gd
 res://test/retro_pass_test.gd | RETRO_PASS OK | all
 res://test/pause_watch_test.gd | PAUSE WATCH OK | all | lock=net
 res://test/depot6_catenary_test.gd | DEPOT6 CATENARY OK | all
+res://test/depot6_footbridge_test.gd --fixed-fps 60 | DEPOT6 FOOTBRIDGE OK | all
 res://test/plots_sample_test.gd | PLOTS_SAMPLE OK | all
 res://test/plots_site_test.gd | PLOTS_SITE OK | all
 res://test/plots_daylight_test.gd | PLOTS_DAYLIGHT OK | all
@@ -256,4 +276,6 @@ res://test/pgr_watch_test.gd --fixed-fps 60 | PGR WATCH OK | all
 res://test/perf_places_test.gd --fixed-fps 60 | PERF PLACES OK | script+exit
 res://test/loot_roll_test.gd | LOOT ROLL OK | all
 res://test/net_loot_roll_test.gd | NET LOOT ROLL OK | all | lock=net
+res://test/net_manhole_test.gd | NET MANHOLE OK | all | lock=net
 res://test/export_data_test.gd | EXPORT DATA OK | all | a raw data file type is missing from include_filter in export_presets.cfg: the downloaded game would not have it
+res://test/depot6_search_routes_test.gd | SEARCH ROUTES OK | all

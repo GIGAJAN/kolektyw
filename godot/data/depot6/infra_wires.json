@@ -1,0 +1,2 @@
+{ "_comment": "Written by tools/depot_infra_shapes.py, never by hand: x, z of the middle of each wire of infra.json.",
+  "mid": [[-34.673, -12.085], [-34.621, -10.89], [-47.912, -11.969], [-47.935, -10.781], [-81.708, -11.457], [-81.666, -10.64], [67.377, 85.464], [57.707, 81.191]] }

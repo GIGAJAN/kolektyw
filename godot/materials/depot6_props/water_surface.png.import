@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cy7c16mi2g5oh"
-path="res://.godot/imported/bike.png-bd95786c3c489b5ba52b214171f2e93a.ctex"
+uid="uid://blj7rd4beo76t"
+path="res://.godot/imported/water_surface.png-a540f1c99acdc1293efb1af47efe678b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://materials/garage/bike.png"
-dest_files=["res://.godot/imported/bike.png-bd95786c3c489b5ba52b214171f2e93a.ctex"]
+source_file="res://materials/depot6_props/water_surface.png"
+dest_files=["res://.godot/imported/water_surface.png-a540f1c99acdc1293efb1af47efe678b.ctex"]
 
 [params]
 

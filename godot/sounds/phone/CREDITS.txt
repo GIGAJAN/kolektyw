@@ -1,0 +1,3 @@
+call_rails.ogg, call_home.ogg, call_dead_line.ogg (the handset of the night call, #1133):
+real recordings, CC0, by Kenney / OpenGameArt / Freesound authors, through the npm package game-sound-effects 0.2.6.
+Mixed and put through a "cheap plastic telephone" filter for this game.

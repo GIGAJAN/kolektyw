@@ -65,6 +65,10 @@ static func _chair(c: Dictionary, uc: float, vc: float, sit: float) -> void:
 
 # --- kinds --------------------------------------------------------------------------------------------------------
 
+# Where a telephone really got drawn, for the ringing ones (#1150, depot6_phones.gd): {pos, floor, zone}. Cleared by
+# Depot6OfficeProps.place before it furnishes, so it holds this depot's desks only.
+static var phones: Array = []
+
 static func _desk(c: Dictionary, p: Dictionary, w: float, d: float, h: float, rng: RandomNumberGenerator) -> void:
 	_b(c, 0.0, 0.4, 0.0, d, 0.0, h - 0.05, "varnish")
 	_b(c, w - 0.4, w, 0.0, d, 0.0, h - 0.05, "varnish")
@@ -75,6 +79,9 @@ static func _desk(c: Dictionary, p: Dictionary, w: float, d: float, h: float, rn
 	if p.get("phone", true):  # black bakelite phone with its handset on top
 		_b(c, 0.3, 0.5, 0.35, 0.53, h, h + 0.08, "phone")
 		_b(c, 0.28, 0.52, 0.4, 0.46, h + 0.08, h + 0.11, "phone")
+		var r := _rect(c, 0.28, 0.52, 0.35, 0.53)
+		phones.append({"pos": Vector3((r[0] + r[1]) * 0.5, float(c["fy"]) + h + 0.07, (r[2] + r[3]) * 0.5),
+				"floor": float(c["fy"]), "zone": (c["z"] as Depot6Zone).zone_name})
 	if rng.randf() < 0.8:
 		_b(c, w - 0.85, w - 0.5, 0.2, 0.42, h, h + 0.012, "paper")
 	if rng.randf() < 0.5:

@@ -61,7 +61,7 @@ station platform, locomotive shed (south). A PR that breaks a limit is not merge
    or merging beyond that only where the numbers of §2 show a problem (CLAUDE.md, performance rule 2).
 6. **Railings and gratings are textures, not bars:** one quad with a small alpha-tested railing texture per walkway
    side, gratings as a texture on the slab. Bars made of boxes would cost tens of thousands of triangles.
-7. **No new real lights.** Hall lamps, the cupola glow, gate lamps: fake glow + light pool, as `lamps.js`. Exception: the cobra sodium lamps outside get a real `SpotLight3D` each (team decision on #478; fades out past ~35 m), since #693 with hard shadows (at most 4 of them light any measured view; worst measured view under 850 draws), plus one weak warm bulb inside the gatehouse.
+7. **No new real lights.** Hall lamps, the cupola glow, gate lamps: fake glow + light pool, as `lamps.js`. Exception: the cobra sodium lamps outside get a real `SpotLight3D` each (team decision on #478; fades out past ~35 m), since #693 with hard shadows (at most 4 of them light any measured view; worst measured view under 850 draws), plus one weak warm bulb inside the gatehouse. Three dead ones (`"wake"` in `lamps.json`, #1131) keep their light switched off until the alertness level lights them: group `waking_lamps`, `wake(level, instant)`.
    The station bar «ПРОМИЛЬЧИК» (#1123, `depot6_bar.gd`, spot in `data/depot6/bar.json`: a house with an open-able front door, accepted by a person) has its own five small lamps, two with shadows; the room's reach only the room while you are outside.
    Moonlight indoors (#581): `depot6_moon_patches.gd` draws the lit triangles once more, added on top, from a baked map per hall
    (`data/depot6/moon_patches.json`), plus one mesh of shafts a hall: all halls together at most +28 draws and +4.9 k triangles in a view, about 0.6 s at load.
@@ -97,6 +97,11 @@ Parallel only where the files differ (column "Files").
 | **7** | **Guards and loot**: routes for the new layout, gatehouse guards, AI levels and grid for multi-level, loot by risk | st · high, then dev · medium (loot) | `src/data/depot6Guards.js`, `depot6Loot.js`, `src/raid/depot6/guards*.js` | AI ≤ 2 ms; a raid is playable start to escape |
 | **8** | **Switch**: `depot6` becomes `depot`, old unused files removed, new places in the moodboard | dev · medium | shared: `locations.js`, `MOODBOARD.md` | game starts in the new depot |
 | **9** | Optimisation only if a viewpoint is over budget after 6–7 (numbers in the PR) | dev · medium | whatever the numbers point at | all viewpoints in budget |
+
+**Footbridge (#724):** `levels.json` `kladka` (deck 7.2 m, one free span over all tracks), `stKladkaS` (from the platform), `stKladkaN`
+(towards the east gate); zone `footbridge` (metal floor). It carries the overhead wires (`TRACTION.md` §9). No patrol goes over it, only a
+guard who is after somebody. It made the platform walkable for guards, so `shells.json` `nav.platformHop` lets them hop on and off its
+edge. Test: `godot/test/depot6_footbridge_test.gd`.
 
 Order: 1 → 2 → 3 → 4 → 5 → (6a ‖ 6b ‖ 6c ‖ 6d) → 7 → 8. Stage 1 can run beside stage 2 (different files).
 Every stage ends with something you can walk through at `?debug&scene=depot6&at=x,z`.

@@ -79,7 +79,7 @@ func _capsule_blocked(x: float, z: float) -> bool:
 	q.shape = shape
 	q.transform = Transform3D(Basis.IDENTITY, Vector3(x, 0.12 + 0.85, z))
 	q.exclude = [_player.get_rid()]
-	return not _space.intersect_shape(q, 1).is_empty()
+	return not _space.intersect_shape(q, WorldLayers.BODY).is_empty()
 
 func _test_spawn() -> void:
 	var p := _player.global_position
@@ -226,7 +226,7 @@ func _test_cells() -> void:
 	_check(lak != null and wag != null, "cells lakiernia / hale missing")
 	if lak == null or wag == null:
 		return
-	_check(_builder.cells.cells.size() == 6, "expected 6 cells (lakiernia, hale, kuznia, odlewnia, sprez, wezel), have %d" % _builder.cells.cells.size())
+	_check(_builder.cells.cells.size() == 7, "expected 7 cells (lakiernia, hale, kuznia, odlewnia, sprez, wezel, suw), have %d" % _builder.cells.cells.size())
 	_player.global_position = Vector3(31.5, 0.02, 33)  # outside the east gate, far from every hall
 	_builder.update_cells()
 	for c in _builder.cells.cells:
@@ -437,7 +437,7 @@ func _capsule_blocked_at(x: float, feet: float, z: float) -> bool:
 	q.shape = shape
 	q.transform = Transform3D(Basis.IDENTITY, Vector3(x, feet + 0.85, z))
 	q.exclude = [_player.get_rid()]
-	return not _space.intersect_shape(q, 1).is_empty()
+	return not _space.intersect_shape(q, WorldLayers.BODY).is_empty()
 
 # Height of the first solid thing under (x, z), looking down from 3 m (under the roof walk); -1 = nothing.
 func _top_at(x: float, z: float) -> float:

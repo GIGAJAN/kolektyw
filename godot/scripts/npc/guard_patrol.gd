@@ -24,6 +24,9 @@ const WORLD_MASK := 1     # what he walks on and bumps into (physics layer "worl
 const GUARD_LAYER := 2    # his own layer: rays and the player's body do not hit him yet (the brain decides when they should)
 const RADIUS := 0.3       # = the navmesh agent (shells.json "nav")
 const HEIGHT := 1.8
+const EDGE_REACH := 0.02  # m: _slide() looks this far round him for what holds him ...
+const EDGE_HEIGHTS := [0.4, 0.8, 1.2, 1.5]   # ... at these heights
+const EDGE_STEP := 0.005  # m: how far it moves him off it
 
 var guard_id := ""
 var variant := "kaban"
@@ -45,6 +48,8 @@ var visits := {}              # route index -> how many times he got there
 var _state := "patrol"        # patrol | pause | goto | hold
 var _idx := 0
 var _speed := 1.05
+var _own_pace := 0.0       # walk_speed before set_pace
+var _hurrying := false   # until the next route point (hurry)
 var _running := false
 var _target := Vector3.ZERO
 var _arrived := false
@@ -68,17 +73,23 @@ static func create(def: Dictionary, tuning_cfg: Dictionary, night := true) -> Gu
 	g.start_index = int(def.get("start", 0))
 	g.tuning = tuning_cfg
 	g.torch_on = night
-	for p in def.get("route", []):
+	g.route = parse_route(def.get("route", []))
+	return g
+
+## A route of guards.json ({x, z, pause_s, look_yaw}) as `route` wants it.
+static func parse_route(points: Array) -> Array:
+	var out: Array = []
+	for p: Dictionary in points:
 		var yaw := NAN
 		if p.has("look_yaw"):
 			yaw = deg_to_rad(float(p["look_yaw"]))
-		g.route.append({"pos": Vector3(float(p["x"]), 0.0, float(p["z"])), "pause": float(p.get("pause_s", 0.0)), "yaw": yaw})
-	return g
+		out.append({"pos": Vector3(float(p["x"]), 0.0, float(p["z"])), "pause": float(p.get("pause_s", 0.0)), "yaw": yaw})
+	return out
 
 func _ready() -> void:
 	add_to_group("guard")
 	collision_layer = 1 << (GUARD_LAYER - 1)
-	collision_mask = WORLD_MASK
+	collision_mask = WORLD_MASK | WorldLayers.MESH
 	floor_snap_length = 0.2
 	var shape := CapsuleShape3D.new()
 	shape.radius = RADIUS
@@ -95,7 +106,9 @@ func _ready() -> void:
 	agent.path_desired_distance = float(tuning.get("pathDesired", 0.35))
 	agent.target_desired_distance = float(tuning.get("arriveRadius", 0.5))
 	agent.avoidance_enabled = false
+	agent.path_search_max_polygons = 0  # no limit, as Depot6Nav.path(): the default stops short on a long way
 	add_child(agent)
+	agent.link_reached.connect(_on_link)
 	model = GUARD_SCENE.instantiate() as RailwayGuard
 	model.variant = variant
 	add_child(model)
@@ -150,9 +163,25 @@ func resume_route(nearest := true) -> void:
 			if d < best:
 				best = d
 				_idx = i
+	_hurrying = false
 	_running = false
 	_speed = walk_speed
 	_go_to_waypoint()
+
+## His strolling pace times `k`, from now on (the depot's alarm, #1131); 1 = his own again.
+func set_pace(k: float) -> void:
+	if _own_pace <= 0.0:
+		_own_pace = walk_speed
+	walk_speed = _own_pace * k
+	if _state == "patrol" and not _running and not _hurrying:
+		_speed = walk_speed
+		_play_move()
+
+## A brisk walk to the route point he is heading for now, his own pace again from there on (#1131).
+func hurry(speed: float) -> void:
+	_hurrying = true
+	_speed = maxf(walk_speed, speed)
+	_play_move()
 
 func set_running(on: bool) -> void:
 	_running = on
@@ -194,11 +223,40 @@ func step(dt: float) -> void:
 		_:
 			_step_walk(dt)
 	velocity.y -= float(tuning.get("gravity", 9.8)) * dt
-	move_and_slide()
+	_slide(dt)
 	if is_on_floor() and velocity.y < 0.0:
 		velocity.y = 0.0
 	if _state == "patrol" or _state == "goto":
 		_watch_stuck(dt)
+
+# move_and_slide, plus a way out of a Godot trap (#1130): when he touches the upright edge of a box (a wagon's corner, a post) at
+# exactly his own radius, the engine stops the whole move but reports only the floor, so nothing slides him off and he stands
+# there for good at full `velocity`. A real wall takes the velocity away, so speed without movement means the trap.
+func _slide(dt: float) -> void:
+	var was := global_position
+	move_and_slide()
+	var speed := _flat(velocity).length()
+	if speed < 0.1 or _flat(global_position - was).length() > speed * dt * 0.1:
+		return
+	# Ask what is beside him and step a few millimetres off it. With spheres: a capsule (or cylinder) is blind to the edge here.
+	var ball := SphereShape3D.new()
+	ball.radius = RADIUS + EDGE_REACH
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = ball
+	q.collision_mask = collision_mask
+	q.exclude = [get_rid()]
+	for h: float in EDGE_HEIGHTS:
+		q.transform = Transform3D(Basis.IDENTITY, global_position + Vector3(0.0, h, 0.0))
+		var hit := get_world_3d().direct_space_state.get_rest_info(q)
+		var off := _flat(hit.get("normal", Vector3.ZERO))
+		if off.length() > 0.5:   # not the floor or a ceiling
+			global_position += off.normalized() * EDGE_STEP
+			return
+
+# A link in the walkable mesh leads over an edge (the platform of depot 6, #724): up = he hops, down = he just walks off it.
+func _on_link(d: Dictionary) -> void:
+	if (d["link_exit_position"] as Vector3).y > global_position.y + 0.3 and is_on_floor():
+		velocity.y = float(tuning.get("hopSpeed", 4.6))
 
 func _step_walk(dt: float) -> void:
 	var pos := global_position
@@ -241,6 +299,9 @@ func _reached() -> void:
 		model.play("idle")
 		arrived.emit()
 		return
+	if _hurrying:
+		_hurrying = false
+		_speed = walk_speed
 	visits[_idx] = int(visits.get(_idx, 0)) + 1
 	waypoint_reached.emit(_idx)
 	var p: Dictionary = route[_idx]
