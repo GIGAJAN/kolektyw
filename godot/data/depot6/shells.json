@@ -244,7 +244,12 @@
     "yard": ["magazyn", "rampa", "budkaWag", "waga"],
     "shed": ["lokomotywownia", "piaskownica"],
     "heatNode": ["wezel"],
-    "water": ["suw", "osadniki"]
+    "water": ["suw", "osadniki"],
+    "worksPower": ["kotlarnia", "elektrownia", "nastElek"],
+    "worksStore": ["sklad2"],
+    "worksBogie": ["halaWoz"],
+    "worksMotor": ["garCiez", "dyspoz"],
+    "worksCanteen": ["stolowka", "laznia"]
   },
 
   "cells": {
@@ -278,7 +283,7 @@
     "_comment": "Zones switch off by distance with GeometryInstance3D.visibility_range_end (docs/DEPOT6_BUILD.md 3.2). Fog ends at ~50 m, so a zone is hidden when its NEAREST point is farther than 'range' (the generator adds the half-diagonal of each mesh, because Godot measures to the mesh centre). 'halls' keeps a longer range: the 10 m brick shells and the saw roofs are the silhouette of the map and must not pop.",
     "range": 60,
     "margin": 5,
-    "zoneRange": { "halls": 90, "foundry": 75, "shed": 75, "rolling": 75, "base": 0, "bounds": 0 },
+    "zoneRange": { "halls": 90, "foundry": 75, "shed": 75, "rolling": 75, "worksPower": 90, "worksStore": 90, "worksBogie": 75, "base": 0, "bounds": 0 },
     "noShadow": ["base", "ground", "tracks", "heatNode", "cell_wezel"],
     "_noShadowComment": "heatNode, cell_wezel (#1103): one plain box throws the whole building's moon shadow (depot6_heat_node.gd), so its many small meshes need not.",
     "cell": 40,

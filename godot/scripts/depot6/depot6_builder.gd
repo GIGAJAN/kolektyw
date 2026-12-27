@@ -39,6 +39,7 @@ var yard := {}  # stage 6d (#508): warehouse yard props, ramp steps, weighbridge
 var yard_slabs := {}  # paving of the warehouse yard (Depot6YardSlabs.build), read by the tests
 var shed := {}  # stage 6d: loco shed props and the sand tower (Depot6Shed.build)
 var foundry_yard := {}  # scrap yard, tank farm, pump house, pipe bridges (#506 B): counts, dropped props, routes, read by the test
+var works := {}  # the new works buildings (Depot6Works.build, #1163): leaves, locked rooms, stairs; read by the doors and the tests
 var levels := {}  # stage 5: slabs, stairs, ladders, pits, tunnels (Depot6Levels.build), read by the tests
 var nav := Depot6Nav.new()  # walkable mesh for the guards, baked at runtime (#535)
 var guards := Depot6Guards.new()  # patrolling guards, spawned when the mesh is ready (#538)
@@ -188,7 +189,7 @@ func _build() -> void:
 	var depot2 := GameData.load_data("depot2")
 	var st: Dictionary = cfg["streaming"]
 	var zone_cell: Dictionary = st["zoneCell"]
-	var names := (cfg["zones"] as Dictionary).keys() + ["base", "ground", "tracks", "rolling", "fences", "trees", "old", "bounds", "levels", "footbridge", "bar", "busStop"]
+	var names := (cfg["zones"] as Dictionary).keys() + ["base", "ground", "tracks", "rolling", "fences", "trees", "old", "bounds", "levels", "footbridge", "bar", "busStop", "worksYard"]
 	for n in names:
 		zones[n] = Depot6Zone.new(n, cfg, float(zone_cell.get(n, st["cell"])))
 
@@ -206,7 +207,7 @@ func _build() -> void:
 	# 1. walls, roofs and doors of the buildings
 	var skip: Array = cfg["skip"]
 	var items: Array = (bld["ITEMS"] as Array).filter(func(it): return not skip.has(it["id"]))
-	var buildings: Array = items.filter(func(it): return (cfg["wallKinds"] as Array).has(it["kind"]) and not (cfg["props"] as Array).has(it["id"]) and not (cfg.get("oldModels", {}) as Dictionary).has(it["id"]))
+	var buildings: Array = items.filter(func(it): return not it.has("works") and (cfg["wallKinds"] as Array).has(it["kind"]) and not (cfg["props"] as Array).has(it["id"]) and not (cfg.get("oldModels", {}) as Dictionary).has(it["id"]))
 	var rects := []
 	for it in buildings:
 		rects.append_array(Depot6Walls.rects_of(it, cfg))
@@ -217,13 +218,17 @@ func _build() -> void:
 	for it in items:
 		zone_cache[it["id"]] = zone_of_id.call(it["id"])
 	Depot6Walls.emit_walls(segs, doors, func(r): return zone_cache[r["id"]], cfg)
-	var cobra := Depot6CobraLamps.build(GameData.load_data("depot6/lamps"), rects, func(id: String): return zone_cache[id])  # #478
+	var cobra := Depot6CobraLamps.build(GameData.load_data("depot6/lamps"), rects + Depot6Works.rects(), func(id: String): return zone_cache[id])  # #478
 	Depot6Skins.build(items, func(id): return zone_cache[id], cfg)  # whole-building shapes and their porches (#804)
 	Depot6WallDetails.build(func(id): return zone_cache[id], cfg)  # gutters, gate leaves, signs, cables, junk (#477 B)
 	for r in rects:
 		if not Depot6Roofs.in_group(String(r["id"]), cfg):
 			Depot6Roofs.roof_for(zone_cache[r["id"]], r, cfg)
 	var group_roofs := Depot6Roofs.group_roofs(items, func(id): return zone_cache[id], cfg)
+	rects.append_array(Depot6Works.rects())  # their own walls and roofs come from depot6_works.gd (#1163)
+	doors.append_array(Depot6Works.outer_doors())
+	works = Depot6Works.build(func(id: String) -> Depot6Zone: return zone_cache[id], cfg)
+	Depot6Works.add_locked(self, works)
 	var roof_ladders := Depot6RoofWalk.ladders(self, group_roofs, cfg)  # over the hall roof, tooth by tooth
 
 	# 2. patches, dock, bund, shelter, containers, tanks, chimneys
@@ -306,6 +311,7 @@ func _build() -> void:
 	yard = Depot6Yard.build(zones["yard"], bld["ITEMS"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # hut, warehouse, ramp steps, weighbridge (#508)
 	shed = Depot6Shed.build(zones["shed"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # loco shed interior and the sand tower (#508)
 
+	works["yard"] = Depot6WorksYard.build(zones["worksYard"])  # lorries, the old boiler, the slab path (#1163)
 	Depot6Catenary.build(zones, cfg)  # overhead traction wires and their masts, zone "catenary" (#767)
 	Depot6GatehouseLight.props(zone_cache["portiernia"], GameData.load_data("depot6/lamps")["gatehouse"])  # window bars and the bulb (#693)
 	var office_lamps: Dictionary = GameData.load_data("depot6/lamps")["office"]
@@ -366,6 +372,8 @@ func _build_levels(lv: Dictionary, tracks: Array, rects: Array, zone_cache: Dict
 		for k in heights:
 			if _is_member(String(k), id):
 				h = float(heights[k])
+		if Depot6Works.has(id):
+			h = float(r["h"])
 		blds.append({"rect": Rect2(r["x0"], r["z0"], r["x1"] - r["x0"], r["z1"] - r["z0"]), "h": h, "id": id})
 	var zone_at := func(x: float, z: float) -> Depot6Zone:
 		for b in blds:
