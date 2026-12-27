@@ -127,8 +127,6 @@ func _test_arrivals(lv: Dictionary) -> void:
 					spots.append(r.get_center())
 		if s["id"] == "kladkaOs":  # the footbridge over the basins (#1125) has concrete blocks for steps; depot6_water_station_test.gd walks up them
 			spots.append(Vector2(r.position.x + 0.5, r.get_center().y))
-		if spots.is_empty() and s["id"] == "estCiep":  # the heat pipe deck: its ladder stood by the old boiler house (#1163), no way up for now
-			continue
 		_check(not spots.is_empty(), "walkway %s (%.1f m) has no stairs and no ladder" % [s["id"], h])
 		for p in spots:
 			var fy := _floor_y(p.x, p.y, h + 1.5)

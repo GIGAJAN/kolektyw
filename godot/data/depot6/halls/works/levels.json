@@ -1,6 +1,7 @@
 {
   "ELEVATED": [
     {"id": "kotE", "label": "galeria przy ścianie elektrowni", "rect": {"x0": -4.6, "x1": -3.35, "z0": 84.6, "z1": 92.0}, "h": 7, "rails": ["x0", "z0", "z1"], "railGaps": [{"x0": -4.7, "x1": -4.5, "z0": 85.3, "z1": 86.3}, {"x0": -4.7, "x1": -4.5, "z0": 88.9, "z1": 89.9}], "posts": false, "girder": {"t": 0.06, "down": 0.32}},
+    {"id": "kotPod", "label": "podest za drzwiami z pomostu", "rect": {"x0": -13.65, "x1": -12.0, "z0": 83.5, "z1": 85.25}, "h": 5, "rails": ["z0", "z1", "x1"], "railGaps": [{"x0": -12.95, "x1": -12.05, "z0": 85.1, "z1": 85.4}], "posts": false, "girder": {"t": 0.06, "down": 0.32}},
     {"id": "kotP1", "label": "mostek z rurą, cały", "rect": {"x0": -13.65, "x1": -4.6, "z0": 85.3, "z1": 86.3}, "h": 7, "rails": ["z0", "z1"], "railGaps": [{"x0": -11.9, "x1": -10.95, "z0": 86.2, "z1": 86.4}], "posts": false, "girder": {"t": 0.06, "down": 0.32}},
     {"id": "kotB1", "label": "rygiel między mostkami", "rect": {"x0": -11.6, "x1": -11.25, "z0": 86.3, "z1": 88.9}, "h": 7, "rails": [], "posts": false},
     {"id": "kotP2W", "label": "mostek z rurą, zerwany, zachód", "rect": {"x0": -13.65, "x1": -9.4, "z0": 88.9, "z1": 89.9}, "h": 7, "rails": ["z0", "z1"], "railGaps": [{"x0": -11.9, "x1": -10.95, "z0": 88.8, "z1": 89.0}], "posts": false, "girder": {"t": 0.06, "down": 0.32}},
@@ -23,6 +24,8 @@
   ],
   "LADDERS": [
     {"id": "drKot0", "rect": {"x0": -7.05, "x1": -6.45, "z0": 93.7, "z1": 94.3}, "to": 3.1, "exit": [-5.6, 3.1, 94.0], "face": [1, 0]},
+    {"id": "drKotP", "rect": {"x0": -12.0, "x1": -11.2, "z0": 83.7, "z1": 84.5}, "to": 5},
+    {"id": "drKotPg", "rect": {"x0": -12.85, "x1": -12.05, "z0": 84.5, "z1": 85.3}, "to": 7, "from": 5},
     {"id": "drKotE", "rect": {"x0": -4.3, "x1": -3.7, "z0": 92.3, "z1": 92.9}, "to": 7, "from": 3.1},
     {"id": "drKotG", "rect": {"x0": -4.3, "x1": -3.7, "z0": 85.1, "z1": 85.7}, "to": 10.4, "from": 7, "exit": [-4.0, 10.4, 86.5], "face": [1, 0]},
     {"id": "drEle0", "rect": {"x0": 1.0, "x1": 1.6, "z0": 86.2, "z1": 86.8}, "to": 3.1, "exit": [0.1, 3.1, 86.5], "face": [-1, 0]},

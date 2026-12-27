@@ -190,7 +190,7 @@ func _build() -> void:
 	var depot2 := GameData.load_data("depot2")
 	var st: Dictionary = cfg["streaming"]
 	var zone_cell: Dictionary = st["zoneCell"]
-	var names := (cfg["zones"] as Dictionary).keys() + ["base", "ground", "tracks", "rolling", "fences", "trees", "old", "bounds", "levels", "footbridge", "bar", "busStop", "worksYard", "worksTunnel"]
+	var names := (cfg["zones"] as Dictionary).keys() + ["base", "ground", "tracks", "rolling", "fences", "trees", "old", "bounds", "levels", "footbridge", "bar", "busStop", "worksYard", "worksTunnel", "worksWalks"]
 	for n in names:
 		zones[n] = Depot6Zone.new(n, cfg, float(zone_cell.get(n, st["cell"])))
 
@@ -314,6 +314,7 @@ func _build() -> void:
 	yard = Depot6Yard.build(zones["yard"], bld["ITEMS"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # hut, warehouse, ramp steps, weighbridge (#508)
 	shed = Depot6Shed.build(zones["shed"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # loco shed interior and the sand tower (#508)
 
+	Depot6Walks.build(zones["worksWalks"], func(id: String) -> Depot6Zone: return zone_cache[id])  # pipes, conveyor and channel lids of the works (#1165)
 	works["yard"] = Depot6WorksYard.build(zones["worksYard"])  # lorries, the old boiler, the slab path (#1163)
 	Depot6Catenary.build(zones, cfg)  # overhead traction wires and their masts, zone "catenary" (#767)
 	Depot6GatehouseLight.props(zone_cache["portiernia"], GameData.load_data("depot6/lamps")["gatehouse"])  # window bars and the bulb (#693)

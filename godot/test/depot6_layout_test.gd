@@ -30,6 +30,7 @@ func _initialize() -> void:
 		_doorways(b)
 		_gable(b)
 	_high()
+	_walks()
 	_strip()
 	_lorries()
 	_lamps()
@@ -167,14 +168,68 @@ func _runs() -> void:
 		var r := _rd(e["rect"])
 		for m: Array in mine:
 			_check(not r.intersects((m[1] as Rect2).grow(-0.05)), "%s stands in %s" % [e["id"], m[0]])
-		if e["id"] == "estCiep":
-			_check(is_equal_approx(r.end.x, -14.0), "the old heat pipe rack ends at x %.1f, not on the boiler house wall" % r.end.x)
 	for t: Array in a["TREES"]:
 		for m: Array in mine:
 			_check(not (m[1] as Rect2).grow(1.0).has_point(Vector2(t[0], t[1])), "a tree stands in %s" % m[0])
 	_check(map["maxX"] >= 100, "map")
 
 # --- walls: windows and openings ----------------------------------------------------------------------------------------------------------------
+
+# The pipe walkways outside (#1165): every pipe has both ends in a wall, a roof or another pipe, a post stands in no road, gateway or
+# door, and neither deck nor pipe comes before a window.
+func _walks() -> void:
+	var d := Depot6Walks.data()
+	var boxes := []  # [box, name]
+	for p: Dictionary in d["pipes"]:
+		var a: Array = p["a"]
+		var ends := []
+		if p["axis"] == "y":
+			ends = [Vector3(p["at"][0], a[0], p["at"][1]), Vector3(p["at"][0], a[1], p["at"][1])]
+		elif p["axis"] == "x":
+			ends = [Vector3(a[0], p["at"][1], p["at"][0]), Vector3(a[1], p["at"][1], p["at"][0])]
+		else:
+			ends = [Vector3(p["at"][0], p["at"][1], a[0]), Vector3(p["at"][0], p["at"][1], a[1])]
+		boxes.append([AABB(ends[0], ends[1] - ends[0]).grow(float(p["r"])), "pipe"])
+	for i in (d["pipes"] as Array).size():
+		var box: AABB = (boxes[i][0] as AABB).grow(-float(d["pipes"][i]["r"]))
+		for e: Vector3 in [box.position, box.end]:
+			var ok := e.y < 0.3
+			for k in boxes.size():
+				ok = ok or (k != i and (boxes[k][0] as AABB).grow(0.02).has_point(e))
+			for it: Dictionary in _items:
+				for q: Dictionary in it.get("parts", [it["rect"]] if it.has("rect") else []):
+					ok = ok or (it["kind"] != "lot" and _rd(q).has_point(Vector2(e.x, e.z)))
+			_check(ok, "a pipe ends in the air at %s" % e)
+	var lv := GameData.load_data("depot6/levels")
+	for e: Dictionary in lv["ELEVATED"]:
+		if not String(e["id"]).begins_with("pom") or e.has("host") or String(e["id"]).begins_with("pomWag"):
+			continue
+		var r := _rd(e["rect"])
+		boxes.append([AABB(Vector3(r.position.x, float(e["h"]) - 0.3, r.position.y), Vector3(r.size.x, 1.3, r.size.y)), e["id"]])
+		for at: float in e.get("postsAt", []):
+			var post := Rect2(at - 0.1, r.position.y, 0.2, r.size.y) if r.size.x > r.size.y else Rect2(r.position.x, at - 0.1, r.size.x, 0.2)
+			for road: Rect2 in Depot6YardProps.road_rects(GameData.load_data("depot6/areas")["ROADS"]):
+				_check(not road.intersects(post), "%s: a post at %.1f stands in the road" % [e["id"], at])
+			for q: Dictionary in Depot6Works.outer_doors():
+				var way := Rect2(float(q["c"]) - 2.5, q["a"], 5.0, float(q["b"]) - float(q["a"])) if q["axis"] == "z" else Rect2(q["a"], float(q["c"]) - 2.5, float(q["b"]) - float(q["a"]), 5.0)
+				_check(not way.grow(0.2).intersects(post), "%s: a post at %.1f stands before a door" % [e["id"], at])
+	var glass := []  # [box, name]
+	for b: Dictionary in _d["BUILDINGS"]:
+		for w: Dictionary in b["walls"]:
+			for g: Dictionary in w.get("windows", []):
+				var h: Array = Depot6Works.window_hole(g)
+				var z := Depot6Works.axis_of(w) == "z"
+				glass.append([AABB(Vector3(w["c"], h[2], h[0]) if z else Vector3(h[0], h[2], w["c"]), Vector3(0, h[3] - h[2], h[1] - h[0]) if z else Vector3(h[1] - h[0], h[3] - h[2], 0)), "%s %s" % [b["id"], w["side"]]])
+	for g: Dictionary in Depot6FoundryGlass.windows():
+		var z: bool = g["side"] in ["W", "E"]
+		var half := float(g["w"]) * 0.5
+		var top := float(g["y1"]) + float(g["rise"]) - float(g["y0"])
+		glass.append([AABB(Vector3(g["c"], g["y0"], float(g["at"]) - half) if z else Vector3(float(g["at"]) - half, g["y0"], g["c"]), Vector3(0, top, half * 2.0) if z else Vector3(half * 2.0, top, 0)), "foundry " + String(g["name"])])
+	var cv: Dictionary = d["conveyor"]
+	boxes.append([AABB(Vector3(cv["x"][0], 0, cv["z"][0]), Vector3(float(cv["x"][1]) - float(cv["x"][0]), 5.7, float(cv["z"][1]) - float(cv["z"][0]))), "conveyor"])
+	for b: Array in boxes:
+		for g: Array in glass:
+			_check(not (b[0] as AABB).grow(FRAME - 0.01).intersects(g[0]), "%s hangs on a window of %s" % [b[1], g[1]])
 
 static func _hit(a: Array, b: Array, m := 0.0) -> bool:
 	return a[0] < b[1] + m and a[1] > b[0] - m and a[2] < b[3] + m and a[3] > b[2] - m

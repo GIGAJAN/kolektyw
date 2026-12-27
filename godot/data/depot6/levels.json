@@ -70,18 +70,12 @@
       "h": 7,
       "label": ""
     },
-    {
-      "id": "estCiep",
-      "rect": {
-        "x0": -24,
-        "x1": -14,
-        "z0": 80.9,
-        "z1": 82.1
-      },
-      "h": 5,
-      "label": "estakada ciepłociągu",
-      "postsAt": [-23.9, -19.0, -14.3]
-    },
+    {"id": "pomG", "label": "pomost z rurami: przybudówka, kotlarnia, nastawnia", "rect": {"x0": -50.4, "x1": -0.7, "z0": 100.7, "z1": 101.9}, "h": 5.25, "rails": ["z0", "z1", "x0", "x1"], "railGaps": [{"x0": -50.35, "x1": -49.25, "z0": 101.8, "z1": 102}, {"x0": -29, "x1": -27.8, "z0": 101.8, "z1": 102}, {"x0": -2.35, "x1": -1.05, "z0": 100.6, "z1": 100.8}], "postsAt": [-48.2, -44, -39.5, -34.5, -30.7, -24.3, -18.2, -13.6, -5.4, -0.9], "girder": {"t": 0.06, "down": 0.3}},
+    {"id": "pomN", "label": "wejście z pomostu do nastawni", "rect": {"x0": -2.4, "x1": -1.0, "z0": 100.0, "z1": 100.7}, "h": 5.25, "rails": ["x0", "x1"], "posts": false, "girder": {"t": 0.06, "down": 0.3}},
+    {"id": "pomO", "label": "pomost do odlewni", "rect": {"x0": -29.0, "x1": -27.8, "z0": 101.9, "z1": 109.0}, "h": 5.25, "rails": ["x0", "x1"], "postsAt": [108.6], "girder": {"t": 0.06, "down": 0.3}},
+    {"id": "pomOw", "label": "podest w odlewni", "rect": {"x0": -29.4, "x1": -27.4, "z0": 109.4, "z1": 111.0}, "host": "odlewnia", "h": 5.25, "rails": ["x0", "x1", "z1"], "postsAt": [-29.3, -27.5], "girder": {"t": 0.06, "down": 0.3}},
+    {"id": "pomW", "label": "łącznik z pomostem sprężarkowni", "rect": {"x0": -50.4, "x1": -49.2, "z0": 101.9, "z1": 103.7}, "h": 5.5, "rails": ["x1", "z1"], "posts": false, "girder": {"t": 0.06, "down": 0.3}},
+    {"id": "pomK", "label": "pomost kuźnia – kotlarnia", "rect": {"x0": -23.7, "x1": -14.0, "z0": 83.6, "z1": 84.8}, "h": 5.0, "rails": ["z0", "z1", "x0"], "postsAt": [-23.55, -19.0], "girder": {"t": 0.06, "down": 0.3}},
     {
       "id": "estPow",
       "rect": {
@@ -91,6 +85,7 @@
         "z1": 112
       },
       "h": 5.5,
+      "railGaps": [{"x0": -50.6, "x1": -50.3, "z0": 102.35, "z1": 103.65}],
       "label": ""
     },
     {
@@ -244,6 +239,11 @@
       },
       "to": 5.5
     },
+    {"id": "drPomS", "rect": {"x0": -38.4, "x1": -37.6, "z0": 99.9, "z1": 100.7}, "to": 5.25},
+    {"id": "drPomP", "rect": {"x0": -19.4, "x1": -18.6, "z0": 99.9, "z1": 100.7}, "to": 5.25},
+    {"id": "drPomO", "rect": {"x0": -27.8, "x1": -27.0, "z0": 104.6, "z1": 105.4}, "to": 5.25},
+    {"id": "drPomK", "rect": {"x0": -20.9, "x1": -20.1, "z0": 84.8, "z1": 85.6}, "to": 5.0},
+    {"id": "drOdlP", "rect": {"x0": -28.8, "x1": -28.0, "z0": 111.0, "z1": 111.8}, "to": 5.25, "host": "odlewnia"},
     {
       "id": "drZb",
       "rect": {

@@ -88,6 +88,8 @@ func _gaps(builder: Node3D, segs: Array) -> Array:
 		_add_rect(out, r, true, 0.0, float(GameData.load_data("depot6/buildings")["ANNEX"]["doorTop"]), "workshop")
 	for g: Dictionary in (builder.get("works") as Dictionary)["gaps"]:
 		_add(out, g["axis"], g["a"], g["b"], g["c0"], g["c1"], g["y"], g["top"], "works")
+	for g: Dictionary in Depot6Walks.data()["doors"]:  # from a pipe walkway into the foundry (#1165)
+		_add(out, g["axis"], g["a"], g["b"], g["c0"], g["c1"], g["y"], g["top"], "works")
 	var c: Dictionary = GameData.load_data("depot6/buildings")["ANNEX"]["cellarDoor"]  # at the foot of the annex stairs, bolted from the corridor behind it (#1164)
 	out.append({"axis": "z", "a": c["z0"], "b": c["z1"], "c0": float(c["x"]) - 0.075, "c1": float(c["x"]) + 0.075, "y": c["y"], "top": c["top"], "from": "tunnel"})
 	out.append((builder.get("bar") as Depot6Bar).door_gap())  # LAST: a door's number is the same on every computer

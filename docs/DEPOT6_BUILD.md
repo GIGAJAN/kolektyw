@@ -108,6 +108,11 @@ wears the ground on top, so roads and trees know nothing of it. The old tunnel a
 in `levels.json` (`stBiuro*` flights with `wall`, `biuroS*` half landings, `holes` in the floors) and `office.json` `railings`. The annex cellar door
 opens only from the corridor (`SwingDoor.only_from`, `depot6_doors.gd`). Test: `depot6_under_test.gd` walks all of it.
 
+**Pipe walkways of the works (#1165):** decks `pom*` and ladders `drPom*` are in `levels.json` (inside the boiler works: `kotPod`), pipes, wall plates,
+manhole lids, the conveyor and the foundry's high door in `works_walks.json`, built by `depot6_walks.gd`. The foundry wall is a baked shape: `hole` in
+`shells.json` skins cuts the door out of it, `windows` out of the strip behind. `depot6_layout_test.gd` checks ends, posts and windows,
+`depot6_walks_test.gd` walks it.
+
 **New works buildings (#1162; stage 1a #1163):** the old boiler house, foreman's office, canteen, material store, company garage, paint store and
 bogie yard are gone (what they held and where it goes: `DEPOT6_WORKS_INVENTORY.md`). The new ones are one data file, `godot/data/depot6/works.json`:
 walls with windows and openings, partitions, floors, stairs, roofs, and `rooms` (`closed` = the door says "Zamknięte"). `depot6_works.gd` builds it with

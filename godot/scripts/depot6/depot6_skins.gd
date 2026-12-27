@@ -9,6 +9,7 @@
 #   at          optional: where the shape's origin stands, [x, y, z] in map metres, instead of the corner. A shape's points lie
 #               within 16 m of its origin (the .bin's numbers go no further), so a high or far wall needs its own.
 #   out         optional: which way the shape's front (+z) looks: N (as modelled, the default) | S | W | E.
+#   hole        optional: a door cut out of a wall along x, [x0, x1, y0, y1] in map metres (#1165). The strip behind it: "windows".
 #   pieces      optional: several shapes, [{set, piece, only, at, out}, ...], one per wall, instead of the one above.
 #   porch       boxes [x0, x1, y0, y1, z0, z1] in map metres, colliders. The shape itself is look only.
 # The wall colliders never change. Doors, junk at the wall foot and lamps keep working from the same records.
@@ -133,3 +134,6 @@ static func build(items: Array, zone_of: Callable, cfg: Dictionary) -> void:
 			var r: Dictionary = it["rect"]
 			var at: Array = p.get("at", [r["x0"], 0.0, r["z0"]])
 			Depot6Shapes.place(zone, String(p["set"]), String(p["piece"]), {"o": Vector2(at[0], at[2]), "vv": OUT[p.get("out", "N")], "fy": float(at[1])})
+			if p.has("hole"):
+				var last: Dictionary = zone.shapes[-1]  # a wall is one layer
+				last["layer"] = Depot6Walks.cut(last["layer"], Transform3D(Basis(Vector3.UP, last["yaw"]), last["pos"]), p["hole"])
