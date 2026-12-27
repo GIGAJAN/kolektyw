@@ -1,0 +1,14 @@
+{
+  "_comment": "The new works buildings (#1163) for everything that reads ITEMS: ground map, trees, dirt, index. What they are made of: ../../works.json; test/depot6_layout_test.gd checks that both say the same.",
+  "ITEMS": [
+    {"id": "kotlarnia", "kind": "new", "works": true, "label": "kotlarnia", "rect": {"x0": -14, "x1": -3, "z0": 76, "z1": 100}, "doors": [[-14, 94.2, -14, 95.3], [-10.5, 100, -6.5, 100, 4.2], [-10.2, 76, -6.8, 76, 3.8]]},
+    {"id": "elektrownia", "kind": "new", "works": true, "label": "elektrownia", "rect": {"x0": -3, "x1": 8, "z0": 76, "z1": 93}, "doors": [[8, 85.35, 8, 87.85, 3.0], [-0.1, 93, 1.0, 93], [-3, 90.6, -3, 91.8]]},
+    {"id": "nastElek", "kind": "new", "works": true, "label": "nastawnia elektrowni", "rect": {"x0": -3, "x1": 3.5, "z0": 93, "z1": 100}, "doors": [[-0.1, 100, 1.0, 100]]},
+    {"id": "sklad2", "kind": "new", "works": true, "label": "magazyn z modelarnią", "rect": {"x0": -96, "x1": -65, "z0": 109, "z1": 131}, "parts": [{"x0": -96, "x1": -78, "z0": 109, "z1": 131}, {"x0": -78, "x1": -65, "z0": 109, "z1": 115}, {"x0": -78, "x1": -65, "z0": 125, "z1": 131}], "doors": [[-78, 117.35, -78, 119.65, 2.5], [-78, 121.5, -78, 124.1, 2.4], [-70.15, 115, -69.05, 115], [-68.35, 125, -67.25, 125]]},
+    {"id": "halaWoz", "kind": "new", "works": true, "label": "hala wózków", "rect": {"x0": -4, "x1": 8.5, "z0": 26, "z1": 65}, "parts": [{"x0": -4, "x1": 8.5, "z0": 26, "z1": 60}, {"x0": -4, "x1": 4, "z0": 60, "z1": 65}], "doors": [[-4, 26.45, -4, 29.55, 5.4], [-4, 33.45, -4, 36.55, 5.4], [-4, 40.45, -4, 43.55, 5.4], [-0.6, 60, 0.6, 60], [-4, 60.35, -4, 61.45]], "through": ["s1", "s2", "s3"]},
+    {"id": "garCiez", "kind": "new", "works": true, "label": "garaże", "rect": {"x0": 17.5, "x1": 25.5, "z0": 90, "z1": 113}, "doors": [[17.5, 93.4, 17.5, 97.2, 3.6], [17.5, 98.5, 17.5, 102.3, 3.6], [17.5, 103.6, 17.5, 107.4, 3.6], [17.5, 108.7, 17.5, 112.5, 3.6], [18.35, 90, 19.45, 90]]},
+    {"id": "dyspoz", "kind": "new", "works": true, "label": "dyspozytornia", "rect": {"x0": 19.5, "x1": 25.5, "z0": 113, "z1": 119}, "doors": [[19.5, 114.75, 19.5, 115.85]]},
+    {"id": "stolowka", "kind": "new", "works": true, "label": "stołówka", "rect": {"x0": 17.5, "x1": 25.5, "z0": 51, "z1": 73}, "doors": [[17.5, 60.45, 17.5, 61.85], [25.5, 52.05, 25.5, 53.15]]},
+    {"id": "laznia", "kind": "new", "works": true, "label": "łaźnia", "rect": {"x0": 19.5, "x1": 25.5, "z0": 73, "z1": 81}, "doors": [[19.5, 78.95, 19.5, 80.05]]}
+  ]
+}
