@@ -1,0 +1,1 @@
+clank_*.ogg (depot 6 halls, #1137): mixed from real CC0 recordings by Kenney and by authors on OpenGameArt and Freesound, through the npm package game-sound-effects 0.2.6.

@@ -49,7 +49,7 @@ static func _pts(a: Array) -> PackedVector2Array:
 
 ## The floor name (a stealth.json SURFACES key) at world point `p`.
 func surface_at(p: Vector3) -> String:
-	if p.y > float(_cfg["upstairsHeight"]):
+	if p.y - Depot6Relief.at(p.x, p.z) > float(_cfg["upstairsHeight"]):
 		return String(_cfg["upstairs"])   # a slab, a deck, a stair: indoors
 	var q := Vector2(p.x, p.z)
 	var half_gauge := float(_shell["gauge"]) * 0.5

@@ -464,7 +464,7 @@ func _case_depot6() -> void:
 		q.exclude = own
 		var walls := space.intersect_shape(q, 4)
 		_check(walls.is_empty(), "(7) %s is inside something: %s" % [str(at), str(walls.map(func(h): return (h["collider"] as Node).get_path()))])
-		var path := NavigationServer3D.map_get_path(map, start, at, true)
+		var path := Depot6Nav.path_on(map, start, at)  # as the guards search: map_get_path gives up after 4096 polygons
 		var gap := INF if path.is_empty() else Vector2(path[-1].x - at.x, path[-1].z - at.z).length()
 		_check(gap <= 1.2, "(7) %s cannot be walked to from the start (path ends %.1f m short)" % [str(at), gap])
 	# A real cuffing there, by the guard's own brain: the bag is emptied and nothing is stored anywhere.

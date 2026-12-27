@@ -12,7 +12,7 @@ const LootRoll := preload("res://scripts/loot_roll.gd")
 const NIGHTS := 1000
 const SEED := 4242
 # area -> wanted average share of the value in %, as planned in #1099
-const SHARES := {"gate": 10.0, "halls": 25.0, "workshops": 20.0, "foundry": 10.0, "office": 20.0, "loco": 10.0, "trafo": 5.0}
+const SHARES := {"gate": 10.0, "halls": 25.0, "workshops": 20.0, "foundry": 10.0, "office": 20.0, "loco": 10.0, "trafo": 5.0, "water": 5.0}
 const SLACK := 3.0                  # share points either way (#1099's; the person allows 5)
 const SWING := [0.5, 1.5]           # one area's night (without the exceptional things) over its own average
 const SWING_NIGHTS := 0.9           # ... on at least this share of the nights

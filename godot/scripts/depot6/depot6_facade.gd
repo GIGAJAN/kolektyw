@@ -174,7 +174,7 @@ static func _windows(s: Dictionary, ops: Array, F: Dictionary, cfg: Dictionary, 
 	var h: float = s["h"]
 	var a0: float = s["a0"]
 	var a1: float = s["a1"]
-	if col == "rust" or a1 - a0 < 2.0:
+	if col == "rust" or a1 - a0 < 2.0 or (cfg["blindWalls"] as Array).has("%s:%s" % [s["r"]["id"], s["side"]]):
 		return res
 	var tall := h >= float(F["tallMinH"])
 	if not tall and h < float(F["lowMinH"]):

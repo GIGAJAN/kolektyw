@@ -40,6 +40,7 @@ inventory={
 
 3d_physics/layer_1="world"
 3d_physics/layer_3="dog"
+3d_physics/layer_5="mesh"
 3d_physics/layer_8="interact"
 
 [shader_globals]

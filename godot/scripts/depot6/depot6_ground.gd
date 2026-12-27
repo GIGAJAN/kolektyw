@@ -31,6 +31,9 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 	var bushes := []
 	var yard := Depot6YardSlabs.yard_rect(areas)  # paved with slabs (Depot6YardSlabs): earth under them, no road boxes inside
 	var road_holes := holes + [yard]
+	var flat := holes.duplicate()  # where places melt into each other (#1147) no patch may end in a step: the ground plane under them has their look
+	for q: Array in (GameData.load_data("depot6/ground").get("blend", {}) as Dictionary).get("flat", []):
+		flat.append(Rect2(q[0], q[1], float(q[2]) - float(q[0]), float(q[3]) - float(q[1])))
 	for a in areas["AREAS"]:
 		var colour: Variant = (g["areaColor"] as Dictionary).get(a["kind"])
 		if colour == null:
@@ -38,7 +41,7 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 		if a["kind"] != "cemetery":  # the gravel patch keeps its own tile
 			colour = GROUND
 		var r: Dictionary = a["rect"]
-		zone.box_cut(r["x0"], r["x1"], 0.0, float(GameData.load_data("depot6/yard_slabs")["earthTop"]) if a["kind"] == "yardGround" else float(top["area"]), r["z0"], r["z1"], colour, holes, false)
+		zone.box_cut(r["x0"], r["x1"], 0.0, float(GameData.load_data("depot6/yard_slabs")["earthTop"]) if a["kind"] == "yardGround" else float(top["area"]), r["z0"], r["z1"], colour, flat, false)
 		if a["kind"] == "thicket":  # a few low bushes so the patch is not a plain rectangle
 			for i in int(g["bushes"]["count"]):
 				var w := 1.2 + rng.randf() * 1.6
@@ -49,8 +52,10 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 				for attempt in int(g["bushes"]["tries"]):  # draw again while the spot is on a track
 					x = r["x0"] + 2.0 + rng.randf() * (r["x1"] - r["x0"] - 4.0)
 					z = r["z0"] + 1.5 + rng.randf() * (r["z1"] - r["z0"] - 3.0)
+					var bush := Rect2(x - w / 2.0, z - d / 2.0, w, d)
 					ok = _clear_of_tracks(x, z, float(g["bushes"]["trackClear"]) + maxf(w, d) / 2.0, tracks) \
-						and not keep.any(func(k: Rect2) -> bool: return k.grow(1.2).intersects(Rect2(x - w / 2.0, z - d / 2.0, w, d)))
+						and not keep.any(func(k: Rect2) -> bool: return k.grow(1.2).intersects(bush)) \
+						and not (a.get("clear", []) as Array).any(func(q: Array) -> bool: return bush.intersects(Rect2(q[0], q[2], q[1] - q[0], q[3] - q[2])))  # the water works stand in this one (#1125)
 					if ok:
 						break
 				if not ok:
@@ -64,7 +69,8 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 		else:
 			_strip(zone, rd["pts"], rd["w"], top["road"], GROUND, road_holes)
 	for p in areas["PATHS"]:
-		_strip(zone, p["pts"], p["w"], top["path"], GROUND, holes)
+		if not p.get("winds", false):  # a winding path is drawn on the ground map only
+			_strip(zone, p["pts"], p["w"], top["path"], GROUND, holes)
 	return bushes
 
 static func _clear_of_tracks(x: float, z: float, clear: float, tracks: Array) -> bool:
