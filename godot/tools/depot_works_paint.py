@@ -30,6 +30,18 @@ def stairs(points, seed):
     return out
 
 
+def own_bricks(c, rgb, brick=0.5):
+    """The building's own tone, and sixty years of coal smoke on it: blacker the higher, in blotches as large as a room, washed off in streaks."""
+    at = c.o["place"]
+    tone, much = at.look["bricks"]
+    rgb = mix(rgb, tone, much * (0.5 + brick) * np.ones(c.u.shape))
+    high = (c.P[..., 1] - at.foot) / (at.top - at.foot)
+    old = 0.34 * high + 0.60 * c.n((1.7, 2.6, 1.7), 601, 3) + 0.30 * (c.n((0.25, 2.2, 0.25), 602, 3) - 0.5) + 0.10 * (c.fine - 0.5) + 0.10 * (brick - 0.5)
+    k = min(1.0, at.look["soot"])
+    rgb = mix(rgb, "BRICK_SOOT", (old > 0.38) * 0.38 * k)
+    return mix(rgb, "SOOT", ((old > 0.50) * 0.34 + (old > 0.62) * 0.22) * k)
+
+
 def wall(c, box, works=True, **o):
     at, rgb = c.o["place"], F.wall(c, box, **o)
     look = at.look
@@ -50,17 +62,16 @@ def wall(c, box, works=True, **o):
     rgb = np.where(here[..., None], new, rgb)
     # this building's own bricks, before anything is painted on them: each a little different
     brick = kit._hash(np.floor(px / 16 + 0.5 * (row % 2)), row, row * 0, 31)
-    tone, much = look["bricks"]
-    rgb = mix(rgb, tone, much * (0.4 + 1.2 * brick))
+    rgb = own_bricks(c, rgb, brick)
     # lettering, by hand, long ago: whitewash gone grey, eaten off brick by brick, washed away below and sooted over
     ink = np.zeros(c.u.shape)
     for i, (word, x, top, size, width) in enumerate(at.words):
         ink = np.maximum(ink, c.text(word, x - box[0], box[3] - top, size, width, seed=6 + i, wob=0.012))
     hold = 0.55 * c.n(0.30, 621, 3) + 0.25 * brick + 0.20 * c.n((0.05, 0.4, 0.05), 622, 2)
-    keep = (hold < 0.545) * 0.62 + (hold < 0.44) * 0.18            # two hard steps: faded, and what is left of the full coat
+    keep = (hold < 0.64) * 0.62 + (hold < 0.50) * 0.24            # two hard steps: faded, and what is left of the full coat
     joint = (py / F.COURSE - row) < 0.15
     paint = ramp(0.35 + 0.6 * (c.n(0.12, 623, 2) - 0.5) + 0.3 * (c.fine - 0.5), ["CONCRETE_DARK", "WHITEWASH_DARK", "SILICATE_LIGHT"])
-    rgb = mix(rgb, paint, ink * keep * np.where(joint, 0.45, 1.0) * (1 - 0.35 * np.clip(F.smoke(c), 0, 1)))
+    rgb = mix(rgb, paint, ink * keep * np.where(joint, 0.6, 1.0) * (1 - 0.35 * np.clip(F.smoke(c), 0, 1)))
     # cracks: dark, a hair wide, one edge pale where the brick has split
     for k, (pts, w) in enumerate(at.cracks):
         m = c.strokes([[(p - box[0], box[3] - q) for p, q in stairs(pts, 3 + k)]], w)
@@ -122,7 +133,7 @@ def jamb(c, foot=0.0, **_):
 
 
 def tooth(c, **_):
-    return F.trim(c)
+    return own_bricks(c, F.trim(c))
 
 
 OWN = dict(coping=coping, lintel=lintel, bed=bed, jamb=jamb, tooth=tooth)
@@ -142,8 +153,10 @@ def works(c, tag="wall", **o):
         return F.foundry(c, "works_wall", **o)
     if tag in OWN:
         return OWN[tag](c, **o)
-    return F.foundry(c, tag, **o)
+    rgb = F.foundry(c, tag, **o)
+    return own_bricks(c, rgb) if tag in SAME else rgb
 
 
+SAME = ("pier", "worn", "arch", "reveal", "soldier", "sill", "trim")
 F.PAINTERS["works_wall"] = lambda c, tag=None, **o: wall(c, **o)
 F.BRICKS = F.BRICKS + ("works_wall",)

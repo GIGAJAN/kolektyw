@@ -268,7 +268,8 @@ class Works(Sides):
             k = r.random()
             u = r.uniform(0.7, self.wide - 0.7)
             y = lowest() if k < 0.3 else self.over(u) - r.uniform(0.7, 1.8) if k < 0.6 else r.uniform(self.foot + 1, self.over(u))
-            w, h = r.uniform(0.45, 1.3), r.uniform(0.4, 1.0)
+            w = 0.35 + 1.75 * r.random() ** 2.2                       # many small ones, a few large
+            h = w * r.uniform(0.55, 1.0) + 0.1
             if self.fits(u, y, w, h):
                 # a hair off the brick grid, each its own: corners exactly in line with each other are more than triangles() can take
                 du, dy = 0.00037 * (len(out) + 1), 0.00023 * (len(out) + 1)
