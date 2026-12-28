@@ -1,11 +1,12 @@
-# The welded scrap frame round the loading picture (#1172). Pieces: materials/loading/frame_*.png, painted by
-# tools/bake_loading_frame.py. The bars are longer than any normal window: laid from the middle outwards, cut off by the
-# window and covered by the corners, so nothing is ever stretched or repeated.
+# The frame of scattered scrap and supper things round the loading picture (#1172). Pieces:
+# materials/loading/frame_*.png, painted by tools/bake_loading_frame.py. The rows along the edges are longer than any
+# normal window: laid from the middle outwards, cut off by the window and covered by the heaps in the corners, so nothing
+# is ever stretched or repeated.
 extends Control
 
 const DIR := "res://materials/loading/frame_%s.png"
 const PICTURE := Vector2(576, 432)   # the smallest picture (4:3) the frame is drawn for, in its own pixels
-const REACH := 22.0                  # how far in the bars come, in the same pixels: words stay out of there
+const REACH := 23.0                  # how far in the bottom row comes, in the same pixels: words stay out of there
 
 var _piece := {}
 
