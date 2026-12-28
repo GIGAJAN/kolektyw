@@ -6,6 +6,8 @@ extends Node
 const PaletteScript := preload("res://scripts/palette.gd")
 const GameData := preload("res://scripts/game_data.gd")
 
+const LoadingScreen := preload("res://scripts/loading_screen.gd")
+
 const FADE_SECONDS := 0.45  # same as views.js
 
 # The one place that says where home is (#826): the end of a raid, waking after a knock-out, a new game and the police
@@ -25,6 +27,7 @@ var fading := false
 var autostart := true  # go to the saved place on launch
 var pending_note := ""  # shown once the next place has faded in ("Przywiozłeś: ...", see raid_run.gd)
 
+var loading: LoadingScreen  # the picture between places (#1172)
 var _layer: CanvasLayer
 var _fade: ColorRect
 var last_note := ""  # the text of the latest note (tests read it)
@@ -53,6 +56,8 @@ func _ready() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_layer.add_child(_fade)
+	loading = LoadingScreen.new()
+	add_child(loading)
 	samples = (GameData.load_data("samples").get("samples", []) as Array).duplicate(true)
 	get_node("/root/GameState").state_replaced.connect(func() -> void: _before_visit = {})  # new game / load: nothing to put back
 	_start()
@@ -149,6 +154,7 @@ func _start() -> void:
 
 func go(id: String, spawn: String = "", fade := true) -> void:
 	var entry := _entry(id)
+	await _leave_loading()
 	if fading or entry.is_empty():
 		return
 	var sample := not PLACES.has(id)
@@ -160,7 +166,9 @@ func go(id: String, spawn: String = "", fade := true) -> void:
 	if fade:
 		await _fade_to(1.0)
 	var tree := get_tree()
-	var packed := load(entry["scene"]) as PackedScene
+	var path := str(entry["scene"])
+	var screen := fade and loading.wants(path.get_file().get_basename())  # launch (fade off) has the title menu over it
+	var packed: PackedScene = await loading.open(path) if screen else load(path) as PackedScene
 	var old := tree.current_scene
 	if old != null:
 		tree.root.remove_child(old)
@@ -187,7 +195,10 @@ func go(id: String, spawn: String = "", fade := true) -> void:
 	if not sample and id != "ps1_gallery":  # the debug gallery and the samples are never "where the save is"
 		gs.state["place"] = id
 		gs.save_game()
-	if fade:
+	if screen:
+		_fade.color.a = 0.0  # the picture covers everything by now
+		await loading.start()
+	elif fade:
 		await _fade_to(0.0)
 	if not sample:
 		clock.set_process(true)
@@ -205,6 +216,29 @@ func go_home() -> void:
 const TRAVEL_IDS := {"depot6": "depot", "pgr": "kolkhoz"}
 func arrived(scene_name: String) -> void:
 	current = TRAVEL_IDS.get(scene_name, scene_name)
+
+# The second half of a map trip (travel.gd, after arrived()): its owner dies with the old scene, so it happens here.
+func enter_trip(path: String, trip_minutes: int) -> void:
+	await _leave_loading()
+	if fading or not loading.wants(path.get_file().get_basename()):
+		get_tree().change_scene_to_file(path)
+		return
+	fading = true
+	_set_player_active(false)
+	var packed := await loading.open(path, trip_minutes)
+	get_tree().change_scene_to_packed(packed)
+	await get_tree().scene_changed
+	_set_player_active(false)
+	await loading.start()
+	fading = false
+	_set_player_active(true)
+
+# With friends a new move may come while the picture still waits for Space: it gives way.
+func _leave_loading() -> void:
+	if loading.can_dismiss():
+		loading.dismiss()
+		while fading:
+			await get_tree().process_frame
 
 # A short line of paper-coloured text in the lower third; replaces the one on screen.
 func show_note(text: String, seconds: float) -> void:
