@@ -51,7 +51,7 @@
       },
       "lampAtM": [-32.6, 5.45, 38.5],
       "noPlates": [[592, 217, 32, 20, 24], [386, 227, 15, 16, 18]],
-      "people": {"body": 0.75, "edge": 0.8, "edgeAboveM": 0.3}
+      "people": {"body": 0.75, "edgeAboveM": 0.3, "bellyM": 0.42, "coat": "RUST", "legs": "BRICK_SOOT", "back": "COPPER_DARK", "legEdge": "BRICK_RED"}
     }
   }
 }

@@ -1,8 +1,9 @@
 # Loading screen pictures (#1172), step 2 of 2: lights and paints the layers of tools/bake_loading_art.gd (run that first).
-#   python godot/tools/bake_loading_art.py <place> <folder with the layers> [out.png]
+#   python godot/tools/bake_loading_art.py <place> <folder with the layers> [out.png]  (ART_JSON=<file>: try other numbers)
 # Writes godot/materials/loading/<place>.png, 768x432, every pixel exactly one palette colour, and prints the numbers
 # the picture has to keep (size, colours, dark strip for the tip). All numbers: data/loading_art.json, "paint".
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -114,13 +115,12 @@ class Picture:
         lamp, moon = (self.layer(n, True).sum(-1) / white for n in ("light_lamp", "light_moon"))
         lamp = np.where(self.depth > 200, 0, lamp)
         x, y, z = np.moveaxis(self.world, -1, 0)
-        # The fixture and the downpipe throw a wedge of shadow up the wall that reads as a mistake: count the light there instead.
-        lx, ly, lz = self.cfg["lights"][-1]["at"]
-        wall = (np.abs(x - self.p["wet"]["wallXM"]) < 0.35) & (y > ly - 0.7) & (np.abs(z - lz) < 5)
-        far = np.sqrt((x - lx) ** 2 + (y - ly) ** 2 + (z - lz) ** 2)
-        near = wall & (far > 2) & (far < 4) & (lamp > 0.2)
-        guess = np.abs(x - lx) / np.maximum(far, 0.5) ** 1.8
-        lamp = np.where(wall, np.maximum(lamp, guess * np.median((lamp / guess)[near])), lamp)
+        if "plain" in p:
+            paint = self.age_plain(paint)
+        if "frost" in p:
+            paint = self.frost(paint)
+        if "wallXM" in p["wet"]:
+            lamp = self.fill_wedge(lamp)
         lamp = lamp * (1 - 0.93 * step(l["roofDarkFromM"], l["roofDarkToM"], y))  # the tin hood keeps the light off the eaves
         lamp = lamp ** l["power"]
         lamp = lamp / (lamp + l["half"])  # near the bulb it saturates, far out it still reaches
@@ -130,20 +130,107 @@ class Picture:
         h = p["haze"]
         k = self.steps((self.depth - h["fromM"]) / (h["toM"] - h["fromM"]), h["steps"]) * h["max"]
         c = c + (col(p["sky"]["mid"]) * 0.55 - c) * k[..., None]
+        if "windows" in p:
+            c = self.dim_windows(c, self.layer("albedo"))
         return np.where(self.sky[..., None], sky, c)
 
+    def fill_wedge(self, lamp):
+        """The fixture and the downpipe throw a wedge of shadow up the wall that reads as a mistake: count the light there instead."""
+        x, y, z = np.moveaxis(self.world, -1, 0)
+        lx, ly, lz = self.cfg["lights"][-1]["at"]
+        wall = (np.abs(x - self.p["wet"]["wallXM"]) < 0.35) & (y > ly - 0.7) & (np.abs(z - lz) < 5)
+        far = np.sqrt((x - lx) ** 2 + (y - ly) ** 2 + (z - lz) ** 2)
+        near = wall & (far > 2) & (far < 4) & (lamp > 0.2)
+        guess = np.abs(x - lx) / np.maximum(far, 0.5) ** 1.8
+        return np.where(wall, np.maximum(lamp, guess * np.median((lamp / guess)[near])), lamp)
+
+    def age_plain(self, paint):
+        """Blocks the place has no picture for yet (silos): rings, rust runs and damp, laid over the whole object."""
+        x, y, z = np.moveaxis(self.world, -1, 0)
+        for b in self.p["plain"]:
+            x0, x1, z0, z1 = b["box"]
+            on = (x > x0) & (x < x1) & (z > z0) & (z < z1) & (y > 0.1)
+            along = np.floor((x + z * 1.3) * 7) / 7
+            run = noise(along * 2.2, y * 0.22, self.p["seed"] + 5) * (0.5 + 0.5 * noise(along * 7, y * 0.5, self.p["seed"] + 6))
+            ring = (np.mod(y, b["ringM"]) < 0.10) * 0.45
+            k = np.clip(0.55 + run * 1.3 - ring, 0.2, 1.7)[..., None]
+            rust = (run > 0.42)[..., None]
+            paint = np.where(on[..., None], np.where(rust, paint * 0.6 + col("RUST") * 0.45, paint) * k, paint)
+        return paint
+
+    def frost(self, paint):
+        """Rime on what looks up at the sky: roofs, bonnets, boot lids, the tops of the weeds; thin and torn on the ground."""
+        f = self.p["frost"]
+        y = self.world[..., 1]
+        dx, dy = np.gradient(self.world, axis=1), np.gradient(self.world, axis=0)
+        n = np.cross(dx, dy)
+        up = np.abs(n[..., 1]) / np.maximum(np.linalg.norm(n, axis=-1), 1e-9)
+        x, z = self.world[..., 0], self.world[..., 2]
+        torn = fbm(np.floor(x * 14) / 14 * 1.7, np.floor(z * 14) / 14 * 1.7, self.p["seed"] + 21)
+        k = np.where(y > 0.3, step(0.45, 0.75, up) * (0.45 + torn), step(0.52, 0.72, torn) * f["ground"]) * (self.depth < f["farM"]) * (y < f["belowM"])
+        k = k * (np.linalg.norm(dx, axis=-1) < 0.3) * (np.linalg.norm(dy, axis=-1) < 1.2)  # not along outlines
+        return paint + (col("ALUMINIUM_LIGHT") - paint) * (np.clip(k, 0, 1) * f["strength"])[..., None]
+
+    def dim_windows(self, c, paint):
+        """The blocks behind the lot sleep: every window goes out but the few that "keep" names."""
+        w = self.p["windows"]
+        lit = (self.depth > w["fromM"]) & (paint.max(-1) > w["over"]) & ~self.sky
+        keep = np.zeros_like(lit)
+        for x, y in w["keep"]:
+            keep |= (np.abs(self.px - x) < 5) & (np.abs(self.py - y) < 5)
+        c = np.where((lit & ~keep)[..., None], col("CAB_GLASS") * 0.8, c)
+        return np.where((lit & keep)[..., None], col("TORCH_BULB") * w["glow"], c)
+
     def paint_people(self, c):
-        """Dark figures; the dog, in front of a black gate, gets a one pixel warm edge along its back."""
+        """Dark figures. The dog stands half in front of a black gate, half in front of a lit wall: a dull brown coat, a warm
+        edge on the side of the lamp and a black line round it keep its shape readable against both."""
+        if not self.cfg["figures"]:
+            return c
+        p = self.p["people"]
         raw = [np.asarray(Image.open(self.dir / f"{n}.png").convert("RGB")).astype(int) for n in ("albedo", "empty")]
         who = np.abs(raw[0] - raw[1]).sum(-1) > 0
-        edge = who & ~np.roll(who, 1, 1) | who & ~np.roll(who, 1, 0) & np.roll(who, -1, 1)
+        c = np.where(who[..., None], c * p["body"], c)
+        y = self.world[..., 1]
         for f in self.cfg["figures"]:
-            dog = np.linalg.norm(self.world - np.array(f["dog"]["at"]), axis=-1) < 0.95
-            edge &= dog & (self.world[..., 1] > self.p["people"]["edgeAboveM"])
-        c = np.where(who[..., None], c * self.p["people"]["body"], c)
-        return np.where(edge[..., None], col("COPPER_DARK") * self.p["people"]["edge"], c)
+            dog = who & (np.linalg.norm(self.world - np.array(f["dog"]["at"]), axis=-1) < 0.95)
+            fat = np.roll(dog, -1, 1) & np.roll(dog, 1, 1) | dog & (np.roll(dog, 1, 1) | np.roll(dog, -1, 1))
+            dog &= fat  # the lead, one pixel thin, is not the dog
+            round_it = (np.roll(dog, 1, 0) | np.roll(dog, -1, 0) | np.roll(dog, 1, 1) | np.roll(dog, -1, 1)) & ~dog & ~who
+            top = dog & ~np.roll(dog, 1, 0)
+            front = dog & ~np.roll(dog, 1, 1)
+            c = np.where(round_it[..., None], col("NEAR_BLACK"), c)
+            c = np.where(dog[..., None], np.where((y > p["bellyM"])[..., None], col(p["coat"]), col(p["legs"])), c)
+            c = np.where((top & (y > p["edgeAboveM"]))[..., None], col(p["back"]), c)
+            c = np.where((front & (y > p["edgeAboveM"]))[..., None], col(p["back"]), c)
+            c = np.where((front & (y <= p["edgeAboveM"]))[..., None], col(p["legEdge"]), c)
+        return c
+
+    def march(self, c, sky, on):
+        """What the wet ground shows where there is no single wall behind it: the mirrored ray, followed through the depth picture."""
+        eye = np.array(self.cfg["camera"]["at"][:3], float)
+        at = self.world[on]
+        ray = at - eye
+        ray /= np.linalg.norm(ray, axis=-1, keepdims=True)
+        ray[:, 1] *= -1
+        out = np.zeros_like(at)
+        todo = np.ones(len(at), bool)
+        f = self._axes()[3]
+        for t in np.geomspace(0.25, 140, 90):
+            q = at + ray * t
+            sx, sy = self.project(q)
+            i, j = np.clip(sy, 0, H - 1).astype(int), np.clip(sx, 0, W - 1).astype(int)
+            behind = (q - eye) @ f - self.depth[i, j]
+            hit = todo & (behind > 0) & (behind < 0.5 + t * 0.12) & (sy >= 0) & ~self.sky[i, j]
+            out[hit] = c[i, j][hit]
+            todo &= ~hit
+        out[todo] = sky[i, j][todo]
+        res = np.zeros_like(c)
+        res[on] = out
+        return res
 
     def paint_wet(self, c, sky):
+        if "wallXM" not in self.p["wet"]:
+            return self.paint_pools(c, sky)
         w = self.p["wet"]
         x, y, z = np.moveaxis(self.world, -1, 0)
         floor = (np.abs(y - w["floorM"]) < 0.06) & ~self.sky
@@ -175,13 +262,31 @@ class Picture:
         s = floor * np.clip(1 - np.abs(self.px - lx - (dash - 0.5) * 6) / np.maximum(wide, 1), 0, 1) * step(0.42, 0.62, dash)
         return c + col("SODIUM_LAMP") * (self.steps(s, 4) * w["streak"])[..., None]
 
+    def paint_pools(self, c, sky):
+        w = self.p["wet"]
+        x, y, z = np.moveaxis(self.world, -1, 0)
+        floor = (y > w["lowM"]) & (y < w["highM"]) & ~self.sky & (self.depth < w["farM"])
+        gx, gz = np.floor(x * 12) / 12, np.floor(z * 12) / 12
+        hollow = fbm(gx / w["sizeM"], gz / w["sizeM"], self.p["seed"] + 40, 4)
+        for px, pz, rx, rz in w["pools"]:  # the place's own puddles
+            hollow = np.maximum(hollow, 1.25 - 0.5 * np.hypot((x - px) / rx, (z - pz) / rz) + (hollow - 0.5) * 0.5)
+        pool = floor & (hollow > 1 - w["share"])
+        shiver = ((noise(gx * 6, gz * 6, self.p["seed"] + 70) - 0.5) * 5).astype(int)
+        mirror = self.march(c, sky, pool)
+        rows = np.clip(np.arange(H)[:, None] + shiver, 0, H - 1)
+        mirror = np.where(pool[rows, np.arange(W)][..., None], mirror[rows, np.arange(W)], mirror)
+        rim = floor & ~pool & (hollow > 1 - w["share"] - 0.05)
+        c = np.where(rim[..., None], c * 0.45, c)
+        return np.where(pool[..., None], c * (1 - w["strength"]) * 0.5 + mirror * w["strength"], c)
+
     def paint_lamp(self, c):
         x, y = (float(np.round(v)) for v in self.project(np.array(self.p["lampAtM"], float)))
         l = col(self.p["light"]["lampColor"])
         r = np.hypot(self.px - x, (self.py - y) * 1.15)
-        c = c + l * (self.steps(np.clip(1 - r / 46, 0, 1) ** 2, 5) * 0.30)[..., None]
-        head = (np.abs(self.px - x) < 6) & (np.abs(self.py - y) < 2)
-        c = np.where(((np.abs(self.px - x) < 8) & (np.abs(self.py - y) < 3))[..., None], col("SODIUM_LAMP"), c)
+        c = c + l * (self.steps(np.clip(1 - r / self.p["light"].get("haloPx", 46), 0, 1) ** 2, 5) * 0.30)[..., None]
+        gw, gh = self.p["light"].get("glassPx", [6, 2])
+        head = (np.abs(self.px - x) < gw) & (np.abs(self.py - y) < gh)
+        c = np.where(((np.abs(self.px - x) < gw + 2) & (np.abs(self.py - y) < gh + 1))[..., None], col("SODIUM_LAMP"), c)
         return np.where(head[..., None], col("FLASHLIGHT"), c)
 
     def line(self, c, pts, half, colour):
@@ -198,18 +303,22 @@ class Picture:
         return c
 
     def paint_near(self, c):
-        """The dark frame close to the eye: a leaning pole with its wires and the dead weeds at the edge of the pit."""
+        """The dark frame close to the eye: a leaning pole with its wires, torn chain-link, a tin garage, dead weeds."""
         rng = np.random.default_rng(self.p["seed"])
         n = self.p["near"]
         black, edge = col("NEAR_BLACK"), col("CAB_GLASS")
-        (fx, fy), (tx, ty) = n["pole"]
+        if "mesh" in n:
+            c = self.torn_mesh(c, n["mesh"])
+        if "garage" in n:
+            c = self.tin_garage(c, n["garage"])
         wire = lambda a, b, sag: [(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k + sag * 4 * k * (1 - k)) for k in np.linspace(0, 1, 40)]
-        for a, b, sag, h in n["wires"]:
+        for a, b, sag, h in n.get("wires", []):
             c = self.line(c, wire(a, b, sag), h, black)
-        c = self.line(c, [(fx, fy), (tx, ty)], n["poleHalf"], black)
-        for a, b, h in n["arms"]:
+        if "pole" in n:
+            c = self.line(c, n["pole"], n["poleHalf"], black)
+        for a, b, h in n.get("arms", []):
             c = self.line(c, [a, b], [h, h], black)
-        for x, y in n["insulators"]:
+        for x, y in n.get("insulators", []):
             c = self.line(c, [(x, y - 5), (x, y)], [1.6, 1.6], black)
             c[y - 5, x - 1:x + 1] = edge
         for _ in range(n["weeds"]):
@@ -221,6 +330,37 @@ class Picture:
             if rng.random() < 0.3:  # a dry seed head
                 c = self.line(c, [(x + lean, y - tall), (x + lean * 1.2, y - tall - 4)], [1.3, 0.6], black)
         return c
+
+    def torn_mesh(self, c, m):
+        """Chain-link right before the eye with a hole torn in it: you look at the place through the hole."""
+        ang = np.arctan2(self.py - m["at"][1], self.px - m["at"][0])
+        ragged = (noise(ang * 5 + 20, ang * 0 + 1, self.p["seed"] + 50) - 0.5) * m["ragged"]
+        r = np.hypot((self.px - m["at"][0]) / m["r"][0], (self.py - m["at"][1]) / m["r"][1]) + ragged
+        pull = np.exp(-np.maximum(r - 1, 0) * 3) * 7  # the wires hang slack towards the hole
+        u, v = self.px + np.sin(self.py / 23) * 2, self.py - pull * np.cos((self.px - m["at"][0]) / 90)
+        s = m["cell"]
+        wire = (np.mod(u + v, s) < 1.35) | (np.mod(u - v, s) < 1.35)
+        ends = np.mod(np.floor((u + v) / s) + np.floor((u - v) / s) * 3, 5) / 5 * m["frayed"]
+        on = wire & (r > 1 + ends * 0.6)
+        c = np.where(on[..., None], col("NEAR_BLACK"), c)
+        lit = on & (np.mod(u + v, s) < 1.35) & (np.mod(u - v, s) < 1.35)
+        c = np.where(lit[..., None], col("GLASS_DIRTY") * 0.7, c)
+        for a, b, h in m["bars"]:
+            c = self.line(c, [a, b], h, col("NEAR_BLACK"))
+        return c
+
+    def tin_garage(self, c, g):
+        """The corner of a welded tin garage at the edge of the picture: pressed ribs, a low gable, rust from the ground up."""
+        x0, x1 = g["x"]
+        top = g["top"] + (self.px - x0) * g["slope"]
+        on = (self.px >= x0) & (self.px < x1) & (self.py > top) & (self.py < g["foot"] + (self.px - x0) * g["footSlope"])
+        rib = np.mod(self.px - x0, g["rib"])
+        shade = np.where(rib < 2, 0.35, np.where(rib < 4, 1.5, 1.0))
+        rust = fbm(self.px / 9, self.py / 26, self.p["seed"] + 60) + (self.py - g["top"]) / (g["foot"] - g["top"]) * 0.35 > 0.72
+        coat = np.where(rust[..., None], col("RUST"), col(g["paint"])) * (shade * g["light"] * np.clip(1.25 - (self.px - x0) / (x1 - x0), 0.2, 1))[..., None]
+        c = np.where(on[..., None], coat, c)
+        roof = (self.px >= x0 - 5) & (np.abs(self.py - top) < 3)
+        return np.where(roof[..., None], col("NEAR_BLACK"), c)
 
     def finish(self, c):
         b = self.p["bottom"]
@@ -273,7 +413,7 @@ def check(img):
 
 if __name__ == "__main__":
     place = sys.argv[1]
-    cfg = json.loads((ROOT / "data/loading_art.json").read_text(encoding="utf-8"))[place]
+    cfg = json.loads((Path(os.environ.get("ART_JSON", ROOT / "data/loading_art.json"))).read_text(encoding="utf-8"))[place]
     out = Path(sys.argv[3]) if len(sys.argv) > 3 else ROOT / "materials/loading" / f"{place}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     img = Picture(cfg, sys.argv[2]).bake()

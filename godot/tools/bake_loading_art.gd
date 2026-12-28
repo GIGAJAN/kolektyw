@@ -34,7 +34,7 @@ func _run() -> void:
 	var cfg: Dictionary = GameData.load_data("loading_art")[place]
 	root.get_node("Places").set("autostart", false)
 	root.get_node("Menu").queue_free()
-	root.get_node("GameState").state["minutes"] = 1320.0
+	root.get_node("GameState").state["minutes"] = float(cfg.get("clock", 1320))
 	Depot6Guards.dog_seed = 1  # the same men with the same dogs on the same spots every time
 	Depot6Guards.dog_chance_override = 1.0
 	Depot6Guards.roll_places = false
@@ -47,8 +47,16 @@ func _run() -> void:
 	player.set_physics_process(false)
 	for i in 90:
 		await process_frame
+	if cfg.has("stage"):  # the allotments' elevator, built as far as this
+		_scene.get_node("ElevatorSite").call("set_stage", int(cfg["stage"]))
+	for i in 5:
+		await process_frame
 	paused = true
 	_stage(player)
+	if "nodes" in args:
+		_scene.print_tree_pretty()
+	for n: String in cfg.get("hide", []):
+		(_scene.get_node(n) as Node3D).visible = false
 	for f: Dictionary in cfg.get("figures", []):
 		_put(f)
 	root.disable_3d = false
@@ -63,7 +71,7 @@ func _run() -> void:
 			if only == "all" or n in only.split(","):
 				_look(cfg["scout"][n])
 				await _shot("scout_" + n)
-		quit(0)
+		_end()
 		return
 	_look(cfg["camera"])
 	root.debug_draw = Viewport.DEBUG_DRAW_UNSHADED
@@ -80,11 +88,16 @@ func _run() -> void:
 		(_scene.find_child(String(f["node"]), true, false) as Node3D).visible = false
 	root.debug_draw = Viewport.DEBUG_DRAW_UNSHADED
 	await _shot("empty")
-	quit(0)
+	_end()
+
+# The farm never comes back from quit() with software Vulkan; every picture is on the disk by now.
+func _end() -> void:
+	OS.kill(OS.get_process_id())
 
 # Everything of the game that is not the place itself goes away: hands, HUD, screen effects, every light, fog and distance fading.
 func _stage(player: Node3D) -> void:
 	player.visible = false
+	_scene.process_mode = Node.PROCESS_MODE_DISABLED  # nothing may switch its own lamps on again
 	for n in root.find_children("*", "CanvasLayer", true, false):
 		n.free()
 	for n in _scene.find_children("*", "Light3D", true, false):
