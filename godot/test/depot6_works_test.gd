@@ -85,7 +85,7 @@ func _skinned() -> void:
 			if w["side"] in sides or "%s%d" % [w["side"], int(w["c"])] in sides:
 				_skinned_wall(b, w)
 	for b: Dictionary in Depot6Works.data()["BUILDINGS"]:
-		if b["id"] in ["kotlarnia", "elektrownia"]:
+		if b["id"] in ["kotlarnia", "elektrownia", "nastElek"]:
 			_check((looks.get(b["id"], {}).get("walls", {}) as Dictionary).size() == (b["walls"] as Array).size(), "%s wants all its outer walls baked" % b["id"])
 
 func _skinned_wall(b: Dictionary, w: Dictionary) -> void:

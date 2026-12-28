@@ -57,7 +57,8 @@
     "soot": 1.0,
     "damp": 1.0,
     "walls": {
-      "E": {}
+      "E": {},
+      "N": {"seed": 6143, "glass": {"smashed": 0.28, "cracked": 0.14, "papered": 0.04, "tin": 0.5}, "gone": 0.9}
     }
   }
 }
