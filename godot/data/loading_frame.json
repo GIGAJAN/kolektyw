@@ -1,0 +1,23 @@
+{
+  "_comment": "The frame round the loading screen picture (#1172): scrap and a guard's supper swept to the edges of a dark bench, painted by tools/bake_loading_frame.py (the things themselves: tools/loading_junk_things.py) into materials/loading/frame_*.png. 1 unit = 1 hard pixel. colours = names from palette.gd that may appear.",
+  "seed": 1172,
+  "exposure": 0.42,
+  "dither": 0.03,
+  "light": {"dir": [-0.38, -0.68, 0.62], "ambient": 0.22, "strength": 1.05},
+  "shadow": 4,
+  "bench": {"colour": "ROBINIA_BARK", "bright": 0.32, "in": [9, 17]},
+  "colours": ["NEAR_BLACK", "GUARD_CAP_PEAK", "GUARD_PATCH", "COAL", "GUARD_QUILT", "GUARD_BOOTS", "CAB_GLASS", "FELT_BLACK", "GUARD_COAT_DARK", "GUARD_EYE", "GUARD_COAT", "DITCH_WATER", "MUD", "STEEL_DARK", "SOOT", "GUARD_HOLSTER", "ROBINIA_BARK", "GUARD_OLD_TROUSERS", "GUARD_COCKADE", "LAMPERIA_LINE", "OIL_GREEN_DARK", "FLOOR_DARK", "GUARD_LENS_OFF", "GLASS_DIRTY", "GRASS_DARK", "WOOD_DARK", "GUARD_NOSTRIL", "GUARD_MOUTH", "BRICK_SOOT", "FLOORBOARDS", "MORTAR_DARK", "LOCUST_POD", "CIRCUIT_GREEN", "GUARD_BOTTLE", "GUARD_GREEN", "MOSS", "LAMPERIA_GREEN", "GUARD_OLD_COAT", "GUARD_OLD_CAP_CROWN", "LEAD_GREY", "GUARD_ZIP", "GUARD_SWEATER", "WOOD", "DIRT", "RUST", "OXIDE_RED", "BRICK_DARK", "SAUSAGE", "BRICK_RED", "VARNISH", "RUST_BRIGHT", "VARNISH_LIGHT", "WALLPAPER_DARK", "SILICATE_DARK", "MOSS_LIGHT", "OIL_GREEN_LIGHT", "MORTAR_GREY", "STRAW", "FENCE_GREY", "PHONE_GREY", "TEXT_GREY", "GUARD_SKIN_DRIED", "GUARD_SKIN_SWOLLEN", "COPPER_DARK", "COPPER", "WALLPAPER", "LICHEN", "WALLPAPER_LIGHT", "SILICATE_LIGHT", "GLASS_BLOCK", "ETERNIT_LIGHT"],
+  "bars": {
+    "top": {"size": [1100, 32], "limit": 24, "things": ["spanner", "bulb", "coil", "cucumber", "tin", "spoon", "elbow", "packet", "bolt", "bottle_brown", "gear", "cable", "bread", "radiator", "spring", "bottle_green", "watch", "board", "glass", "angle_iron", "cigarette", "bottle_broken", "nut", "coil", "tin", "spanner", "bulb", "bolt", "bottle_brown", "elbow", "spoon", "board", "gear", "cable", "cucumber", "radiator", "packet", "spring"]},
+    "bottom": {"size": [1100, 24], "limit": 21, "things": ["gear", "packet", "bread", "spring", "angle_iron", "watch", "cable", "nut", "tin", "bottle_green", "cigarette", "board", "elbow", "spanner", "cucumber", "radiator", "bolt", "spoon", "bottle_brown", "coil", "bottle_broken", "glass", "cable", "gear", "bulb", "angle_iron", "cigarette", "bottle_brown", "spring", "tin", "bread", "spanner", "board", "elbow", "bottle_green", "nut", "radiator", "cucumber"]},
+    "left": {"size": [32, 700], "limit": 25, "things": ["cable", "tin", "radiator", "gear", "bottle_green", "bolt", "coil", "bread", "board", "cigarette", "bulb", "spoon", "bottle_brown", "cucumber", "spring", "elbow", "angle_iron", "packet", "nut", "spanner", "glass", "gear", "tin", "cable"]},
+    "right": {"size": [32, 700], "limit": 25, "things": ["bottle_brown", "elbow", "spanner", "coil", "bread", "spring", "bottle_green", "bulb", "angle_iron", "nut", "watch", "tin", "cable", "cucumber", "bolt", "gear", "spoon", "cigarette", "radiator", "board", "bottle_broken", "coil", "bottle_brown"]}
+  },
+  "small": ["butt", "nut", "match", "cap", "match", "butt", "nut"],
+  "corners": {
+    "tl": {"size": [96, 88], "bench": 62, "things": [["angle_iron", 70, 8, 6], ["radiator", 13, 66, 97], ["coil", 21, 21, 20], ["board", 50, 16, -14], ["gear", 38, 41, 10], ["spanner", 68, 26, 14], ["nut", 53, 37, 0], ["bolt", 27, 62, 62]]},
+    "tr": {"size": [92, 90], "bench": 60, "things": [["cable", 68, 7, 172], ["elbow", 14, 72, 8], ["tin", 21, 17, 140], ["bottle_green", 53, 19, 193], ["spring", 13, 45, 74], ["bulb", 36, 39, 130], ["nut", 57, 34, 0], ["match", 32, 57, 20]]},
+    "bl": {"size": [94, 86], "bench": 56, "things": [["newspaper", 19, 25, -9], ["glass", 64, 11, 12], ["sausage", 29, 24, 200], ["bread", 21, 57, 16], ["cucumber", 84, 8, -12], ["match", 44, 51, 40], ["butt", 48, 34, 110]]},
+    "br": {"size": [94, 84], "bench": 52, "things": [["bottle_broken", 10, 62, -88], ["spoon", 78, 6, 8], ["gear", 12, 10, 0], ["bottle_brown", 68, 13, 188], ["watch", 12, 35, 70], ["packet", 36, 21, -12], ["cigarette", 33, 41, 24], ["cap", 26, 52, 1]]}
+  }
+}
