@@ -86,6 +86,7 @@ func _ready() -> void:
 	_look_home = look.get_parent()
 	global_transform = look.global_transform
 	preload("res://scripts/bike_hitch_art.gd").attach(look)   # the home-made bracket the cart hooks onto (#1184)
+	preload("res://scripts/bike_lamp.gd").attach(look, self)   # the dynamo and the lamp it feeds (#1182)
 	var size := RaidVehicle.size("bike")
 	seat = InteractableScript.new()
 	seat.name = "Seat"
