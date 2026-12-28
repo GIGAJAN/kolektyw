@@ -22,6 +22,7 @@ var bike                    # ride_bike.gd, untyped on purpose: its speed, steer
 var grounded := true        # the wheels are on something (Godot's is_on_floor is a tick late after a step)
 var bumps := 0              # obstacles ridden over so far (tests)
 var wall_ticks := 0         # ticks in which a wall was met (tests)
+var met: Object = null      # what the last of them was (debug rides)
 var _since_bump := 99.0     # metres rolled since the last one: one obstacle costs speed once
 var _lost := 0              # ticks since Godot last saw floor under the body
 var _base_y := 0.0          # the height of the real ground the bike last rolled on: it never gets more than rollOverM above that
@@ -146,6 +147,7 @@ func _on_ball(hit: KinematicCollision3D, shift: Vector3) -> bool:
 # Either way the body only moves along its heading, never sideways.
 func _meet_wall(body: CharacterBody3D, motion: Vector3, hit: KinematicCollision3D, delta: float) -> void:
 	wall_ticks += 1
+	met = hit.get_collider()
 	var way := motion.normalized()
 	var n := hit.get_normal()
 	n.y = 0.0

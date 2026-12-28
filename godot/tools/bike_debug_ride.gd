@@ -1,6 +1,8 @@
 # Debug rides of the bike on the allotments (#1178): numbers for "does it stop, pass through, hop or shake".
 #   godot --headless --path godot --fixed-fps 60 -s res://tools/bike_debug_ride.gd -- targets     every solid thing, from four sides
 #   godot --headless --path godot --fixed-fps 144 -s res://tools/bike_debug_ride.gd -- free <csv>  a free ride; the view logged every drawn frame
+#   godot --headless --path godot --fixed-fps 60 -s res://tools/bike_debug_ride.gd -- gate [x z yaw]   from where the bike stands by
+#       the gate (or from that spot: the bike's middle, yaw as in data/plots/site.json): W alone, W + A and W + D for 4 s each
 # The person's save is not written.
 extends SceneTree
 
@@ -64,6 +66,8 @@ func _run() -> void:
 	await _ticks(10)
 	if args[0] == "targets":
 		await _targets()
+	elif args[0] == "gate":
+		await _gate(args)
 	elif args[0] == "movie":
 		await _movie()
 	elif args[0] == "trace":
@@ -280,3 +284,47 @@ func _movie() -> void:
 	bike.call("dismount")
 	await _ticks(120)
 	print("DBG MOVIE OK")
+
+# Getting away from the gate (#1183): straight, full left and full right from standstill, 4 s each. How long before anything
+# is met and what, and how near the body and the front tyre come to the watchman's hut and to the south fence.
+func _gate(args: PackedStringArray) -> void:
+	var back := float(bike.get("cfg")["seatBackM"])
+	var start := player.global_position
+	var yaw := player.rotation.y
+	if args.size() > 3:
+		yaw = deg_to_rad(float(args[3])) - PI / 2.0
+		start = Vector3(float(args[1]), 0.02, float(args[2])) + Vector3(sin(yaw), 0.0, cos(yaw)) * back
+	var hut: Array[AABB] = []
+	for b in scene.get_node("Guardhouse").find_children("*", "CollisionObject3D", true, false):
+		var got: Variant = _box_of(b as CollisionObject3D)
+		if got != null and not (b is Area3D) and (got as AABB).position.y < 1.5:
+			hut.append(got)
+	var fence: Array[AABB] = [_box_of(scene.get_node("FenceSouth") as CollisionObject3D)]
+	print("GATE the bike's middle at %.2f, %.2f, pointing %.0f deg (0 = east, 90 = north)" % [start.x - sin(yaw) * back, start.z - cos(yaw) * back, rad_to_deg(yaw) + 90.0])
+	for way: Array in [["straight", []], ["full left", ["move_left"]], ["full right", ["move_right"]]]:
+		_put(start, yaw)
+		await _ticks(20)
+		Input.action_press("move_forward")
+		for k: String in way[1]:
+			Input.action_press(k)
+		var ground := bike.get("ground") as RefCounted
+		var walls := int(ground.get("wall_ticks"))
+		var met_at := -1
+		var met := ""
+		var near := [1e9, 1e9]
+		for t in 240:
+			await physics_frame
+			if met_at < 0 and int(ground.get("wall_ticks")) > walls:
+				met_at = t
+				met = String(scene.get_path_to(ground.get("met") as Node))
+			var tyre := (bike.call("front_ball") as Node3D).global_position
+			for i in 2:
+				for box: AABB in ([hut, fence][i] as Array[AABB]):
+					for p: Array in [[player.global_position, 0.35], [tyre, 0.22]]:
+						var q: Vector3 = p[0]
+						var d := Vector2(maxf(maxf(box.position.x - q.x, q.x - box.end.x), 0.0), maxf(maxf(box.position.z - q.z, q.z - box.end.z), 0.0)).length() - float(p[1])
+						near[i] = minf(near[i], d)
+		_keys_up()
+		print("GATE %s: %s; nearest to the hut %.2f m, to the south fence %.2f m; after 4 s at %.1f, %.1f doing %.2f m/s" % [way[0],
+				"nothing met in 4 s" if met_at < 0 else "met %s after %.2f s" % [met, met_at / 60.0], near[0], near[1],
+				player.global_position.x, player.global_position.z, float(bike.get("speed"))])
