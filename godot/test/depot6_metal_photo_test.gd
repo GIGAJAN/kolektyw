@@ -23,8 +23,8 @@ const ALLOWED := {
 # And 3 boxes, 9.2 m round the cellar stairs of the old heat node (#1103).
 # And 3 boxes, 1.5 m at the well end of the three half landings of the office stairs (#1164).
 # The pipe walkways between the works buildings (#1165): 41 boxes, 115.05 m more than the old heat pipe deck had.
-const RAIL_BOXES := 206
-const RAIL_METRES := 1368.70
+const RAIL_BOXES := 223
+const RAIL_METRES := 1360.15
 
 var _fails: Array[String] = []
 
