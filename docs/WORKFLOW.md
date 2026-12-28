@@ -35,6 +35,7 @@ For bigger pushes we use **waves** (the log is in [#66](https://github.com/GIGAJ
 - 🚫 **Never push straight to `main`.** Always use a branch and a PR.
 - 🧩 **Small tasks.** One issue = one feature = one PR. Small PRs are easy to review and rarely conflict.
 - 📁 **Stay in your area.** 🔦 Raider: raids, places, guards. 🔥 Boss of the Cellar: the cellar and its stations. 💰 Trader: the scrapyard, buyers and minigames. The game is in `godot/`; `src/` is the old version. If you need to change a **shared file** (the list is in `CLAUDE.md`, "Avoiding conflicts"), tell the other two first.
+- ✋ **Claude asks before it enters someone else's work.** If another of us has a fresh pull request (last 7 days) in the same place or files, or the issue is theirs, Claude says who and what, and asks if you're sure you want to continue. Talk to that person first, then say yes or no. It only sees what is on GitHub, so open a draft pull request early and assign yourself to the issue.
 - 🎨 **The moodboard is the law for assets.** Anything you can see or hear (models, colours, lights, UI, sounds) follows [MOODBOARD.md](MOODBOARD.md). Something new that isn't on the board? Add it to the board in the same PR. Reviewers: if it doesn't look or sound like the board, say so.
 - 🔄 **Start from fresh `main`.** Before a new task, ask Claude: "Update to the latest main first."
 - 💬 **Talk.** A quick message ("I'm changing how items work") saves an hour of untangling.

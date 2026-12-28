@@ -56,6 +56,11 @@ Details, links and the Windows build: `docs/RULE_DETAILS.md`, "Stack and perform
 ## Avoiding conflicts between the three people
 - **🔦 Raider** owns raids, places and the raid HUD; **🔥 Boss of the Cellar** the cellar, its stations and screens; **💰 Trader** the scrapyard, buyers, minigames and their screens.
 - The issue's label says whose area a task is: stay inside it.
+- **Someone else is working there? Ask before you build.** Before the first edit or brief, and again if the task spreads to a new area, compare the person you work for (`gh api user --jq .login`; unclear: ask who they are) with who is active in the same place, station, system or files:
+  - open PRs by another login, updated in the last 7 days: `gh api "repos/gigajan/kolektyw/pulls?state=open&per_page=100" --jq '.[]|[.number,.user.login,.updated_at[:10],.title]|@tsv'` (files of a likely one: `pulls/<n>/files`);
+  - the task's own issue: opened by or assigned to another login.
+
+  On a match, say who, which PR or issue and what overlaps, ask **"Are you sure you want to continue?"** (in the person's language) and change nothing until they say yes. One yes covers that overlap for the whole task. A shared label alone is not a match. Workers don't ask: they stop and report it to the conductor.
 - **Shared files:** `godot/project.godot`, the autoloads (`godot/scripts/save_state.gd`, `places.gd`, `menu.gd`), `godot/scripts/palette.gd`, `godot/data/*`, `.github/workflows/godot.yml`. Change only when the task needs it, minimally, and **say so clearly in the PR**.
 - Don't reorganise or reformat files outside the task.
 
