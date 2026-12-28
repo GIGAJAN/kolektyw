@@ -41,7 +41,7 @@ func _run() -> void:
 		_check(lok.r > 0.3 and lok.g > 0.3, "halaLok: soot %.2f oil %.2f" % [lok.r, lok.g])
 		var bur := Depot6Character.sample(img, r, -80.0, 146.0)  # biuro
 		_check(bur.r < 0.05 and bur.g < 0.05 and bur.b < 0.05 and bur.a > 0.9, "biuro should be clean and indoor: %s" % bur)
-		var lot := Depot6Character.sample(img, r, 1.0, 52.0)  # placWoz, a lot
+		var lot := Depot6Character.sample(img, r, 13.0, 52.0)  # open ground
 		_check(lot.a < 0.1, "a lot is outdoor: A %.2f" % lot.a)
 		var forge := Depot6Character.sample(img, r, -33.0, 82.0)  # kuznia, at the furnace
 		_check(forge.r > 0.9, "kuznia soot %.2f" % forge.r)

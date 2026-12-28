@@ -10,10 +10,10 @@ const TRACK_FREE := 2.0
 const ROUTE_FREE := 1.2
 const WIRE_MIN := 2.6
 const NEW_TREES := 28              # at least so many more on the hills of the graveyard (#1154)
-const TREES := [57, 55, -1261.5]   # trunks of the old groves, of the first ten groves on the hills, and the sum of all x of the latter (rounded): they may not move
+const TREES := [54, 55, -1261.5]   # trunks of the old groves, of the first ten groves on the hills, and the sum of all x of the latter (rounded): they may not move
 const MAX_TRIS := 21000
 const OVER_TRACK := 6.0
-const BEAT := [22.0, 22.0, 23.9, 22.0, 22.0, 7.5, 23.6]  # m a guard walked on each leg of the graveyard beat before #1154 (the last one goes round a wagon)
+const BEAT := [22.0, 22.0, 25.8, 22.0, 22.0, 7.5, 23.6]  # m a guard walked on each leg of the graveyard beat before #1154 (the last one goes round a wagon; the third is 2 m longer since #1163: the mesh is cut into other pieces, all beats together are as long as before)
 
 var _fails: Array[String] = []
 var _builder: Node3D

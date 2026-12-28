@@ -5,8 +5,8 @@
 #              so the moon shines through and the bars draw their shadow on the floor). Per pane, seeded: broken (a hole, sometimes a shard),
 #              a boarded cluster, painted over. About a third of the windows have a 3 x 2 pane sash tilted open into the hall.
 #   "luksfer": glass blocks (0.19 m on a 0.2 m grid) between thin concrete mortar lines, flush at mid-wall: see-through green-tinted glass (alpha blend, no glow, no gloss), casts no shadow.
-#              The material store (magMat) has big ones with knocked-out and cracked blocks ("blockOf", depot6_broken_blocks.gd).
-#   low walls (garaz, the low wings of lokomotywownia) have a small steel one, 2 x 2 panes, always see-through ("low").
+#              Buildings listed in "blockOf" have big ones with knocked-out and cracked blocks ("blockOf", depot6_broken_blocks.gd).
+#   low walls (the low wings of lokomotywownia) have a small steel one, 2 x 2 panes, always see-through ("low").
 # Numbers: shells.json "steelWindow". Colours: logical keys of shells.json "colors". Each window is seeded by its place on the map.
 class_name Depot6SteelWindows
 extends RefCounted

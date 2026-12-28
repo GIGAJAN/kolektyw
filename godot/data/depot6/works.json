@@ -1,0 +1,856 @@
+{
+  "_comment": "New works buildings of depot 6 as grey blocks (#1163, plan #1162; scripts/depot6/depot6_works.gd builds them, test/depot6_layout_test.gd checks the numbers). Metres: x east, y up, z north; a rect is [x0, x1, z0, z1]. walls: c = the OUTER face, the wall stands inside it (wallT); a = along, y = bottom and top; windows / openings: at = middle, w = width, sill or y = bottom, h / top = height of the hole; arch = round head; dark = the window of a shut room, nothing to see behind it; cut = pieces left out (stepped gable); free = where a later stage lands a pipe or a walkway, no window there. parts = inner walls, c = the middle. openings: door (a leaf, `lock` = the shut room behind it), gap, gate (state shut / ajar / open; fold = narrow leaves), hatch, grate. floors: y = the walking surface. rooms: core = always open, ordinary = about half of them shut per building.",
+  "wallT": 0.4,
+  "partT": 0.12,
+  "slabT": 0.2,
+  "roofT": 0.25,
+  "colors": {"wall": "concrete", "part": "plaster", "floor": "concrete", "roof": "tar", "steel": "steel", "dark": "sootBlack"},
+  "windowStyle": {"paneW": 0.5, "paneH": 0.6, "boardWindowShare": 0.0, "paintShare": 0.03},
+  "tallStyle": {"paneW": 0.62, "paneH": 0.85, "boardWindowShare": 0.0, "paintShare": 0.03, "sashShare": 0.0},
+  "lockText": "Zamknięte",
+  "BUILDINGS": [
+    {
+      "id": "kotlarnia",
+      "name": "kotlarnia",
+      "zone": "power",
+      "rect": [-14, -3, 76, 100],
+      "h": 13,
+      "top": 16,
+      "tall": true,
+      "walls": [
+        {
+          "side": "W",
+          "c": -14,
+          "a": [76, 100],
+          "y": [0, 13],
+          "windows": [
+            {"at": 78.4, "sill": 3.4, "w": 1.8, "h": 7.6, "arch": true},
+            {"at": 82.9, "sill": 7.6, "w": 1.8, "h": 3.4, "arch": true},
+            {"at": 87.6, "sill": 3.4, "w": 1.8, "h": 7.6, "arch": true},
+            {"at": 91.2, "sill": 3.4, "w": 1.8, "h": 7.6, "arch": true},
+            {"at": 97.8, "sill": 3.4, "w": 1.8, "h": 7.6, "arch": true}
+          ],
+          "openings": [{"at": 94.75, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}],
+          "free": [[80.6, 82.4, 4.2, 6.2, "stary cieplociag"], [83.3, 85.1, 4.5, 7.0, "pomost 1c do kuzni"]]
+        },
+        {
+          "side": "E",
+          "c": -3,
+          "a": [93, 100],
+          "y": [0, 13],
+          "windows": [{"at": 95, "sill": 11, "w": 1.4, "h": 1.2, "arch": true}, {"at": 98, "sill": 11, "w": 1.4, "h": 1.2, "arch": true}]
+        },
+        {
+          "side": "N",
+          "c": 100,
+          "a": [-14, -3],
+          "y": [0, 16],
+          "windows": [
+            {"at": -11.6, "sill": 6.6, "w": 1.5, "h": 4.2, "arch": true},
+            {"at": -8.5, "sill": 11, "w": 1.9, "h": 3.0, "arch": true},
+            {"at": -5.4, "sill": 6.6, "w": 1.5, "h": 4.2, "arch": true}
+          ],
+          "openings": [{"at": -8.5, "w": 4.0, "y": 0, "top": 4.2, "kind": "gate", "state": "ajar"}],
+          "cut": [[-14, -12.8, 14.0, 16], [-12.8, -11.5, 14.7, 16], [-11.5, -9.9, 15.3, 16], [-7.1, -5.5, 15.3, 16], [-5.5, -4.2, 14.7, 16], [-4.2, -3, 14.0, 16]]
+        },
+        {
+          "side": "S",
+          "c": 76,
+          "a": [-14, -3],
+          "y": [0, 16],
+          "windows": [
+            {"at": -11.6, "sill": 6.6, "w": 1.5, "h": 4.2, "arch": true},
+            {"at": -8.5, "sill": 11, "w": 1.9, "h": 3.0, "arch": true},
+            {"at": -5.4, "sill": 6.6, "w": 1.5, "h": 4.2, "arch": true}
+          ],
+          "openings": [{"at": -8.5, "w": 3.4, "y": 0, "top": 3.8, "kind": "gate", "state": "shut"}],
+          "cut": [[-14, -12.8, 14.0, 16], [-12.8, -11.5, 14.7, 16], [-11.5, -9.9, 15.3, 16], [-7.1, -5.5, 15.3, 16], [-5.5, -4.2, 14.7, 16], [-4.2, -3, 14.0, 16]]
+        }
+      ],
+      "roofs": [{"kind": "gable", "rect": [-14.3, -3, 76.4, 99.6], "y": 13, "ridge": 15.2}],
+      "fallen": [[-9.9, -7.6, 87.95, 88.9], [-7.4, -5.6, 88.05, 89.0]],
+      "floors": [{"rect": [-6.15, -3.35, 91.2, 99.65], "y": 3.1}, {"rect": [-13.65, -10.75, 76.35, 79.55], "y": 3.1}],
+      "steel": {
+        "girders": [
+          {"axis": "x", "at": 93.5, "a": [-10.6, -4.6], "top": 10.2, "down": 0.55, "trolley": [-8.3, 3.2]},
+          {"axis": "x", "at": 93.5, "a": [-13.65, -10.6], "top": 10.2, "down": 0.35},
+          {"axis": "x", "at": 93.5, "a": [-4.6, -3.35], "top": 10.2, "down": 0.35}
+        ],
+        "brackets": [
+          {"axis": "z", "wall": -3.4, "edge": -4.6, "y": 6.8, "foot": 5.7, "at": [84.8, 86.9, 88.3, 91.8]},
+          {"axis": "z", "wall": -3.4, "edge": -4.6, "y": 10.2, "foot": 9.1, "at": [86.2, 88.4, 90.6, 92.8]},
+          {"axis": "z", "wall": -13.6, "edge": -11.2, "y": 6.68, "foot": 4.9, "at": [88.93, 89.87]},
+          {"axis": "z", "wall": -3.4, "edge": -4.8, "y": 6.68, "foot": 5.5, "at": [88.93, 89.87]}
+        ],
+        "pipes": [
+          {"axis": "x", "at": [81.45, 4.53], "a": [-14, -13.2], "r": 0.2},
+          {"axis": "x", "at": [82.38, 4.53], "a": [-14, -13.2], "r": 0.2},
+          {"axis": "x", "at": [82.83, 4.53], "a": [-14, -13.2], "r": 0.2},
+          {"axis": "z", "at": [-13.2, 4.53], "a": [81.2, 86.02], "r": 0.22},
+          {"axis": "y", "at": [-13.2, 85.8], "a": [4.31, 6.62], "r": 0.22},
+          {"axis": "x", "at": [85.8, 6.4], "a": [-13.42, -3.0], "r": 0.2, "deck": 6.8},
+          {"axis": "y", "at": [-13.2, 89.2], "a": [0.1, 6.57], "r": 0.17},
+          {"axis": "x", "at": [89.2, 6.4], "a": [-13.37, -11.0], "torn": [-11.0], "r": 0.17, "deck": 6.8},
+          {"axis": "x", "at": [89.2, 6.4], "a": [-4.8, -3.0], "torn": [-4.8], "r": 0.17, "deck": 6.8},
+          {"axis": "x", "at": [87.6, 0.27], "a": [-9.4, -6.9], "torn": [-6.9], "r": 0.17}
+        ]
+      },
+      "parts": [
+        {
+          "axis": "z",
+          "c": -6.1,
+          "a": [91.25, 99.6],
+          "y": [0, 2.9],
+          "openings": [
+            {"at": 92.6, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"},
+            {"at": 95.4, "w": 1.1, "y": 0, "top": 2.2, "kind": "door", "lock": "kot_narzedziownia"},
+            {"at": 98.2, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}
+          ]
+        },
+        {"axis": "x", "c": 91.2, "a": [-6.16, -3.4], "y": [0, 2.9]},
+        {"axis": "x", "c": 94.0, "a": [-6.04, -3.4], "y": [0, 2.9]},
+        {"axis": "x", "c": 96.8, "a": [-6.04, -3.4], "y": [0, 2.9]},
+        {"axis": "x", "c": 79.5, "a": [-13.6, -10.76], "y": [0, 2.9]},
+        {"axis": "z", "c": -10.7, "a": [76.4, 79.44], "y": [0, 2.9], "openings": [{"at": 78.0, "w": 1.1, "y": 0, "top": 2.2, "kind": "door", "lock": "kot_butle"}]}
+      ],
+      "rooms": [
+        {"id": "kot_hala", "name": "hala kotlarni", "rect": [-13.6, -3.4, 76.4, 99.6], "y": [0, 13], "kind": "core"},
+        {"id": "kot_szatnia", "name": "szatnia", "rect": [-6.04, -3.4, 91.26, 93.94], "y": [0, 2.9], "kind": "ordinary"},
+        {"id": "kot_narzedziownia", "name": "narzedziownia", "rect": [-6.04, -3.4, 94.06, 96.74], "y": [0, 2.9], "kind": "ordinary", "closed": true},
+        {"id": "kot_majster", "name": "pokoj majstra", "rect": [-6.04, -3.4, 96.86, 99.6], "y": [0, 2.9], "kind": "ordinary"},
+        {"id": "kot_butle", "name": "sklad butli", "rect": [-13.6, -10.76, 76.4, 79.44], "y": [0, 2.9], "kind": "ordinary", "closed": true}
+      ]
+    },
+    {
+      "id": "elektrownia",
+      "name": "elektrownia",
+      "zone": "power",
+      "rect": [-3, 8, 76, 93],
+      "h": 17,
+      "tall": true,
+      "walls": [
+        {
+          "side": "E",
+          "c": 8,
+          "a": [76, 93],
+          "y": [0, 17],
+          "windows": [
+            {"at": 78.15, "sill": 4.6, "w": 1.9, "h": 10.6, "arch": true},
+            {"at": 82.4, "sill": 4.6, "w": 1.9, "h": 10.6, "arch": true},
+            {"at": 86.6, "sill": 4.6, "w": 1.9, "h": 10.6, "arch": true},
+            {"at": 90.9, "sill": 4.6, "w": 1.9, "h": 10.6, "arch": true},
+            {"at": 78.15, "sill": 1.2, "w": 1.4, "h": 1.5},
+            {"at": 82.4, "sill": 1.2, "w": 1.4, "h": 1.5},
+            {"at": 90.9, "sill": 1.2, "w": 1.4, "h": 1.5}
+          ],
+          "openings": [{"at": 86.6, "w": 2.5, "y": 0, "top": 3.0, "kind": "gate", "state": "ajar"}]
+        },
+        {
+          "side": "S",
+          "c": 76,
+          "a": [-3, 8],
+          "y": [0, 17],
+          "windows": [
+            {"at": 0.6, "sill": 12, "w": 1.1, "h": 3.2, "arch": true},
+            {"at": 4.1, "sill": 4.6, "w": 1.7, "h": 10.6, "arch": true},
+            {"at": 6.6, "sill": 4.6, "w": 1.7, "h": 10.6, "arch": true}
+          ],
+          "free": [[1.1, 2.9, 3, 11.5, "tasmociag"]]
+        },
+        {
+          "side": "N",
+          "c": 93,
+          "a": [-3, 8],
+          "y": [0, 17],
+          "windows": [{"at": 5.4, "sill": 4.6, "w": 1.9, "h": 10.6, "arch": true}, {"at": -0.2, "sill": 11.9, "w": 2.2, "h": 3.1, "arch": true}],
+          "openings": [{"at": 0.45, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}]
+        },
+        {"side": "W", "c": -3, "a": [76, 93], "y": [0, 17], "openings": [{"at": 90.35, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}]}
+      ],
+      "roofs": [{"kind": "flat", "rect": [-3.3, 8.3, 75.7, 93.3], "y": 17}],
+      "chimney": {"at": [-1.2, 77.8], "r": 1.5, "h": 35},
+      "fallen": [[1.6, 3.3, 87.0, 87.95], [3.45, 5.1, 87.15, 88.1]],
+      "floors": [{"rect": [-2.65, 0.7, 80.35, 89.55], "y": 3.1}, {"rect": [4.35, 7.65, 89.25, 92.65], "y": 3.1}],
+      "steel": {
+        "girders": [
+          {"axis": "x", "at": 80.3, "a": [-1.4, 4.6], "top": 12.3, "down": 0.55, "trolley": [2.6, 5.5]},
+          {"axis": "x", "at": 80.3, "a": [4.6, 7.65], "top": 12.3, "down": 0.35},
+          {"axis": "x", "at": 80.3, "a": [-2.65, -1.4], "top": 12.3, "down": 0.35}
+        ],
+        "brackets": [
+          {"axis": "z", "wall": -2.6, "edge": -1.4, "y": 7.8, "foot": 6.7, "at": [82.2, 83.7, 87.0, 90.0, 92.2]},
+          {"axis": "z", "wall": -2.6, "edge": -1.4, "y": 12.3, "foot": 11.2, "at": [79.95, 81.6, 83.9]},
+          {"axis": "z", "wall": -2.6, "edge": -0.8, "y": 7.68, "foot": 6.4, "at": [88.28, 89.22]},
+          {"axis": "z", "wall": 7.6, "edge": 5.4, "y": 7.68, "foot": 5.9, "at": [88.28, 89.22]}
+        ],
+        "pipes": [
+          {"axis": "x", "at": [85.8, 6.4], "a": [-3.0, -1.98], "r": 0.2},
+          {"axis": "y", "at": [-2.2, 85.8], "a": [0.1, 6.6], "r": 0.2},
+          {"axis": "x", "at": [89.2, 6.4], "a": [-3.0, -2.03], "r": 0.17},
+          {"axis": "y", "at": [-2.2, 89.2], "a": [0.1, 6.57], "r": 0.17},
+          {"axis": "x", "at": [84.5, 7.45], "a": [-2.35, 7.35], "r": 0.15, "deck": 7.8},
+          {"axis": "y", "at": [-2.2, 84.5], "a": [0.1, 7.6], "r": 0.15},
+          {"axis": "y", "at": [7.2, 84.5], "a": [0.1, 7.6], "r": 0.15},
+          {"axis": "x", "at": [88.75, 7.45], "a": [-2.35, -0.8], "torn": [-0.8], "r": 0.15, "deck": 7.8},
+          {"axis": "x", "at": [88.75, 7.45], "a": [5.4, 7.35], "torn": [5.4], "r": 0.15, "deck": 7.8},
+          {"axis": "y", "at": [-2.2, 88.75], "a": [0.1, 7.6], "r": 0.15},
+          {"axis": "y", "at": [7.2, 88.75], "a": [0.1, 7.6], "r": 0.15}
+        ]
+      },
+      "parts": [
+        {
+          "axis": "z",
+          "c": 0.6,
+          "a": [80.4, 89.5],
+          "y": [0, 2.9],
+          "openings": [
+            {"at": 81.9, "w": 1.1, "y": 0, "top": 2.2, "kind": "door", "lock": "ele_akumulatory"},
+            {"at": 84.95, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"},
+            {"at": 88.0, "w": 1.1, "y": 0, "top": 2.2, "kind": "door", "lock": "ele_wc"}
+          ]
+        },
+        {"axis": "x", "c": 80.4, "a": [-2.6, 0.66], "y": [0, 2.9]},
+        {"axis": "x", "c": 83.4, "a": [-2.6, 0.54], "y": [0, 2.9]},
+        {"axis": "x", "c": 86.5, "a": [-2.6, 0.54], "y": [0, 2.9]},
+        {"axis": "x", "c": 89.5, "a": [-2.6, 0.66], "y": [0, 2.9]},
+        {"axis": "x", "c": 89.3, "a": [4.34, 7.6], "y": [0, 2.9], "openings": [{"at": 5.6, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}]},
+        {"axis": "z", "c": 4.4, "a": [89.36, 92.6], "y": [0, 2.9]}
+      ],
+      "rooms": [
+        {"id": "ele_hala", "name": "hala maszyn i kotlow", "rect": [-2.6, 7.6, 76.4, 92.6], "y": [0, 17], "kind": "core"},
+        {"id": "ele_akumulatory", "name": "akumulatornia", "rect": [-2.6, 0.54, 80.46, 83.34], "y": [0, 2.9], "kind": "ordinary", "closed": true},
+        {"id": "ele_szatnia", "name": "szatnia palaczy", "rect": [-2.6, 0.54, 83.46, 86.44], "y": [0, 2.9], "kind": "ordinary"},
+        {"id": "ele_wc", "name": "toaleta", "rect": [-2.6, 0.54, 86.56, 89.44], "y": [0, 2.9], "kind": "ordinary", "closed": true},
+        {"id": "ele_biuro", "name": "biuro zmianowe", "rect": [4.46, 7.6, 89.36, 92.6], "y": [0, 2.9], "kind": "ordinary"}
+      ]
+    },
+    {
+      "id": "nastElek",
+      "name": "nastawnia elektrowni",
+      "zone": "power",
+      "rect": [-3, 3.5, 93, 100],
+      "h": 10.5,
+      "walls": [
+        {
+          "side": "E",
+          "c": 3.5,
+          "a": [93, 100],
+          "y": [0, 10.5],
+          "windows": [
+            {"at": 94.8, "sill": 1.05, "w": 1.3, "h": 1.5, "dark": true},
+            {"at": 98.2, "sill": 1.05, "w": 1.3, "h": 1.5},
+            {"at": 94.8, "sill": 4.55, "w": 1.3, "h": 1.5, "dark": true},
+            {"at": 98.2, "sill": 4.55, "w": 1.3, "h": 1.5},
+            {"at": 96.5, "sill": 8.0, "w": 5.6, "h": 1.4}
+          ]
+        },
+        {
+          "side": "N",
+          "c": 100,
+          "a": [-3, 3.5],
+          "y": [0, 10.5],
+          "windows": [{"at": 2.2, "sill": 1.2, "w": 1.2, "h": 1.4}, {"at": 0.2, "sill": 8.0, "w": 5.2, "h": 1.4}],
+          "openings": [{"at": 0.45, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}],
+          "free": [[-2.4, 3.1, 3.5, 7.0, "pomost 1c, bez okna na pietrze"]]
+        }
+      ],
+      "roofs": [{"kind": "flat", "rect": [-3, 3.8, 93, 100.3], "y": 10.5}],
+      "floors": [
+        {"rect": [-3.02, 3.15, 92.98, 99.65], "y": 3.5, "holes": [[-3.02, -0.4, 95.3, 99.62]]},
+        {"rect": [-3.02, 3.15, 92.98, 99.65], "y": 7.0, "holes": [[-3.02, -0.4, 95.3, 99.62]]},
+        {"rect": [-3.02, -0.4, 98.1, 99.65], "y": 1.75},
+        {"rect": [-3.02, -0.4, 98.1, 99.65], "y": 5.25}
+      ],
+      "flights": [
+        {"rect": [-3, -1.75, 95.3, 98.1], "up": "+z", "from": 0, "to": 1.75},
+        {"rect": [-1.65, -0.4, 95.3, 98.1], "up": "-z", "from": 1.75, "to": 3.5},
+        {"rect": [-3, -1.75, 95.3, 98.1], "up": "+z", "from": 3.5, "to": 5.25},
+        {"rect": [-1.65, -0.4, 95.3, 98.1], "up": "-z", "from": 5.25, "to": 7.0}
+      ],
+      "rails": [{"axis": "z", "c": -0.36, "a": [95.3, 99.6], "y": 7.0}, {"axis": "x", "c": 95.26, "a": [-3, -1.7], "y": 7.0}],
+      "parts": [
+        {"axis": "z", "c": -1.7, "a": [95.3, 98.1], "y": [0, 7.0], "t": 0.1},
+        {"axis": "z", "c": -1.7, "a": [95.3, 98.1], "y": [7.0, 8.0], "t": 0.1},
+        {"axis": "z", "c": -0.34, "a": [93, 99.6], "y": [0, 3.3], "openings": [{"at": 94.15, "w": 1.2, "y": 0, "top": 2.2, "kind": "gap"}]},
+        {
+          "axis": "z",
+          "c": 1.2,
+          "a": [93, 99.6],
+          "y": [0, 3.3],
+          "openings": [{"at": 94.6, "w": 1.1, "y": 0, "top": 2.2, "kind": "door", "lock": "nas_wc"}, {"at": 97.6, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}]
+        },
+        {"axis": "x", "c": 96.4, "a": [1.26, 3.1], "y": [0, 3.3]},
+        {"axis": "z", "c": -0.34, "a": [93, 99.6], "y": [3.5, 6.8], "openings": [{"at": 94.15, "w": 1.2, "y": 3.5, "top": 2.2, "kind": "gap"}]},
+        {
+          "axis": "z",
+          "c": 1.2,
+          "a": [93, 99.6],
+          "y": [3.5, 6.8],
+          "openings": [{"at": 94.6, "w": 1.1, "y": 3.5, "top": 2.2, "kind": "door", "lock": "nas_archiwum"}, {"at": 97.6, "w": 1.1, "y": 3.5, "top": 2.2, "kind": "door"}]
+        },
+        {"axis": "x", "c": 96.4, "a": [1.26, 3.1], "y": [3.5, 6.8]}
+      ],
+      "rooms": [
+        {"id": "nas_schody", "name": "klatka schodowa", "rect": [-3, -0.4, 93, 99.6], "y": [0, 10.5], "kind": "core"},
+        {"id": "nas_sterownia", "name": "sala sterowania", "rect": [-0.28, 3.1, 93, 99.6], "y": [7.0, 10.5], "kind": "core"},
+        {"id": "nas_wc", "name": "toaleta", "rect": [1.26, 3.1, 93, 96.34], "y": [0, 3.3], "kind": "ordinary", "closed": true},
+        {"id": "nas_szatnia", "name": "szatnia", "rect": [1.26, 3.1, 96.46, 99.6], "y": [0, 3.3], "kind": "ordinary"},
+        {"id": "nas_archiwum", "name": "archiwum", "rect": [1.26, 3.1, 93, 96.34], "y": [3.5, 6.8], "kind": "ordinary", "closed": true},
+        {"id": "nas_biuro", "name": "biuro energetyka", "rect": [1.26, 3.1, 96.46, 99.6], "y": [3.5, 6.8], "kind": "ordinary"}
+      ]
+    },
+    {
+      "id": "sklad2",
+      "name": "magazyn z modelarnia",
+      "zone": "store2",
+      "rect": [-96, -65, 109, 131],
+      "tall": true,
+      "rects": [[-96, -78, 109, 131], [-78, -65, 109, 115], [-78, -65, 125, 131]],
+      "h": 12,
+      "heights": [12, 8, 8],
+      "walls": [
+        {
+          "side": "S",
+          "c": 109,
+          "a": [-96, -78],
+          "y": [0, 12],
+          "windows": [
+            {"at": -94.2, "sill": 2.1, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -91.5, "sill": 2.1, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -88.7, "sill": 2.1, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -85.9, "sill": 2.1, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -83.1, "sill": 2.1, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -80.4, "sill": 2.1, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -94.2, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -91.5, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -88.7, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -85.9, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -83.1, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -80.4, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -94.2, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -91.5, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -88.7, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -85.9, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -83.1, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -80.4, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true}
+          ]
+        },
+        {
+          "side": "N",
+          "c": 131,
+          "a": [-96, -78],
+          "y": [0, 12],
+          "windows": [
+            {"at": -91.5, "sill": 2.1, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -88.7, "sill": 2.1, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -85.9, "sill": 2.1, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -83.1, "sill": 2.1, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -80.4, "sill": 2.1, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -91.5, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -88.7, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -85.9, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -83.1, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -80.4, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -91.5, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -88.7, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -85.9, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -83.1, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -80.4, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true}
+          ]
+        },
+        {
+          "side": "W",
+          "c": -96,
+          "a": [109, 131],
+          "y": [0, 12],
+          "windows": [
+            {"at": 110.9, "sill": 2.1, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 114.3, "sill": 2.1, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 117.7, "sill": 2.1, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 121.1, "sill": 2.1, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 123.6, "sill": 2.1, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 110.9, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 114.3, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 117.7, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 121.1, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 123.6, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 110.9, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 114.3, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 117.7, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 121.1, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 123.6, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true}
+          ]
+        },
+        {
+          "side": "E",
+          "c": -78,
+          "a": [109, 131],
+          "y": [0, 12],
+          "windows": [
+            {"at": 111.2, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 113.1, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 127, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 129, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 116, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 121.7, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 123.8, "sill": 9.2, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 121.7, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 123.8, "sill": 5.8, "w": 1.2, "h": 1.5, "arch": true}
+          ],
+          "openings": [
+            {"at": 118.5, "w": 2.3, "y": 1.2, "top": 2.5, "kind": "gate", "state": "shut", "id": "luk1"},
+            {"at": 118.5, "w": 2.3, "y": 4.9, "top": 2.3, "kind": "gate", "state": "ajar", "id": "luk2"},
+            {"at": 118.5, "w": 2.3, "y": 8.6, "top": 2.2, "kind": "gate", "state": "shut", "id": "luk3"},
+            {"at": 122.8, "w": 2.6, "y": 1.2, "top": 2.4, "kind": "gate", "state": "ajar"},
+            {"at": 112, "w": 1.1, "y": 4.9, "top": 2.2, "kind": "door"},
+            {"at": 128, "w": 1.1, "y": 4.9, "top": 2.2, "kind": "door"}
+          ]
+        },
+        {
+          "side": "S",
+          "c": 109,
+          "a": [-78, -65],
+          "y": [0, 8],
+          "windows": [
+            {"at": -76.2, "sill": 1.5, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -73.4, "sill": 1.5, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -70.7, "sill": 1.5, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -67.9, "sill": 1.5, "w": 1.2, "h": 1.5, "arch": true, "dark": true},
+            {"at": -76.2, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true},
+            {"at": -73.4, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true},
+            {"at": -70.7, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true, "dark": true},
+            {"at": -67.9, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true, "dark": true}
+          ]
+        },
+        {
+          "side": "E",
+          "c": -65,
+          "a": [109, 115],
+          "y": [0, 8],
+          "windows": [
+            {"at": 110.6, "sill": 1.5, "w": 1.2, "h": 1.5, "arch": true, "dark": true},
+            {"at": 113.4, "sill": 1.5, "w": 1.2, "h": 1.5, "arch": true, "dark": true},
+            {"at": 110.6, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true, "dark": true},
+            {"at": 113.4, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true, "dark": true}
+          ]
+        },
+        {
+          "side": "N",
+          "c": 115,
+          "a": [-78, -65],
+          "y": [0, 8],
+          "windows": [
+            {"at": -73.4, "sill": 1.5, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -71, "sill": 1.5, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -76.2, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true},
+            {"at": -73.4, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true},
+            {"at": -70.7, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true, "dark": true},
+            {"at": -67.9, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true, "dark": true}
+          ],
+          "openings": [{"at": -69.6, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}]
+        },
+        {
+          "side": "N",
+          "c": 131,
+          "a": [-78, -65],
+          "y": [0, 8],
+          "windows": [
+            {"at": -76.2, "sill": 1.5, "w": 1.2, "h": 1.5, "arch": true, "dark": true},
+            {"at": -73.4, "sill": 1.5, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -70.7, "sill": 1.5, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -67.9, "sill": 1.5, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -76.2, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true},
+            {"at": -73.4, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true},
+            {"at": -70.7, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true, "dark": true},
+            {"at": -67.9, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true, "dark": true}
+          ]
+        },
+        {
+          "side": "E",
+          "c": -65,
+          "a": [125, 131],
+          "y": [0, 8],
+          "windows": [
+            {"at": 126.6, "sill": 1.5, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 129.4, "sill": 1.5, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": 126.6, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true, "dark": true},
+            {"at": 129.4, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true, "dark": true}
+          ]
+        },
+        {
+          "side": "S",
+          "c": 125,
+          "a": [-78, -65],
+          "y": [0, 8],
+          "windows": [
+            {"at": -71, "sill": 1.5, "w": 1.2, "h": 1.5, "arch": true},
+            {"at": -76.2, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true},
+            {"at": -73.4, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true},
+            {"at": -70.7, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true, "dark": true},
+            {"at": -67.9, "sill": 5.9, "w": 1.2, "h": 1.4, "arch": true, "dark": true}
+          ],
+          "openings": [{"at": -67.8, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}]
+        }
+      ],
+      "roofs": [
+        {"kind": "flat", "rect": [-96.3, -77.7, 108.7, 131.3], "y": 12, "holes": [[-87.8, -84.2, 123.2, 126.8]]},
+        {"kind": "flat", "rect": [-78, -64.7, 108.7, 115.3], "y": 8},
+        {"kind": "flat", "rect": [-78, -64.7, 124.7, 131.3], "y": 8},
+        {"kind": "shaft", "rect": [-88, -84, 123, 127], "y": 12, "to": 15.5, "window": ["E", 125, 13.6, 1.2, 1.0]}
+      ],
+      "plinth": {"rect": [-95.62, -78.38, 109.38, 130.62], "y": 1.2},
+      "floors": [
+        {"rect": [-95.65, -78.35, 109.35, 130.65], "y": 4.9, "holes": [[-95.62, -93.0, 126.3, 130.62], [-87.8, -84.2, 123.2, 126.8]]},
+        {"rect": [-95.65, -78.35, 109.35, 130.65], "y": 8.6, "holes": [[-95.62, -93.0, 126.3, 130.62], [-87.8, -84.2, 123.2, 126.8]]},
+        {"rect": [-95.65, -93.0, 129.2, 130.65], "y": 3.05},
+        {"rect": [-95.65, -93.0, 129.2, 130.65], "y": 6.75},
+        {"rect": [-78.05, -65.35, 109.35, 114.65], "y": 4.9},
+        {"rect": [-78.05, -65.35, 125.35, 130.65], "y": 4.9}
+      ],
+      "flights": [
+        {"rect": [-95.6, -94.35, 126.3, 129.2], "up": "+z", "from": 1.2, "to": 3.0500000000000003},
+        {"rect": [-94.25, -93.0, 126.3, 129.2], "up": "-z", "from": 3.0500000000000003, "to": 4.9},
+        {"rect": [-95.6, -94.35, 126.3, 129.2], "up": "+z", "from": 4.9, "to": 6.75},
+        {"rect": [-94.25, -93.0, 126.3, 129.2], "up": "-z", "from": 6.75, "to": 8.6}
+      ],
+      "lift": {"rect": [-87.8, -84.2, 123.2, 126.8], "y": 4.9, "h": 2.4},
+      "ramp": {"rect": [-78, -75, 115, 125], "y": 1.2, "steps": {"rect": [-75, -72.4, 115.0, 116.4], "up": "-x"}},
+      "rails": [{"axis": "x", "c": 126.26, "a": [-95.6, -94.3], "y": 8.6}],
+      "yardGate": {"x": -65, "z": [115, 125], "gap": [117.5, 122.5], "h": 2.4, "leaf": 2.45},
+      "hoist": {"z": 118.5, "x": -78, "out": 2.0, "y": 11.25},
+      "canopies": [{"side": "E", "c": -78, "a": [121.2, 124.4], "y": 4.0, "out": 1.6}],
+      "parts": [
+        {"axis": "z", "c": -87.9, "a": [123, 127], "y": [1.2, 4.7], "openings": [{"at": 125, "w": 1.6, "y": 1.2, "top": 2.2, "kind": "gap"}], "t": 0.2},
+        {"axis": "z", "c": -84.1, "a": [123, 127], "y": [1.2, 4.7], "t": 0.2},
+        {"axis": "x", "c": 123.1, "a": [-87.8, -84.2], "y": [1.2, 4.7], "t": 0.2},
+        {"axis": "x", "c": 126.9, "a": [-87.8, -84.2], "y": [1.2, 4.7], "t": 0.2},
+        {"axis": "z", "c": -92.94, "a": [124.6, 130.6], "y": [1.2, 4.7], "openings": [{"at": 125.4, "w": 1.3, "y": 1.2, "top": 2.2, "kind": "gap"}]},
+        {"axis": "z", "c": -87.9, "a": [123, 127], "y": [4.9, 8.4], "openings": [{"at": 125, "w": 1.6, "y": 4.9, "top": 2.2, "kind": "gap"}], "t": 0.2},
+        {"axis": "z", "c": -84.1, "a": [123, 127], "y": [4.9, 8.4], "t": 0.2},
+        {"axis": "x", "c": 123.1, "a": [-87.8, -84.2], "y": [4.9, 8.4], "t": 0.2},
+        {"axis": "x", "c": 126.9, "a": [-87.8, -84.2], "y": [4.9, 8.4], "t": 0.2},
+        {"axis": "z", "c": -92.94, "a": [124.6, 130.6], "y": [4.9, 8.4], "openings": [{"at": 125.4, "w": 1.3, "y": 4.9, "top": 2.2, "kind": "gap"}]},
+        {"axis": "z", "c": -87.9, "a": [123, 127], "y": [8.6, 12], "openings": [{"at": 125, "w": 1.6, "y": 8.6, "top": 2.2, "kind": "grate"}], "t": 0.2},
+        {"axis": "z", "c": -84.1, "a": [123, 127], "y": [8.6, 12], "t": 0.2},
+        {"axis": "x", "c": 123.1, "a": [-87.8, -84.2], "y": [8.6, 12], "t": 0.2},
+        {"axis": "x", "c": 126.9, "a": [-87.8, -84.2], "y": [8.6, 12], "t": 0.2},
+        {"axis": "z", "c": -92.94, "a": [124.6, 130.6], "y": [8.6, 12], "openings": [{"at": 125.4, "w": 1.3, "y": 8.6, "top": 2.2, "kind": "gap"}]},
+        {"axis": "x", "c": 124.6, "a": [-95.6, -92.88], "y": [1.2, 4.7]},
+        {"axis": "x", "c": 124.6, "a": [-95.6, -92.88], "y": [4.9, 8.4]},
+        {"axis": "x", "c": 124.6, "a": [-95.6, -92.88], "y": [8.6, 12]},
+        {"axis": "z", "c": -94.3, "a": [126.3, 129.2], "y": [1.2, 9.6], "t": 0.1},
+        {"axis": "z", "c": -68.8, "a": [109.4, 114.6], "y": [0, 4.7], "openings": [{"at": 113.3, "w": 1.1, "y": 0, "top": 2.2, "kind": "door", "lock": "mag_portier"}]},
+        {"axis": "z", "c": -71.6, "a": [109.4, 114.6], "y": [4.9, 8], "openings": [{"at": 112, "w": 1.1, "y": 4.9, "top": 2.2, "kind": "door", "lock": "mag_archiwum"}]},
+        {"axis": "z", "c": -69.9, "a": [125.4, 130.6], "y": [0, 4.7], "openings": [{"at": 129.4, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}]},
+        {"axis": "z", "c": -74.9, "a": [125.4, 130.6], "y": [0, 4.7], "openings": [{"at": 129.4, "w": 1.1, "y": 0, "top": 2.2, "kind": "door", "lock": "mag_sklad"}]},
+        {"axis": "z", "c": -71.6, "a": [125.4, 130.6], "y": [4.9, 8], "openings": [{"at": 128, "w": 1.1, "y": 4.9, "top": 2.2, "kind": "door", "lock": "mag_suszarnia"}]}
+      ],
+      "rooms": [
+        {"id": "mag_hala", "name": "hala z regalami", "rect": [-95.6, -78.4, 109.4, 130.6], "y": [1.2, 4.7], "kind": "core"},
+        {"id": "mag_hala1", "name": "hala z regalami, pietro", "rect": [-95.6, -78.4, 109.4, 130.6], "y": [4.9, 8.4], "kind": "core"},
+        {"id": "mag_modelarnia", "name": "modelarnia", "rect": [-95.6, -78.4, 109.4, 130.6], "y": [8.6, 12], "kind": "core"},
+        {"id": "mag_schody", "name": "klatka schodowa", "rect": [-95.6, -93, 124.66, 130.6], "y": [1.2, 12], "kind": "core"},
+        {"id": "mag_winda", "name": "szyb windy", "rect": [-87.8, -84.2, 123.2, 126.8], "y": [1.2, 15.5], "kind": "core"},
+        {"id": "mag_rampa", "name": "rampa", "rect": [-78, -75, 115, 125], "y": [1.2, 5], "kind": "core"},
+        {"id": "mag_zejscie", "name": "skrzydlo z zejsciem do podziemi", "rect": [-78, -68.86, 109.4, 114.6], "y": [0, 4.7], "kind": "core"},
+        {"id": "mag_portier", "name": "dyzurka", "rect": [-68.74, -65.4, 109.4, 114.6], "y": [0, 4.7], "kind": "ordinary", "closed": true},
+        {"id": "mag_waga", "name": "waga i wydawka", "rect": [-69.84, -65.4, 125.4, 130.6], "y": [0, 4.7], "kind": "ordinary"},
+        {"id": "mag_szatnia", "name": "szatnia", "rect": [-74.84, -69.96, 125.4, 130.6], "y": [0, 4.7], "kind": "ordinary"},
+        {"id": "mag_sklad", "name": "skladzik", "rect": [-78, -74.96, 125.4, 130.6], "y": [0, 4.7], "kind": "ordinary", "closed": true},
+        {"id": "mag_biuro", "name": "biuro magazyniera", "rect": [-78, -71.66, 109.4, 114.6], "y": [4.9, 8], "kind": "ordinary"},
+        {"id": "mag_archiwum", "name": "archiwum", "rect": [-71.54, -65.4, 109.4, 114.6], "y": [4.9, 8], "kind": "ordinary", "closed": true},
+        {"id": "mag_lakiernia", "name": "lakiernia modeli", "rect": [-78, -71.66, 125.4, 130.6], "y": [4.9, 8], "kind": "ordinary"},
+        {"id": "mag_suszarnia", "name": "suszarnia drewna", "rect": [-71.54, -65.4, 125.4, 130.6], "y": [4.9, 8], "kind": "ordinary", "closed": true}
+      ]
+    },
+    {
+      "id": "halaWoz",
+      "name": "hala wozkow",
+      "zone": "bogie",
+      "rect": [-4, 8.5, 26, 65],
+      "rects": [[-4, 8.5, 26, 60], [-4, 4, 60, 65]],
+      "h": 7.2,
+      "heights": [7.2, 3.5],
+      "top": 9,
+      "tall": true,
+      "walls": [
+        {
+          "side": "W",
+          "c": -4,
+          "a": [26, 60],
+          "y": [0, 7.2],
+          "windows": [
+            {"at": 31.5, "sill": 2.1, "w": 1.5, "h": 4.15},
+            {"at": 38.5, "sill": 2.1, "w": 1.5, "h": 4.15},
+            {"at": 47, "sill": 1.9, "w": 3.5, "h": 4.35},
+            {"at": 51.7, "sill": 1.9, "w": 3.5, "h": 4.35},
+            {"at": 56.4, "sill": 1.9, "w": 3.5, "h": 4.35}
+          ],
+          "openings": [
+            {"at": 28, "w": 3.1, "y": 0, "top": 5.4, "kind": "gate", "state": "shut"},
+            {"at": 35, "w": 3.1, "y": 0, "top": 5.4, "kind": "gate", "state": "ajar"},
+            {"at": 42, "w": 3.1, "y": 0, "top": 5.4, "kind": "gate", "state": "shut"}
+          ]
+        },
+        {
+          "side": "E",
+          "c": 8.5,
+          "a": [26, 60],
+          "y": [0, 7.2],
+          "windows": [
+            {"at": 28.6, "sill": 1.9, "w": 3.5, "h": 4.35},
+            {"at": 33.4, "sill": 1.9, "w": 3.5, "h": 4.35},
+            {"at": 38.2, "sill": 1.9, "w": 3.5, "h": 4.35},
+            {"at": 43, "sill": 1.9, "w": 3.5, "h": 4.35},
+            {"at": 47.8, "sill": 1.9, "w": 3.5, "h": 4.35},
+            {"at": 52.6, "sill": 1.9, "w": 3.5, "h": 4.35},
+            {"at": 57.4, "sill": 1.9, "w": 3.5, "h": 4.35}
+          ]
+        },
+        {"side": "S", "c": 26, "a": [-4, 8.5], "y": [0, 7.2], "windows": [{"at": 0.2, "sill": 1.9, "w": 2.4, "h": 4.35}, {"at": 4.3, "sill": 1.9, "w": 2.4, "h": 4.35}]},
+        {
+          "side": "N",
+          "c": 60,
+          "a": [-4, 8.5],
+          "y": [0, 7.2],
+          "windows": [{"at": 6.2, "sill": 1.9, "w": 2.2, "h": 4.35}],
+          "openings": [{"at": 0, "w": 1.2, "y": 0, "top": 2.2, "kind": "door"}]
+        },
+        {
+          "side": "W",
+          "c": -4,
+          "a": [60, 65],
+          "y": [0, 3.5],
+          "windows": [{"at": 63.3, "sill": 1.6, "w": 1.1, "h": 1.1, "dark": true}],
+          "openings": [{"at": 60.9, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}]
+        },
+        {"side": "E", "c": 4, "a": [60, 65], "y": [0, 3.5]},
+        {"side": "N", "c": 65, "a": [-4, 4], "y": [0, 3.5], "windows": [{"at": -0.95, "sill": 1.6, "w": 1.0, "h": 1.1}, {"at": 0.85, "sill": 1.6, "w": 1.0, "h": 1.1}]}
+      ],
+      "roofs": [{"kind": "arch", "rect": [-4.3, 8.8, 25.7, 60.3], "y": 7.2, "top": 9.0, "vents": [30.5, 37, 43.5, 50]}, {"kind": "flat", "rect": [-4.3, 4.3, 60, 65.3], "y": 3.5}],
+      "fallen": [[0.3, 1.4, 43.6, 45.8], [0.15, 1.25, 41.1, 43.4]],
+      "steel": {
+        "girders": [
+          {"axis": "x", "at": 51.0, "a": [2.8, 5.4], "top": 5.4, "down": 0.45, "trolley": [4.1, 2.0]}
+        ],
+        "ducts": [
+          {"at": [2.2, 30.5], "y": [7.95, 8.8]},
+          {"at": [2.2, 37], "y": [7.95, 8.8]},
+          {"at": [2.2, 43.5], "y": [7.95, 8.8]},
+          {"at": [2.2, 50], "y": [7.95, 8.8]}
+        ]
+      },
+      "parts": [
+        {
+          "axis": "x",
+          "c": 61.6,
+          "a": [-3.6, 3.6],
+          "y": [0, 3.5],
+          "openings": [
+            {"at": -2.75, "w": 1.0, "y": 0, "top": 2.2, "kind": "door", "lock": "woz_wc"},
+            {"at": -0.95, "w": 1.0, "y": 0, "top": 2.2, "kind": "door"},
+            {"at": 0.85, "w": 1.0, "y": 0, "top": 2.2, "kind": "door"},
+            {"at": 2.7, "w": 1.0, "y": 0, "top": 2.2, "kind": "door", "lock": "woz_kancelaria"}
+          ]
+        },
+        {"axis": "z", "c": -1.85, "a": [61.66, 64.6], "y": [0, 3.5]},
+        {"axis": "z", "c": -0.05, "a": [61.66, 64.6], "y": [0, 3.5]},
+        {"axis": "z", "c": 1.75, "a": [61.66, 64.6], "y": [0, 3.5]}
+      ],
+      "rooms": [
+        {"id": "woz_hala", "name": "hala z torami", "rect": [-3.6, 8.1, 26.4, 59.6], "y": [0, 7.2], "kind": "core"},
+        {"id": "woz_wc", "name": "toaleta", "rect": [-3.6, -1.91, 61.66, 64.6], "y": [0, 3.5], "kind": "ordinary", "closed": true},
+        {"id": "woz_szatnia", "name": "szatnia", "rect": [-1.79, -0.11, 61.66, 64.6], "y": [0, 3.5], "kind": "ordinary"},
+        {"id": "woz_narzedzia", "name": "narzedziownia", "rect": [0.01, 1.69, 61.66, 64.6], "y": [0, 3.5], "kind": "ordinary"},
+        {"id": "woz_kancelaria", "name": "kancelaria", "rect": [1.81, 3.6, 61.66, 64.6], "y": [0, 3.5], "kind": "ordinary", "closed": true}
+      ]
+    },
+    {
+      "id": "garCiez",
+      "name": "garaze ciezarowek",
+      "zone": "motor",
+      "rect": [17.5, 25.5, 90, 113],
+      "h": 5.5,
+      "walls": [
+        {
+          "side": "W",
+          "c": 17.5,
+          "a": [90, 113],
+          "y": [0, 5.5],
+          "windows": [{"at": 91.7, "sill": 2.8, "w": 1.2, "h": 1.2}],
+          "openings": [
+            {"at": 95.3, "w": 3.8, "y": 0, "top": 3.6, "kind": "gate", "state": "shut", "fold": true},
+            {"at": 100.4, "w": 3.8, "y": 0, "top": 3.6, "kind": "gate", "state": "open", "fold": true},
+            {"at": 105.5, "w": 3.8, "y": 0, "top": 3.6, "kind": "gate", "state": "shut", "fold": true},
+            {"at": 110.6, "w": 3.8, "y": 0, "top": 3.6, "kind": "gate", "state": "open", "fold": true}
+          ]
+        },
+        {"side": "E", "c": 25.5, "a": [90, 113], "y": [0, 5.5]},
+        {"side": "N", "c": 113, "a": [17.5, 25.5], "y": [0, 5.5]},
+        {
+          "side": "S",
+          "c": 90,
+          "a": [17.5, 25.5],
+          "y": [0, 5.5],
+          "windows": [{"at": 21.7, "sill": 2.8, "w": 1.2, "h": 1.2, "dark": true}, {"at": 24.0, "sill": 2.8, "w": 1.2, "h": 1.2}],
+          "openings": [{"at": 18.9, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}]
+        }
+      ],
+      "roofs": [{"kind": "flat", "rect": [17.2, 25.8, 89.7, 113], "y": 5.5}],
+      "parts": [
+        {
+          "axis": "x",
+          "c": 92.9,
+          "a": [17.9, 25.1],
+          "y": [0, 5.5],
+          "openings": [{"at": 19.2, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}, {"at": 24.0, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}]
+        },
+        {"axis": "z", "c": 20.6, "a": [90.4, 92.84], "y": [0, 5.5], "openings": [{"at": 91.6, "w": 1.1, "y": 0, "top": 2.2, "kind": "door", "lock": "gar_czesci"}]},
+        {"axis": "z", "c": 22.9, "a": [90.4, 92.84], "y": [0, 5.5]}
+      ],
+      "rooms": [
+        {"id": "gar_hala", "name": "stanowiska 1-4", "rect": [17.9, 25.1, 92.96, 112.6], "y": [0, 5.5], "kind": "core"},
+        {"id": "gar_warsztat", "name": "warsztacik", "rect": [17.9, 20.54, 90.4, 92.84], "y": [0, 5.5], "kind": "ordinary"},
+        {"id": "gar_czesci", "name": "sklad czesci", "rect": [20.66, 22.84, 90.4, 92.84], "y": [0, 5.5], "kind": "ordinary", "closed": true},
+        {"id": "gar_kierowcy", "name": "pokoj kierowcow", "rect": [22.96, 25.1, 90.4, 92.84], "y": [0, 5.5], "kind": "ordinary"}
+      ]
+    },
+    {
+      "id": "dyspoz",
+      "name": "dyspozytornia",
+      "zone": "motor",
+      "rect": [19.5, 25.5, 113, 119],
+      "h": 7,
+      "walls": [
+        {
+          "side": "W",
+          "c": 19.5,
+          "a": [113, 119],
+          "y": [0, 7],
+          "windows": [{"at": 117.5, "sill": 1.1, "w": 1.4, "h": 1.4}, {"at": 116.0, "sill": 4.1, "w": 4.8, "h": 1.5}],
+          "openings": [{"at": 115.3, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}]
+        },
+        {
+          "side": "N",
+          "c": 119,
+          "a": [19.5, 25.5],
+          "y": [0, 7],
+          "windows": [{"at": 21.2, "sill": 1.1, "w": 1.4, "h": 1.4}, {"at": 23.8, "sill": 1.1, "w": 1.4, "h": 1.4, "dark": true}, {"at": 22.5, "sill": 4.1, "w": 4.8, "h": 1.5}]
+        },
+        {"side": "E", "c": 25.5, "a": [113, 119], "y": [0, 7]},
+        {"side": "S", "c": 113, "a": [19.5, 25.5], "y": [0, 7]}
+      ],
+      "roofs": [{"kind": "flat", "rect": [19.2, 25.8, 112.7, 119.3], "y": 7}],
+      "mast": {"at": [22.5, 115], "h": 16, "horns": [20.4, 118]},
+      "floors": [{"rect": [19.85, 25.15, 113.35, 118.65], "y": 3.0, "holes": [[20.5, 24.2, 113.3, 114.5]]}],
+      "flights": [{"rect": [20.5, 24.2, 113.4, 114.5], "up": "+x", "from": 0, "to": 3.0}],
+      "rails": [{"axis": "x", "c": 114.54, "a": [20.46, 24.2], "y": 3.0}, {"axis": "z", "c": 20.46, "a": [113.4, 114.5], "y": 3.0}],
+      "parts": [
+        {
+          "axis": "x",
+          "c": 116.4,
+          "a": [19.9, 25.1],
+          "y": [0, 2.8],
+          "openings": [{"at": 21.2, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}, {"at": 24.0, "w": 1.1, "y": 0, "top": 2.2, "kind": "door", "lock": "dys_wc"}]
+        },
+        {"axis": "z", "c": 22.5, "a": [116.46, 118.6], "y": [0, 2.8]}
+      ],
+      "rooms": [
+        {"id": "dys_pokoj", "name": "pokoj dyspozytora", "rect": [19.9, 25.1, 113.4, 118.6], "y": [3.0, 7], "kind": "core"},
+        {"id": "dys_poczekalnia", "name": "poczekalnia kierowcow", "rect": [19.9, 22.44, 116.46, 118.6], "y": [0, 2.8], "kind": "ordinary"},
+        {"id": "dys_wc", "name": "toaleta", "rect": [22.56, 25.1, 116.46, 118.6], "y": [0, 2.8], "kind": "ordinary", "closed": true}
+      ]
+    },
+    {
+      "id": "stolowka",
+      "name": "stolowka",
+      "zone": "canteen",
+      "rect": [17.5, 25.5, 51, 73],
+      "h": 4.2,
+      "walls": [
+        {
+          "side": "W",
+          "c": 17.5,
+          "a": [51, 73],
+          "y": [0, 4.2],
+          "windows": [
+            {"at": 53.0, "sill": 0.7, "w": 2.45, "h": 2.4},
+            {"at": 55.85, "sill": 0.7, "w": 2.45, "h": 2.4},
+            {"at": 58.7, "sill": 0.7, "w": 2.45, "h": 2.4},
+            {"at": 63.6, "sill": 0.7, "w": 2.45, "h": 2.4},
+            {"at": 66.4, "sill": 0.7, "w": 2.45, "h": 2.4},
+            {"at": 69.2, "sill": 2.3, "w": 0.8, "h": 0.9},
+            {"at": 70.5, "sill": 2.3, "w": 0.8, "h": 0.9},
+            {"at": 71.8, "sill": 2.3, "w": 0.8, "h": 0.9}
+          ],
+          "openings": [{"at": 61.15, "w": 1.4, "y": 0, "top": 2.2, "kind": "door"}]
+        },
+        {"side": "E", "c": 25.5, "a": [51, 73], "y": [0, 4.2], "openings": [{"at": 52.6, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}]},
+        {"side": "S", "c": 51, "a": [17.5, 25.5], "y": [0, 4.2]},
+        {"side": "N", "c": 73, "a": [17.5, 25.5], "y": [0, 4.2]}
+      ],
+      "roofs": [{"kind": "flat", "rect": [17.2, 25.8, 50.7, 73.3], "y": 4.2}],
+      "canopies": [{"side": "W", "c": 17.5, "a": [60.25, 62.05], "y": 2.6, "out": 1.2}],
+      "parts": [
+        {
+          "axis": "x",
+          "c": 68,
+          "a": [17.9, 25.1],
+          "y": [0, 4.2],
+          "openings": [{"at": 21.9, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}, {"at": 19.7, "w": 2.0, "y": 1.0, "top": 1.2, "kind": "hatch"}]
+        },
+        {"axis": "z", "c": 22.6, "a": [68.06, 70.1], "y": [0, 4.2], "openings": [{"at": 69.2, "w": 1.0, "y": 0, "top": 2.2, "kind": "door"}]},
+        {"axis": "x", "c": 70.1, "a": [22.54, 25.1], "y": [0, 4.2]},
+        {"axis": "z", "c": 22.8, "a": [65.4, 67.94], "y": [0, 4.2], "openings": [{"at": 66.7, "w": 1.0, "y": 0, "top": 2.2, "kind": "door", "lock": "sto_wc"}]},
+        {"axis": "x", "c": 65.4, "a": [22.74, 25.1], "y": [0, 4.2]}
+      ],
+      "rooms": [
+        {"id": "sto_sala", "name": "sala", "rect": [17.9, 25.1, 51.4, 67.94], "y": [0, 4.2], "kind": "core"},
+        {"id": "sto_kuchnia", "name": "kuchnia", "rect": [17.9, 25.1, 68.06, 72.6], "y": [0, 4.2], "kind": "core"},
+        {"id": "sto_spizarnia", "name": "spizarnia", "rect": [22.66, 25.1, 68.06, 70.04], "y": [0, 4.2], "kind": "ordinary"},
+        {"id": "sto_wc", "name": "toaleta", "rect": [22.86, 25.1, 65.46, 67.94], "y": [0, 4.2], "kind": "ordinary", "closed": true}
+      ]
+    },
+    {
+      "id": "laznia",
+      "name": "laznia",
+      "zone": "canteen",
+      "rect": [19.5, 25.5, 73, 81],
+      "h": 3.3,
+      "walls": [
+        {
+          "side": "W",
+          "c": 19.5,
+          "a": [73, 81],
+          "y": [0, 3.3],
+          "windows": [{"at": 74.9, "sill": 2.0, "w": 0.9, "h": 0.6}, {"at": 77.6, "sill": 2.0, "w": 0.9, "h": 0.6}],
+          "openings": [{"at": 79.5, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}]
+        },
+        {"side": "E", "c": 25.5, "a": [73, 81], "y": [0, 3.3]},
+        {"side": "N", "c": 81, "a": [19.5, 25.5], "y": [0, 3.3]}
+      ],
+      "roofs": [{"kind": "flat", "rect": [19.2, 25.8, 73.3, 81.3], "y": 3.3}],
+      "parts": [
+        {"axis": "x", "c": 76.4, "a": [19.9, 25.1], "y": [0, 3.3], "openings": [{"at": 21.4, "w": 1.1, "y": 0, "top": 2.2, "kind": "door"}]},
+        {"axis": "z", "c": 23, "a": [76.46, 80.6], "y": [0, 3.3], "openings": [{"at": 78.6, "w": 1.1, "y": 0, "top": 2.2, "kind": "door", "lock": "laz_bielizna"}]}
+      ],
+      "rooms": [
+        {"id": "laz_natryski", "name": "natryski", "rect": [19.9, 25.1, 73, 76.34], "y": [0, 3.3], "kind": "core"},
+        {"id": "laz_szatnia", "name": "szatnia", "rect": [19.9, 22.94, 76.46, 80.6], "y": [0, 3.3], "kind": "ordinary"},
+        {"id": "laz_bielizna", "name": "sklad bielizny", "rect": [23.06, 25.1, 76.46, 80.6], "y": [0, 3.3], "kind": "ordinary", "closed": true}
+      ]
+    }
+  ],
+  "GARAGE_STRIP": {"rect": [9, 17.5, 77, 125]},
+  "LORRY": {"l": 6.7, "w": 2.5, "turn": 8.3, "spare": 0.4, "wheelbase": 3.8, "rear": 1.7, "overhang": 0.95},
+  "LORRIES": {"x": [-9.6, -4.4, 0.8, 6.0], "z0": 110.3, "face": "-z", "colors": ["locoGreen", "concrete", "locoGreen", "rust"]},
+  "BOILER": {"x": -15.75, "z": [86.2, 91.2], "r": 1.15, "t": 0.08, "y": 0.98, "open": "+z"},
+  "YARD_PATH": {
+    "size": [1.15, 0.95],
+    "top": 0.11,
+    "step": 1.5,
+    "pts": [[-20.4, 101.6], [-20.9, 95], [-20.2, 88], [-21.2, 80], [-20.6, 73.2]],
+    "branch": [[-19.4, 94.75], [-14.7, 94.75]],
+    "seed": 1163
+  }
+}

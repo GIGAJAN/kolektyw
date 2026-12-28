@@ -54,6 +54,12 @@ static func route(zone: Depot6Zone, rt: Dictionary, k: Dictionary, accept: Calla
 		while t < maxf(a, b) - 0.4:  # a band of darker insulation every bandEvery m
 			pipe(zone, axis, t, t + 0.18, c + float(l), yc, r + 0.03, String(rt["band"]))
 			t += float(k["bandEvery"])
+		if rt.has("down"):  # its end `a` bends down into the roof below, with a collar where it goes in
+			var at := Vector2(a, c + float(l)) if axis == "x" else Vector2(c + float(l), a)
+			var ring := PackedVector2Array()
+			for i in 8:
+				ring.append(at + Vector2.from_angle(TAU * (i + 0.5) / 8.0) * (r + 0.02))
+			zone.merge.prism(ring, float(rt["down"]), yc + r + 0.02, String(rt["pal"]))
 		n += 1
 	var beam_t := float(k["beam"])
 	var y_beam1 := float(rt["top"]) - 2.0 * r

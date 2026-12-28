@@ -83,6 +83,8 @@ func _gaps(builder: Node3D, segs: Array) -> Array:
 		_add_rect(out, r, r.size.x < r.size.y, float(ws["floors"][g["floor"]]["h0"]), float(ws["doorTop"]), "workshop")
 	for r: Rect2 in (builder.get("annex") as Dictionary)["gaps"]:
 		_add_rect(out, r, true, 0.0, float(GameData.load_data("depot6/buildings")["ANNEX"]["doorTop"]), "workshop")
+	for g: Dictionary in (builder.get("works") as Dictionary)["gaps"]:
+		_add(out, g["axis"], g["a"], g["b"], g["c0"], g["c1"], g["y"], g["top"], "works")
 	out.append((builder.get("bar") as Depot6Bar).door_gap())  # LAST: a door's number is the same on every computer
 	return out
 

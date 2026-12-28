@@ -42,7 +42,7 @@ static func areas_and_roads(zone: Depot6Zone, areas: Dictionary, cfg: Dictionary
 			colour = GROUND
 		var r: Dictionary = a["rect"]
 		zone.box_cut(r["x0"], r["x1"], 0.0, float(GameData.load_data("depot6/yard_slabs")["earthTop"]) if a["kind"] == "yardGround" else float(top["area"]), r["z0"], r["z1"], colour, flat, false)
-		if a["kind"] == "thicket":  # a few low bushes so the patch is not a plain rectangle
+		if a["kind"] == "thicket" and a.get("bushes", true):  # a few low bushes so the patch is not a plain rectangle
 			for i in int(g["bushes"]["count"]):
 				var w := 1.2 + rng.randf() * 1.6
 				var d := 1.2 + rng.randf() * 1.6

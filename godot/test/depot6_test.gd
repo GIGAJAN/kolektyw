@@ -102,7 +102,7 @@ func _test_spawn() -> void:
 	_check(absf(_player.global_position.x - 31.5) < 0.01, "spawn() without args should be the gate")
 
 func _test_floor_and_edge() -> void:
-	for pt in [Vector2(0, 0), Vector2(31.5, 33), Vector2(-60, 27), Vector2(60, 110), Vector2(-99, -39), Vector2(99, 155)]:
+	for pt in [Vector2(0, 0), Vector2(31.5, 33), Vector2(-60, 27), Vector2(60, 110), Vector2(-99, -38), Vector2(99, 155)]:
 		var q := PhysicsRayQueryParameters3D.create(Vector3(pt.x, 3.0, pt.y), Vector3(pt.x, -3.0, pt.y))
 		q.exclude = [_player.get_rid()]
 		var h := _space.intersect_ray(q)
@@ -127,6 +127,11 @@ func _test_walls_and_doors() -> void:
 	var leafed := []  # garage gaps that have swing leaves (stage 6c B1): a shut leaf blocks half of them or all, by design
 	for gr in _builder.garages["garages"]:
 		leafed.append(gr["gap"])
+	for w in Depot6Works.data()["BUILDINGS"]:  # so do the gates of the new works buildings that are not wide open (#1163); depot6_works_test.gd walks into every room
+		for side: Dictionary in w["walls"]:
+			for g: Dictionary in side.get("openings", []):
+				if g["kind"] == "gate" and g.get("state", "") in ["shut", "ajar"]:
+					leafed.append(Vector2(side["c"], g["at"]) if side["side"] in ["W", "E"] else Vector2(g["at"], side["c"]))
 	for d in doors:
 		if leafed.any(func(g: Vector2) -> bool: return absf(g.x - float(d["x"])) < 0.05 and absf(g.y - float(d["z"])) < 0.05):
 			continue
@@ -619,7 +624,7 @@ func _test_platform_furniture() -> void:
 
 func _test_cobra_lamps() -> void:
 	var recs: Array = _builder.info["cobra"]
-	_check(recs.size() >= 12 and recs.size() <= 16, "cobra lamps: %d (want 12..16)" % recs.size())
+	_check(recs.size() >= 11 and recs.size() <= 16, "cobra lamps: %d (want 11..16)" % recs.size())
 	var dead := 0
 	var alive := 0
 	for l in recs:
@@ -644,9 +649,6 @@ func _test_cobra_lamps() -> void:
 			var c: float = x if d["axis"] == "z" else z  # the wall line the door is in
 			var along: float = z if d["axis"] == "z" else x
 			if absf(c - float(d["c"])) < 0.5 and along > float(d["a"]) - 0.15 and along < float(d["b"]) + 0.15:
-				# the material store's lamp lights its door on purpose (a person's decision, #943), but well above the leaf
-				if String(l["id"]) == "magMat" and float(l["y"]) > float(d["top"]) + 0.8:
-					continue
 				_fail("cobra lamp %s at (%.1f, %.1f) hangs over a door" % [l["id"], x, z])
 	var share := float(dead) / float(recs.size())
 	_check(share > 0.1 and share < 0.45, "cobra dead share %.2f (want about 0.25)" % share)

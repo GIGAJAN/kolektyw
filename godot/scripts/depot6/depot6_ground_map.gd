@@ -328,7 +328,7 @@ static func build(bld: Dictionary, trk: Dictionary, areas: Dictionary, g: Dictio
 			var n := Vector2(0, 1) if absf(a.y - b.y) < 1e-4 else Vector2(1, 0)  # doors lie on axis-aligned walls
 			if (mid - centre).dot(n) < 0.0:
 				n = -n
-			var gate: bool = d.size() > 4 and String(d[4]) == "gate"
+			var gate: bool = d.size() > 4 and (d[4] is float or String(d[4]) == "gate")
 			var hw := maxf(a.distance_to(b) * 0.5, 0.5)
 			var depth := float(dg["gateDepth"] if gate else dg["depth"])
 			p.fan("dirt", mid, n, hw, depth, float(dg["widen"]))

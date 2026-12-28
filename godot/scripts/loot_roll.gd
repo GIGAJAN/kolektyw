@@ -44,12 +44,14 @@ static func candidates(d: Dictionary) -> Array:
 			if rect.grow(0.4).has_point(at) and rect.get_area() < size:
 				size = rect.get_area()
 				area = r[1]
+		area = e.get("area", area)  # the high walkways have a pool of their own (#1163): the climb always pays
 		var heavy: bool = e.get("heavy", false)
 		if e.has("item"):  # a fixed spot of loot.json: heavy things stay where they were
 			heavy = float(d["items"][e["item"]]["weightKg"]) >= float(rules["heavyKg"])
 		var y := float(pos[1])
 		out.append({"id": String(e["id"]), "pos": pos, "area": area, "wall": e.has("spot"), "heavy": heavy,
-			"table": not e.has("spot") and y > float(table[0]) and y < float(table[1]),
+			# "floor": the spot lies on a floor as high as a table (the ramp floor of the new store)
+			"table": not e.has("spot") and not e.get("floor", false) and y > float(table[0]) and y < float(table[1]),
 			"cart": e.get("cart", false) or (rules["cartSpots"] as Array).has(e["id"]), "src": e})
 	return out
 

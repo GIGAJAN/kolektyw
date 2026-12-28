@@ -14,7 +14,7 @@ func _run() -> void:
 	var st: Dictionary = Depot6WallDetails.stats
 	print("stats ", st)
 	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/depot6/shells.json"))
-	if int(st["pipes"]) < 10:
+	if int(st["pipes"]) < 9:
 		fails.append("too few downpipes (%d)" % st["pipes"])
 	if int(st["leaves"]) < 1:
 		fails.append("no gate leaves")

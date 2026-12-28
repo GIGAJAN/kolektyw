@@ -29,9 +29,9 @@ def cellar():
 # Buildings you can stand in -> preset. Height comes from shells.json.
 BUILDINGS = {
     "halaWag": "hall", "halaLok": "hall", "lakiernia": "hall", "warsztaty": "hall", "kuznia": "hall", "odlewnia": "hall",
-    "lokomotywownia": "hall", "magazyn": "hall", "garaz": "hall", "kotlownia": "hall",
-    "zaplecze": "hall", "socjal": "small", "przybudowka": "corridor", "kantor": "small", "stolowka": "small",
-    "magMat": "small", "bar": "small", "sprez": "small", "portiernia": "small", "pompownia": "small", "budkaWag": "small", "wezel": "small", "suw": "hall",
+    "lokomotywownia": "hall", "magazyn": "hall",
+    "zaplecze": "hall", "socjal": "small", "przybudowka": "corridor",
+    "bar": "small", "sprez": "small", "portiernia": "small", "pompownia": "small", "budkaWag": "small", "wezel": "small", "suw": "hall",
     "budka": "small", "nastawnia": "small", "biuro": "small", "garMur": "small",
     "g1_*": "small", "g2_*": "small", "g2b_*": "small",
 }
@@ -56,6 +56,16 @@ def depot():
                 preset = "corridor" if room["id"] == "ogrzewanie" else "small"  # the long boiler room rings more
                 out.append(box("annex_" + room["id"], preset, room["x"][0], room["x"][1], r["z0"], r["z1"], -0.5, h + 1.0))
         out.append(box(iid, BUILDINGS[key], r["x0"], r["x1"], r["z0"], r["z1"], -0.5, h + 1.0))
+    # the new works buildings (#1163): the open small rooms first (the first box that holds a point wins), then each part of the building
+    for b in load("depot6/works.json")["BUILDINGS"]:
+        for r in b["rooms"]:
+            if r["kind"] == "ordinary" and not r.get("closed"):
+                x0, x1, z0, z1 = r["rect"]
+                out.append(box(r["id"], "small", x0, x1, z0, z1, r["y"][0] - 0.3, r["y"][1] + 0.1))
+        rects = b.get("rects", [b.get("rect")])
+        for n, q in enumerate(rects):
+            h = b.get("heights", [b["h"]])[n]
+            out.append(box(b["id"] + ("_%d" % n if len(rects) > 1 else ""), "hall" if h > 5 and b["id"] not in ("nastElek", "dyspoz") else "small", q[0], q[1], q[2], q[3], -0.5, h + 1.0))
     # the back rooms under the antresola are low and tight; above them it is open to the halls
     z = next(i for i in items if i["id"] == "zaplecze")["rect"]
     out.append(box("zapleczeRooms", "small", z["x0"], z["x1"], z["z0"], z["z1"], -0.5, float(shells["innerH"])))
@@ -123,6 +133,12 @@ def depot_openings():
             for n, d in enumerate(i.get("doors", [])):
                 if len(d) > 4 and d[4] == "gate":
                     out.append(opening("%s_%d" % (i["id"], n), (d[0] + d[2]) / 2, 1.4, (d[1] + d[3]) / 2, d[0] == d[2]))
+    for b in load("depot6/works.json")["BUILDINGS"]:  # the new works buildings: only the gates that stand open
+        for w in b["walls"]:
+            for g in w.get("openings", []):
+                if g["kind"] == "gate" and g.get("state") != "shut":
+                    at = (w["c"], g["at"]) if w["side"] in "WE" else (g["at"], w["c"])
+                    out.append(opening("%s_%s%s" % (b["id"], w["side"], g["at"]), at[0], g["y"] + 1.4, at[1], w["side"] in "WE"))
     return out
 
 

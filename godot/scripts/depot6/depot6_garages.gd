@@ -1,8 +1,8 @@
 # Depot 6 stage 6c part B1 (#507): swing leaves and interiors of the garages, from data/depot6/garages.json.
 # Garage rows g1_/g2_/g2b_: two 1.2 m leaves in each 2.4 m gap. About 60 % stay CLOSED (both leaves in the gap, solid), about
 # 40 % are AJAR (one leaf shut, the other swung 90 deg out of the facade, solid) and only those get an interior: an old
-# car or a few parts, plus a steel shelf at the back. The brick garages garMur (3 gates on the west wall, 2 inner walls) and
-# the company garage garaz (van, shelves, bench; office desk, cabinet) follow the same idea. The door gap and 1 m inside it
+# car or a few parts, plus a steel shelf at the back. The brick garages garMur (3 gates on the west wall, 2 inner walls)
+# follow the same idea. The door gap and 1 m inside it
 # stay free; a prop that would stand in a keep-out is DROPPED (never moved), like depot6_office_props.gd.
 class_name Depot6Garages
 extends RefCounted
@@ -180,8 +180,11 @@ static func _brick(zone_of: Callable, d: Dictionary, items: Dictionary, info: Di
 			"inner": Rect2(float(r["x0"]) + T, z0, float(r["x1"]) - float(r["x0"]) - 2.0 * T, z1 - z0)}
 		_garage(z, d, g, i == int(b["ajarIndex"]), rng, info)
 
-# The company garage: props from the data, each dropped when it would stand in a keep-out or on another solid prop.
+# A garage building with its own props (block "garaz" of the data, none since #1163): each dropped when it would stand in a keep-out or
+# on another solid prop.
 static func _garaz(zone_of: Callable, d: Dictionary, info: Dictionary) -> void:
+	if not d.has("garaz"):
+		return
 	var gz: Dictionary = d["garaz"]
 	var z: Depot6Zone = zone_of.call(String(gz["id"]))
 	var rng := _rng(String(gz["id"]), d)

@@ -47,23 +47,6 @@ static func prop_for(zone: Depot6Zone, it: Dictionary, cfg: Dictionary) -> void:
 		"tankH":
 			var tr := float(cfg["tankHR"])
 			cylinder(zone, (r["x0"] + r["x1"]) * 0.5, tr, (r["z0"] + r["z1"]) * 0.5, tr, r["x1"] - r["x0"], "x", "rust")
-		"wiata":  # a roof on six posts, no walls; (the wheelset track at x -77 is gone since #606, the posts stay)
-			var w: Dictionary = cfg["wiata"]
-			var y := float(w["y"])
-			var inset := float(w["inset"])
-			var post := float(w["post"])
-			Depot6Roofs.aim(zone, r["x0"], r["z0"], r["x1"], r["z1"], y, y + float(w["t"]))
-			zone.box(r["x0"], r["x1"], y, y + float(w["t"]), r["z0"], r["z1"], Depot6Roofs.key(zone, "tar"), false)
-			var rows := int(w["rows"])
-			for i in rows:
-				var z: float = r["z0"] + inset + i * (r["z1"] - r["z0"] - 2.0 * inset) / (rows - 1)
-				for x in [r["x0"] + inset, r["x1"] - inset]:
-					zone.box(x - post / 2.0, x + post / 2.0, 0.0, y, z - post / 2.0, z + post / 2.0, "steel")
-		"kontenery":  # two old ribbed containers side by side
-			var mx: float = (r["x0"] + r["x1"]) * 0.5
-			var ch := float(cfg["containerH"])
-			zone.box(r["x0"], mx - 0.15, 0.0, ch, r["z0"], r["z1"], "prop:container")
-			zone.box(mx + 0.15, r["x1"], 0.0, ch, r["z0"], r["z1"], "prop:container")
 		"dystr":
 			zone.box(r["x0"], r["x1"], 0.0, float(cfg["dystrH"]), r["z0"], r["z1"], "steel")
 		"trafo":  # a transformer box inside a fence with a 1.2 m gap in the east side

@@ -45,6 +45,9 @@ func start(root: Node3D, gate: Vector2) -> void:
 	nm.agent_max_slope = float(_cfg["maxSlope"])
 	nm.detail_sample_distance = float(_cfg["detailDistance"])  # how closely the mesh follows uneven ground (the pond)
 	nm.detail_sample_max_error = float(_cfg["detailError"])
+	# Monotone: with the default (watershed) a staircase that turns back over itself joins with the floor above it, and the way up is cut or
+	# leads straight through the ceiling (#1163: 27 such pieces, none with this).
+	nm.sample_partition_type = NavigationMesh.SAMPLE_PARTITION_MONOTONE
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nm.geometry_collision_mask = WorldLayers.BODY
 	nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN

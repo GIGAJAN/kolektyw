@@ -104,6 +104,8 @@ static func build(parent: Node3D, zone_at: Callable, lv: Dictionary, tracks: Arr
 		var skin: Depot6GalleryPhoto = skin_at.call(zone_at.call(mid.x, mid.y), mid, String(e["id"]), r, float(e.get("trod", 0.0)))  # photo surfaces (#608, #896)
 		_slab(zone_at.call(mid.x, mid.y), skin.pen(), r, h, cuts, ladder_gaps, holes, ground["all"], c, e)
 		skin.pause(String(e["id"]))
+		if e.has("surface"):
+			_floor_plate(parent, r, h, String(e["surface"]))
 	for s in lv["STAIRS_UP"]:
 		var sr := rect(s["rect"])
 		var mid := sr.get_center()
@@ -174,12 +176,27 @@ static func off_facade(r: Rect2, h: float, buildings: Array, inset: float) -> Re
 static func _closest(r: Rect2, p: Vector2) -> Vector2:
 	return Vector2(clampf(p.x, r.position.x, r.end.x), clampf(p.y, r.position.y, r.end.y))
 
+# A deck with "surface" (stealth.json SURFACES) sounds like that under your feet (#1163). The zone has one collider body for all its
+# boxes, so the deck gets a thin body of its own, 2 mm proud of the slab: the ray under the feet meets it first. No hatches: such a
+# deck has no hole in it.
+static func _floor_plate(parent: Node3D, r: Rect2, h: float, surface: String) -> void:
+	var box := BoxShape3D.new()
+	box.size = Vector3(r.size.x, 0.02, r.size.y)
+	var shape := CollisionShape3D.new()
+	shape.shape = box
+	var body := StaticBody3D.new()
+	body.name = "DeckFloor"
+	body.position = Vector3(r.get_center().x, h - 0.008, r.get_center().y)
+	body.set_meta("surface", surface)
+	body.add_child(shape)
+	parent.add_child(body, true)
+
 # A walkway: slab (top = h), posts down to the ground, handrails on both long sides (gaps where ladders land).
 # Optional per entry `e` (office floors, #507): "mat" (deck material), "rails" (sides that get a handrail, of
 # "x0","x1","z0","z1"; default the two long sides), "posts": false (the floor rests on the building's walls),
 # "railGaps" (rects {x0,x1,z0,z1} where the handrails are left out, #606), "postsAt": where along the deck its pairs of posts stand (default every postStep m), "girder": side beams for a long free span (#724), "spans": ids of buildings the slab is NOT cut
 # round, because they are open to the building it stands in (the foreman's gallery runs from the loco hall on into the
-# workshops, one open space under columns, #608), "hang": thin rods [x, z, top y] that hold a landing from the roof (#612), "look": see Depot6GalleryPhoto.look_of (photo steel unless the deck is concrete; also for stairs and ladders).
+# workshops, one open space under columns, #608), "surface": what it sounds like under your feet, "hang": thin rods [x, z, top y] that hold a landing from the roof (#612), "look": see Depot6GalleryPhoto.look_of (photo steel unless the deck is concrete; also for stairs and ladders).
 static func _slab(zone: Depot6Zone, pen: Depot6GalleryPhoto.Pen, r: Rect2, h: float, cuts: Array, gaps: Array, stair_holes: Array, ground_holes: Array, c: Dictionary, e := {}) -> void:
 	var t := float(c["slabT"])
 	var x0 := r.position.x

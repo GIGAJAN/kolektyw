@@ -1,7 +1,7 @@
-# The inside of the buildings listed in data/wall_photo.json "insides" (#811, first the material store) wears photo surfaces: on the faces
+# The inside of the buildings listed in data/wall_photo.json "insides" (#811, none since the material store went, #1163) wears photo surfaces: on the faces
 # that look into a room no old brick, plaster, lamperia or walkway steel is left, and the new look covers the walls the plan says are there.
-# The brick rooms round the halls ("brickRooms": paint shop, forge, staff room, annex) and the foundry, loco shed, boiler house, canteen, foreman's office, pump house and compressor house the same, for their brick only;
-# the two plastered garages (garaz, garMur) and the sand house (piaskownica) are in the same list, with photo plaster;
+# The brick rooms round the halls ("brickRooms": paint shop, forge, staff room, annex) and the foundry, loco shed, pump house and compressor house the same, for their brick only;
+# the plastered garages (garMur) and the sand house (piaskownica) are in the same list, with photo plaster;
 # the extra darkness of the two smoky ones ("deep_soot", "coal_m") must not reach any other wall.
 #   godot --headless --path godot -s res://test/depot6_room_skin_test.gd      prints "DEPOT6_ROOM_SKIN OK"
 extends SceneTree
@@ -9,8 +9,8 @@ extends SceneTree
 const GameData := preload("res://scripts/game_data.gd")
 const OLD := ["js_silicate", "js_brick_red", "js_brick_dark", "js_plaster", "js_plaster_wall", "js_concrete_wall", "grating_deck", "grating_deck_light", "grating_deck_heavy"]
 const OLD_COLOURS := ["LAMPERIA_GREEN", "LAMPERIA_LINE"]  # flat palette colours of the old paint
-const BRICK_ROOMS := ["lakiernia", "kuznia", "socjal", "przybudowka", "odlewnia", "lokomotywownia", "kotlownia", "stolowka", "garaz", "garMur", "kantor", "pompownia", "sprez", "piaskownica", "wezel"]
-const SMOKY := {"deep_soot": ["odlewnia", "kotlownia"], "coal_m": ["kotlownia", "garaz", "sprez", "piaskownica"]}  # uniform -> the only rooms that name it
+const BRICK_ROOMS := ["lakiernia", "kuznia", "socjal", "przybudowka", "odlewnia", "lokomotywownia", "garMur", "pompownia", "sprez", "piaskownica", "wezel"]
+const SMOKY := {"deep_soot": ["odlewnia"], "coal_m": ["sprez", "piaskownica"]}  # uniform -> the only rooms that name it
 const SHARE := 0.95  # of the wall and floor area the plan promises
 
 var _fails := 0
@@ -33,8 +33,7 @@ func _run() -> void:
 	for n: String in OLD_COLOURS:
 		_old[Depot6Merge.material(n)] = true
 	var insides: Dictionary = GameData.load_data("wall_photo").get("insides", {})
-	_check(insides.has("magMat"), "the material store is not on the list")
-	for id: String in insides if not insides.is_empty() else {"magMat": {}}:
+	for id: String in insides:  # empty until a new building asks for it
 		_building(map, id)
 	for id: String in BRICK_ROOMS:
 		_brick_room(map, id)

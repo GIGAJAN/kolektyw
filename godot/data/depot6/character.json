@@ -1,5 +1,5 @@
 {
-  "_comment": "Depot 6 'character' (#492): each building gets its own kind of dirt so the one shared wear material stops looking like one tile. scripts/depot6/depot6_character.gd paints this into a small world map at start (R soot, G oil, B paint, A indoor) and shaders/wear_layers.gdshader reads it. Weights are 0..1. 'buildings' maps an item id to a profile (a trailing * matches every id with that prefix, unlisted = clean). 'indoorKinds' are the buildings kinds that have a roof (wiata counts as outdoor). 'sources' are soft soot blooms (chimneys: all CHIMNEYS of buildings.json; id: centre of that building; r metres, s strength). 'oilAlongTracks' draws oil stripes where a track runs inside a building whose oil weight is >= minOil. 'shader' = numbers/colours baked into the materials by tools/bake_layer_bases.gd (colours are Palette constant names, *Tint = multipliers).",
+  "_comment": "Depot 6 'character' (#492): each building gets its own kind of dirt so the one shared wear material stops looking like one tile. scripts/depot6/depot6_character.gd paints this into a small world map at start (R soot, G oil, B paint, A indoor) and shaders/wear_layers.gdshader reads it. Weights are 0..1. 'buildings' maps an item id to a profile (a trailing * matches every id with that prefix, unlisted = clean). 'indoorKinds' are the buildings kinds that have a roof. 'sources' are soft soot blooms (chimneys: all CHIMNEYS of buildings.json; id: centre of that building; r metres, s strength). 'oilAlongTracks' draws oil stripes where a track runs inside a building whose oil weight is >= minOil. 'shader' = numbers/colours baked into the materials by tools/bake_layer_bases.gd (colours are Palette constant names, *Tint = multipliers).",
   "mapResolution": 0.5,
   "margin": 4,
   "profiles": {
@@ -15,18 +15,17 @@
   "buildings": {
     "halaLok": "loco", "lokomotywownia": "loco",
     "kuznia": "forge", "odlewnia": "forge",
-    "kotlownia": "boiler",
     "warsztaty": "workshop", "przybudowka": "workshop", "halaWag": "workshop", "zaplecze": "workshop",
-    "g1_*": "garage", "g2_*": "garage", "g2b_*": "garage", "garMur": "garage", "garaz": "garage",
+    "g1_*": "garage", "g2_*": "garage", "g2b_*": "garage", "garMur": "garage", 
     "lakiernia": "paint",
-    "magazyn": "store", "magMat": "store", "magFarb": "store"
+    "magazyn": "store", "sklad2*": "store",
+    "kotlarnia": "forge", "elektrownia": "boiler", "halaWoz*": "workshop", "garCiez": "garage"
   },
   "indoorKinds": ["hall", "old", "new", "oldObj"],
   "sources": [
     { "chimneys": true, "r": 6.0, "s": 0.8 },
     { "id": "kuznia", "r": 9.0, "s": 1.0 },
-    { "id": "odlewnia", "r": 12.0, "s": 1.0 },
-    { "id": "kotlownia", "r": 6.0, "s": 1.0 }
+    { "id": "odlewnia", "r": 12.0, "s": 1.0 }
   ],
   "oilAlongTracks": { "width": 1.5, "strength": 1.0, "minOil": 0.5, "run": 3, "gapChance": 0.3 },
   "shader": {

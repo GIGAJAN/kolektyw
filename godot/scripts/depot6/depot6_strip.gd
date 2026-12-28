@@ -1,8 +1,7 @@
-# Depot 6 stage 6c part B2 (#507): the interiors of the canteen with baths (stolowka) and the material store (magMat), from
-# godot/data/depot6/strip.json. Solid partitions (kitchen wall with a serving hatch, canteen/bath wall, the issue room wall with
-# its issue window), lamperia / tile on the inside faces (flat quads, no colliders, the office's helpers), lino floors, counters
-# on the sills and the furniture (depot6_strip_parts.gd). A prop that would stand in a keep-out (stairs and their approach,
-# mezzanine landing and posts, every door gap +-1 m, the hatch and the window) is DROPPED and counted, never moved.
+# Depot 6 stage 6c part B2 (#507): furnishes the strip from godot/data/depot6/strip.json: partitions, lamperia / tile on the inside
+# faces (flat quads, no colliders, the office's helpers), floors, counters and furniture (depot6_strip_parts.gd). A prop that would
+# stand in a keep-out is DROPPED and counted, never moved. The old canteen and material store are gone (#1163): only the desk with
+# the telephone is left.
 class_name Depot6Strip
 extends RefCounted
 
@@ -31,7 +30,7 @@ static func build(zone_of: Callable, doors: Array, partitions := []) -> Dictiona
 		info["counters"].append(AABB(Vector3(b[0], b[2], b[4]), Vector3(b[1] - b[0], b[3] - b[2], b[5] - b[4])))
 	_keep_outs(d, doors, info)
 	for r in d["rooms"]:
-		_room(zone_of.call("stolowka" if String(r["id"]) in ["dining", "kitchen", "bath"] else "magMat"), d, r, info)
+		_room(zone_of.call(String(d["host"])), d, r, info)
 	Depot6RoomSkin.dress(zone_of, info["partitions"])  # photo surfaces inside the buildings listed in wall_photo.json "insides" (#811)
 	Depot6BrickRooms.dress(zone_of, info["partitions"] + partitions)  # and the brick rooms round the big halls, "brickRooms"; the halls took their own sides of the walls long ago
 	return info

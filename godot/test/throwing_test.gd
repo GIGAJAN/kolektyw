@@ -342,7 +342,7 @@ func _case_depot6_floor() -> void:
 	_check(s.surface_at(Vector3(mid["x"], 0.0, float(mid["z"]))) == "gravel", "between the rails of an open track is ballast (gravel)")
 	_check(s.surface_at(Vector3(60.0, 0.0, 5.0)) == "grass", "the open field is grass, was %s" % s.surface_at(Vector3(60.0, 0.0, 5.0)))
 	_check(s.surface_at(Vector3(60.0, 2.0, 5.0)) == "concrete", "high above the ground it is an indoor floor")
-	_check(s.surface_at(Vector3(5.0, 0.0, 60.0)) == "dirt", "the works yard is dirt, was %s" % s.surface_at(Vector3(5.0, 0.0, 60.0)))
+	_check(s.surface_at(Vector3(-12.0, 0.0, 60.0)) == "dirt", "the works yard is dirt, was %s" % s.surface_at(Vector3(-12.0, 0.0, 60.0)))
 	_check(s.surface_at(Vector3(15.0, 0.0, 40.0)) == "concrete", "the ring road is concrete, was %s" % s.surface_at(Vector3(15.0, 0.0, 40.0)))
 	_check(s.surface_at(Vector3(21.0, 0.0, 40.0)) == "concrete", "the gatehouse is concrete")
 	s.queue_free()

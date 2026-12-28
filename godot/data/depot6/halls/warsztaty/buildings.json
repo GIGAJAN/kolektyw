@@ -51,37 +51,6 @@
           81.2
         ]
       ]
-    },
-    {
-      "id": "placKol",
-      "kind": "lot",
-      "rect": {
-        "x0": -88,
-        "x1": -66,
-        "z0": 112,
-        "z1": 136.5
-      },
-      "label": "plac zestawów kołowych",
-      "labelAt": [
-        -77,
-        133.5
-      ]
-    },
-    {
-      "id": "wiata",
-      "kind": "oldObj",
-      "rect": {
-        "x0": -86,
-        "x1": -70,
-        "z0": 115,
-        "z1": 131
-      },
-      "label": "wiata kół\n(obecna)",
-      "in": "placKol",
-      "labelAt": [
-        -81.8,
-        123
-      ]
     }
   ],
   "ANNEX": {
