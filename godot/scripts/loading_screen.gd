@@ -8,6 +8,7 @@ extends Node
 const GameData := preload("res://scripts/game_data.gd")
 const HudPixel := preload("res://scripts/hud_pixel.gd")
 const PaletteScript := preload("res://scripts/palette.gd")
+const LoadingFrame := preload("res://scripts/loading_frame.gd")
 const MenuKeys := preload("res://scripts/menu_keys.gd")
 
 const SHOW_SECONDS := 0.25
@@ -23,6 +24,7 @@ var _cfg: Dictionary = {}
 var _art: CanvasLayer
 var _art_root: Control
 var _picture: TextureRect
+var _frame: LoadingFrame
 var _words: HudPixel
 var _words_root: Control
 var _title: Label
@@ -176,17 +178,21 @@ func _say(label: Label, text: String) -> void:
 	label.set_meta("text", text)
 	_lay()
 
-# Everything stands in the dark bottom of the picture: name, tip (room for two lines), status.
+# Everything stands in the dark bottom of the picture, above the frame: name, tip (room for two lines), status.
 func _lay() -> void:
 	var x := _words.pic.x * 0.5
 	var line := _tip.get_theme_font("font").get_height(_tip.get_theme_font_size("font_size"))
-	var status_y := _words.pic.y - line - 3.0
-	var tip_bottom := status_y - 4.0
+	var rim := ceilf(_frame.reach(Vector2(_words.pic) * _words.scale) / _words.scale.y)
+	var status_y := _words.pic.y - rim - line
+	var tip_bottom := status_y - 2.0
 	_words.put(_status, str(_status.get_meta("text", "")), x, status_y, 0)
 	_words.put(_tip, str(_tip.get_meta("text", "")), x, 0.0, 0, true)
 	_tip.position.y = floorf(tip_bottom - _tip.size.y)
-	_words.put(_title, str(_title.get_meta("text", "")), x, 0.0, 0)
-	_title.position.y = floorf(tip_bottom - line * 2.0 - 3.0 - _title.size.y)
+	var title := str(_title.get_meta("text", ""))
+	_words.put(_title, title, x, 0.0, 0)
+	if _title.size.x > _words.pic.x - rim * 2.0:  # a narrow window: the trip goes under the name
+		_words.put(_title, title.replace(" · ", "\n"), x, 0.0, 0)
+	_title.position.y = floorf(tip_bottom - line * 2.0 - _title.size.y)
 
 func _build() -> void:
 	if _art != null:
@@ -208,6 +214,8 @@ func _build() -> void:
 	_picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_picture.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_art_root.add_child(_picture)
+	_frame = LoadingFrame.new()
+	_art_root.add_child(_frame)
 	_words = HudPixel.new()
 	_words.layer = 103
 	add_child(_words)

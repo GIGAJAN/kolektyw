@@ -184,4 +184,14 @@ func _tips_fit() -> void:
 		_check(not text.contains("{") and text.length() <= 110, "key or length (%d): %s" % [text.length(), text])
 		_check(_screen._tip.text.count("\n") <= 1, "more than two lines: %s" % text)
 		_check(_screen._tip.position.y >= _screen._title.position.y + _screen._title.size.y, "tip over the name: %s" % text)
+	# the words keep off the welded frame, on a wide, a normal and a narrow window
+	for win: Vector2 in [Vector2(2560, 1080), Vector2(1920, 1080), Vector2(1280, 720), Vector2(1024, 768)]:
+		words.fit(win, true)
+		_screen._lay()
+		var rim: float = _screen._frame.reach(win)
+		for l: Label in [_screen._title, _screen._tip, _screen._status]:
+			var at: Vector2 = l.position * words.scale
+			var end: Vector2 = (l.position + l.size) * words.scale
+			_check(at.x >= rim * 0.85 and end.x <= win.x - rim * 0.85 and end.y <= win.y - rim + 1.0, "on the frame at %s: %s %s: %s" % [win, at, end, l.text])
+	words.fit(Vector2(1280, 720), true)
 	print("tips %d, longest %d, picture %s, words from y %.0f (%.0f%% from the bottom)" % [all.size(), longest, pic, highest, 100.0 * (pic.y - highest) / pic.y])
