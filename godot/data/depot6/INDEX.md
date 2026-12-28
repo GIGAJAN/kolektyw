@@ -654,6 +654,15 @@ _comment@1 "Written by tool…" · meshes@1 L48
 ## props_pond.json (9 lines)
 _comment@1 "Written by tool…" · meshes@1 L7
 
+## props_roofs_chimney.json (4 lines)
+_comment@1 "Written by tool…" · meshes@1 L2
+
+## props_roofs_elektrownia.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
+
+## props_roofs_kotlarnia.json (4 lines)
+_comment@1 "Written by tool…" · meshes@1 L2
+
 ## props_stops.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
 
@@ -878,8 +887,11 @@ lockText@9 "Zamknięte" · BUILDINGS@10 L9 · GARAGE_STRIP@843 D1 · LORRY@844 D
 - woz_szatnia · L663 · ordinary/szatnia · x -1.8…-0.1 · z 61.7…64.6 · in halaWoz_N
 - woz_wc · L662 · ordinary/toaleta · x -3.6…-1.9 · z 61.7…64.6 · in halaWoz_N
 
-## works_looks.json (42 lines)
-_comment@1 "How the outer w…" · kotlarnia@2 D12 · elektrownia@21 D13
+## works_looks.json (43 lines)
+_comment@1 "How the outer w…" · kotlarnia@2 D12 · elektrownia@21 D14
+
+## works_roofs.json (40 lines)
+_comment@1 "The roofs of th…" · chimney@2 D16 · kotlarnia@13 D13 · elektrownia@25 D14
 
 ## works_tunnel.json (46 lines)
 _comment@1 "The corridors u…" · depth@2 2.5 · wallT@3 0.2 · slabT@3 0.3 · rooms@3 L10 · niches@15 L3 · joins@20 L2 · open@24 L2 · stairs@28 L1

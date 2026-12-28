@@ -63,6 +63,8 @@ func _run() -> void:
 	_check(int(_b.works["yard"]["lorries"]) == 4, "four lorries wanted")
 	_growth()
 	_skinned()
+	_roofs()
+	_chimneys()
 	if _fails.is_empty():
 		print("DEPOT6 WORKS OK")
 		quit(0)
@@ -159,6 +161,103 @@ func _relief(b: Dictionary, w: Dictionary, cfg: Dictionary, set_name: String) ->
 	_check(inside == 0, "%s: %d points of the shape poke into the house in front of it" % [what, inside])
 	var mid := Vector2((cover[0] + cover[1]) / 2.0, (cover[2] + cover[3]) / 2.0)
 	_check(Depot6Works._seen(b, w, cfg).any(func(q: Array) -> bool: return q[0].x < mid.x and q[0].y > mid.x and q[2].x < mid.y and q[2].y > mid.y and q[1].is_equal_approx(Depot6Works.faces(w))), "%s: the wall behind the lower house is not whole" % what)
+
+# Every corner of one baked set as it stands on the map.
+func _points(set_name: String) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for z: Depot6Zone in _b.zones.values():
+		for p: Dictionary in z.shapes:
+			if p["set"] == set_name:
+				out.append_array(Transform3D(Basis(Vector3.UP, p["yaw"]), p["pos"]) * (p["layer"]["pos"] as PackedVector3Array))
+	return out
+
+func _hard(at: Vector3) -> bool:
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = at
+	return not _b.get_world_3d().direct_space_state.intersect_point(q).is_empty()
+
+# The baked roofs (#1175) are look only: they stay over the plain ceiling the game still draws, between the stepped gables, and their
+# cornice and eave stand out no further than they should. The colliders are the flat boxes of works.json as before.
+func _roofs() -> void:
+	for b: Dictionary in Depot6Works.data()["BUILDINGS"]:
+		var look := Depot6WorksRoofs.look(b["id"])
+		if look.is_empty():
+			continue
+		var r: Dictionary = b["roofs"][0]
+		var q: Array = r["rect"]
+		var wall: Array = b["rect"]
+		var y := float(r["y"])
+		var t := float(Depot6Works.data()["roofT"])
+		var flat: bool = r["kind"] == "flat"
+		var half: float = (q[1] - q[0]) / 2.0
+		var box := AABB()
+		var inside := 0
+		var pts := _points("roofs_%s" % b["id"])
+		_check(not pts.is_empty(), "%s has no baked roof" % b["id"])
+		for p in pts:
+			box = AABB(p, Vector3.ZERO) if box.size == Vector3.ZERO and box.position == Vector3.ZERO else box.expand(p)
+			if p.x < wall[0] + 0.01 or p.x > wall[1] - 0.01 or p.z < wall[2] + 0.4 or p.z > wall[3] - 0.4:
+				continue
+			var under: float = y if flat else lerpf(float(r["ridge"]), y, absf(p.x - (q[0] + q[1]) / 2.0) / half)
+			inside += int(p.y < under + float(look["inner"]))
+		print("%s roof: x %.2f..%.2f, y %.2f..%.2f, z %.2f..%.2f" % [b["id"], box.position.x, box.end.x, box.position.y, box.end.y, box.position.z, box.end.z])
+		_check(inside == 0, "%s: %d points of the roof come through the ceiling" % [b["id"], inside])
+		_check(box.position.y > y - 0.35 and box.end.y < (y if flat else float(r["ridge"])) + 1.0, "%s: the roof reaches from %.2f to %.2f m" % [b["id"], box.position.y, box.end.y])
+		if flat:   # the cast cornice may stand out of the wall, this far, on all four sides alike
+			for out: float in [wall[0] - box.position.x, box.end.x - wall[1], wall[2] - box.position.z, box.end.z - wall[3]]:
+				_check(out > 0.5 and out < 0.6, "%s: the cornice stands out %.2f m" % [b["id"], out])
+		else:
+			_check(box.position.z > wall[2] and box.end.z < wall[3], "%s: the roof comes out through a gable" % b["id"])
+			_check(wall[0] - box.position.x < 0.65 and box.end.x - wall[1] < 0.2, "%s: the eaves stand out too far" % b["id"])
+		var mid := Vector3((q[0] + q[1]) / 2.0, y, (q[2] + q[3]) / 2.0)
+		_check(_hard(mid + Vector3.UP * (t - 0.02)) and not _hard(mid + Vector3.UP * (t + 0.03)) and not _hard(mid + Vector3.DOWN * 0.03), "%s: the roof's collider is another one" % b["id"])
+		_check(_hard(Vector3(q[0] + 0.02, y + 0.1, mid.z)) and not _hard(Vector3(q[0] - 0.03, y + 0.1, mid.z)), "%s: the roof's collider ends elsewhere" % b["id"])
+
+# Ours narrows to the top and is as wide as ever on the floor; its collider is still the straight one. The foundry's is the plain cylinder it was.
+func _chimneys() -> void:
+	var list: Array = GameData.load_data("depot6/buildings")["CHIMNEYS"]
+	var c: Array = list[0]
+	var look := Depot6WorksRoofs.look("chimney")
+	var h := 35.0
+	var wide := {}   # metre -> the radius of the bricks there
+	var top := 0.0
+	var far := 0.0
+	for p in _points("roofs_chimney"):
+		var r := Vector2(p.x - c[0], p.z - c[1]).length()
+		top = maxf(top, p.y)
+		far = maxf(far, r if p.y < 17.0 else 0.0)
+		for y: float in [0.0] + (look["hoops"] as Array):
+			if absf(p.y - y) < 0.002:
+				wide[y] = minf(wide.get(y, INF), r)
+	print("chimney: radius %s, top %.2f, %.2f at most in the hall" % [wide, top, far])
+	_check(absf(top - h) < 0.01, "the chimney is %.2f m high" % top)
+	_check(absf(wide.get(0.0, 0.0) - float(c[2])) < 0.01, "the chimney's foot is %.2f m round" % wide.get(0.0, 0.0))
+	_check(wide.size() >= 8, "only %d joints of the shaft found" % wide.size())
+	var last := INF
+	for y: float in [0.0] + (look["hoops"] as Array):
+		if wide.has(y):
+			_check(wide[y] < last, "the chimney does not taper at %.1f m" % y)
+			last = wide[y]
+	_check(last < 1.22, "the chimney is still %.2f m wide near its top" % last)
+	_check(far < 1.62, "something on the shaft stands out %.2f m in the hall" % far)
+	for y: float in [18.5, 26.0, 34.9]:
+		for d: Vector3 in [Vector3.LEFT, Vector3.RIGHT, Vector3.BACK, Vector3.FORWARD]:
+			var at := Vector3(c[0], y, c[1])
+			_check(_hard(at + d * 1.47) and not _hard(at + d * 1.53), "the chimney's collider is another one at %.1f m" % y)
+	_check(not _hard(Vector3(c[0], h + 0.03, c[1])), "the chimney's collider is too high")
+	var f: Array = list[1]
+	var seen := 0
+	for mi: MeshInstance3D in _b.zone_nodes["foundry"].find_children("*", "MeshInstance3D", true, false):
+		if not (mi.global_transform * mi.get_aabb()).grow(0.1).has_point(Vector3(f[0], 27.9, f[1])):
+			continue
+		for i in mi.mesh.get_surface_count():
+			for v: Vector3 in mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+				var p := mi.global_transform * v
+				if p.y > 27.0 and Vector2(p.x - f[0], p.z - f[1]).length() < 3.0:
+					seen += 1
+					_check(absf(p.y - 28.0) < 0.01 and absf(Vector2(p.x - f[0], p.z - f[1]).length() - float(f[2])) < 0.01, "the foundry's chimney has a corner at %s" % p)
+	_check(seen >= 24, "the foundry's chimney has only %d corners at its top" % seen)
+	_check(_hard(Vector3(f[0] + 1.07, 27.9, f[1])) and not _hard(Vector3(f[0] + 1.13, 27.9, f[1])), "the foundry's chimney has another collider")
 
 # No trunk before the garages, in a gateway, or against a wall with windows.
 func _growth() -> void:
