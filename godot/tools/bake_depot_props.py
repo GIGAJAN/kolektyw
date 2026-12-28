@@ -34,6 +34,7 @@ import depot_canteen_shapes                                       # noqa: E402
 import depot_foundry_sides                                        # noqa: E402
 import depot_foundry_shapes                                       # noqa: E402
 import depot_foundry_windows                                      # noqa: E402
+import depot_boiler_shapes                                        # noqa: E402
 import depot_stops_shapes                                         # noqa: E402
 import depot_machines_shapes                                      # noqa: E402
 import depot_heat_shapes                                          # noqa: E402
@@ -53,6 +54,7 @@ SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1), "canteen": (depot_canteen_s
         "stops": (depot_stops_shapes.stops, 512, 1.0), "foundry": (depot_foundry_shapes.foundry, 2048, 1.0),
         "foundry_west": (depot_foundry_sides.west, 2048, 1.0), "foundry_south": (depot_foundry_sides.south, 2048, 1.0),
         "foundry_east": (depot_foundry_sides.east, 2048, 1.0),
+        "boiler": (depot_boiler_shapes.boiler, 1024, 1.0),
         "heat": (depot_heat_shapes.heat, 1024, 1.0),
         "annex": (depot_annex_shapes.annex, 1024, 1.0),
         "node": (depot_node_shapes.node, 1024, 1.0),
@@ -121,6 +123,8 @@ def main():
                                  "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.")
         if name.startswith("foundry"):
             depot_foundry_windows.write()
+        if name == "boiler":
+            depot_foundry_windows.write_works()
         tri = {i["piece"]: 0 for i in info}
         for i in info:
             tri[i["piece"]] += i["corners"] // 3
