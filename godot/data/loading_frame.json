@@ -1,0 +1,60 @@
+{
+  "_comment": "The welded scrap frame round the loading screen picture (#1172), painted by tools/bake_loading_frame.py into materials/loading/frame_*.png. 1 unit = 1 hard pixel of the picture. along = pixels from the middle of the bar (+ right / down), t = pixels in from the window's edge. Colours = names from palette.gd, dark to light.",
+  "seed": 1172,
+  "ramps": {
+    "steel": ["NEAR_BLACK", "GUARD_BOOTS", "BIRCH_MARK", "SOOT", "BUM_TROUSERS", "MORTAR_DARK", "GUARD_ZIP"],
+    "rust": ["NEAR_BLACK", "GUARD_BOOTS", "MUD", "ROBINIA_BARK", "BRICK_SOOT", "RUST", "RUST_BRIGHT"],
+    "green": ["NEAR_BLACK", "COAL", "STEEL_DARK", "GUARD_LENS_OFF", "GUARD_GREEN_DARK", "GUARD_GREEN", "GUARD_GREEN"],
+    "weld": ["NEAR_BLACK", "GUARD_COAT_DARK", "GUARD_BOOTS", "STEEL_DARK", "GUARD_LENS_OFF", "GUARD_ZIP", "GUARD_ZIP"],
+    "copper": ["GUARD_BOOTS", "BRICK_SOOT", "BRICK_SOOT", "RUST", "COPPER_DARK", "COPPER", "COPPER"]
+  },
+  "light": {"dir": [-0.35, -0.85], "strength": 0.3, "flat": 0.47, "dither": 0.55, "top": 0.03, "bottom": -0.03},
+  "rust": {"blotch": 0.5, "edge": 0.3, "from": 0.56},
+  "shadow": {"solid": 1, "dither": 2},
+  "bars": {
+    "top": {
+      "length": 1100, "depth": 20,
+      "pieces": [
+        {"to": -318, "width": [13, 14], "shape": "angle_out", "green": 0.0, "rust": 0.14, "tone": 0.0},
+        {"to": 96, "width": [15, 13], "shape": "angle_out", "green": 0.62, "tone": 0.02},
+        {"to": 550, "width": [12, 14], "shape": "flat", "green": 0.0, "rust": 0.17, "tone": -0.02}
+      ],
+      "bolts": [[-377, 8, 3.8], [-228, 9, 3.6], [176, 6, 4.2], [431, 7, 3.8]],
+      "holes": [[-61, 9, 2.2], [262, 7, 2.6]]
+    },
+    "bottom": {
+      "length": 1100, "depth": 21,
+      "pieces": [
+        {"to": -171, "width": [15, 17], "shape": "flat", "green": 0.0, "rust": 0.03, "tone": -0.02},
+        {"to": 243, "width": [15, 16], "shape": "angle_in", "green": 0.0, "rust": 0.16, "tone": 0.0},
+        {"to": 550, "width": [18, 16], "shape": "flat", "green": 0.45, "tone": -0.02}
+      ],
+      "bolts": [[-251, 9, 4.0], [309, 9, 3.8], [452, 8, 4.0]],
+      "holes": [[-112, 7, 2.4], [-398, 8, 2.6]]
+    },
+    "left": {
+      "length": 700, "depth": 19,
+      "pieces": [
+        {"to": 41, "width": [13, 15], "shape": "flat", "green": 0.0, "rust": 0.15, "tone": 0.0},
+        {"to": 350, "width": [13, 14], "shape": "angle_in", "green": 0.6, "tone": 0.0}
+      ],
+      "bolts": [[-96, 7, 4.0], [-247, 7, 3.8], [262, 6, 3.6]],
+      "holes": [[-23, 8, 2.4]]
+    },
+    "right": {
+      "length": 700, "depth": 19,
+      "pieces": [
+        {"to": -68, "width": [14, 13], "shape": "angle_out", "green": 0.5, "tone": 0.02},
+        {"to": 350, "width": [15, 13], "shape": "flat", "green": 0.0, "rust": 0.02, "tone": -0.02}
+      ],
+      "bolts": [[-118, 9, 3.6], [22, 7, 4.0], [241, 7, 3.8], [-262, 8, 3.8]],
+      "holes": [[73, 7, 2.6]]
+    }
+  },
+  "corners": {
+    "tl": {"size": [74, 66], "arms": [[66, 18, 17], [57, 17, 18]], "gusset": 0, "green": 0.0, "rust": 0.04, "tone": 0.02, "bead": [[2, 3], [21, 21]], "bolts": [[9, 41, 4.2], [47, 8, 3.8]], "wire": 0},
+    "tr": {"size": [62, 78], "arms": [[52, 17, 18], [70, 18, 17]], "gusset": 0, "green": 0.6, "tone": 0.0, "bead": [[19, 2], [18, 24]], "bolts": [[38, 9, 3.8], [8, 49, 3.8]]},
+    "bl": {"size": [68, 60], "arms": [[59, 19, 18], [51, 18, 17]], "gusset": 0, "green": 0.0, "rust": 0.13, "tone": -0.01, "bead": [[3, 19], [26, 19]], "bolts": [[43, 9, 4.2]]},
+    "br": {"size": [70, 64], "arms": [[61, 19, 18], [54, 18, 18]], "gusset": 34, "green": 0.0, "rust": 0.0, "plateRust": 0.2, "tone": -0.02, "rivets": [[7, 34], [22, 23], [9, 19], [36, 8]], "rivetGone": [[8, 7]]}
+  }
+}
