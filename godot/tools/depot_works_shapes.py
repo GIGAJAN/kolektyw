@@ -9,7 +9,8 @@ where, and the soot and water that follow from it, from its seed. A wall that is
 Frame: the wall as you see it from outside: x = metres from its left end, y up, z out of its face; the finished mesh is moved by half the length
 and height, because a .bin holds +-16 m (walls up to 32 m). The bake prints the line for shells.json "skins". Helpers and how a face is
 made: depot_foundry_shapes.py, depot_foundry_sides.py. The game keeps the inner 0.2 m of the wall and the gates' leaves (depot6_works.gd).
-Nothing stands out more than 0.25 m below 10 m.
+Nothing stands out more than 0.25 m below 10 m. A wall whose foot is hidden by a lower house (look "from") is made from that height up;
+below it the game keeps the whole wall.
 """
 import json, os
 import numpy as np
@@ -58,7 +59,7 @@ class Works(Sides):
         self.building, self.key = next(b for b in load("works")["BUILDINGS"] if b["id"] == building), key
         self.w = find(self.building["walls"], key)
         self.look = dict(looks, **looks["walls"].get(key, {}))
-        self.mates = [find(self.building["walls"], k) for k in looks["walls"]]
+        self.mates = [(find(self.building["walls"], k), look.get("from")) for k, look in looks["walls"].items()]
         self.SEED = [self.look["seed"], sum(map(ord, key))]
         Sides.__init__(self, S)
 
@@ -81,19 +82,21 @@ class Works(Sides):
         w, side = self.w, self.w["side"]
         self.dir = 1 if side in "NW" else -1
         self.start = w["a"][0] if self.dir == 1 else w["a"][1]
-        self.wide, self.foot = float(w["a"][1] - w["a"][0]), float(w["y"][0])
+        self.wide, self.foot = float(w["a"][1] - w["a"][0]), float(self.look.get("from", w["y"][0]))
         self.steps = self.profile()
         self.top, self.low_top = max(s[2] for s in self.steps), min(self.steps[0][2], self.steps[-1][2])
+        self.butts = [self.taller(self.start), self.taller(self.start + self.dir * self.wide)]
         assert max(self.wide, self.top - self.foot) <= 31.8, "too large for one .bin: %.1f x %.1f m" % (self.wide, self.top - self.foot)
         sky = lambda u: np.select([(u >= a) & (u < b) for a, b, _ in self.steps], [y for _, _, y in self.steps], self.steps[-1][2])
         turn = None if side in "NW" else self.start + w["c"]
-        p = Place(side, float(w["c"]), float(self.start), turn=turn, foot=self.foot, top=self.top, slope=sky)
+        p = Place(side, float(w["c"]), float(self.start), turn=turn, foot=float(w["y"][0]), top=self.top, slope=sky)
         p.drift = self.look["seed"] % 977 + 40.0 * "NESW".index(side)
         p.smoke, p.runs, p.rust, p.cracks, p.words, p.repair, p.look = [], [], [], [], [], None, self.look
         mid, low = self.wide / 2, float(round((self.top + self.foot) / 2))
         self.begin("wall", p, self.wide, mid, low)
         at = [self.start + self.dir * mid, low, w["c"]] if side in "NS" else [w["c"], low, self.start + self.dir * mid]
-        self.skin = '{"set": "%s", "piece": "wall", "only": [["%s", %g]], "at": [%g, %g, %g], "out": "%s"}' % (set_name(self.building["id"], self.key), side, w["c"], *at, side)
+        low = ', "from": %g' % self.foot if "from" in self.look else ""
+        self.skin = '{"set": "%s", "piece": "wall", "only": [["%s", %g]], "at": [%g, %g, %g], "out": "%s"%s}' % (set_name(self.building["id"], self.key), side, w["c"], *at, side, low)
         self.wall()
 
     def profile(self):
@@ -113,6 +116,11 @@ class Works(Sides):
     def over(self, u):
         return next((y for a, b, y in self.steps if a <= u <= b), self.steps[-1][2])
 
+    def taller(self, m):
+        """Does a higher neighbour's wall go on in the same plane from this end (map metres)? Then the end is hidden."""
+        return any(q["side"] == self.w["side"] and abs(q["c"] - self.w["c"]) < 0.01 and min(abs(q["a"][0] - m), abs(q["a"][1] - m)) < 0.01 and q["y"][1] > self.top
+                   for b in load("works")["BUILDINGS"] if b["id"] != self.building["id"] for q in b["walls"])
+
     # -- what must stay clear
     def fits(self, u, y, w, h):
         a, b, c, d = u - w / 2 - 0.13, u + w / 2 + 0.13, y - h / 2 - 0.1, y + h / 2 + 0.1
@@ -129,6 +137,16 @@ class Works(Sides):
             if min(abs(q[across] - self.w["c"]), abs(q[across + 1] - self.w["c"])) < 0.02 and q[along] < a1 and q[along + 1] > a0:
                 out.append((*self.span(q[along], q[along + 1]), q[2], q[3]))
                 self.place.rust += [(self.u(q[along] + 0.2), q[2], 1.9, 0.06), (self.u(q[along + 1] - 0.2), q[2], 1.2, 0.05)]
+        return out
+
+    def lamps(self):
+        """The plates of the lamps on this wall want whole brick; their bolts bleed."""
+        r, out = self.building.get("rects", [self.building.get("rect")]), []
+        for q in load("lamps")["lamps"]:
+            if q["id"] == self.building["id"] and q["side"] == self.w["side"] and abs(r[q.get("part", 0)]["WESN".index(q["side"])] - self.w["c"]) < 0.01:
+                u = self.u(q["at"])
+                out.append((u - 0.15, u + 0.15, q["y"] - 0.2, q["y"] + 0.2))
+                self.place.rust += [(u - 0.07, q["y"] - 0.13, 0.42, 0.035), (u + 0.08, q["y"] - 0.13, 0.27, 0.03)]
         return out
 
     # -- openings
@@ -207,13 +225,14 @@ class Works(Sides):
     # -- the wall
     def wall(self):
         w, r, P, L = self.w, self.r, self.place, self.look
-        self.ptop = self.low_top - L["piers"]["under"]
+        self.ptop = self.low_top - L["piers"]["under"] if L["piers"] else self.foot
         self.blocked = self.pipes()
+        lamps = self.lamps()
         W = [self.glaze(q, i + 1) for i, q in enumerate(w.get("windows", []))]
         G = [self.opening(o) for o in w.get("openings", [])]
         self.gates = G
         y0, y1 = L["belt"]
-        self.keep = list(self.blocked) + [(q.u0 - 0.36, q.u1 + 0.36, q.y0 - 0.2, q.y1 + q.rise + 0.35) for q in W] + [(q.u0 - 0.36, q.u1 + 0.36, q.y0 - 0.2, q.y1 + q.beam + 0.05) for q in G]
+        self.keep = self.blocked + lamps + [(q.u0 - 0.36, q.u1 + 0.36, q.y0 - 0.2, q.y1 + q.rise + 0.35) for q in W] + [(q.u0 - 0.36, q.u1 + 0.36, q.y0 - 0.2, q.y1 + q.beam + 0.05) for q in G]
         self.keep += [(0.0, 0.7, 0.0, self.ptop + 0.35), (self.wide - 0.7, self.wide, 0.0, self.ptop + 0.35), (0.0, self.wide, y0, y1)]
         self.keep += [(a - 0.05, b + 0.05, y - 0.5, y) for a, b, y in self.steps]
         if "letters" in L:
@@ -236,7 +255,7 @@ class Works(Sides):
             self.gateway(q)
         for q in W:
             self.window(q)
-        for i, x in enumerate((HW + 0.05, self.wide - HW - 0.05)):
+        for i, x in enumerate((HW + 0.05, self.wide - HW - 0.05) if L["piers"] else ()):
             spots, y = [], self.foot + r.uniform(0.3, 1.0)
             while y < self.ptop - 0.9:
                 spots.append((int(r.integers(0, 2)), y, int(r.integers(3, 8))))
@@ -317,10 +336,13 @@ class Works(Sides):
         shape; over that wall's top as thick as the whole wall. And the risers and tops of the steps."""
         axis = lambda w: w["side"] in "NS"
         for u, s, m in ((0.0, -1, self.start), (self.wide, 1, self.start + self.dir * self.wide)):
+            if self.butts[int(s > 0)]:
+                continue
             near = [w for w in self.building["walls"] if axis(w) != axis(self.w) and abs(w["c"] - m) < 0.01 and w["a"][0] - 0.01 <= self.w["c"] <= w["a"][1] + 0.01]
             top = self.over(u) + PROUD
             other = min(top, near[0]["y"][1]) if near else top
-            parts = [] if near and near[0] in self.mates else [(self.foot - 0.07, other, REACH, 0.0)]
+            mate = [low for w, low in self.mates if near and w is near[0]]
+            parts = [(self.foot - 0.07 if self.foot <= 0 else self.foot, mate[0] if mate else other, REACH, 0.0)] if not mate or mate[0] else []
             if top - other > 0.05:
                 parts.append((other, top, THICK, PROUD))
                 q = sorted((u, u - s * 0.2))
@@ -344,7 +366,9 @@ class Works(Sides):
         for i, (a, b, y) in enumerate(self.steps):
             left = self.steps[i - 1][2] if i else 0.0
             right = self.steps[i + 1][2] if i + 1 < len(self.steps) else 0.0
-            x0, x1 = a - 0.08 if left < y else a + PROUD + 0.004, b + 0.08 if right < y else b - PROUD - 0.004
+            over = lambda end: 0.0 if end and self.butts[0 if end < 0 else 1] else 0.08
+            x0 = a - over(-1 if i == 0 else 0) if left < y else a + PROUD + 0.004
+            x1 = b + over(1 if i + 1 == len(self.steps) else 0) if right < y else b - PROUD - 0.004
             n = max(1, round((x1 - x0) / r.uniform(1.0, 1.7)))
             xs = [x0] + [x0 + (x1 - x0) * (k + r.uniform(-0.12, 0.12)) / n for k in range(1, n)] + [x1]
             for p, q in zip(xs, xs[1:]):
@@ -396,6 +420,8 @@ class Works(Sides):
     def belt(self):
         """The band between the piers, broken off here and there; it stops at windows, beams and pipes."""
         r, (y0, y1), P = self.r, self.look["belt"], self.place
+        if y0 < self.foot:
+            return
         ends = (2 * HW + 0.05, self.wide - 2 * HW - 0.05)
         stops = [(q.u0, q.u1) for q in self.windows_and_gates() if q.y0 - 0.15 < y1 and q.y1 + q.rise + getattr(q, "beam", 0.3) > y0] + [q[:2] for q in self.blocked if q[2] - 0.05 < y1 and q[3] + 0.05 > y0]
         x, runs = ends[0], []

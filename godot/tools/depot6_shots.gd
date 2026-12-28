@@ -30,7 +30,7 @@ func run() -> void:
 	root.add_child(sun)
 	for c: String in cams:
 		sun.visible = c.ends_with("sun")
-		sun.rotation_degrees.y = 205.0 if absf(float(c.split(",")[4])) > 90.0 else 25.0
+		sun.rotation_degrees.y = float(c.split(",")[4]) + 25.0  # from behind the camera
 		var q := c.split(",")
 		p.position = Vector3(float(q[1]), float(q[2]) - 1.6, float(q[3]))
 		p.rotation.y = deg_to_rad(float(q[4]))

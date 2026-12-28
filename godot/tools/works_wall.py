@@ -29,14 +29,16 @@ def load(name):
     return json.loads((DATA / f"{name}.json").read_text(encoding="utf-8"))
 
 
-def cameras(wall):
+def cameras(wall, far, low):
+    """low = where the shape begins: over a lower house you look from its roof."""
     dx, dz, yaw = OUTWARD[wall["side"]]
     mid, c = sum(wall["a"]) / 2, wall["c"]
 
     def cam(name, off, along, turn, pitch, torch):
         x, z = (c + dx * off, mid + along) if dx else (mid + along, c + dz * off)
-        return f"{name},{x:.2f},1.7,{z:.2f},{yaw + turn},{pitch},{torch}"
-    return [cam("far", 22, 0, 0, 11, 0), cam("sun", 22, 0, 0, 14, "0,sun"), cam("near", 2.6, 2.3, 0, 35, 1), cam("in", -8, 0, 180, 22, 0)]
+        return f"{name},{x:.2f},{1.7 if name == 'in' else low + 1.7:g},{z:.2f},{yaw + turn},{pitch},{torch}"
+    up = [0, 0, 0] if low else [11, 14, 35]
+    return [cam("far", far, 0, 0, up[0], 0), cam("sun", far, 0, 0, up[1], "0,sun"), cam("near", 2.6, 2.3, 0, up[2], 1), cam("in", -8, 0, 180, 22, 0)]
 
 
 def main():
@@ -45,6 +47,7 @@ def main():
     p.add_argument("side", choices=sorted(OUTWARD))
     p.add_argument("--no-bake", action="store_true")
     p.add_argument("--out")
+    p.add_argument("--far", type=float, default=22, help="metres from the wall to the far camera; less where a house stands in the way")
     p.add_argument("--godot", default=os.environ.get("GODOT", "godot"))
     a = p.parse_args()
     found = [w for b in load("works")["BUILDINGS"] if b["id"] == a.building for w in b["walls"] if w["side"] == a.side]
@@ -75,7 +78,7 @@ def main():
         q.unlink(missing_ok=True)
     # The pictures first, alone: drawn by the processor they would starve the tests' clocks. depot6_shots.gd kills itself at the end
     # (its exit code says nothing), so the new files are the check.
-    run(sys.executable, "godot/tools/quiet.py", "-s", "res://tools/depot6_shots.gd", "--resolution", "960x640", "--", pre, *cameras(wall), check=False)
+    run(sys.executable, "godot/tools/quiet.py", "-s", "res://tools/depot6_shots.gd", "--resolution", "960x640", "--", pre, *cameras(wall, a.far, load("works_looks")[a.building]["walls"][a.side].get("from", 0)), check=False)
     missing = [q.name for q in shots if not q.exists()]
     if missing:
         sys.exit(f"FAILED: no picture {missing}")

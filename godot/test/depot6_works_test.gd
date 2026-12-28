@@ -71,30 +71,59 @@ func _run() -> void:
 		print("DEPOT6 WORKS FAIL: %s" % f)
 	quit(1)
 
-# The boiler works' north gable (#1175) is a baked shape; its colliders are still the whole wall with nothing but the gate and the steps cut out.
+# The boiler works' outer walls (#1175) are baked shapes; their colliders are still the whole wall with nothing but the openings and the
+# steps cut out. Every wall of works_looks.json is asked, so the next building is checked too.
 func _skinned() -> void:
-	var z: Depot6Zone = _b.zones["worksPower"]
-	_check(z.shapes.filter(func(p: Dictionary) -> bool: return p["set"] == "works_kotlarnia_n").size() == 1, "the north gable of the boiler works is not drawn by its shape")
-	var b: Dictionary = (Depot6Works.data()["BUILDINGS"] as Array).filter(func(q: Dictionary) -> bool: return q["id"] == "kotlarnia")[0]
-	var w: Dictionary = (b["walls"] as Array).filter(func(q: Dictionary) -> bool: return q["side"] == "N")[0]
+	var looks: Dictionary = GameData.load_data("depot6/works_looks")
+	for b: Dictionary in Depot6Works.data()["BUILDINGS"]:
+		if not looks.has(b["id"]):
+			continue
+		var sides: Array = (looks[b["id"]]["walls"] as Dictionary).keys()
+		for w: Dictionary in b["walls"]:
+			if w["side"] in sides or "%s%d" % [w["side"], int(w["c"])] in sides:
+				_skinned_wall(b, w)
+	_check((looks["kotlarnia"]["walls"] as Dictionary).size() == 4, "the boiler works wants all four walls baked")
+
+func _skinned_wall(b: Dictionary, w: Dictionary) -> void:
+	var what := "%s %s" % [b["id"], w["side"]]
+	var cfg: Dictionary = GameData.load_data("depot6/shells")
+	_check(Depot6Skins.drawn(b["id"], cfg, w["side"], w["c"]), "%s is not drawn by its shape" % what)
+	var name_of := ("works_%s_%s" % [b["id"], w["side"]]).to_lower()
+	var shapes := 0
+	for z: Depot6Zone in _b.zones.values():
+		shapes += z.shapes.filter(func(p: Dictionary) -> bool: return String(p["set"]).begins_with(name_of)).size()
+	_check(shapes == 1, "%s: %d shapes stand there" % [what, shapes])
 	var space := _b.get_world_3d().direct_space_state
-	var hit := func(x: float, y: float) -> bool:
+	var along_z := Depot6Works.axis_of(w) == "z"
+	var into := 1.0 if w["side"] in ["W", "S"] else -1.0
+	var hit := func(a: float, y: float) -> bool:
 		var q := PhysicsPointQueryParameters3D.new()
 		for depth: float in [0.03, 0.2, 0.37]:   # the whole thickness is hard
-			q.position = Vector3(x, y, float(w["c"]) - depth)
+			var c := float(w["c"]) + into * depth
+			q.position = Vector3(c, y, a) if along_z else Vector3(a, y, c)
 			if space.intersect_point(q).is_empty():
 				return false
 		return true
-	var holes: Array = (w["cut"] as Array) + (w["openings"] as Array).map(Depot6Works.hole_of)
-	for x: float in [-13.4, -12.2, -11.6, -10.9, -9.2, -8.5, -7.3, -6.2, -5.4, -4.8, -3.6]:
-		for y: float in [1.0, 3.9, 4.4, 5.9, 8.0, 12.0, 13.9, 14.5, 15.1, 15.8]:
-			if x == -9.2 and y < 4.2:
-				continue  # the leaf of the gate that stands shut
-			var open := holes.any(func(h: Array) -> bool: return x > h[0] and x < h[1] and y > h[2] and y < h[3])
-			_check(hit.call(x, y) != open, "the north gable's collider is %s at %.1f, %.1f" % ["shut" if open else "open", x, y])
-	for win: Dictionary in w["windows"]:
-		var r := Depot6WorksGlass.record("kotlarnia", w, win)
-		_check(not r.is_empty() and absf(float(r["w"]) - float(win["w"])) < 0.01 and absf(float(r["y0"]) - float(win["sill"])) < 0.01 and absf(float(r["y1"]) + float(r["rise"]) - float(win["sill"]) - float(win["h"])) < 0.01, "the baked window at %s is not the one in works.json" % win["at"])
+	var holes: Array = (w.get("cut", []) as Array) + (w.get("openings", []) as Array).map(Depot6Works.hole_of)
+	var n := ceili((float(w["a"][1]) - float(w["a"][0])) / 0.93)
+	var asked := [0, 0]
+	for i in n:
+		var a := lerpf(w["a"][0], w["a"][1], (i + 0.5) / n)
+		for y: float in [1.0, 3.6, 4.4, 5.9, 8.0, 10.4, 11.5, 12.8, 13.9, 14.5, 15.1, 15.8]:
+			if y > float(w["y"][1]):
+				continue
+			var near := func(m: float) -> bool: return holes.any(func(h: Array) -> bool: return a > h[0] - m and a < h[1] + m and y > h[2] - m and y < h[3] + m)
+			if near.call(0.08) != near.call(-0.08):
+				continue  # on the very edge
+			var open: bool = near.call(0.0)
+			if open and (w.get("openings", []) as Array).any(func(o: Dictionary) -> bool: return o["kind"] == "gate" and y < float(o["y"]) + float(o["top"]) and absf(a - float(o["at"])) < float(o["w"]) / 2.0):
+				continue  # a leaf of the gate may stand there
+			asked[int(open)] += 1
+			_check(hit.call(a, y) != open, "%s: the collider is %s at %.1f, %.1f" % [what, "shut" if open else "open", a, y])
+	print("%s: %d hard points, %d open ones" % [what, asked[0], asked[1]])
+	for win: Dictionary in w.get("windows", []):
+		var r := Depot6WorksGlass.record(b["id"], w, win)
+		_check(not r.is_empty() and absf(float(r["w"]) - float(win["w"])) < 0.01 and absf(float(r["y0"]) - float(win["sill"])) < 0.01 and absf(float(r["y1"]) + float(r["rise"]) - float(win["sill"]) - float(win["h"])) < 0.01, "%s: the baked window at %s is not the one in works.json" % [what, win["at"]])
 
 # No trunk before the garages, in a gateway, or against a wall with windows.
 func _growth() -> void:

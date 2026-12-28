@@ -9,6 +9,8 @@
 #   at          optional: where the shape's origin stands, [x, y, z] in map metres, instead of the corner. A shape's points lie
 #               within 16 m of its origin (the .bin's numbers go no further), so a high or far wall needs its own.
 #   out         optional: which way the shape's front (+z) looks: N (as modelled, the default) | S | W | E.
+#   from        optional, works buildings only (#1175): the shape begins this high (m); below it a lower house stands against the wall,
+#               which stays a whole box there.
 #   hole        optional: a door cut out of a wall along x, [x0, x1, y0, y1] in map metres (#1165). The strip behind it: "windows".
 #   pieces      optional: several shapes, [{set, piece, only, at, out}, ...], one per wall, instead of the one above.
 #   porch       boxes [x0, x1, y0, y1, z0, z1] in map metres, colliders. The shape itself is look only.
@@ -30,6 +32,13 @@ static func pieces(k: Dictionary) -> Array:
 static func drawn(id: String, cfg: Dictionary, side: String, c: float) -> bool:
 	return pieces(of(id, cfg)).any(func(p: Dictionary) -> bool:
 		return not p.has("only") or (p["only"] as Array).any(func(w: Array) -> bool: return w[0] == side and absf(float(w[1]) - c) < 0.05))
+
+# How high up the shape of this wall begins; -INF when it has the whole wall.
+static func from(id: String, cfg: Dictionary, side: String, c: float) -> float:
+	for p: Dictionary in pieces(of(id, cfg)):
+		if p.has("from") and (p.get("only", []) as Array).any(func(w: Array) -> bool: return w[0] == side and absf(float(w[1]) - c) < 0.05):
+			return float(p["from"])
+	return -INF
 
 # A wall over a lower roof of the same building, or against its neighbour, as if it were an outer wall of the taller part; other walls as they are.
 static func as_outer(s: Dictionary) -> Dictionary:

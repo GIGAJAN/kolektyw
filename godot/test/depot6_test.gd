@@ -624,6 +624,12 @@ func _test_platform_furniture() -> void:
 
 func _test_cobra_lamps() -> void:
 	var recs: Array = _builder.info["cobra"]
+	# a lamp with its own "light" in lamps.json may hang high and burn weaker (the one over the lettering of the boiler works, #1175)
+	var own := {}
+	for q: Dictionary in GameData.load_data("depot6/lamps")["lamps"]:
+		if q.has("light"):
+			own["%s %s %.2f" % [q["id"], q["side"], float(q["y"])]] = q["light"]
+	var own_at: Array = []   # [x, z, its light]
 	_check(recs.size() >= 11 and recs.size() <= 16, "cobra lamps: %d (want 11..16)" % recs.size())
 	var dead := 0
 	var alive := 0
@@ -644,10 +650,16 @@ func _test_cobra_lamps() -> void:
 			var edge: bool = absf(x - x0) < 0.05 or absf(x - x1) < 0.05 or absf(z - z0) < 0.05 or absf(z - z1) < 0.05
 			on_wall = on_wall or (inside and edge)
 		_check(on_wall, "cobra lamp %s at (%.1f, %.1f) is not on a wall face" % [l["id"], x, z])
-		_check(float(l["y"]) >= 2.0 and float(l["y"]) <= 6.5, "cobra lamp %s at height %.1f" % [l["id"], l["y"]])
+		var its: Dictionary = own.get("%s %s %.2f" % [l["id"], l["side"], float(l["y"])], {})
+		if not its.is_empty():
+			own_at.append([x, z, its])
+			_check(not l["dead"] and not l["flicker"], "the lamp with its own light at (%.1f, %.1f) must always work" % [x, z])
+		_check(float(l["y"]) >= 2.0 and float(l["y"]) <= (10.5 if not its.is_empty() else 6.5), "cobra lamp %s at height %.1f" % [l["id"], l["y"]])
 		for d in _builder.info["doors"]:
 			var c: float = x if d["axis"] == "z" else z  # the wall line the door is in
 			var along: float = z if d["axis"] == "z" else x
+			if float(l["y"]) > 8.0 and float(d["top"]) < 5.0:
+				continue  # high over a gate, out of the way of its leaves
 			if absf(c - float(d["c"])) < 0.5 and along > float(d["a"]) - 0.15 and along < float(d["b"]) + 0.15:
 				_fail("cobra lamp %s at (%.1f, %.1f) hangs over a door" % [l["id"], x, z])
 	var share := float(dead) / float(recs.size())
@@ -667,12 +679,17 @@ func _test_cobra_lamps() -> void:
 	var common: Dictionary = GameData.load_data("depot6/lamps")["light"]
 	for sl in spots:
 		var s3: SpotLight3D = sl
+		var num: Dictionary = common
+		for q: Array in own_at:
+			if Vector2(s3.global_position.x - q[0], s3.global_position.z - q[1]).length() < 2.0:
+				num = (q[2] as Dictionary).merged(common)
+				_check(float(num["energy"]) < float(common["energy"]), "the lamp with its own light at %s is not weaker than the others" % s3.global_position)
 		_check(s3.light_color.is_equal_approx(Pal.SODIUM_LAMP), "cobra light is not sodium orange: %s" % s3.light_color)
 		_check(s3.shadow_enabled and s3.shadow_blur == 0.0, "cobra light at %s has no hard shadow" % s3.global_position)
 		# all lean towards their own wall by the same angle (lamps.json "tilt")
-		_check(absf(rad_to_deg((-s3.global_transform.basis.z).angle_to(Vector3.DOWN)) - float(common["tilt"])) < 0.5, "cobra light at %s does not lean as lamps.json says" % s3.global_position)
-		_check(is_equal_approx(s3.light_energy, float(common["energy"])) or s3.get_parent() is Depot6LampFlicker, "cobra light at %s has its own strength" % s3.global_position)
-		_check(s3.spot_range >= float(common["minRange"]) and s3.spot_range <= float(common["range"]), "cobra light reaches %.1f m" % s3.spot_range)
+		_check(absf(rad_to_deg((-s3.global_transform.basis.z).angle_to(Vector3.DOWN)) - float(num["tilt"])) < 0.5, "cobra light at %s does not lean as lamps.json says" % s3.global_position)
+		_check(is_equal_approx(s3.light_energy, float(num["energy"])) or s3.get_parent() is Depot6LampFlicker, "cobra light at %s has its own strength" % s3.global_position)
+		_check(s3.spot_range >= float(common["minRange"]) and s3.spot_range <= float(num["range"]), "cobra light reaches %.1f m" % s3.spot_range)
 		_check(s3.distance_fade_enabled, "cobra light has no distance fade")
 	# the gatehouse (#693): its wall lamp stands over the doorway and the barrier post, a weak warm bulb with hard shadows burns inside
 	var front := spots.filter(func(s): return Vector2(s.global_position.x - 22.87, s.global_position.z - 36.8).length() < 0.2)

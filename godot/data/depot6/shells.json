@@ -115,7 +115,10 @@
    {"set": "foundry_east", "piece": "lantern_end", "only": [], "at": [-38, 10, 112], "out": "S"}
   ]},
   "kotlarnia": {"depth": 0.2, "pieces": [
-   {"set": "works_kotlarnia_n", "piece": "wall", "only": [["N", 100]], "at": [-8.5, 8, 100], "out": "N"}
+   {"set": "works_kotlarnia_n", "piece": "wall", "only": [["N", 100]], "at": [-8.5, 8, 100], "out": "N"},
+   {"set": "works_kotlarnia_s", "piece": "wall", "only": [["S", 76]], "at": [-8.5, 8, 76], "out": "S"},
+   {"set": "works_kotlarnia_w", "piece": "wall", "only": [["W", -14]], "at": [-14, 6, 88], "out": "W"},
+   {"set": "works_kotlarnia_e", "piece": "wall", "only": [["E", -3]], "at": [-3, 12, 96.5], "out": "E", "from": 10.6}
   ]}
  },
  "facade": {
