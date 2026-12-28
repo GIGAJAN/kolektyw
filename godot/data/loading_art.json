@@ -1,0 +1,57 @@
+{
+  "_comment": "Loading screen pictures (#1172). Step 1, tools/bake_loading_art.gd, photographs the real place in layers: camera at = [x, y, z, yaw, pitch], lights = one layer each, figures = who stands where. Step 2, tools/bake_loading_art.py, paints them: everything under paint (pixels of the 768x432 picture unless a name says m = metres; colours = names from palette.gd).",
+  "depot6": {
+    "scene": "depot6",
+    "far": 300,
+    "figures": [{"node": "GuardA", "at": [-32.7, 0, 29.75], "yaw": 218, "dog": {"at": [-32.4, 0, 31.15], "yaw": 222}}],
+    "camera": {"at": [-16, 1.7, 15.6, 142.5, 4], "fov": 49},
+    "lights": [
+      {"name": "ambient", "kind": "ambient", "energy": 1.0},
+      {"name": "moon", "kind": "sun", "energy": 3.0, "yaw": -60, "pitch": -35},
+      {"name": "lamp", "kind": "omni", "energy": 12, "at": [-31.9, 4.7, 38.0], "range": 45, "fall": 0.8}
+    ],
+    "paint": {
+      "seed": 6,
+      "palette": ["NEAR_BLACK", "COAL", "NIGHT_SKY", "CAB_GLASS", "GUARD_COAT", "GLASS_DIRTY", "EYE_IRIS_DARK", "MUD", "SOOT", "ROBINIA_BARK", "BRICK_SOOT", "RUST", "OXIDE_RED", "BRICK_DARK", "BRICK_RED", "WOOD", "CONCRETE_DARK", "COPPER_DARK", "SODIUM_LAMP", "TORCH_BULB", "FLASHLIGHT", "GUARD_SKIN_DRIED"],
+      "light": {
+        "ambient": 0.05,
+        "ambientColor": "EYE_IRIS_DARK",
+        "moon": 0.55,
+        "moonColor": "DAYLIGHT_COLD",
+        "lamp": 3.0,
+        "lampColor": "SODIUM_LAMP",
+        "steps": 8,
+        "roofDarkFromM": 5.0,
+        "roofDarkToM": 8.5,
+        "half": 2.6,
+        "power": 1.25,
+        "colourful": 0.75,
+        "insideXM": -34.8,
+        "inside": 0.2
+      },
+      "sky": {"low": "EYE_IRIS_DARK", "mid": "GLASS_DIRTY", "high": "CAB_GLASS", "top": "NEAR_BLACK", "paleAt": [270, 120], "paleSize": [360, 170], "base": 0.2},
+      "haze": {"fromM": 45, "toM": 130, "steps": 5, "max": 0.75},
+      "wet": {"floorM": -1.5, "wallXM": -34, "share": 0.5, "strength": 0.85, "streak": 0.55, "streakWiden": 0.13},
+      "bottom": {"from": 304, "black": 339},
+      "near": {
+        "pole": [[128, 350], [116, -4]],
+        "poleHalf": [7, 5],
+        "arms": [[[80, 42], [156, 36], 2.5], [[84, 66], [152, 60], 2.0], [[118, 84], [92, 64], 1.2]],
+        "insulators": [[86, 38], [106, 37], [132, 35], [150, 34]],
+        "wires": [
+          [[86, 34], [420, -10], 14, [1, 0.5]],
+          [[106, 33], [585, -10], 20, [1, 0.5]],
+          [[132, 31], [770, -6], 30, [1, 0.5]],
+          [[150, 30], [772, 22], 34, [1, 0.5]],
+          [[86, 34], [-4, 8], 6, [1, 1]],
+          [[106, 33], [-4, -2], 6, [1, 1]]
+        ],
+        "weeds": 170,
+        "weedsFoot": 350
+      },
+      "lampAtM": [-32.6, 5.45, 38.5],
+      "noPlates": [[592, 217, 32, 20, 24], [386, 227, 15, 16, 18]],
+      "people": {"body": 0.75, "edge": 0.8, "edgeAboveM": 0.3}
+    }
+  }
+}
