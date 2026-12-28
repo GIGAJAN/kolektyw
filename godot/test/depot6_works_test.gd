@@ -62,6 +62,7 @@ func _run() -> void:
 	await _high()
 	_check(int(_b.works["yard"]["lorries"]) == 4, "four lorries wanted")
 	_growth()
+	_skinned()
 	if _fails.is_empty():
 		print("DEPOT6 WORKS OK")
 		quit(0)
@@ -69,6 +70,31 @@ func _run() -> void:
 	for f in _fails:
 		print("DEPOT6 WORKS FAIL: %s" % f)
 	quit(1)
+
+# The boiler works' north gable (#1175) is a baked shape; its colliders are still the whole wall with nothing but the gate and the steps cut out.
+func _skinned() -> void:
+	var z: Depot6Zone = _b.zones["worksPower"]
+	_check(z.shapes.filter(func(p: Dictionary) -> bool: return p["set"] == "boiler" and p["piece"] == "north").size() == 1, "the north gable of the boiler works is not drawn by its shape")
+	var b: Dictionary = (Depot6Works.data()["BUILDINGS"] as Array).filter(func(q: Dictionary) -> bool: return q["id"] == "kotlarnia")[0]
+	var w: Dictionary = (b["walls"] as Array).filter(func(q: Dictionary) -> bool: return q["side"] == "N")[0]
+	var space := _b.get_world_3d().direct_space_state
+	var hit := func(x: float, y: float) -> bool:
+		var q := PhysicsPointQueryParameters3D.new()
+		for depth: float in [0.03, 0.2, 0.37]:   # the whole thickness is hard
+			q.position = Vector3(x, y, float(w["c"]) - depth)
+			if space.intersect_point(q).is_empty():
+				return false
+		return true
+	var holes: Array = (w["cut"] as Array) + (w["openings"] as Array).map(Depot6Works.hole_of)
+	for x: float in [-13.4, -12.2, -11.6, -10.9, -9.2, -8.5, -7.3, -6.2, -5.4, -4.8, -3.6]:
+		for y: float in [1.0, 3.9, 4.4, 5.9, 8.0, 12.0, 13.9, 14.5, 15.1, 15.8]:
+			if x == -9.2 and y < 4.2:
+				continue  # the leaf of the gate that stands shut
+			var open := holes.any(func(h: Array) -> bool: return x > h[0] and x < h[1] and y > h[2] and y < h[3])
+			_check(hit.call(x, y) != open, "the north gable's collider is %s at %.1f, %.1f" % ["shut" if open else "open", x, y])
+	for win: Dictionary in w["windows"]:
+		var r := Depot6WorksGlass.record("kotlarnia", w, win)
+		_check(not r.is_empty() and absf(float(r["w"]) - float(win["w"])) < 0.01 and absf(float(r["y0"]) - float(win["sill"])) < 0.01 and absf(float(r["y1"]) + float(r["rise"]) - float(win["sill"]) - float(win["h"])) < 0.01, "the baked window at %s is not the one in works.json" % win["at"])
 
 # No trunk before the garages, in a gateway, or against a wall with windows.
 func _growth() -> void:
