@@ -40,6 +40,7 @@ var yard_slabs := {}  # paving of the warehouse yard (Depot6YardSlabs.build), re
 var shed := {}  # stage 6d: loco shed props and the sand tower (Depot6Shed.build)
 var foundry_yard := {}  # scrap yard, tank farm, pump house, pipe bridges (#506 B): counts, dropped props, routes, read by the test
 var works := {}  # the new works buildings (Depot6Works.build, #1163): leaves, locked rooms, stairs; read by the doors and the tests
+var under: Dictionary = {}  # see Depot6Under.build
 var levels := {}  # stage 5: slabs, stairs, ladders, pits, tunnels (Depot6Levels.build), read by the tests
 var nav := Depot6Nav.new()  # walkable mesh for the guards, baked at runtime (#535)
 var guards := Depot6Guards.new()  # patrolling guards, spawned when the mesh is ready (#538)
@@ -189,7 +190,7 @@ func _build() -> void:
 	var depot2 := GameData.load_data("depot2")
 	var st: Dictionary = cfg["streaming"]
 	var zone_cell: Dictionary = st["zoneCell"]
-	var names := (cfg["zones"] as Dictionary).keys() + ["base", "ground", "tracks", "rolling", "fences", "trees", "old", "bounds", "levels", "footbridge", "bar", "busStop", "worksYard"]
+	var names := (cfg["zones"] as Dictionary).keys() + ["base", "ground", "tracks", "rolling", "fences", "trees", "old", "bounds", "levels", "footbridge", "bar", "busStop", "worksYard", "worksTunnel"]
 	for n in names:
 		zones[n] = Depot6Zone.new(n, cfg, float(zone_cell.get(n, st["cell"])))
 
@@ -263,7 +264,8 @@ func _build() -> void:
 	holes.append_array(Depot6WaterStation.holes())  # the settling basins of the water works (#1125)
 	var dry := holes.duplicate()  # the trees do not hear of the pond, or their dice would fall otherwise and old trees would jump (#1155)
 	holes.append_array(Depot6Relief.holes())
-	Depot6Ground.base(zones["base"], map, cfg, holes)
+	holes.append_array(Depot6Under.rects("open"))
+	Depot6Ground.base(zones["base"], map, cfg, holes + Depot6Under.ground_holes())  # the roads over the new corridors stay whole (#1164)
 	relief = Depot6Relief.build(zones["base"], self, Depot6GroundMap.material())  # zone "base" is never switched off
 	pond = Depot6Pond.build(self)  # water and the angler's jetty (#1155)
 	var bridge := [Depot6Levels.rect(bld["BRIDGE"]["deck"])]  # the footbridge and its stairs (#724): nothing grows there, its floor is steel
@@ -297,6 +299,7 @@ func _build() -> void:
 	bar = Depot6Bar.build(self, zones["bar"])  # «ПРОМИЛЬЧИК», the house of the accepted look samples (#1123)
 	station_window = StationPhoto.window(old_models["dworzec"]["node"], old_models["dworzec"]["node"].get_node("Look"), GameData.load_data("depot6/lamps")["platform"]["window"])  # cold light from the station (#648)
 	levels = _build_levels(lv, trk["TRACKS"], rects, zone_cache, bridge)
+	under = Depot6Under.build(self, zones["worksTunnel"], Depot6Levels._dug(lv).map(func(t: Dictionary) -> Rect2: return Depot6Levels.rect(t["rect"])), cfg)  # corridors to the warehouse and the office (#1164)
 	var built_ladders: Array = (levels.get("ladders", []) as Array).map(func(l): return String(l["id"]))
 	foundry_yard = Depot6YardProps.build(zones, items, rects, doors, lv, areas, bld, built_ladders, cfg)  # scrap yard, tank farm, pipe bridges (#506 B)
 	if not (foundry_yard["dropped"] as Array).is_empty():
@@ -328,7 +331,7 @@ func _build() -> void:
 	var z1 := float(map["maxZ"])
 	var t := float(bd["wallT"])
 	var wh := float(bd["wallH"])
-	bz.box_cut(x0 - t, x1 + t, -float(bd["groundDepth"]), 0.0, z0 - t, z1 + t, "", holes)
+	bz.box_cut(x0 - t, x1 + t, -float(bd["groundDepth"]), 0.0, z0 - t, z1 + t, "", holes + Depot6Under.ground_holes())
 	bz.collider(x0 - t, x1 + t, 0.0, wh, z0 - t, z0)
 	bz.collider(x0 - t, x1 + t, 0.0, wh, z1, z1 + t)
 	bz.collider(x0 - t, x0, 0.0, wh, z0, z1)

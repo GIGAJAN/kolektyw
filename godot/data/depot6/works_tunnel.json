@@ -1,0 +1,46 @@
+{
+  "_comment": "The corridors under the works (#1164, plan #1162; scripts/depot6/depot6_under.gd builds them). Metres, rect = [x0, x1, z0, z1] of the FREE space, touching or overlapping rects are one room; the walls stand round them. depth = the floor, as in the old tunnel under the halls (levels.json UNDER 'tunel'). joins = where old dug-out rooms open into it. open = holes in the ground above (stairs); lintels = what closes the wall over a doorway from y up. shut = leaves nobody can open. niches = places to hide. rails = round a hole.",
+  "depth": 2.5, "wallT": 0.15, "slabT": 0.3,
+  "rooms": [
+    {"id": "podHale", "preset": "corridor", "rect": [-43.45, -42.15, 77.2, 94.7]},
+    {"id": "podZakret", "preset": "corridor", "rect": [-52.7, -42.15, 93.3, 94.7]},
+    {"id": "podDrugi", "preset": "corridor", "rect": [-52.7, -51.3, 93.3, 105.2]},
+    {"id": "podDroga", "preset": "corridor", "rect": [-72.2, -51.3, 103.8, 105.2]},
+    {"id": "podMag", "preset": "corridor", "rect": [-72.2, -70.8, 103.8, 112.7]},
+    {"id": "podBiuro", "preset": "corridor", "rect": [-64.0, -62.6, 103.8, 147.8]},
+    {"id": "piwBiuro", "preset": "corridor", "rect": [-92.6, -62.6, 145.8, 147.8]},
+    {"id": "piwDrzwi", "preset": "small", "rect": [-92.4, -91.2, 147.8, 148.0]},
+    {"id": "piwKlatka", "preset": "small", "rect": [-92.6, -84.6, 148.0, 152.1]},
+    {"id": "podSkrot", "preset": "small", "rect": [-51.3, -49.8, 98.55, 99.65]}
+  ],
+  "niches": [
+    {"id": "wneka1", "preset": "small", "rect": [-42.15, -41.05, 85.4, 86.6]},
+    {"id": "wneka2", "preset": "small", "rect": [-57.6, -56.4, 105.2, 106.3]},
+    {"id": "wneka3", "preset": "small", "rect": [-65.1, -64.0, 124.4, 125.6]}
+  ],
+  "joins": [
+    {"old": "tunel", "rect": [-43.45, -42.15, 77.0, 77.25]},
+    {"old": "piwnica", "rect": [-49.85, -49.6, 98.65, 99.55]}
+  ],
+  "open": [
+    {"id": "klatkaBiura", "rect": [-88.9, -84.6, 148.0, 152.1]},
+    {"id": "zejMag", "rect": [-76.6, -72.2, 111.3, 112.7]}
+  ],
+  "stairs": [{"id": "zejMag", "rect": [-76.6, -72.2, 111.3, 112.7], "up": "-x"}],
+  "rails": [
+    {"axis": "x", "c": 111.27, "a": [-76.6, -72.2], "y": 0},
+    {"axis": "x", "c": 112.73, "a": [-76.6, -72.2], "y": 0},
+    {"axis": "z", "c": -72.17, "a": [111.3, 112.7], "y": 0}
+  ],
+  "lintels": [
+    {"rect": [-92.4, -91.2, 147.8, 148.0], "y": -0.5},
+    {"rect": [-49.8, -49.65, 98.65, 99.55], "y": -0.5}
+  ],
+  "shut": [
+    {"id": "piw1", "axis": "x", "a": -88.6, "b": -87.7, "c": 145.83, "kind": "wood"},
+    {"id": "piw2", "axis": "x", "a": -82.4, "b": -81.5, "c": 147.77, "kind": "steel"},
+    {"id": "piw3", "axis": "x", "a": -76.9, "b": -76.0, "c": 145.83, "kind": "wood"},
+    {"id": "piw4", "axis": "x", "a": -70.2, "b": -69.3, "c": 147.77, "kind": "steel"}
+  ],
+  "shutTop": 2.0
+}

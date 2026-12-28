@@ -22,6 +22,7 @@ var kind := "wood"
 var width := 1.0     # of the gap in the wall
 var height := 2.2
 var want := 0        # 0 shut, +1 / -1 open to that side (+1 = the free edge goes to local -Z)
+var only_from := 0   # 1 / -1: the bolt is on that side (local Z): it opens only from there and then stays open (#1164)
 var free_sides := {1: true, -1: true}  # sides where the leaf does not hit anything (set by the manager)
 var body: StaticBody3D
 var interactable: InteractableScript
@@ -65,6 +66,10 @@ func in_doorway(feet: Vector3) -> bool:
 func side_away_from(from: Vector3) -> int:
 	var side := 1 if to_local(from).z >= 0.0 else -1
 	return side if free_sides[side] else -side
+
+## Bolted for somebody standing at `from`?
+func bolted_for(from: Vector3) -> bool:
+	return only_from != 0 and not is_open() and signf(to_local(from).z) != float(only_from)
 
 func set_want(to: int, quiet := false, instant := false) -> void:
 	if to == want and not instant:

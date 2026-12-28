@@ -65,7 +65,7 @@
       {"id": "skladzik", "name": "składzik", "x": [-50, -42]}
     ],
     "part": [[-80, 97.2, 98.2], [-73, 97.2, 98.2], [-62, 96.0, 97.0], [-55, 96.0, 97.0], [-50, 96.0, 97.0]],
-    "cellarDoor": {"x": -49.58, "z0": 98.65, "z1": 99.55, "y": -2.5, "top": 2.0, "text": "Zamknięte"},
+    "cellarDoor": {"x": -49.725, "z0": 98.65, "z1": 99.55, "y": -2.5, "top": 2.0, "text": "Zamknięte"},
     "heat": {
       "_comment": "Electric boilers, wall pipes and what hangs on them (#945, scripts/depot6/depot6_annex_props.gd). The meshes are baked from these numbers: after changing them run tools/bake_depot_props.py - heat, then --import. Map metres. Nothing may touch or cross the glass-block windows (y 2.8..4.4, see ANNEX _comment): the mains hang above them, the header under them, risers and drops stand on the brick between. wallZ = inner face of the outer wall, floor = floor top. runs = one baked piece per room: x = inner faces of its side walls, brackets = x of the wall brackets (below = how far the bar goes under the lowest pipe); the pipes go intoWall m into both walls, except where ends gives [from, to] of a pipe that turns off. boilers = piece and x of the middle; solid = its collider round that x, [x0, x1, y0, y1, z0, z1]. header = the low pipes behind the boilers: x [west, east], y, z, r, cableY = height of each boiler's conduit on the wall. risers = x of the pipes and conduits from the header to the mains and the ceiling. radiator, sink, water, cellarDrop = x and heights of the drops in the den, the water room and the store. solids = [x0, x1, y0, y1, z0, z1] colliders of the radiator, the sink and the pump.",
       "wallZ": 99.8, "floor": 0.1, "ceiling": 6.0, "pipeZ": 99.6, "boilerZ": 99.05, "intoWall": 0.1,

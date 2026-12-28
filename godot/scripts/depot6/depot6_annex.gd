@@ -1,13 +1,13 @@
 # Depot 6 workshops' annex (przybudowka, #945): partitions cut the long empty hall into a guard's den, the gate room, heating,
 # water, gas and a store. Numbers: data/depot6/halls/warsztaty/buildings.json "ANNEX". The stairs down in the store are
-# levels.json UNDER (zejPiw, piwnica); the door at their foot is shut for good until there is a cellar behind it.
+# levels.json UNDER (zejPiw, piwnica); the door at their foot is bolted from the other side (depot6_doors.gd, #1164).
 # Everything goes into the zone of the hall cell. The leaves in the gaps are hung by depot6_doors.gd.
 class_name Depot6Annex
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 
-# outside = {roof, forge}: the zones the gas pipe runs on through. Returns {gaps: [Rect2], rooms: [{id, rect}], cellar_door: SwingDoor,
+# outside = {roof, forge}: the zones the gas pipe runs on through. Returns {gaps: [Rect2], rooms: [{id, rect}],
 # heat: see Depot6AnnexProps.build, furniture: [piece name]}.
 static func build(parent: Node3D, zone: Depot6Zone, bld: Dictionary, cfg: Dictionary, outside := {}) -> Dictionary:
 	var d: Dictionary = bld["ANNEX"]
@@ -35,14 +35,4 @@ static func build(parent: Node3D, zone: Depot6Zone, bld: Dictionary, cfg: Dictio
 		info["rooms"].append({"id": String(room["id"]), "rect": Rect2(x0, z0, x1 - x0, z1 - z0)})
 	info["heat"] = Depot6AnnexProps.build(zone, d["heat"])
 	info["furniture"] = Depot6AnnexProps.furnish(outside.merged({"": zone, "floor": d["heat"]["floor"]}), (d["furniture"]["items"] as Array) + (d["gas"]["items"] as Array))
-	info["cellar_door"] = _cellar_door(parent, d["cellarDoor"])
 	return info
-
-# A steel leaf nobody can open: it is not one of the doors depot6_doors.gd looks after, so its `asked` goes nowhere.
-static func _cellar_door(parent: Node3D, c: Dictionary) -> SwingDoor:
-	var door := SwingDoor.new()
-	door.name = "CellarDoor"
-	door.setup("z", float(c["z0"]), float(c["z1"]), float(c["x"]), float(c["y"]), float(c["top"]), "steel", false, float(GameData.load_data("doors")["DOORS"]["drawIndoor"]))
-	parent.add_child(door)
-	door.interactable.prompt_text = String(c["text"])
-	return door
