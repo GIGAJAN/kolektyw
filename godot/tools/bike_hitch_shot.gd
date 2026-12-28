@@ -1,8 +1,10 @@
-# Three pictures of the bike's home-made hitch on the allotments at night (#1184), lit by a torch held at the camera
+# Pictures of the bike's home-made hitch on the allotments at night (#1184), lit by a torch held at the camera
 # (the place's own night light is left as it is):
 #   python godot/tools/quiet.py --fixed-fps 60 --resolution 1280x720 -s res://tools/bike_hitch_shot.gd -- <folder, full path> [fold=35] [torch=2.5]
 # Writes <folder>/bike_hitch_bracket.png (the parked bike alone, the bracket close up), bike_hitch_side.png (the cart
-# hitched, straight, from the side) and bike_hitch_rear.png (from behind, the drawbar folded `fold` degrees).
+# hitched, straight, from the side), bike_hitch_rear.png (from behind, the drawbar folded `fold` degrees), and from the
+# saddle with the player's own eyes: bike_hitch_saddle.png (looking back over the shoulder, 110 degrees, at the hitch)
+# and bike_hitch_ahead.png (straight ahead: nothing of the hitch may show). Prompts and hands are off in all of them.
 # Needs a window (not --headless). The person's save is not written.
 extends SceneTree
 
@@ -80,17 +82,34 @@ func _run() -> void:
 	_torch.spot_range = 7.0
 	_torch.spot_angle = 30.0
 	_cam.add_child(_torch)
-	await _shot(model, Vector3(-1.08, 0.44, 0.40), Vector3(-0.73, 0.235, 0.0), 38.0, folder + "/bike_hitch_bracket.png")
+	await _shot(model, Vector3(-1.42, 0.80, 0.62), Vector3(-0.74, 0.47, 0.0), 40.0, folder + "/bike_hitch_bracket.png")
 	if not cart.call("grab", player):
 		return _fail("could not take the cart: %s" % cart.get("last_note"))
 	if not bike.call("hitch", cart, player):
 		return _fail("could not hitch on the path: %s" % bike.get("last_note"))
 	player.global_position = model.global_transform * Vector3(4.0, 0.02, -1.5)   # out of the picture
-	await _shot(model, Vector3(-0.98, 0.58, 1.12), Vector3(-0.98, 0.50, 0.0), 50.0, folder + "/bike_hitch_side.png")
+	await _shot(model, Vector3(-0.98, 0.74, 1.05), Vector3(-0.98, 0.62, 0.0), 50.0, folder + "/bike_hitch_side.png")
 	var tow := bike.get("tow") as RefCounted
 	var bar := (bike.call("ahead") as Vector3).rotated(Vector3.UP, deg_to_rad(float(_arg("fold", "35"))))
 	var pose: Array = tow.call("_pose", tow.call("hitch_point"), bar)
 	cart.global_position = pose[0]
 	cart.rotation.y = pose[1]
-	await _shot(model, Vector3(-1.75, 1.15, -1.30), Vector3(-0.95, 0.47, 0.05), 42.0, folder + "/bike_hitch_rear.png")
+	await _shot(model, Vector3(-1.70, 1.30, -1.15), Vector3(-0.95, 0.62, 0.05), 42.0, folder + "/bike_hitch_rear.png")
+	# From the saddle, with the player's own camera; the torch moves to it.
+	if not bike.call("mount", player):
+		return _fail("could not get on")
+	var eyes := player.get_node("Head/Camera3D") as Camera3D
+	_torch.reparent(eyes, false)
+	eyes.make_current()
+	for view: Array in [[-110.0, -66.0, "saddle"], [0.0, 0.0, "ahead"]]:
+		bike.set("head_yaw", deg_to_rad(float(view[0])))
+		bike.set("pitch", deg_to_rad(float(view[1])))
+		await _frames(40)   # the view sinks into the saddle
+		for layer: CanvasLayer in root.find_children("*", "CanvasLayer", true, false):
+			var script := layer.get_script() as Script
+			layer.visible = script != null and script.resource_path.ends_with("retro_pass.gd")
+		await _frames(3)
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/bike_hitch_%s.png" % [folder, view[2]])
+		print("SHOT %s/bike_hitch_%s.png" % [folder, view[2]])
 	quit(0)

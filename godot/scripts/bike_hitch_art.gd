@@ -1,9 +1,11 @@
 # The home-made hitch that joins the scrap cart to the folding bike (#1184). Two meshes, one small baked picture
 # (materials/bike/bike_hitch.png, tools/bake_bike_hitch.gd), one material:
 #   the bracket, always on the bike: a length of flat steel hammered into a U round the rear wheel, held by the two
-#     axle bolts (no two alike), half of an old door hinge on its back and a big bent nail dropped through the knuckle;
-#   the link, only while the cart is hitched: a length of old water pipe lashed along the cart's handle with strips of
-#     inner tube and a wire twist, bent down and forward, its end hammered flat and holed to drop over the nail.
+#     axle bolts (no two alike); on its back an upright of flat steel off an old bed frame, crooked, braced to the tail
+#     of the rack with a bent rod wired on; at its top half of an old door hinge with a big bent nail through the knuckle;
+#   the link, only while the cart is hitched: a short thick water pipe lashed along the cart's handle with two wide
+#     wraps of inner tube and a wire twist, elbowed towards the bike and nearly level, its end hammered flat and holed
+#     to drop over the nail.
 # The bracket is built in the bike's space (+X forward, y 0 the ground), the link in the cart's (handle towards +Z).
 # The nail stands on the line the cart turns about (bike.json TOW.hitchBackM), so the holed end stays on it at any fold.
 # Geometry and picture pieces come from folding_bike.gd's own patch builder, so the pixels are as fat as the bike's.
@@ -14,13 +16,15 @@ const Bike := preload("res://scripts/folding_bike.gd")
 const PICTURE := "res://materials/bike/bike_hitch.png"
 const ROWS := 128           # the picture is Bike.SIZE wide and this tall
 const SEED := 1184
-const PIN := Vector3(-0.80, 0.230, 0.0)     # bike space: where the link's holed end sits on the nail
-const EYE := Vector3(0.0, 0.230, 1.1)       # cart space: the hole in the link's flat end (1.1 = scrap_cart.gd HANDLE_Z)
-const GRIP := Vector3(-0.09, 0.8545, 0.7655) # cart space: the pipe where it is lashed to the handle
+const PIN := Vector3(-0.80, 0.780, 0.0)     # bike space: where the link's holed end sits on the nail
+const EYE := Vector3(0.0, 0.780, 1.1)       # cart space: the hole in the link's flat end (1.1 = scrap_cart.gd HANDLE_Z)
+const GRIP := Vector3(-0.10, 0.852, 0.771)   # cart space: the pipe where it is lashed to the handle
 const AXLE_R := Vector3(-0.50, 0.2576, 0.0758)   # the two bolts through the arms
 const AXLE_L := Vector3(-0.50, 0.2559, -0.0743)
+const LIFT := Vector3(0.0, 0.55, 0.0)       # the hinge and the nail were first tried low on the U: this is how far up the upright they went
+const FOOT_BOLT := Vector2(-0.037, 0.207)   # z, y: the one bolt that holds the upright on the U
 
-enum { FLAT, LEAF, BARREL, NAIL, NUT, THREAD, PIPE, TAB, RUBBER, RUBBER_PATCHED, WIRE }
+enum { FLAT, UPRIGHT, ROD, LEAF, BARREL, NAIL, NUT, THREAD, PIPE, TAB, RUBBER, RUBBER_PATCHED, WIRE }
 
 static var _cache := {}     # "bracket", "link": ArrayMesh; "patches": for the painter
 
@@ -133,46 +137,59 @@ static func _bracket(t: RefCounted) -> void:
 	t._grid(FLAT, rings, true)
 	for r: Array in [rings[0], rings[-1]]:
 		t._grid(FLAT, [[r[0], r[3]], [r[1], r[2]]], false)
-	# Half of an old door hinge on the back plate, a little askew: its leaf, and the knuckle the nail goes through
-	t._box(LEAF, Vector3(-0.7927, 0.207, -0.027), Vector3(0.0024, 0.044, 0.052), Vector3(4, 0, 0))
-	t._tube(BARREL, [Vector3(-0.8005, 0.2265, 0.001), Vector3(-0.8005, 0.226, 0.001), Vector3(-0.8005, 0.186, 0.001), Vector3(-0.8005, 0.1855, 0.001)], [0.0, 0.0078, 0.0078, 0.0], 5)
+	# The upright on the back plate: flat steel, bowed and twisted, not plumb; it stops just under the link's flat end
+	var post := []
+	for q: Array in [[Vector3(-0.7935, 0.183, -0.036), 0.0], [Vector3(-0.803, 0.40, -0.050), 5.0], [Vector3(-0.7925, 0.66, -0.035), -4.0], [Vector3(-0.7895, 0.772, -0.028), 0.0]]:
+		var c: Vector3 = q[0]
+		var w := Vector3(0, 0, 0.013).rotated(Vector3.UP, deg_to_rad(float(q[1])))
+		var f := Vector3(0.002, 0, 0).rotated(Vector3.UP, deg_to_rad(float(q[1])))
+		post.append([c + w + f, c - w + f, c - w - f, c + w - f, c + w + f])
+	t._grid(UPRIGHT, post, true)
+	t._grid(UPRIGHT, [[post[3][0], post[3][3]], [post[3][1], post[3][2]]], false)
+	# and its brace: a rod bent round the upright, forward over the mudguard, hooked along the tail of the rack
+	t._tube(ROD, [Vector3(-0.7975, 0.602, -0.040), Vector3(-0.722, 0.588, -0.052), Vector3(-0.654, 0.553, -0.046), Vector3(-0.598, 0.561, -0.066)], [0.0045], 3)
+	# Half of an old door hinge at the top, a little askew: its leaf, and the knuckle the nail goes through
+	t._box(LEAF, Vector3(-0.7927, 0.207, -0.027) + LIFT, Vector3(0.0024, 0.044, 0.052), Vector3(4, 0, 0))
+	t._tube(BARREL, [Vector3(-0.8005, 0.2265, 0.001) + LIFT, Vector3(-0.8005, 0.226, 0.001) + LIFT, Vector3(-0.8005, 0.186, 0.001) + LIFT, Vector3(-0.8005, 0.1855, 0.001) + LIFT], [0.0, 0.0078, 0.0078, 0.0], 5)
 	# The nail: a flat head, the shank down through the knuckle and bent over underneath so that it cannot jump out
-	t._tube(NAIL, [Vector3(-0.7995, 0.2475, 0.0015), Vector3(-0.7995, 0.247, 0.0015), Vector3(-0.7997, 0.2435, 0.0013), Vector3(-0.7997, 0.243, 0.0013)], [0.0, 0.0105, 0.010, 0.0], 5)
-	t._tube(NAIL, [Vector3(-0.7997, 0.243, 0.0013), Vector3(-0.8005, 0.172, 0.0), Vector3(-0.806, 0.158, 0.016), Vector3(-0.811, 0.156, 0.036), Vector3(-0.8112, 0.156, 0.0365)], [0.004, 0.004, 0.004, 0.003, 0.0], 3)
+	t._tube(NAIL, [Vector3(-0.7995, 0.2475, 0.0015) + LIFT, Vector3(-0.7995, 0.247, 0.0015) + LIFT, Vector3(-0.7997, 0.2435, 0.0013) + LIFT, Vector3(-0.7997, 0.243, 0.0013) + LIFT], [0.0, 0.0105, 0.010, 0.0], 5)
+	t._tube(NAIL, [Vector3(-0.7997, 0.243, 0.0013) + LIFT, Vector3(-0.8005, 0.172, 0.0) + LIFT, Vector3(-0.806, 0.158, 0.016) + LIFT, Vector3(-0.811, 0.156, 0.036) + LIFT, Vector3(-0.8112, 0.156, 0.0365) + LIFT], [0.004, 0.004, 0.004, 0.003, 0.0], 3)
 	# The two bolts through the arms, by the axle: a hex nut on the right, a square nut on a bolt far too long on the left
 	t._tube(NUT, [AXLE_R + Vector3(0, 0, 0.002), AXLE_R + Vector3(0, 0.0005, 0.0135), AXLE_R + Vector3(0, 0.0005, 0.014)], [0.012, 0.012, 0.0], 6)
 	t._tube(NUT, [AXLE_L + Vector3(0, 0, -0.002), AXLE_L + Vector3(0.001, 0, -0.012), AXLE_L + Vector3(0.001, 0, -0.0125)], [0.0105, 0.0105, 0.0045], 4)
 	t._tube(THREAD, [AXLE_L + Vector3(0.001, 0, -0.0125), AXLE_L + Vector3(0.002, 0.003, -0.038), AXLE_L + Vector3(0.002, 0.003, -0.0385)], [0.0045, 0.0042, 0.0], 4)
 
 static func _link(t: RefCounted) -> void:
-	# The pipe: along the handle, bent down (a kink where it gave way in the vice), then forward and low to the hook
-	t._tube(PIPE, [Vector3(-0.2155, 0.853, 0.766), Vector3(-0.215, 0.853, 0.766), Vector3(0.020, 0.856, 0.7655), Vector3(0.052, 0.835, 0.775), Vector3(0.048, 0.56, 0.795),
-			Vector3(0.036, 0.36, 0.815), Vector3(0.022, 0.285, 0.875), Vector3(0.004, 0.240, 1.052), Vector3(0.0038, 0.2399, 1.0525)], [0.0, 0.0105, 0.0105, 0.0105, 0.0105, 0.0105, 0.0105, 0.0095, 0.0], 5)
-	# its end hammered flat, a hole punched through for the nail (painted: the nail fills it); not quite in line with the pipe
+	# The pipe: along the handle, an elbow, then the short run to the hook, sagging a little; a dent half way
+	t._tube(PIPE, [Vector3(-0.2505, 0.851, 0.771), Vector3(-0.25, 0.851, 0.771), Vector3(0.015, 0.853, 0.771), Vector3(0.047, 0.850, 0.790), Vector3(0.050, 0.842, 0.830),
+			Vector3(0.030, 0.812, 0.950), Vector3(0.006, 0.789, 1.045), Vector3(0.0058, 0.7889, 1.0455)], [0.0, 0.016, 0.016, 0.016, 0.016, 0.0145, 0.014, 0.0], 5)
+	# its end hammered flat and wide, a hole punched through for the nail (painted: the nail fills it); not quite in line
 	var tab := []
-	for q: Array in [[Vector3(0.006, 0.238, 1.040), 0.012], [Vector3(-0.001, EYE.y + 0.001, 1.078), 0.017], [Vector3(0.002, EYE.y - 0.001, 1.127), 0.015]]:
+	for q: Array in [[Vector3(0.008, 0.787, 1.035), 0.014], [Vector3(-0.001, EYE.y + 0.0005, 1.075), 0.024], [Vector3(0.002, EYE.y, 1.132), 0.021]]:
 		var c: Vector3 = q[0]
 		var w := Vector3(float(q[1]), 0.0, 0.0).rotated(Vector3.UP, 0.12)
-		tab.append([c + w + Vector3(0, 0.002, 0), c - w + Vector3(0, 0.002, 0), c - w - Vector3(0, 0.002, 0), c + w - Vector3(0, 0.002, 0), c + w + Vector3(0, 0.002, 0)])
+		tab.append([c + w + Vector3(0, 0.003, 0), c - w + Vector3(0, 0.003, 0), c - w - Vector3(0, 0.003, 0), c + w - Vector3(0, 0.003, 0), c + w + Vector3(0, 0.003, 0)])
 	t._grid(TAB, tab, true)
 	t._grid(TAB, [[tab[2][0], tab[2][3]], [tab[2][1], tab[2][2]]], false)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = SEED
-	# Inner tube: one wide strip with an old patch on it and a loose end, then a narrow one wound twice, crossing itself
-	t._grid(RUBBER_PATCHED, [_wrap(rng, -0.168, 0.012, 0.002), _wrap(rng, -0.128, -0.008, 0.002)], true)
-	t._grid(RUBBER, [[Vector3(-0.150, 0.844, 0.768), Vector3(-0.131, 0.843, 0.766)], [Vector3(-0.158, 0.772, 0.781), Vector3(-0.139, 0.786, 0.770)]], false)
-	t._grid(RUBBER, [_wrap(rng, -0.052, -0.010, 0.002), _wrap(rng, -0.033, -0.012, 0.002)], true)
-	t._grid(RUBBER, [_wrap(rng, -0.036, 0.014, 0.0045), _wrap(rng, -0.014, 0.010, 0.004)], true)
-	t._grid(RUBBER, [[Vector3(-0.030, 0.878, 0.742), Vector3(-0.016, 0.878, 0.748)], [Vector3(-0.046, 0.921, 0.725), Vector3(-0.037, 0.926, 0.738)]], false)
-	# and a turn of fence wire by the bend, its two ends twisted together with pliers and left sticking out
-	t._grid(WIRE, [_wrap(rng, 0.006, 0.006, 0.001), _wrap(rng, 0.0105, 0.007, 0.001)], true)
-	t._tube(WIRE, [Vector3(0.009, 0.877, 0.737), Vector3(0.016, 0.893, 0.728), Vector3(0.004, 0.908, 0.733)], [0.0022, 0.002, 0.0015], 3)
+	# Inner tube, two wide wraps of two turns each, the second turn over the first and askew; each leaves an end hanging.
+	# One strip has an old patch on it.
+	t._grid(RUBBER_PATCHED, [_wrap(rng, -0.232, 0.010, 0.003), _wrap(rng, -0.203, -0.006, 0.003)], true)
+	t._grid(RUBBER, [_wrap(rng, -0.210, -0.012, 0.0065), _wrap(rng, -0.184, 0.008, 0.006)], true)
+	t._grid(RUBBER, [[Vector3(-0.205, 0.836, 0.776), Vector3(-0.180, 0.835, 0.772)], [Vector3(-0.214, 0.775, 0.790), Vector3(-0.190, 0.781, 0.779)], [Vector3(-0.205, 0.728, 0.781), Vector3(-0.186, 0.741, 0.770)]], false)
+	t._grid(RUBBER, [_wrap(rng, -0.078, -0.010, 0.003), _wrap(rng, -0.052, -0.012, 0.003)], true)
+	t._grid(RUBBER, [_wrap(rng, -0.058, 0.016, 0.007), _wrap(rng, -0.030, 0.010, 0.006)], true)
+	t._grid(RUBBER, [[Vector3(-0.050, 0.880, 0.742), Vector3(-0.030, 0.880, 0.750)], [Vector3(-0.072, 0.925, 0.722), Vector3(-0.058, 0.932, 0.738)]], false)
+	# and between them a turn of fence wire, its two ends twisted together with pliers and left sticking out
+	t._grid(WIRE, [_wrap(rng, -0.132, 0.006, 0.001), _wrap(rng, -0.126, 0.007, 0.001)], true)
+	t._tube(WIRE, [Vector3(-0.129, 0.879, 0.740), Vector3(-0.121, 0.899, 0.730), Vector3(-0.136, 0.921, 0.736)], [0.0024, 0.0022, 0.0016], 3)
 
 # One turn round the handle's grip and the pipe beside it, at `x`; `slant` = how far it runs askew, `out` = how loose.
 static func _wrap(rng: RandomNumberGenerator, x: float, slant: float, out: float) -> Array:
 	var ring := []
-	var hull := [Vector2(0.723, 0.877), Vector2(0.757, 0.877), Vector2(0.778, 0.866), Vector2(0.778, 0.844), Vector2(0.757, 0.841), Vector2(0.723, 0.843)]
-	var mid := Vector2(0.75, 0.859)
+	var hull := [Vector2(0.722, 0.878), Vector2(0.758, 0.879), Vector2(0.789, 0.862), Vector2(0.789, 0.842), Vector2(0.770, 0.833), Vector2(0.722, 0.842)]
+	var mid := Vector2(0.755, 0.857)
 	for i in hull.size():
 		var q: Vector2 = hull[i] + (hull[i] - mid).normalized() * (out + rng.randf_range(0.0, 0.0025))
 		ring.append(Vector3(x + slant * (q.y - mid.y) / 0.017 * 0.5 + rng.randf_range(-0.0015, 0.0015), q.y, q.x))
@@ -220,23 +237,29 @@ func _colour(on_bike: bool, m: int, p: Vector3, n: Vector3, s: float, t: float) 
 	match m:
 		FLAT:
 			c = _flat_steel(p, n, big, mid, fine)
+		UPRIGHT:
+			c = _upright(p, n, big, mid, fine)
+		ROD:  # ribbed bar, wired on at both ends
+			c = Palette.RUST.lerp(Palette.SOOT, 0.55) if fposmod(s / 0.0134 + t, 1.0) < 0.42 else Palette.RUST.lerp(Palette.RUST_BRIGHT, clampf(0.3 + mid * 1.4, 0.0, 0.8))
+			if s < 0.02 or (s > 0.135 and s < 0.16):
+				c = Palette.PHONE_GREY if fposmod(s, 0.0067) < 0.0034 else Palette.LEAD_GREY.lerp(Palette.RUST, 0.4)
 		LEAF:  # what is left of the door's cream oil paint, two screw holes, one still with a rusted-in screw
 			c = Palette.PLASTER.lerp(Palette.DIRT, clampf(0.35 + mid * 0.8, 0.1, 0.8)) if big * 0.6 + mid + fine * 0.7 > -0.05 else Palette.RUST.lerp(Palette.SOOT, 0.3)
-			if Vector2(p.z + 0.040, p.y - 0.219).length() < 0.0055:
+			if Vector2(p.z + 0.040, p.y - LIFT.y - 0.219).length() < 0.0055:
 				c = Palette.NEAR_BLACK
-			if Vector2(p.z + 0.019, p.y - 0.196).length() < 0.007:
-				c = Palette.RUST_BRIGHT if Vector2(p.z + 0.019, p.y - 0.196).length() > 0.0035 else Palette.SOOT
-			elif absf(p.z + 0.019 + fine * 0.004) < 0.0035 and p.y < 0.196:  # rust running down from it
+			if Vector2(p.z + 0.019, p.y - LIFT.y - 0.196).length() < 0.007:
+				c = Palette.RUST_BRIGHT if Vector2(p.z + 0.019, p.y - LIFT.y - 0.196).length() > 0.0035 else Palette.SOOT
+			elif absf(p.z + 0.019 + fine * 0.004) < 0.0035 and p.y - LIFT.y < 0.196:  # rust running down from it
 				c = c.lerp(Palette.RUST_BRIGHT, 0.75)
 		BARREL:  # three knuckles of a five-knuckle hinge: dark gaps where the other half sat
-			c = Palette.NEAR_BLACK if fposmod(p.y - 0.186, 0.0134) > 0.0095 else Palette.STEEL_DARK.lerp(Palette.RUST, clampf(0.55 + mid * 1.5, 0.0, 1.0))
-			if p.y > 0.2255:  # the top, polished by the link riding on it
+			c = Palette.NEAR_BLACK if fposmod(p.y - LIFT.y - 0.186, 0.0134) > 0.0095 else Palette.STEEL_DARK.lerp(Palette.RUST, clampf(0.55 + mid * 1.5, 0.0, 1.0))
+			if p.y - LIFT.y > 0.2255:  # the top, polished by the link riding on it
 				c = Palette.LEAD_GREY.lerp(Palette.PHONE_GREY, clampf(0.4 + fine, 0.0, 1.0))
 		NAIL:
 			c = Palette.LEAD_GREY.lerp(Palette.PHONE_GREY, clampf(0.35 + fine * 0.9, 0.0, 1.0))
-			if p.y < 0.19 or mid + fine * 0.6 > 0.25:
+			if p.y - LIFT.y < 0.19 or mid + fine * 0.6 > 0.25:
 				c = Palette.RUST.lerp(Palette.RUST_BRIGHT, clampf(0.15 + fine, 0.0, 0.7))
-			if p.y > 0.2465 and Vector2(p.x + 0.7995, p.z - 0.0015).length() < 0.0045:  # the hammer's dent in the head
+			if p.y - LIFT.y > 0.2465 and Vector2(p.x + 0.7995, p.z - 0.0015).length() < 0.0045:  # the hammer's dent in the head
 				c = Palette.STEEL_DARK
 		NUT:
 			c = Palette.SOOT.lerp(Palette.RUST, clampf(0.5 + mid * 1.6, 0.0, 1.0))
@@ -263,7 +286,7 @@ func _colour(on_bike: bool, m: int, p: Vector3, n: Vector3, s: float, t: float) 
 # Flat bar that lay outside for years before somebody bent it: rust all over, black mill scale left in patches, bare
 # bright dents where the hammer landed at the bends, a ring where each washer sat and rust running down from the bolts.
 func _flat_steel(p: Vector3, n: Vector3, big: float, mid: float, fine: float) -> Color:
-	var bend := clampf(1.0 - Vector2(p.x + 0.782, absf(p.z) - 0.058).length() / 0.035, 0.0, 1.0)
+	var bend := clampf(1.0 - Vector2(p.x + 0.782, absf(p.z) - 0.058).length() / 0.035, 0.0, 1.0) if p.y < 0.25 else 0.0
 	if bend > 0.25 and fine > 0.36 - bend * 0.25:
 		return Palette.STEEL_DARK.lerp(Palette.PHONE_GREY, clampf(0.25 + bend * 0.3 + mid, 0.1, 0.55))
 	for bolt: Vector3 in [AXLE_R, AXLE_L]:
@@ -283,6 +306,23 @@ func _flat_steel(p: Vector3, n: Vector3, big: float, mid: float, fine: float) ->
 		return Palette.RUST_BRIGHT.lerp(Palette.LEAD_GREY, 0.3)
 	return Palette.STEEL_DARK.lerp(Palette.LEAD_GREY, clampf(0.2 + fine * 0.5, 0.0, 0.5))
 
+# The upright was a rail of an iron bed: the same rusty flat bar, with flakes of its red primer left, the bolt that
+# holds it on the U, the wire that binds the brace, and rust running down from the hinge.
+func _upright(p: Vector3, n: Vector3, big: float, mid: float, fine: float) -> Color:
+	var c := _flat_steel(p, n, big, mid, fine)
+	if big * 0.7 - mid + fine * 0.4 > 0.12:
+		c = Palette.OXIDE_RED.lerp(Palette.SOOT, clampf(0.25 + fine * 0.8, 0.0, 0.6))
+	if p.y > 0.585 and p.y < 0.615:
+		c = Palette.LEAD_GREY if fposmod(p.y + p.z * 0.4, 0.0067) < 0.0034 else Palette.SOOT.lerp(Palette.RUST, 0.5)
+	elif p.y < 0.735 and p.y > 0.735 - 0.12 * (0.6 + mid) and absf(p.z + 0.03 + fine * 0.006) < 0.006:
+		c = Palette.RUST_BRIGHT.lerp(Palette.RUST, clampf((0.735 - p.y) * 7.0, 0.0, 0.7))
+	var bolt := Vector2(p.z - FOOT_BOLT.x, p.y - FOOT_BOLT.y).length()
+	if n.x < -0.3 and bolt < 0.0105:
+		c = Palette.SOOT if bolt > 0.0075 else Palette.LEAD_GREY.lerp(Palette.RUST_BRIGHT, 0.5 if fine > 0.0 else 0.15)
+	elif n.x < -0.3 and p.y < FOOT_BOLT.y and absf(p.z - FOOT_BOLT.x) < 0.005:
+		c = Palette.RUST_BRIGHT
+	return c
+
 # Galvanised water pipe from somebody's garden: the zinc is left in grey islands, the rest is rust, old and dark;
 # pipe thread at the handle end, burnt black where it was heated to bend, bare dents on the flattened end round the hole.
 func _pipe(tab: bool, p: Vector3, s: float, t: float, big: float, mid: float, fine: float) -> Color:
@@ -294,9 +334,9 @@ func _pipe(tab: bool, p: Vector3, s: float, t: float, big: float, mid: float, fi
 		c = Palette.RUST.lerp(Palette.SOOT, clampf(0.45 - mid * 1.2, 0.0, 0.8))
 	elif absf(_fine.get_noise_3d(p.x * 3.0, p.y * 0.25, p.z * 3.0)) < 0.06:   # a rust run down the zinc
 		c = Palette.RUST
-	if not tab and s < 0.03:
+	if not tab and s < 0.035:
 		c = Palette.SOOT if fposmod(s + t * 0.0067, 0.0067) < 0.0034 else Palette.RUST_BRIGHT.lerp(Palette.LEAD_GREY, 0.4)
-	var burnt := maxf(1.0 - Vector2(p.y - 0.845, p.z - 0.772).length() / 0.06, 1.0 - Vector2(p.y - 0.31, p.z - 0.85).length() / 0.11)
+	var burnt := 1.0 - Vector2(p.x - 0.045, p.z - 0.79).length() / 0.075   # the elbow
 	if burnt + fine * 0.5 > 0.3:
 		c = Palette.SOOT.lerp(Palette.STEEL_DARK, clampf(0.5 + mid * 2.0, 0.0, 1.0)).lerp(Palette.OXIDE_RED, 0.25 if fine > 0.2 else 0.0)
 	if tab:
@@ -304,18 +344,20 @@ func _pipe(tab: bool, p: Vector3, s: float, t: float, big: float, mid: float, fi
 		if hole < 0.0065:
 			c = Palette.NEAR_BLACK
 		elif fine > 0.1 or hole < 0.011:   # hammer marks, and the ring the nail's head has worn
-			c = Palette.PHONE_GREY.lerp(Palette.LEAD_GREY, clampf(0.4 + mid * 2.0, 0.0, 1.0))
+			c = Palette.LEAD_GREY.lerp(Palette.PHONE_GREY, clampf(0.15 + mid * 1.5, 0.0, 0.45))
 	return c
 
 # Inner tube that has gone grey and hard: cracks across it, black at the cut edges, an old red patch on the wide strip.
 func _rubber(patched: bool, p: Vector3, s: float, t: float, big: float, mid: float, fine: float) -> Color:
-	var c := Palette.FELT_GREY.lerp(Palette.CONCRETE_DARK, clampf(0.3 + big * 1.0 + mid * 0.7, 0.0, 0.65))
+	var c := Palette.CONCRETE_DARK.lerp(Palette.CONCRETE, clampf(0.25 + big * 1.0 + mid * 0.8, 0.0, 0.6))
+	if absf(s - 0.013) < 0.0025:   # the edge of the turn underneath
+		c = Palette.FELT_GREY
 	if absf(_mid.get_noise_3d(p.x * 0.3, p.y * 4.0, p.z * 4.0)) < 0.07:
 		c = Palette.NEAR_BLACK
 	elif fine > 0.38:
-		c = Palette.FELT_BLACK
-	if patched and t > 0.06 and t < 0.36 and s > 0.007 and s < 0.031:
+		c = Palette.FELT_GREY
+	if patched and t > 0.06 and t < 0.36 and s > 0.005 and s < 0.027:
 		c = Palette.OXIDE_RED.lerp(Palette.DIRT, clampf(0.3 + mid * 1.2, 0.0, 0.7))
-		if t < 0.085 or t > 0.335 or s < 0.010 or s > 0.028:
+		if t < 0.085 or t > 0.335 or s < 0.008 or s > 0.024:
 			c = Palette.FELT_BLACK
 	return c

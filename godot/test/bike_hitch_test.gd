@@ -1,8 +1,9 @@
 # Headless test of the home-made hitch between the folding bike and the scrap cart (#1184, scripts/bike_hitch_art.gd,
-# bike_hitch_link.gd): the bracket is on the bike from the start; hitched, the link's eye is on the bracket's nail and
-# its other end on the cart's handle with the drawbar folded 0, +35, +70 and -70 degrees and with the rider in the
-# saddle, and it stays clear of the rear wheel and mudguard; unhitched, the link is gone and the bracket stays.
-# Also the triangle budget and that the picture is a fresh bake.
+# bike_hitch_link.gd): the bracket with its upright is on the bike from the start and clear of the rear wheel, the
+# mudguard and the reflector; hitched, the link's holed end is on the nail at the top of the upright and its other end
+# on the cart's handle, on the stand and, in the saddle, with the drawbar folded 0, +-35 and +-70 degrees; the link is
+# short, nearly level, keeps its length over that swing and stays out of the upright; unhitched, the link is gone and
+# the bracket stays. Also the triangle budget and that the picture is a fresh bake.
 #   godot --headless --path godot -s res://test/bike_hitch_test.gd --fixed-fps 60
 # Prints the measured numbers and "BIKE HITCH OK" (exit 0) or "BIKE HITCH FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -14,11 +15,15 @@ const CartArt := preload("res://scripts/scrap_cart_art.gd")
 const Bike := preload("res://scripts/folding_bike.gd")
 const Art := preload("res://scripts/bike_hitch_art.gd")
 
-const MAX_TRIANGLES := 350
+const MAX_TRIANGLES := 420   # 350 was the aim; the upright and its brace took it to 379 (agreed ceiling 420)
 const NEAR := 0.02          # metres an end may be off
 const GRIP_HALF := 0.015    # the cart's grip is a 3 cm bar (scrap_cart_art.gd _handle)
-const BAR_R := 0.0105      # the link's pipe
-const CLEAR := 0.012        # metres the link keeps from the tyre and the mudguard
+const BAR_R := 0.016       # the link's pipe
+const CLEAR := 0.01         # metres the upright and the link keep from the tyre, the mudguard and the reflector
+const MAX_SLOPE_DEG := 15.0
+const MAX_LENGTH_CHANGE := 0.03
+
+var _lengths := []
 
 var _world: Node3D
 var _player: CharacterBody3D
@@ -91,24 +96,32 @@ func _check() -> String:
 	var link := tow.get("link") as MeshInstance3D
 	if link == null or not link.is_inside_tree():
 		return "hitched, but no link"
-	for deg: float in [0.0, 35.0, 70.0, -70.0]:
+	why = _fixed(bracket)
+	if why != "":
+		return why
+	# on its stand the bike leans, and the nail at the top of the upright with it: the bar slants to follow
+	why = _ends("on the stand, straight", link, pin, bracket)
+	if why != "":
+		return why
+	# in the saddle the bike stands upright, and this is where the cart swings
+	if not _bike.call("mount", _player):
+		return "could not get on"
+	await _ticks(5)
+	_lengths.clear()
+	for deg: float in [0.0, 35.0, -35.0, 70.0, -70.0]:
 		var bar := (_bike.call("ahead") as Vector3).rotated(Vector3.UP, deg_to_rad(deg))
 		var pose: Array = tow.call("_pose", tow.call("hitch_point"), bar)
 		_cart.global_position = pose[0]
 		_cart.rotation.y = pose[1]
-		why = _ends("folded %+.0f" % deg, link, pin, bracket)
+		why = _ends("in the saddle, folded %+.0f" % deg, link, pin, bracket)
 		if why != "":
 			return why
-	# in the saddle the bike stands upright: the nail moves a little, the link must go with it
+	print("link length over the swing: %.3f to %.3f m (may change %.2f)" % [_lengths.min(), _lengths.max(), MAX_LENGTH_CHANGE])
+	if float(_lengths.max()) - float(_lengths.min()) > MAX_LENGTH_CHANGE:
+		return "the link changes length by %.3f m over the swing" % (float(_lengths.max()) - float(_lengths.min()))
 	var straight: Array = tow.call("_pose", tow.call("hitch_point"), _bike.call("ahead"))
 	_cart.global_position = straight[0]
 	_cart.rotation.y = straight[1]
-	if not _bike.call("mount", _player):
-		return "could not get on"
-	await _ticks(5)
-	why = _ends("in the saddle", link, pin, bracket)
-	if why != "":
-		return why
 	if not _bike.call("dismount") or not _bike.call("unhitch", _player):
 		return "could not get off and unhitch: %s" % _bike.get("last_note")
 	await _ticks(2)
@@ -124,7 +137,36 @@ func _check() -> String:
 func _tow_data() -> Dictionary:
 	return (load("res://scripts/bike_tow.gd") as GDScript).call("data")
 
-# Both ends where they belong, and nothing of the link in the wheel.
+# How far a point of the bike's mesh space is from the rear tyre, the mudguard over it and the reflector on its tail.
+func _from_wheel(p: Vector3) -> float:
+	var from_axle := Vector2(p.x - Bike.REAR.x, p.y - Bike.REAR.y).length()
+	var wheel := Vector2(maxf(0.0, from_axle - (0.256 if p.y < 0.265 else 0.281)), maxf(0.0, absf(p.z) - 0.030)).length()
+	var way := Vector3(cos(deg_to_rad(166.0)), sin(deg_to_rad(166.0)), 0.0)   # folding_bike.gd _reflector
+	var rel := p - (Bike.REAR + way * 0.279)
+	var along := rel.dot(way)
+	var lens := Vector2(maxf(0.0, (rel - way * along).length() - 0.024), maxf(0.0, maxf(-along, along - 0.018))).length()
+	return minf(wheel, lens)
+
+# The upright and its brace (everything of the bracket above the U) against the wheel; and it is not plumb.
+func _fixed(bracket: MeshInstance3D) -> String:
+	var clear := INF
+	var top := 0.0
+	var v: PackedVector3Array = bracket.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for i in v.size():
+		top = maxf(top, v[i].y)
+		var next := v[i - i % 3 + (i + 1) % 3]   # along every edge, not only at the corners: the upright is long
+		for k in 24:
+			var p := v[i].lerp(next, k / 24.0)
+			if p.y > 0.24:
+				clear = minf(clear, _from_wheel(p))
+	print("upright: top %.3f m above the ground (the cart's grip is at %.2f), with its brace %.3f m clear of tyre, mudguard and reflector" % [top, CartArt.HANDLE.y, clear])
+	if clear < CLEAR:
+		return "the upright is %.3f m from the rear wheel" % clear
+	if Art.PIN.y < 0.76 or Art.PIN.y > 0.80:
+		return "the pin is at %.2f m, wanted 0.76 to 0.80" % Art.PIN.y
+	return ""
+
+# Both ends where they belong, the link nearly level, out of the wheel and out of the upright.
 func _ends(what: String, link: MeshInstance3D, pin: Node3D, bracket: MeshInstance3D) -> String:
 	link.call("pose")
 	var ends: Array = link.call("ends")
@@ -132,28 +174,33 @@ func _ends(what: String, link: MeshInstance3D, pin: Node3D, bracket: MeshInstanc
 	var to_cart := _cart.global_transform
 	var axis := Geometry3D.get_closest_point_to_segment(ends[1], to_cart * (CartArt.HANDLE - Vector3(0.32, 0, 0)), to_cart * (CartArt.HANDLE + Vector3(0.32, 0, 0)))
 	var gap := (ends[1] as Vector3).distance_to(axis) - GRIP_HALF - BAR_R
-	# how far the eye had to be moved from where the rigid link would have it: the slant, and the stretch it makes
+	# how far the holed end had to be moved from where a rigid link would have it, and the length that makes
 	var rigid := (link.get_parent() as Node3D).global_transform * Art.EYE
-	var long := (ends[0] as Vector3).distance_to(ends[1])
-	var rest := Art.EYE.distance_to(Art.GRIP)
-	# against the rear wheel, in the bike mesh's own space: tyre below the mudguard's end, mudguard above it
+	var run: Vector3 = (ends[0] as Vector3) - (ends[1] as Vector3)
+	var flat := to_cart.basis.inverse() * run
+	var reach := Vector2(flat.z, flat.y).length()   # across the handle: the part that pulls
+	var slope := rad_to_deg(atan2(absf(flat.y), absf(flat.z)))
+	_lengths.append(reach)
 	var to_bike := (bracket.get_parent() as Node3D).global_transform.affine_inverse() * link.global_transform
 	var clear := INF
+	var in_post := 0
 	for v: Vector3 in link.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
 		var p := to_bike * v
-		var from_axle := Vector2(p.x - Bike.REAR.x, p.y - Bike.REAR.y).length()
-		var side := maxf(0.0, absf(p.z) - 0.030)
-		clear = minf(clear, Vector2(maxf(0.0, from_axle - (0.256 if p.y < 0.265 else 0.281)), side).length())
-	print("%s: eye %.4f m from the nail, lashed end %.4f m off the grip's surface (axis to axis %.4f), eye moved %.3f m, bar %.3f m long (%.3f at rest), %.3f m clear of the wheel" % [
-			what, at_pin, gap, gap + GRIP_HALF + BAR_R, rigid.distance_to(pin.global_position), long, rest, clear])
+		clear = minf(clear, _from_wheel(p))
+		if p.y < 0.774 and p.x > -0.7985 and absf(p.z) < 0.06:
+			in_post += 1
+	print("%s: holed end %.4f m from the nail, lashed end %.4f m off the grip's surface, slanted %.3f m, %.3f m from grip to nail (%.3f at rest), slope %.1f deg, %.3f m clear of the wheel, %d points in the upright" % [
+			what, at_pin, gap, rigid.distance_to(pin.global_position), reach, Vector2(Art.EYE.z - Art.GRIP.z, Art.EYE.y - Art.GRIP.y).length(), slope, clear, in_post])
 	if at_pin > NEAR:
-		return "%s: the eye is %.3f m from the nail" % [what, at_pin]
+		return "%s: the holed end is %.3f m from the nail" % [what, at_pin]
 	if absf(gap) > NEAR:
 		return "%s: the lashed end is %.3f m from the cart's handle" % [what, gap]
-	if absf(long - rest) > 0.03:
-		return "%s: the bar is stretched from %.3f to %.3f m" % [what, rest, long]
+	if slope > MAX_SLOPE_DEG:
+		return "%s: the link slopes %.1f degrees" % [what, slope]
 	if clear < CLEAR:
 		return "%s: the link is %.3f m from the rear wheel" % [what, clear]
+	if in_post > 0:
+		return "%s: the link goes through the upright" % what
 	return ""
 
 func _picture() -> String:

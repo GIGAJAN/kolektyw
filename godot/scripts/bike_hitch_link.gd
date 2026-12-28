@@ -5,7 +5,7 @@
 extends MeshInstance3D
 
 const Art := preload("res://scripts/bike_hitch_art.gd")
-const MAX_SLANT_M := 0.3    # further than this the cart is being put somewhere else: do not draw a rubber band
+const MAX_SLANT_M := 0.45   # further than this the cart is being put somewhere else: do not draw a rubber band
 
 var pin: Node3D             # "Pin" on the bike's bracket
 
