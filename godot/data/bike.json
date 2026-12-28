@@ -1,0 +1,52 @@
+{
+  "BIKE": {
+    "_comment": "Riding the folding bike (#1178, scripts/ride_bike.gd). Speeds m/s, m/s2, metres, degrees. Walking is 4.0, running 6.5. Test: test/bike_ride_test.gd.",
+    "cruiseSpeed": 5.5,
+    "_cruiseSpeed": "W held: the speed you settle at.",
+    "sprintSpeed": 7.5,
+    "_sprintSpeed": "W + Shift: pedalling hard, as long as the player's stamina lasts (the same breath as running).",
+    "accel": 1.5,
+    "_accel": "How fast pedalling gains speed (0 to cruise in about 3.7 s).",
+    "coastDecel": 0.35,
+    "_coastDecel": "No key held: the bike rolls on and loses this much each second.",
+    "brakeDecel": 5.0,
+    "_brakeDecel": "S held while rolling: from cruise it stops in v2 / (2 x this) = 3.0 m.",
+    "reverseSpeed": 0.8,
+    "_reverseSpeed": "S held when standing: pushing back with the feet.",
+    "wheelbase": 1.0,
+    "_wheelbase": "Metres between the axles. Turning: degrees a second = speed / wheelbase x tan(how far the bar is turned).",
+    "maxSteerDeg": 35,
+    "_maxSteerDeg": "The bar's limit at walking pace: the tightest circle is wheelbase / tan(this) = 1.4 m.",
+    "steerEase": 2.5,
+    "_steerEase": "Per second: how fast the bar follows A / D (higher = twitchier).",
+    "maxLateralAccel": 3.5,
+    "_maxLateralAccel": "The hardest turn at speed, m/s2 sideways: the bar's limit shrinks with speed so that this is never passed. Circle at cruise = speed2 / this = 8.6 m, lean = atan(this / 9.81) = 19.6 degrees.",
+    "cameraLeanShare": 0.6,
+    "_cameraLeanShare": "The bike leans fully into a turn, the view by this share of it (0 = level head). The menu's 'no tilt' setting makes it 0.",
+    "headYawLimitDeg": 110,
+    "_headYawLimitDeg": "The mouse turns only the head: this far to each side of where the bike points.",
+    "eyeHeight": 1.42,
+    "_eyeHeight": "Eyes above the ground in the saddle (standing is 1.7).",
+    "eyeEase": 8.0,
+    "_eyeEase": "Per second: how fast the view sinks into the saddle.",
+    "seatBackM": 0.5,
+    "_seatBackM": "The rider's body stands this far behind the middle of the bike (over the rear axle): from there the bar shows at the bottom of the view.",
+    "dismountMaxSpeed": 2.5,
+    "_dismountMaxSpeed": "E gets you off only when slower than this.",
+    "dismountSideM": 0.8,
+    "_dismountSideM": "Getting off: you stand this far to the side of the bike's middle line (left first, then right).",
+    "mountReach": 2.2,
+    "_mountReach": "From how far E on the bike works.",
+    "frontWheel": {
+      "_comment": "A ball on the player's body while riding, so that the front wheel stops at a wall and not the rider. Its front is the tyre's front; it hangs clear of the ground so that a low kerb or a slope does not catch it.",
+      "radius": 0.22,
+      "height": 0.4
+    },
+    "text": {
+      "mount": "Wsiądź na rower",
+      "dismount": "Zsiądź",
+      "riding": "W: pedałuj, S: hamuj, A / D: skręt, Shift: mocniej. E: zsiądź (gdy zwolnisz).",
+      "noRoom": "Nie ma gdzie zsiąść."
+    }
+  }
+}

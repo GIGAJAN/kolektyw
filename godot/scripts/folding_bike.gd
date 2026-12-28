@@ -51,8 +51,8 @@ static func lamp_at() -> Vector3:
 static func lamp_way() -> Vector3:
 	return Basis(Vector3.RIGHT, LEAN) * (front_turn().basis * Vector3.RIGHT)
 
-static func front_turn() -> Transform3D:
-	var b := Basis((HEAD_TOP - HEAD_LOW).normalized(), deg_to_rad(TURN))
+static func front_turn(turn_deg := TURN) -> Transform3D:
+	var b := Basis((HEAD_TOP - HEAD_LOW).normalized(), deg_to_rad(turn_deg))
 	return Transform3D(b, HEAD_LOW - b * HEAD_LOW)
 
 static func _material() -> StandardMaterial3D:
@@ -66,7 +66,8 @@ static func _material() -> StandardMaterial3D:
 	m.alpha_scissor_threshold = 0.3                 # low, so thin spokes last a little longer in the distance
 	return m
 
-func _init() -> void:
+# turn_deg 0 = the front straight, for the bike you ride (ride_bike.gd); the picture is the same.
+func _init(turn_deg := TURN) -> void:
 	_wheel(REAR, SPOKES_REAR)
 	_frame()
 	_saddle()
@@ -75,7 +76,7 @@ func _init() -> void:
 	_stand()
 	_mudguard(REAR, 28.0, 178.0, 0.0)
 	_reflector()
-	_xf = front_turn()
+	_xf = front_turn(turn_deg)
 	_wheel(FRONT, SPOKES_FRONT)
 	_fork()
 	_mudguard(FRONT, 50.0, 160.0, 0.009)

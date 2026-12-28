@@ -1,0 +1,332 @@
+# Headless test of riding the folding bike (#1178, scripts/ride_bike.gd), on its own flat floor with one wall:
+# speeds, the circle and the lean at cruise, the tight circle at walking pace, braking, the wall, getting off and on, the head.
+#   godot --headless --path godot -s res://test/bike_ride_test.gd --fixed-fps 60
+# Prints the measured numbers and "BIKE RIDE OK" (exit 0) or "BIKE RIDE FAIL: <reason>" (exit 1).
+extends SceneTree
+
+const PlayerScene := preload("res://scenes/player.tscn")
+const RideBike := preload("res://scripts/ride_bike.gd")
+const GameData := preload("res://scripts/game_data.gd")
+const InteractableScript := preload("res://scripts/interactable.gd")
+
+const WALL_Z := -30.0   # the wall's face
+
+var _world: Node3D
+var _player: CharacterBody3D
+var _head: Node3D
+var _bike: Node3D
+var _cfg: Dictionary
+var _failed := false
+
+func _initialize() -> void:
+	DirAccess.remove_absolute("user://save.json")
+	Input.use_accumulated_input = false
+	_run.call_deferred()
+
+func _fail(why: String) -> void:
+	_failed = true
+	print("BIKE RIDE FAIL: ", why)
+	quit(1)
+
+func _ticks(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+func _key(code: Key, pressed: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = code
+	ev.keycode = code
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+
+func _keys_up() -> void:
+	for k in [KEY_W, KEY_S, KEY_A, KEY_D, KEY_SHIFT, KEY_E]:
+		_key(k, false)
+
+func _box(at: Vector3, size: Vector3) -> void:
+	var b := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	var s := BoxShape3D.new()
+	s.size = size
+	c.shape = s
+	b.add_child(c)
+	b.position = at
+	_world.add_child(b)
+
+# A fresh world: floor, the bike at the origin pointing to -z, the player beside it; `wall`: one across the way, 30 m ahead.
+func _make(mounted := true, wall := false) -> void:
+	_keys_up()
+	if is_instance_valid(_world):
+		root.remove_child(_world)
+		_world.free()
+	_world = Node3D.new()
+	root.add_child(_world)
+	current_scene = _world
+	_box(Vector3(0, -0.5, 0), Vector3(400, 1, 400))
+	if wall:
+		_box(Vector3(0, 1.5, WALL_Z - 0.5), Vector3(60, 3, 1))
+	_player = PlayerScene.instantiate() as CharacterBody3D
+	_player.position = Vector3(-1.6, 0.02, 0.6)
+	_world.add_child(_player)
+	_head = _player.get_node("Head") as Node3D
+	_bike = RideBike.stand(_world, Transform3D(Basis(Vector3.UP, PI / 2.0), Vector3.ZERO))
+	_bike.set("cfg", (_cfg as Dictionary).duplicate(true))   # a check may change a number for itself
+	await _ticks(20)
+	if mounted and not _bike.call("mount", _player):
+		_fail("could not get on")
+
+func _speed() -> float:
+	return float(_bike.get("speed"))
+
+# Metres a second over the ground, measured over `n` ticks.
+func _real_speed(n := 30) -> float:
+	var from := _player.global_position
+	await _ticks(n)
+	return from.distance_to(_player.global_position) * 60.0 / n
+
+# One full turn with the keys as they are. The body is over the rear axle, the point the circle is counted for.
+func _circle() -> Dictionary:
+	var pts: Array[Vector2] = []
+	var turned := 0.0
+	var last := _player.rotation.y
+	var pull := 0.0
+	while absf(turned) < TAU and pts.size() < 6000:
+		await physics_frame
+		turned += angle_difference(last, _player.rotation.y)
+		last = _player.rotation.y
+		pts.append(Vector2(_player.global_position.x, _player.global_position.z))
+		pull = maxf(pull, absf(_speed() * float(_bike.get("yaw_rate"))))
+	var mid := Vector2.ZERO
+	for p in pts:
+		mid += p / pts.size()
+	var radius := 0.0
+	for p in pts:
+		radius += p.distance_to(mid) / pts.size()
+	return {"radius": radius, "pull": pull, "seconds": pts.size() / 60.0, "whole": absf(turned) >= TAU}
+
+func _run() -> void:
+	root.get_node("Places").autostart = false
+	root.get_node("GameState").reset_state()
+	_cfg = GameData.load_data("bike")["BIKE"]
+	var cruise := float(_cfg["cruiseSpeed"])
+	var sprint := float(_cfg["sprintSpeed"])
+	var pull_max := float(_cfg["maxLateralAccel"])
+	var share := float(_cfg["cameraLeanShare"])
+
+	# 0 + 1. E on the bike sits you on it; W for 8 s = cruise; with Shift = the hard speed.
+	await _make(false)
+	var seat := _bike.get("seat") as InteractableScript
+	var to := (_bike.global_position + Vector3.UP * 0.6) - (_player.global_position + Vector3.UP * 1.7)
+	_player.rotation.y = atan2(-to.x, -to.z)
+	_head.rotation.x = atan2(to.y, Vector2(to.x, to.z).length())
+	await _ticks(20)
+	if _player.get("aimed") != seat or seat.prompt_text != "Wsiądź na rower":
+		return _fail("the bike is not under the crosshair as '[E] Wsiądź na rower' (%s)" % [_player.get("aimed")])
+	_key(KEY_E, true)
+	await _ticks(5)
+	_key(KEY_E, false)
+	await _ticks(5)
+	if _player.get("bike") != _bike or _player.hands_free or (_world.get_node("Vehicle").get_child(0) as CollisionShape3D).disabled == false:
+		return _fail("E did not sit me on the bike")
+	if _player.global_position.distance_to(Vector3(0, 0, float(_cfg["seatBackM"]))) > 0.05 or absf(wrapf(_player.rotation.y, -PI, PI)) > 0.01:
+		return _fail("in the saddle at %s, turned %.1f deg" % [_player.global_position, rad_to_deg(_player.rotation.y)])
+	_key(KEY_W, true)
+	await _ticks(8 * 60 - 30)
+	var v1 := await _real_speed()
+	if absf(v1 - cruise) > cruise * 0.05 or absf(_speed() - v1) > 0.05:
+		return _fail("1. after 8 s of W: %.2f m/s over the ground (the bike says %.2f), cruise is %.2f" % [v1, _speed(), cruise])
+	_key(KEY_SHIFT, true)
+	await _ticks(3 * 60 - 30)
+	var v2 := await _real_speed()
+	var breath := float(_player.get("_stamina"))
+	if absf(v2 - sprint) > sprint * 0.05 or breath > 0.6:
+		return _fail("1. after 3 s of W + Shift: %.2f m/s, hard is %.2f; breath left %.2f" % [v2, sprint, breath])
+	var winded_at := -1.0   # seconds of hard pedalling until the breath is gone
+	var slowest := sprint
+	for i in 6 * 60:
+		await physics_frame
+		if winded_at < 0.0 and _player.get("_winded"):
+			winded_at = 3.0 + i / 60.0
+		if winded_at >= 0.0:
+			slowest = minf(slowest, _speed())
+	if winded_at < 0.0 or slowest > sprint - 0.1:
+		return _fail("1. the breath never runs out, or it does not slow the bike: winded after %.1f s, slowest %.2f m/s" % [winded_at, slowest])
+	print("1. OK: W 8 s -> %.2f m/s (cruise %.2f); + Shift 3 s -> %.2f m/s (hard %.2f), breath left %.2f; out of breath after %.1f s, the bike eases to %.2f m/s until it is back" % [v1, cruise, v2, sprint, breath, winded_at, slowest])
+
+	# 2. Cruise, full left: the circle, the lean, the view's share of it.
+	await _make()
+	_key(KEY_W, true)
+	await _ticks(6 * 60)
+	_key(KEY_A, true)
+	await _ticks(3 * 60)
+	var yaw_before := _player.rotation.y
+	var ring: Dictionary = await _circle()
+	var want_r := _speed() * _speed() / pull_max
+	var lean := rad_to_deg(float(_bike.get("lean")))
+	var model_lean := rad_to_deg((_player.get_node("BikePivot") as Node3D).rotation.z)
+	var want_lean := rad_to_deg(atan(pull_max / 9.81))
+	var roll := rad_to_deg(_head.rotation.z)
+	if not ring["whole"] or absf(float(ring["radius"]) - want_r) > want_r * 0.1 or _player.rotation.y < yaw_before:
+		return _fail("2. circle at %.2f m/s: radius %.2f m, should be %.2f m" % [_speed(), ring["radius"], want_r])
+	if absf(lean - want_lean) > 1.0 or absf(model_lean - lean) > 0.5 or absf(roll - lean * share) > 0.5 or float(ring["pull"]) > pull_max * 1.01:
+		return _fail("2. lean %.2f deg (model %.2f), should be %.2f; view roll %.2f, should be %.2f; pull %.2f m/s2" % [lean, model_lean, want_lean, roll, lean * share, ring["pull"]])
+	var wheels := (_player.get_node("BikePivot") as Node3D).global_position.y - _player.global_position.y
+	print("2. OK: circle at %.2f m/s: radius %.2f m (v2/a = %.2f), %.1f s a turn; lean %.2f deg (should be %.2f), view roll %.2f deg (%.0f%% = %.2f); pull %.2f m/s2; wheels %.3f m off the ground line" % [
+			_speed(), ring["radius"], want_r, ring["seconds"], lean, want_lean, roll, share * 100.0, lean * share, ring["pull"], wheels])
+	_key(KEY_A, false)
+	_key(KEY_D, true)
+	await _ticks(4 * 60)
+	if float(_bike.get("lean")) > -deg_to_rad(want_lean - 1.0) or float(_bike.get("yaw_rate")) >= 0.0:
+		return _fail("2. D does not lean and turn right: lean %.2f deg" % rad_to_deg(float(_bike.get("lean"))))
+
+	# 3. Walking pace, full bar: a tight circle.
+	await _make()
+	(_bike.get("cfg") as Dictionary)["cruiseSpeed"] = 1.5
+	_key(KEY_W, true)
+	_key(KEY_A, true)
+	await _ticks(4 * 60)
+	ring = await _circle()
+	var tight := float(_cfg["wheelbase"]) / tan(deg_to_rad(float(_cfg["maxSteerDeg"])))
+	if not ring["whole"] or float(ring["radius"]) > 2.0 or absf(float(ring["radius"]) - tight) > 0.15:
+		return _fail("3. circle at %.2f m/s: radius %.2f m (the bar's limit gives %.2f, at most 2.0)" % [_speed(), ring["radius"], tight])
+	print("3. OK: circle at %.2f m/s: radius %.2f m (wheelbase / tan(bar limit) = %.2f, at most 2.0)" % [_speed(), ring["radius"], tight])
+
+	# 4. Brake from cruise; S held on does not roll back, S again does.
+	await _make()
+	_key(KEY_W, true)
+	await _ticks(6 * 60)
+	var v0 := _speed()
+	var from := _player.global_position
+	_key(KEY_W, false)
+	_key(KEY_S, true)
+	var ticks := 0
+	while _speed() > 0.0 and ticks < 600:
+		await physics_frame
+		ticks += 1
+	await _ticks(30)
+	var stop := from.distance_to(_player.global_position)
+	var want_stop := v0 * v0 / (2.0 * float(_cfg["brakeDecel"]))
+	if absf(stop - want_stop) > want_stop * 0.1 or _speed() != 0.0:
+		return _fail("4. braking from %.2f m/s took %.2f m, should be %.2f m; speed after %.2f" % [v0, stop, want_stop, _speed()])
+	_key(KEY_S, false)
+	await _ticks(3)
+	_key(KEY_S, true)
+	await _ticks(90)
+	var back := await _real_speed()
+	if absf(back - float(_cfg["reverseSpeed"])) > 0.05 or _speed() > 0.0 or _player.global_position.z < from.z - stop:
+		return _fail("4. S from a stop: %.2f m/s (bike %.2f), should roll back at %.2f" % [back, _speed(), _cfg["reverseSpeed"]])
+	print("4. OK: braking from %.2f m/s: %.2f m in %.2f s (v2 / 2a = %.2f m); S held stays put, S again rolls back at %.2f m/s" % [v0, stop, ticks / 60.0, want_stop, back])
+
+	# 5. Into the wall at cruise.
+	await _make(true, true)
+	_key(KEY_W, true)
+	var radius := float(GameData.load_data("player")["PLAYER"]["radius"])
+	var nearest := 1e9
+	var fastest := 0.0
+	for i in 9 * 60:
+		await physics_frame
+		nearest = minf(nearest, _player.global_position.z - radius - WALL_Z)
+		fastest = maxf(fastest, _speed())
+	var jitter := 0.0
+	for i in 60:
+		var was := _player.global_position
+		await physics_frame
+		jitter = maxf(jitter, was.distance_to(_player.global_position))
+	var tyre := (_bike.get("look") as Node3D).to_global(Vector3(0.755, 0.255, 0)).z - WALL_Z
+	if fastest < cruise * 0.95 or nearest < 0.0 or _speed() != 0.0 or jitter > 0.01 or tyre < -0.03 or tyre > 0.1:
+		return _fail("5. wall: top speed %.2f, the body came within %.3f m of the wall, speed after %.3f, moves %.4f m a tick, front tyre %.3f m from the wall" % [fastest, nearest, _speed(), jitter, tyre])
+	print("5. OK: into the wall at %.2f m/s: speed after %.2f, body never nearer than %.3f m, moves %.5f m a tick with W held, front tyre %.3f m from the wall" % [fastest, _speed(), nearest, jitter, tyre])
+	# Nose to the wall: off sideways, on again, back out with S.
+	_key(KEY_W, false)
+	if not _bike.call("dismount") or not _bike.call("mount", _player):
+		return _fail("5. cannot get off and on at the wall")
+	_key(KEY_S, true)
+	await _ticks(120)
+	if _player.global_position.z - radius - WALL_Z < nearest + 0.5:
+		return _fail("5. S does not back the bike away from the wall")
+
+	# 6. E: nothing when fast; slow, you stand beside a solid bike; on again.
+	await _make()
+	_key(KEY_W, true)
+	await _ticks(6 * 60)
+	_key(KEY_E, true)
+	await _ticks(5)
+	_key(KEY_E, false)
+	if _player.get("bike") != _bike or _speed() < cruise * 0.9:
+		return _fail("6. E at %.2f m/s got me off" % _speed())
+	_key(KEY_W, false)
+	_key(KEY_S, true)
+	while _speed() > float(_cfg["dismountMaxSpeed"]) - 0.5:
+		await physics_frame
+	_key(KEY_S, false)
+	var off_speed := _speed()
+	_player.call("look", Vector2(-300, 0))   # looking right while getting off
+	var facing := _player.rotation.y + float(_bike.get("head_yaw"))
+	var mid := _player.global_position - _player.global_basis.z * float(_cfg["seatBackM"])
+	_key(KEY_E, true)
+	await _ticks(2)
+	_key(KEY_E, false)
+	await _ticks(30)
+	var solid := _world.get_node("Vehicle") as StaticBody3D
+	var look := _world.get_node_or_null("VehicleLook") as Node3D
+	if _player.get("bike") != null or not _player.hands_free or look == null or _player.has_node("BikePivot") or _player.has_node("BikeFrontWheel"):
+		return _fail("6. E at %.2f m/s did not get me off" % off_speed)
+	var moved := Vector2(look.global_position.x - mid.x, look.global_position.z - mid.z).length()
+	var side := (_player.global_position - look.global_position).dot(look.global_basis.z)
+	var inside := _player.test_move(_player.global_transform.translated(Vector3.UP * 0.05), Vector3.ZERO, null, 0.001, true)
+	var tilt := rad_to_deg(look.global_basis.y.angle_to(Vector3.UP))
+	var hit := _player.test_move(_player.global_transform.translated(Vector3.UP * 0.05), look.global_basis.z * -side)
+	if moved > 0.3 or absf(absf(side) - float(_cfg["dismountSideM"])) > 0.05 or inside or tilt > 0.5 or not hit or (solid.get_child(0) as CollisionShape3D).disabled:
+		return _fail("6. off: bike %.2f m from where it stopped, I am %.2f m to its side, inside something: %s, bike tilted %.1f deg, solid: %s" % [moved, side, inside, tilt, hit])
+	if absf(angle_difference(_player.rotation.y, facing)) > 0.01 or absf(_head.rotation.y) > 0.001 or absf(_player.global_position.y) > 0.05:
+		return _fail("6. off: facing %.1f deg, should be %.1f" % [rad_to_deg(_player.rotation.y), rad_to_deg(facing)])
+	_key(KEY_W, true)   # walking again
+	await _ticks(60)
+	_key(KEY_W, false)
+	if _player.velocity.length() < 2.0:
+		return _fail("6. cannot walk after getting off")
+	if not _bike.call("mount", _player):
+		return _fail("6. cannot get on again")
+	_key(KEY_W, true)
+	await _ticks(120)
+	if _speed() < 2.5:
+		return _fail("6. on again but it does not go: %.2f m/s" % _speed())
+	print("6. OK: E at %.2f m/s ignored; E at %.2f m/s: off, %.2f m to the side (left = minus), bike %.3f m from where it stopped, upright (%.1f deg), solid; on again -> %.2f m/s" % [cruise, off_speed, side, moved, tilt, _speed()])
+	# A passage too narrow to step aside in: E is refused.
+	await _make()
+	_box(Vector3(-0.75, 1.0, 0), Vector3(0.3, 2, 6))
+	_box(Vector3(0.75, 1.0, 0), Vector3(0.3, 2, 6))
+	await _ticks(5)
+	_key(KEY_E, false)
+	await _ticks(2)
+	_key(KEY_E, true)
+	await _ticks(5)
+	_key(KEY_E, false)
+	if _player.get("bike") != _bike or String(_bike.get("last_note")) != String(_cfg["text"]["noRoom"]):
+		return _fail("6. got off into a wall")
+
+	# 7. The mouse turns the head only, as far as the neck goes.
+	await _make()
+	var limit := float(_cfg["headYawLimitDeg"])
+	_player.call("look", Vector2(-100000, 0))
+	await _ticks(3)
+	var left := rad_to_deg(float(_bike.get("head_yaw")))
+	var cam := _player.get_node("Head/Camera3D") as Camera3D if _player.has_node("Head/Camera3D") else _player.get_viewport().get_camera_3d()
+	var seen := rad_to_deg(Vector3.FORWARD.signed_angle_to(-cam.global_basis.z, Vector3.UP))
+	_player.call("look", Vector2(200000, 0))
+	await _ticks(3)
+	var right := rad_to_deg(float(_bike.get("head_yaw")))
+	_player.call("look", Vector2(0, 100000))
+	var down := rad_to_deg(float(_bike.get("pitch")))
+	if absf(left - limit) > 0.01 or absf(right + limit) > 0.01 or absf(seen - limit) > 0.5 or absf(_player.rotation.y) > 0.0001 or absf(down + 89.0) > 0.01:
+		return _fail("7. head: left %.1f, right %.1f (limit %.0f), the camera looks %.1f deg left, the bike turned %.3f deg, down %.1f" % [left, right, limit, seen, rad_to_deg(_player.rotation.y), down])
+	var other := InteractableScript.new()
+	var may_other: bool = _player.call("may_use", other)
+	other.free()
+	if may_other or not _player.call("may_use", _bike.get("seat")):
+		return _fail("7. hands on the bar, but other things can be used")
+	print("7. OK: mouse far left -> head %.1f deg (camera %.1f), far right -> %.1f deg (limit %.0f); the bike turned %.3f deg; down stops at %.1f deg" % [left, seen, right, limit, rad_to_deg(_player.rotation.y), down])
+	_keys_up()
+	if not _failed:
+		print("BIKE RIDE OK")
+		quit(0)

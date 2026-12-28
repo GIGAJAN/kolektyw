@@ -1,0 +1,327 @@
+# Riding the folding bike (#1178). E on the standing bike sits you on it; from then on the PLAYER's own body is what moves
+# (player.gd calls ride_tick instead of walking, as it does for the scrap cart) and the bike's model hangs under him.
+# Nothing is pushed by physics forces: one number, the speed along where the bike points, and the bicycle model for the turn
+#   turn rate = speed / wheelbase * tan(bar angle),   bar limit = atan(wheelbase * maxLateralAccel / speed^2),
+# so the faster you go the gentler it turns, and the lean is what that turn needs: atan(speed * turn rate / 9.81).
+# After each move the speed is read back from the ground really covered, so a wall stops the bike.
+# The mouse turns the head only. E when slow enough stands you beside it and the bike is a solid thing again, where it stopped.
+# Numbers: data/bike.json. Test: test/bike_ride_test.gd. Not here yet: sound, noise, friends seeing it, luggage, falls.
+extends Node3D
+
+const GameData := preload("res://scripts/game_data.gd")
+const RaidVehicle := preload("res://scripts/raid_vehicle.gd")
+const FoldingBike := preload("res://scripts/folding_bike.gd")
+const InteractableScript := preload("res://scripts/interactable.gd")
+
+const GROUP := "ride_bike"
+const G := 9.81                          # the real one: the lean is what a real rider needs, whatever the game's gravity
+const PITCH_LIMIT := deg_to_rad(89.0)    # as player.gd
+const QUARTER := PI / 2.0                # the model points along +X, the player looks along -Z
+
+var cfg: Dictionary
+var solid: StaticBody3D     # the standing bike's box; off while it is ridden (the rider's body is the solid thing then)
+var look: Node3D            # the model, RaidVehicle.build("bike")
+var seat: InteractableScript
+var rider: CharacterBody3D = null
+var speed := 0.0            # m/s along where the bike points; minus = pushed back with the feet
+var steer := 0.0            # radians the bar is turned, plus = left
+var yaw_rate := 0.0         # radians a second, plus = left
+var lean := 0.0             # radians, plus = to the left
+var head_yaw := 0.0         # the head against the bike, plus = left
+var pitch := 0.0
+var eye := 0.0              # eye height now (eases down into the saddle)
+var last_note := ""         # tests
+var _head: Node3D
+var _pivot: Node3D          # on the ground under the rider: the lean turns about the line the tyres stand on
+var _ball: CollisionShape3D # the front wheel, on the rider's body
+var _look_home: Node
+var _stood_mesh: Mesh       # front turned, as a bike on its stand; the ridden one has it straight
+var _ride_mesh: Mesh
+var _was_e := true
+var _braked := false        # S stopped the bike: it stays put until S is let go, then S pushes back
+var _quiet_until := 0       # physics frame: the E that got you off must not sit you back on
+# The last two ticks, for the frames drawn between them (see _process).
+var _prev_at := Vector3.ZERO
+var _prev_yaw := 0.0
+var _prev_lean := 0.0
+var _now_at := Vector3.ZERO
+var _now_yaw := 0.0
+var _now_lean := 0.0
+
+# A bike standing at `at` (its +X ahead, on the ground): the solid box "Vehicle", the model "VehicleLook" and me, "BikeRide".
+static func stand(parent: Node, at: Transform3D) -> Node3D:
+	var size := RaidVehicle.size("bike")
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	var body := StaticBody3D.new()
+	body.name = "Vehicle"
+	body.transform = at * Transform3D(Basis.IDENTITY, Vector3.UP * size.y * 0.5)
+	body.add_child(shape)
+	parent.add_child(body)
+	var model := RaidVehicle.build("bike")
+	model.name = "VehicleLook"
+	model.transform = at
+	parent.add_child(model)
+	var ride: Node3D = (load("res://scripts/ride_bike.gd") as GDScript).new()
+	ride.name = "BikeRide"
+	ride.set("solid", body)
+	ride.set("look", model)
+	parent.add_child(ride)
+	return ride
+
+func _ready() -> void:
+	cfg = GameData.load_data("bike")["BIKE"]
+	add_to_group(GROUP)
+	_look_home = look.get_parent()
+	global_transform = look.global_transform
+	var size := RaidVehicle.size("bike")
+	seat = InteractableScript.new()
+	seat.name = "Seat"
+	seat.prompt_text = String(cfg["text"]["mount"])
+	seat.max_distance = float(cfg["mountReach"])
+	seat.add_box(size + Vector3(0.1, 0.15, 0.2), Vector3.UP * size.y * 0.55)
+	add_child(seat)
+	seat.used.connect(_on_used)
+	process_priority = -1   # before the player's _process: it copies the camera to the hands' camera, so the head must be set by then
+	set_process(false)
+
+func _on_used() -> void:
+	if rider == null and Engine.get_physics_frames() >= _quiet_until:
+		mount(get_tree().get_first_node_in_group("player") as Node3D)
+
+# ---- on and off ----
+
+func mount(player: Node3D) -> bool:
+	var body := player as CharacterBody3D
+	if body == null or rider != null or body.get("hands_free") == false or body.get("ladder_active") == true:
+		return false
+	_head = body.get_node_or_null("Head") as Node3D
+	if _head == null:
+		return false
+	var at := look.global_transform
+	var ahead := Vector3(at.basis.x.x, 0.0, at.basis.x.z).normalized()
+	var heading := atan2(-ahead.x, -ahead.z)
+	var back := float(cfg["seatBackM"])
+	_solid_shape().disabled = true
+	# You go on looking where you looked, as far as the neck allows.
+	var limit := deg_to_rad(float(cfg["headYawLimitDeg"]))
+	head_yaw = clampf(wrapf(body.rotation.y - heading, -PI, PI), -limit, limit)
+	pitch = _head.rotation.x
+	eye = _head.position.y
+	body.global_position = at.origin - ahead * back
+	body.rotation.y = heading
+	body.velocity = Vector3.ZERO
+	_pivot = Node3D.new()
+	_pivot.name = "BikePivot"
+	body.add_child(_pivot)
+	look.reparent(_pivot, false)
+	look.transform = Transform3D(Basis(Vector3.UP, QUARTER), Vector3(0.0, 0.0, -back))
+	seat.reparent(_pivot, false)
+	seat.transform = look.transform
+	seat.prompt_text = String(cfg["text"]["dismount"])
+	_dress(true)
+	var wheel: Dictionary = cfg["frontWheel"]
+	var ball := SphereShape3D.new()
+	ball.radius = float(wheel["radius"])
+	_ball = CollisionShape3D.new()
+	_ball.name = "BikeFrontWheel"
+	_ball.shape = ball
+	_ball.position = Vector3(0.0, float(wheel["height"]), -(back + FoldingBike.FRONT.x + FoldingBike.WHEEL - ball.radius))
+	body.add_child(_ball)
+	rider = body
+	speed = 0.0
+	steer = 0.0
+	yaw_rate = 0.0
+	lean = 0.0
+	_was_e = true
+	_braked = false
+	body.set("bike", self)
+	var throwing := body.get_node_or_null("Throwing")
+	if throwing != null:
+		throwing.call("cancel")
+	_mark_tick()
+	_mark_tick()
+	pose_view(0.0)
+	set_process(true)
+	_note(String(cfg["text"]["riding"]))
+	return true
+
+# Off the bike: beside it, on the left as people do, else on the right. `forced` (a guard has you): even with no room.
+func dismount(forced := false) -> bool:
+	if rider == null:
+		return false
+	var body := rider
+	_ball.disabled = true   # it is the rider who steps aside, not the wheel
+	var step: Variant = null
+	for side: float in [-1.0, 1.0]:
+		var motion := body.global_basis.x * side * float(cfg["dismountSideM"])
+		if _can_stand(body, motion):
+			step = motion
+			break
+	if step == null and not forced:
+		_ball.disabled = false
+		_note(String(cfg["text"]["noRoom"]))
+		return false
+	var size := RaidVehicle.size("bike")
+	var ahead := -body.global_basis.z
+	var at := Transform3D(Basis(Vector3.UP, body.rotation.y + QUARTER), body.global_position + ahead * float(cfg["seatBackM"]))
+	look.reparent(_look_home, false)
+	look.global_transform = at
+	_dress(false)
+	solid.global_transform = at * Transform3D(Basis.IDENTITY, Vector3.UP * size.y * 0.5)
+	_solid_shape().disabled = false
+	global_transform = at
+	seat.reparent(self, false)
+	seat.transform = Transform3D.IDENTITY
+	seat.prompt_text = String(cfg["text"]["mount"])
+	seat.enabled = true
+	_ball.queue_free()
+	_pivot.queue_free()
+	if step != null:
+		body.global_position += step as Vector3
+	body.rotation.y += head_yaw   # you face where you were looking
+	_head.rotation = Vector3(pitch, 0.0, 0.0)
+	body.velocity = Vector3.ZERO
+	body.set("bike", null)
+	rider = null
+	speed = 0.0
+	lean = 0.0
+	_quiet_until = Engine.get_physics_frames() + 15
+	set_process(false)
+	return true
+
+# Free air all the way to the spot, and ground under it.
+func _can_stand(body: CharacterBody3D, motion: Vector3) -> bool:
+	var from := body.global_transform
+	from.origin.y += 0.05
+	if body.test_move(from, motion):
+		return false
+	var to := body.global_position + motion
+	var ray := PhysicsRayQueryParameters3D.create(to + Vector3.UP * 0.5, to - Vector3.UP * 0.6, body.collision_mask, [body.get_rid()])
+	return not body.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+func _solid_shape() -> CollisionShape3D:
+	return solid.get_child(0) as CollisionShape3D
+
+# Ridden: upright, the front straight. Standing: leaning on its stand with the front turned, as it was built.
+func _dress(ridden: bool) -> void:
+	var mesh := look.get_node_or_null("Look") as MeshInstance3D
+	if mesh == null:
+		return
+	if _stood_mesh == null:
+		_stood_mesh = mesh.mesh
+		_ride_mesh = FoldingBike.new(0.0).mesh()
+	mesh.mesh = _ride_mesh if ridden else _stood_mesh
+	mesh.rotation.x = 0.0 if ridden else FoldingBike.LEAN
+
+# ---- riding ----
+
+# The bar's limit at this speed: never more sideways pull than maxLateralAccel.
+func max_steer(at_speed: float) -> float:
+	var limit := deg_to_rad(float(cfg["maxSteerDeg"]))
+	var v2 := at_speed * at_speed
+	return limit if v2 < 0.0001 else minf(limit, atan(float(cfg["wheelbase"]) * float(cfg["maxLateralAccel"]) / v2))
+
+# One physics tick in the saddle, called by player.gd instead of its own walking. True = pedalling hard (costs breath).
+func ride_tick(body: CharacterBody3D, delta: float, speed_factor: float, can_sprint: bool, gravity: float) -> bool:
+	var e := Input.is_action_pressed("interact")
+	var slow := absf(speed) <= float(cfg["dismountMaxSpeed"])
+	if e and not _was_e and slow and body.is_on_floor() and dismount():
+		return false
+	_was_e = e
+	seat.enabled = slow   # "[E] Zsiądź" shows on the bike only when E would work
+	var pedal := Input.is_action_pressed("move_forward")
+	var brake := Input.is_action_pressed("move_back")
+	var hard := pedal and not brake and can_sprint and Input.is_action_pressed("sprint")
+	if not brake:
+		_braked = false
+	if brake and speed > 0.0:
+		speed = maxf(0.0, speed - float(cfg["brakeDecel"]) * delta)
+		_braked = true
+	elif brake:
+		if not _braked:
+			speed = move_toward(speed, -float(cfg["reverseSpeed"]), float(cfg["accel"]) * delta)
+	elif pedal:
+		var top := float(cfg["sprintSpeed"] if hard else cfg["cruiseSpeed"]) * speed_factor
+		speed = move_toward(speed, top, float(cfg["accel"] if speed < top else cfg["coastDecel"]) * delta)
+	else:
+		speed = move_toward(speed, 0.0, float(cfg["coastDecel"]) * delta)
+
+	var limit := max_steer(speed)
+	var want := Input.get_axis("move_right", "move_left") * limit
+	steer = clampf(lerpf(steer, want, 1.0 - exp(-float(cfg["steerEase"]) * delta)), -limit, limit)
+	yaw_rate = speed / float(cfg["wheelbase"]) * tan(steer)
+	lean = atan(speed * yaw_rate / G)
+	body.rotation.y += yaw_rate * delta
+
+	var ahead := -body.global_basis.z
+	var along := ahead
+	var grounded := body.is_on_floor()
+	if grounded:
+		along = ahead.slide(body.get_floor_normal()).normalized()   # up and down a slope at the same speed
+		body.velocity = along * speed
+	else:
+		body.velocity = Vector3(ahead.x * speed, body.velocity.y - gravity * delta, ahead.z * speed)
+	var before := body.global_position
+	body.move_and_slide()
+	# What the ground really gave: a wall takes the speed away.
+	var went := (body.global_position - before) / delta
+	if not grounded:
+		went.y = 0.0
+	var real := went.dot(along)
+	speed = clampf(real, 0.0, speed) if speed >= 0.0 else clampf(real, speed, 0.0)
+	_mark_tick()
+	return hard and speed > 0.0
+
+# The mouse (player.look): radians, x = right, y = down. The head only.
+func turn_head(by: Vector2) -> void:
+	var limit := deg_to_rad(float(cfg["headYawLimitDeg"]))
+	head_yaw = clampf(head_yaw - by.x, -limit, limit)
+	pitch = clampf(pitch - by.y * (-1.0 if bool(Engine.get_meta("invert_y", false)) else 1.0), -PITCH_LIMIT, PITCH_LIMIT)
+	_head.basis = _head_basis(view_roll(), 0.0)
+
+# The view's share of the lean; none with the menu's "no tilt".
+func view_roll(of_lean := lean) -> float:
+	return of_lean * float(cfg["cameraLeanShare"]) if bool(Engine.get_meta("tilt_on", true)) else 0.0
+
+# The head leans with the bike (about the bike's line, so looking sideways in a turn it nods, it does not roll), then turns, then nods.
+func _head_basis(roll: float, extra_yaw: float) -> Basis:
+	return Basis(Vector3.UP, extra_yaw) * Basis(Vector3.BACK, roll) * Basis(Vector3.UP, head_yaw) * Basis(Vector3.RIGHT, pitch)
+
+# Where the eyes are this tick (player.gd, after its own camera step and before it stores the view).
+func pose_view(delta: float) -> void:
+	if rider == null:
+		return
+	eye = lerpf(eye, float(cfg["eyeHeight"]), 1.0 - exp(-float(cfg["eyeEase"]) * delta))
+	var roll := view_roll()
+	_head.position = Vector3(-sin(roll) * eye, cos(roll) * eye, 0.0)
+	_head.basis = _head_basis(roll, 0.0)
+	_pivot.transform = Transform3D(Basis(Vector3.BACK, lean), Vector3.ZERO)
+
+func _mark_tick() -> void:
+	_prev_at = _now_at
+	_prev_yaw = _now_yaw
+	_prev_lean = _now_lean
+	_now_at = rider.global_position
+	_now_yaw = rider.rotation.y
+	_now_lean = lean
+
+# Frames drawn between two ticks: the body only moves and turns on ticks, the player's camera is blended between them
+# (player.gd _place_view), so the bike and the turn of the view are blended the same way, or the bar would judder in the view.
+func _process(_delta: float) -> void:
+	if rider == null or rider.global_position != _now_at:
+		return
+	var f := Engine.get_physics_interpolation_fraction()
+	var yaw_back := angle_difference(_now_yaw, lerp_angle(_prev_yaw, _now_yaw, f))
+	var behind := rider.global_basis.inverse() * (_prev_at.lerp(_now_at, f) - _now_at)
+	var lean_now := lerpf(_prev_lean, _now_lean, f)
+	_pivot.transform = Transform3D(Basis(Vector3.UP, yaw_back) * Basis(Vector3.BACK, lean_now), behind)
+	_head.basis = _head_basis(view_roll(lean_now), yaw_back)
+
+func _note(text: String) -> void:
+	last_note = text
+	var places := get_node_or_null("/root/Places")
+	if places != null and DisplayServer.get_name() != "headless":
+		places.show_note(text, 4.0)
