@@ -129,11 +129,18 @@ OWN = dict(coping=coping, lintel=lintel, bed=bed, jamb=jamb, tooth=tooth)
 
 
 def works(c, tag="wall", **o):
+    # every wall its own stains; the same noise is asked for many times over (each run of water, each layer): kept, or a wall takes twice as long
+    kept, P = {}, c.P + np.array([o["place"].drift, 0.0, o["place"].drift * 0.7])
+
+    def noise(cell, seed=0, octaves=2):
+        key = (cell, seed, octaves)
+        if key not in kept:
+            kept[key] = kit.n3(P, cell, seed, octaves)
+        return kept[key]
+    c.n = noise
     if tag == "wall" and o.get("works"):                           # through the foundry's own door: it takes the kit's sharpening back
         return F.foundry(c, "works_wall", **o)
     if tag in OWN:
-        far = o["place"].shift
-        c.n = lambda cell, *a, **k: kit.n3(c.P + np.array([far, 0.0, far * 0.7]), cell, *a, **k)
         return OWN[tag](c, **o)
     return F.foundry(c, tag, **o)
 

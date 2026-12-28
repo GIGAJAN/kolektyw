@@ -77,6 +77,7 @@ class Works(Sides):
         return tuple(sorted((self.u(a), self.u(b))))
 
     def make(self):
+        self.hair = 0.0
         w, side = self.w, self.w["side"]
         self.dir = 1 if side in "NW" else -1
         self.start = w["a"][0] if self.dir == 1 else w["a"][1]
@@ -86,7 +87,8 @@ class Works(Sides):
         assert max(self.wide, self.top - self.foot) <= 31.8, "too large for one .bin: %.1f x %.1f m" % (self.wide, self.top - self.foot)
         sky = lambda u: np.select([(u >= a) & (u < b) for a, b, _ in self.steps], [y for _, _, y in self.steps], self.steps[-1][2])
         turn = None if side in "NW" else self.start + w["c"]
-        p = Place(side, float(w["c"]), float(self.start), turn=turn, foot=self.foot, top=self.top, slope=sky, shift=self.look["seed"] % 977 + 40.0 * "NESW".index(side))
+        p = Place(side, float(w["c"]), float(self.start), turn=turn, foot=self.foot, top=self.top, slope=sky)
+        p.drift = self.look["seed"] % 977 + 40.0 * "NESW".index(side)
         p.smoke, p.runs, p.rust, p.cracks, p.words, p.repair, p.look = [], [], [], [], [], None, self.look
         mid, low = self.wide / 2, float(round((self.top + self.foot) / 2))
         self.begin("wall", p, self.wide, mid, low)
@@ -144,7 +146,8 @@ class Works(Sides):
                     if big and b + 0.4 < y1:
                         out.append((k, b, b + COURSE * int(r.integers(2, 5)), HALF))
                 y += r.uniform(1.1, 2.6) / n
-        return out
+        self.hair += 0.00031
+        return [(k, a + self.hair, b + self.hair, w) for k, a, b, w in out]
 
     def panes(self, w):
         """Letters as in depot_foundry_shapes.windows(), and tin over the lowest or topmost rows of some windows."""
@@ -228,6 +231,7 @@ class Works(Sides):
         self.line = line + [(self.wide, self.steps[-1][2] + PROUD)]
         foot = self.foot - 0.07 if self.foot <= 0 else self.foot
         self.bay([(0.0, foot), (self.wide, foot)] + self.line[::-1], (-1 / 32, self.wide + 1 / 32, foot - 0.03, self.top + 1 / 16), W + G, caps, W, works=True)
+        self.pictures[-1][1](lambda tri: None)                     # fails now, not after the painting, if this seed makes a face that cannot be cut
         for q in G:
             self.gateway(q)
         for q in W:
@@ -266,7 +270,9 @@ class Works(Sides):
             y = lowest() if k < 0.3 else self.over(u) - r.uniform(0.7, 1.8) if k < 0.6 else r.uniform(self.foot + 1, self.over(u))
             w, h = r.uniform(0.45, 1.3), r.uniform(0.4, 1.0)
             if self.fits(u, y, w, h):
-                out.append((patch(r, u, y, w, h, u - w / 2 - 0.1, u + w / 2 + 0.1), -float(r.choice([0.04, 0.05, 0.06]))))
+                # a hair off the brick grid, each its own: corners exactly in line with each other are more than triangles() can take
+                du, dy = 0.00037 * (len(out) + 1), 0.00023 * (len(out) + 1)
+                out.append(([(p + du, q + dy) for p, q in patch(r, u, y, w, h, u - w / 2 - 0.1, u + w / 2 + 0.1)], -float(r.choice([0.04, 0.05, 0.06]))))
                 self.keep.append((u - w / 2 - 0.5, u + w / 2 + 0.5, y - h / 2 - 0.5, y + h / 2 + 0.5))
         return out
 
