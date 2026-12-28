@@ -151,5 +151,122 @@
         "weedsFoot": 350
       }
     }
+  },
+  "plots": {
+    "scene": "plots",
+    "far": 300,
+    "stage": 3,
+    "clock": 780,
+    "hide": ["LampPost", "VehicleLook", "ElevatorSite/Look/Junk", "ElevatorSite/Look/Marking", "Look/SiteHeaps00", "Look/SiteHeaps01", "Look/SiteHeaps10", "Look/SiteHeaps11", "Look/SiteWrecks00", "Look/SiteWrecks01", "Look/SiteWrecks10", "Look/SiteWrecks11", "Look/SiteWrecksCut01", "Look/SiteWrecksCut10", "Look/SiteWrecksCut11", "Look/SiteGreen00", "Look/SiteGreen01", "Look/SiteGreen10", "Look/SiteGreen11", "Look/SiteGreenCut00", "Look/SiteGreenCut01", "Look/SiteGreenCut10", "Look/SiteGreenCut11", "Look/SiteGrownCut00", "Look/SiteGrownCut01", "Look/SiteGrownCut10", "Look/SiteGrownCut11", "Look/SiteGrown00", "Look/SiteGrown01", "Look/SiteGrown10", "Sheds/Stove", "Stove"],
+    "camera": {"at": [-0.2, 1.75, 21.2, -51, 3], "fov": 52},
+    "figures": [],
+    "lights": [
+      {"name": "ambient", "kind": "ambient", "energy": 1.0},
+      {"name": "moon", "kind": "sun", "energy": 3.0, "yaw": -72, "pitch": -15},
+      {"name": "lamp", "kind": "omni", "energy": 6, "at": [10.3, 1.5, 14.2], "range": 9, "fall": 0.8}
+    ],
+    "paint": {
+      "seed": 31,
+      "palette": ["NEAR_BLACK", "COAL", "NIGHT_SKY", "SOOT", "MUD", "WOOD_DARK", "GRASS_DULL", "MOSS", "GAS_BOTTLE_GREEN", "MOSS_LIGHT", "OIL_GREEN_LIGHT", "LICHEN", "LAMPERIA_PALE", "GLASS_BLOCK", "GUARD_OLD_CAP_TOP", "EYE_IRIS_LIGHT", "BLUEPRINT", "WHITEWASH_DARK", "PLASTER", "TEXT_PAPER", "PAPER", "EYE_WET", "GUARD_SKIN_YOUNG", "GUARD_SKIN_YOUNG_SHADE", "BRICK_LIGHT", "GUARD_NOSE", "BRICK_RED", "OXIDE_RED", "BRICK_SOOT", "RUST", "WOOD", "VARNISH", "VARNISH_LIGHT", "WOOL", "STRAW", "SAFETY_YELLOW_FADED", "BRASS", "TORCH_BULB", "COPPER_DARK", "BUM_PATCH_B", "GUARD_COAT", "SODIUM_LAMP", "GUARD_LENS", "WHITEWASH_LIGHT", "PAINT_GREEN_FADED", "GRASS_DARK", "FLASHLIGHT"],
+      "light": {
+        "ambient": 0.075,
+        "ambientColor": "EYE_IRIS_LIGHT",
+        "moon": 1.05,
+        "moonColor": "FLASHLIGHT",
+        "lamp": 1.0,
+        "lampColor": "SODIUM_LAMP",
+        "steps": 6,
+        "roofDarkFromM": 20,
+        "roofDarkToM": 30,
+        "half": 1.5,
+        "power": 1.2,
+        "colourful": 1.15,
+        "insideXM": -999,
+        "inside": 1
+      },
+      "sky": {
+        "evening": {
+          "ramp": ["GUARD_OLD_CAP_TOP", "EYE_IRIS_LIGHT", "WHITEWASH_DARK", "GUARD_SKIN_YOUNG", "EYE_WET"],
+          "toY": 190,
+          "cloud": 0.7,
+          "cloudLow": "EYE_WET",
+          "cloudHigh": "WHITEWASH_DARK"
+        },
+        "mid": "WHITEWASH_DARK"
+      },
+      "haze": {"fromM": 400, "toM": 500, "steps": 5, "max": 0},
+      "wet": {"lowM": -9, "highM": -8, "farM": 1, "sizeM": 2, "share": 0.1, "strength": 0, "pools": []},
+      "noPlates": [],
+      "sideDark": 0.3,
+      "bottom": {"from": 276, "black": 343, "tuftsPx": 10, "dusk": "GRASS_DARK", "duskMost": 0.24},
+      "garden": {
+        "inShade": 0.3,
+        "houses": [
+          {
+            "box": [7.4, 13.6, 11.6, 17.4, 0.12, 2.05],
+            "along": [0.87, 0.5],
+            "boardM": 0.34,
+            "gapM": 0.035,
+            "wear": 0.35,
+            "tone": 0.95,
+            "paint": ["OIL_GREEN_LIGHT", "WALLPAPER", "VARNISH_LIGHT", "LAMPERIA_PALE", "WOOL"]
+          },
+          {
+            "box": [7.0, 14.0, 11.0, 17.8, 2.05, 3.6],
+            "along": [0.87, 0.5],
+            "boardM": 0.8,
+            "gapM": 0.06,
+            "wear": 0.3,
+            "tone": 0.9,
+            "paint": ["BRICK_RED", "OXIDE_RED"]
+          },
+          {"box": [4.4, 9.8, 17.9, 22.6, 0.5, 2.42], "along": [0, 1], "boardM": 9, "gapM": 0, "wear": 0.22, "tone": 2.1, "paint": ["BLUEPRINT"]},
+          {
+            "box": [4.9, 5.42, 18.0, 19.75, 0.05, 1.98],
+            "along": [0.3, 1],
+            "boardM": 0.2,
+            "gapM": 0.025,
+            "wear": 0.25,
+            "tone": 1.0,
+            "paint": ["OIL_GREEN_LIGHT", "GAS_BOTTLE_GREEN"]
+          },
+          {"box": [4.4, 9.8, 17.9, 22.6, -0.1, 0.5], "along": [0, 1], "boardM": 0.7, "gapM": 0.03, "wear": 0.3, "tone": 0.9, "paint": ["ETERNIT", "CONCRETE"]},
+          {"box": [4.2, 10, 17.5, 22.8, 2.42, 4], "along": [0, 1], "boardM": 0.7, "gapM": 0.05, "wear": 0.3, "tone": 0.95, "paint": ["BRICK_RED", "OXIDE_RED"]}
+        ],
+        "path": [[2.0, 22.5], [2.6, 17], [5.5, 14.5], [8.2, 15.4]],
+        "pathM": 0.7,
+        "grass": ["MOSS", "GAS_BOTTLE_GREEN", "MOSS", "STRAW", "MOSS_LIGHT", "WOOL", "STRAW"],
+        "clay": ["WOOD", "DIRT", "VARNISH_LIGHT", "WALLPAPER"],
+        "cloths": [[274, 226, 14, 40, "BRICK_LIGHT"], [288, 226, 12, 40, "TEXT_PAPER"]],
+        "wood": {
+          "fromM": 22,
+          "topY": 60,
+          "ramp": ["GRASS_DULL", "GAS_BOTTLE_GREEN", "OIL_GREEN_LIGHT", "PAINT_GREEN_FADED", "WOOL", "GUARD_SKIN_YOUNG"],
+          "haze": "WHITEWASH_DARK",
+          "hazeY": [150, 265],
+          "hazeMost": 0.55
+        },
+        "mast": {"box": [2.5, 14.5, -6, 8.5], "haze": "WHITEWASH_DARK", "most": 0.62},
+        "smoke": {"from": [404, 196], "to": [470, 96], "depth": 15},
+        "sunflowers": [[34, 322, 1.95], [52, 318, 2.2], [71, 324, 1.8], [140, 286, 1.8], [156, 285, 2.0], [171, 286, 1.7]],
+        "dahlias": [
+          [[350, 316], ["BRICK_LIGHT", "GUARD_NOSE", "TEXT_PAPER"]],
+          [[380, 322], ["BUM_PATCH_B", "EYE_WET", "GUARD_SKIN_YOUNG"]],
+          [[414, 317], ["BRASS", "SAFETY_YELLOW_FADED"]],
+          [[446, 323], ["GUARD_NOSE", "BRICK_RED", "EYE_WET"]]
+        ],
+        "appleTree": [246, 300, 3.5],
+        "well": [104, 302],
+        "pickets": [[[138, 297], [336, 303], 0.62]],
+        "soil": [[[120, 312], [330, 314], 3.5], [[110, 322], [326, 324], 4], [[100, 334], [320, 336], 5]],
+        "cabbageRows": [[[130, 313], [322, 315], 11], [[122, 324], [316, 326], 9], [[112, 336], [306, 338], 7]],
+        "picketPaint": ["PLASTER", "WHITEWASH_LIGHT", "LAMPERIA_PALE"],
+        "window": {"at": [672, 247, 740, 303], "flowers": ["GUARD_NOSE", "EYE_WET", "BRICK_LIGHT", "BRASS"]},
+        "shadowLong": 2.6,
+        "shadowRise": 0.1,
+        "shadows": [[[104, 302], 2.0, 2.6], [[246, 300], 3.0, 4.5], [[34, 322], 1.9, 0.6], [[52, 318], 2.1, 0.6], [[71, 324], 1.8, 0.6], [[272, 318], 1.9, 0.4]]
+      },
+      "near": {"weeds": 70, "weedsFoot": 352}
+    }
   }
 }

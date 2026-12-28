@@ -11,6 +11,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from loading_garden import Garden
+
 ROOT = Path(__file__).resolve().parents[1]
 W, H = 768, 432
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])  # as in retro.gdshader
@@ -95,6 +97,8 @@ class Picture:
     # --- the picture, back to front ---
     def paint_sky(self):
         s = self.p["sky"]
+        if "evening" in s:
+            return self.evening_sky(s["evening"])
         c = [col(s[k]) for k in ("top", "high", "mid", "low")]
         seed = self.p["seed"]
         # Cloud banks lie flat and stretch along the horizon; one pale tear in them stands behind the roofs.
@@ -106,15 +110,31 @@ class Picture:
         v = self.steps(v, 9)[..., None]
         return np.where(v < 1 / 3, c[0] + (c[1] - c[0]) * v * 3, np.where(v < 2 / 3, c[1] + (c[2] - c[1]) * (v * 3 - 1), c[2] + (c[3] - c[2]) * (v * 3 - 2)))
 
+    def evening_sky(self, e):
+        """Dull peach over the wood, dusty blue overhead, long thin clouds lit from below; hard dithered steps."""
+        ramp = np.array([col(n) for n in e["ramp"]])  # from the top down
+        streak = fbm(self.px / 260 + self.py / 90, self.py / 13 - self.px / 210, self.p["seed"] + 9, 4)
+        v = np.clip(self.py / e["toY"], 0, 1) + (fbm(self.px / 300, self.py / 60, self.p["seed"]) - 0.5) * 0.12
+        k = self.steps(np.clip(v, 0, 0.999), 11) * (len(ramp) - 1)
+        i = np.minimum(k.astype(int), len(ramp) - 2)
+        c = ramp[i] + (ramp[i + 1] - ramp[i]) * (k - i)[..., None]
+        cloud = self.steps(step(0.54, 0.72, streak) * e["cloud"], 5)[..., None]
+        warm = np.where((v > 0.45)[..., None], col(e["cloudLow"]), col(e["cloudHigh"]))
+        return c + (warm - c) * cloud
+
     def paint_scene(self, sky):
         p, l = self.p, self.p["light"]
         paint = self.layer("light_ambient")
         grey = paint.mean(-1, keepdims=True)
         paint = grey + (paint - grey) * l["colourful"]
+        self.sunlit = self.layer("light_moon", True).sum(-1) > 0.02
         white = np.maximum(self.layer("light_ambient", True).sum(-1), 0.004)
         lamp, moon = (self.layer(n, True).sum(-1) / white for n in ("light_lamp", "light_moon"))
         lamp = np.where(self.depth > 200, 0, lamp)
         x, y, z = np.moveaxis(self.world, -1, 0)
+        if "garden" in p:
+            self.garden = Garden(self, col, step, noise, fbm)
+            paint = self.garden.repaint(paint)
         if "plain" in p:
             paint = self.age_plain(paint)
         if "frost" in p:
@@ -364,9 +384,13 @@ class Picture:
 
     def finish(self, c):
         b = self.p["bottom"]
-        k = 1 - step(b["from"], b["black"], self.py)
-        side = 1 - 0.55 * step(0.36, 0.52, np.abs(self.px / W - 0.5))
+        torn = (noise(self.px / 5, self.px * 0 + 3, self.p["seed"] + 95) - 0.5) * b.get("tuftsPx", 0)  # grass against the light
+        k = 1 - step(b["from"], b["black"], self.py + torn)
+        side = 1 - self.p.get("sideDark", 0.55) * step(0.36, 0.52, np.abs(self.px / W - 0.5))
         dark = col("NEAR_BLACK")
+        if "dusk" in b:  # the ground goes on under the tip, only just seen: evening shadow, not a bar
+            dusk = b["duskMost"] * (0.35 + 0.65 * fbm(self.px / 16, self.py / 4, self.p["seed"] + 97)) * (1 - step(345, 432, self.py) * 0.7)
+            dark = dark + (col(b["dusk"]) - dark) * (dusk * step(b["from"], b["black"], self.py))[..., None]
         k = self.steps(k * side, 12)[..., None]
         return dark + (c - dark) * k
 
@@ -394,7 +418,7 @@ class Picture:
         sky = self.paint_sky()
         c = self.paint_scene(sky)
         c = self.paint_wet(self.paint_people(c), sky)
-        c = self.paint_lamp(c)
+        c = self.garden.grow(c) if "garden" in self.p else self.paint_lamp(c)
         c = self.paint_near(c)
         return self.to_palette(self.finish(c))
 

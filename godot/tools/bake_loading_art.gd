@@ -56,7 +56,11 @@ func _run() -> void:
 	if "nodes" in args:
 		_scene.print_tree_pretty()
 	for n: String in cfg.get("hide", []):
-		(_scene.get_node(n) as Node3D).visible = false
+		var gone := _scene.get_node_or_null(n) as Node3D
+		if gone == null:
+			push_error("loading art: nothing to hide at %s" % n)
+		else:
+			gone.visible = false
 	for f: Dictionary in cfg.get("figures", []):
 		_put(f)
 	root.disable_3d = false
