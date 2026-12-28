@@ -184,7 +184,7 @@ func _tips_fit() -> void:
 		_check(not text.contains("{") and text.length() <= 110, "key or length (%d): %s" % [text.length(), text])
 		_check(_screen._tip.text.count("\n") <= 1, "more than two lines: %s" % text)
 		_check(_screen._tip.position.y >= _screen._title.position.y + _screen._title.size.y, "tip over the name: %s" % text)
-	# the words keep off the welded frame, on a wide, a normal and a narrow window
+	# the words keep off the frame of junk, on a wide, a normal and a narrow window
 	for win: Vector2 in [Vector2(2560, 1080), Vector2(1920, 1080), Vector2(1280, 720), Vector2(1024, 768)]:
 		words.fit(win, true)
 		_screen._lay()
