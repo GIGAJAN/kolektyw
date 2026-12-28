@@ -91,6 +91,9 @@ func _ready() -> void:
 	collision_layer = 1 << (GUARD_LAYER - 1)
 	collision_mask = WORLD_MASK | WorldLayers.MESH
 	floor_snap_length = 0.2
+	# Godot stops a body dead that walks into a wall within 15 degrees of head-on. On the corner of a garage that held him for good, his path
+	# leading round the corner just past it (#1165): he slides along at any angle.
+	wall_min_slide_angle = 0.0
 	var shape := CapsuleShape3D.new()
 	shape.radius = RADIUS
 	shape.height = HEIGHT
@@ -231,12 +234,12 @@ func step(dt: float) -> void:
 
 # move_and_slide, plus a way out of a Godot trap (#1130): when he touches the upright edge of a box (a wagon's corner, a post) at
 # exactly his own radius, the engine stops the whole move but reports only the floor, so nothing slides him off and he stands
-# there for good at full `velocity`. A real wall takes the velocity away, so speed without movement means the trap.
+# there for good at full `velocity`. The same when he walks straight at such an edge (#1165): there the engine takes the velocity away.
 func _slide(dt: float) -> void:
 	var was := global_position
+	var want := _flat(velocity)
 	move_and_slide()
-	var speed := _flat(velocity).length()
-	if speed < 0.1 or _flat(global_position - was).length() > speed * dt * 0.1:
+	if want.length() < 0.05 or _flat(global_position - was).length() > want.length() * dt * 0.1:
 		return
 	# Ask what is beside him and step a few millimetres off it. With spheres: a capsule (or cylinder) is blind to the edge here.
 	var ball := SphereShape3D.new()
@@ -250,7 +253,9 @@ func _slide(dt: float) -> void:
 		var hit := get_world_3d().direct_space_state.get_rest_info(q)
 		var off := _flat(hit.get("normal", Vector3.ZERO))
 		if off.length() > 0.5:   # not the floor or a ceiling
-			global_position += off.normalized() * EDGE_STEP
+			off = off.normalized()
+			var aside := want.slide(off).normalized() if want.dot(off) < 0.0 else Vector3.ZERO   # and round it, the way he is going
+			global_position += (off + aside) * EDGE_STEP
 			return
 
 # A link in the walkable mesh leads over an edge (the platform of depot 6, #724): up = he hops, down = he just walks off it.
