@@ -31,6 +31,7 @@ func _initialize() -> void:
 		_gable(b)
 	_high()
 	_crane()
+	_coal()
 	_walks()
 	_strip()
 	_lorries()
@@ -471,6 +472,35 @@ func _crane() -> void:
 		_check(low > 6.25, "%s: the runway lies %.2f m up, below the top of the glass" % [b["id"], low])
 		_check(top <= 7.9 + 0.001, "%s: the crane reaches %.2f m" % [b["id"], top])
 	_check(seen == 1, "%d halls with a crane" % seen)
+
+# The coal yard and its conveyor keep off the bogie hall's annex (#1177): a wide way between them. The bunker stands inside the
+# yard, the strip round the conveyor's foot has no coal in it.
+func _coal() -> void:
+	var yard := Rect2()
+	for it: Dictionary in _items:
+		if it["id"] == "wegiel":
+			yard = _rd(it["rect"])
+	var d := Depot6Walks.data()
+	var cv: Dictionary = d["conveyor"]
+	var belt := Rect2(cv["x"][0], cv["z"][0], float(cv["x"][1]) - float(cv["x"][0]), float(cv["z"][1]) - float(cv["z"][0]))
+	var gap := INF
+	var gap_belt := INF
+	for m: Array in _new_rects():
+		if m[0] == "halaWoz":
+			gap = minf(gap, _apart(m[1], yard))
+			gap_belt = minf(gap_belt, _apart(m[1], belt))
+	print("coal yard %.2f m from the bogie hall's annex, the conveyor %.2f m" % [gap, gap_belt])
+	_check(gap > 8.999, "the coal yard is %.2f m from the annex, 9 wanted" % gap)
+	_check(gap_belt > 9.499, "the conveyor is %.2f m from the annex, 9.5 wanted" % gap_belt)
+	_check((cv["legs"] as Array).all(func(l: float) -> bool: return d["coal"]["walls"].all(func(w: Array) -> bool: return l + 0.05 < w[4] or l - 0.05 > w[5] or float(cv["x"][0]) > w[1] or float(cv["x"][1]) < w[0])), "a leg of the conveyor stands in the bunker's wall")
+	var top := [0.0, 0.0]   # west and east of the conveyor
+	for b: Array in d["coal"]["heap"]:
+		var r := _r([b[0], b[1], b[4], b[5]])
+		_check(yard.grow(0.001).encloses(r), "coal at x %.1f lies outside the yard" % b[0])
+		_check(b[1] <= 0.901 or b[0] >= 3.099, "coal in the strip round the conveyor's foot, at x %.1f..%.1f" % [b[0], b[1]])
+		var east := int(b[0] > float(cv["x"][1]))
+		top[east] = maxf(top[east], b[3])
+	_check(absf(top[0] - 3.0) < 0.001 and absf(top[1] - 2.2) < 0.001, "the heap is %s m high, 3.0 and 2.2 wanted" % str(top))
 
 # --- rooms ---------------------------------------------------------------------------------------------------------------------------------
 

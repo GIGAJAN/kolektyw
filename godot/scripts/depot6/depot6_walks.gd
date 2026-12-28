@@ -20,6 +20,10 @@ static func build(z: Depot6Zone, zone_of: Callable) -> void:
 	for m: Array in d["manholes"]:
 		_manhole(z, m[0], m[1])
 	_conveyor(z, zone_of.call("elektrownia"), d["conveyor"])
+	for b: Array in d["coal"]["walls"]:
+		z.box(b[0], b[1], b[2], b[3], b[4], b[5], "concrete")
+	for b: Array in d["coal"]["heap"]:  # plain steps until the heap gets its look (#1177)
+		z.box(b[0], b[1], b[2], b[3], b[4], b[5], "coal")
 	for g: Dictionary in d["doors"]:
 		_frame(z, g["frame"])
 
@@ -61,8 +65,9 @@ static func _conveyor(z: Depot6Zone, room: Depot6Zone, c: Dictionary) -> void:
 		for e: float in [x0, x1 - 0.1]:
 			z.box(e, e + 0.1, 0.0, top, l - 0.05, l + 0.05, STEEL)
 		z.box(x0, x1, top * 0.5 - 0.04, top * 0.5 + 0.04, l - 0.03, l + 0.03, STEEL, false)
-	z.box(x0 - 0.25, x0, 0.0, y0 + 0.5, z0 - 0.5, z0 + 0.5, "steel")  # the loading hopper: two cheeks and a back
-	z.box(x1, x1 + 0.25, 0.0, y0 + 0.5, z0 - 0.5, z0 + 0.5, "steel")
+	var back := z0 - float(c["hopperBack"])  # the loading hopper: two cheeks against the bunker's wall
+	z.box(x0 - 0.25, x0, 0.0, y0 + 0.5, back, z0 + 0.5, "steel")
+	z.box(x1, x1 + 0.25, 0.0, y0 + 0.5, back, z0 + 0.5, "steel")
 	Depot6Levels.ramp(z, Vector2((x0 + x1) * 0.5, z0), Vector2((x0 + x1) * 0.5, z1), y0, y1, x1 - x0, 0.3)
 	var f: Array = c["flap"]
 	z.box(f[0], f[1], f[2], f[3], z1 - 0.04, z1, BELT, false)

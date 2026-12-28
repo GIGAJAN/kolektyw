@@ -61,6 +61,7 @@ func _run() -> void:
 	await _boiler()
 	await _high()
 	await _crane()
+	await _beat()
 	_check(int(_b.works["yard"]["lorries"]) == 4, "four lorries wanted")
 	_growth()
 	_skinned()
@@ -493,6 +494,42 @@ func _climb(what: String, l: Ladder, key: String, from: Vector3) -> void:
 	Input.action_release(key)
 	_check(not _player.ladder_active, "%s: still on the ladder at %s" % [what, _player.global_position])
 	await _ticks(10)
+
+# The guard of the power station's round (guards.json "zaklady") walks all of it, and between the annex and the coal in
+# straight lines that nothing stands in (#1177: it led through the coal yard before).
+func _beat() -> void:
+	var cfg := GameData.load_data("depot6/guards")
+	var poi: Dictionary = (cfg["pois"] as Array).filter(func(p: Dictionary) -> bool: return p["id"] == "zaklady")[0]
+	var g := GuardPatrol.create({"id": "T", "route": poi["route"], "speed": 1.6}, cfg.get("tuning", {}))
+	g.drive_enabled = false
+	_b.add_child(g)
+	var n := g.route.size()
+	g.global_position = g.route[0].pos + Vector3.UP * 0.05
+	for i in 30:
+		await physics_frame
+	var space := _b.get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.35
+	cap.height = 1.7
+	for i in range(n - 3, n + 1):  # the legs through the passage
+		var a: Vector3 = g.route[i % n].pos
+		var b: Vector3 = g.route[(i + 1) % n].pos
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = cap
+		q.collision_mask = 1
+		var hard := 0
+		for k in ceili(a.distance_to(b) / 0.2) + 1:
+			q.transform = Transform3D(Basis(), a.move_toward(b, 0.2 * k) + Vector3.UP * 1.0)
+			hard += int(not space.intersect_shape(q, 1).is_empty())
+		_check(hard == 0, "the guard's way from %s to %s runs into something (%d spots)" % [a, b, hard])
+	var steps := 0
+	while steps < 60 * 400 and range(n).any(func(i: int) -> bool: return int(g.visits.get(i, 0)) < 1):
+		g.step(1.0 / 60.0)
+		steps += 1
+	print("guard's round 'zaklady': %d of %d points in %.0f s, stuck %d times" % [g.visits.size(), n, steps / 60.0, g.stuck_count])
+	_check(g.visits.size() == n, "the guard reaches %d of %d points of his round" % [g.visits.size(), n])
+	_check(g.stuck_count == 0, "the guard got stuck %d times on his round" % g.stuck_count)
+	g.queue_free()
 
 # Over the edge at a run, with the jump held or without: down you go.
 func _leap(what: String, from: Vector3, edge: Vector3) -> void:
