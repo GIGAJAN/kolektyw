@@ -7,10 +7,8 @@ extends Node3D
 const GameData := preload("res://scripts/game_data.gd")
 const Pal := preload("res://scripts/palette.gd")
 const RetroPass := preload("res://scripts/retro_pass.gd")
-const DoorScript := preload("res://scripts/place_door.gd")
-const RaidVehicle := preload("res://scripts/raid_vehicle.gd")
+const RideBike := preload("res://scripts/ride_bike.gd")
 const PickupSpawner := preload("res://scripts/pickup_spawner.gd")
-const PlacesScript := preload("res://scripts/places.gd")  # home_id
 const Shelter := preload("res://scripts/plots/plots_shelter.gd")  # where you live (#830)
 const Sheds := preload("res://scripts/plots/plots_sheds.gd")  # where you burn and strip cables (#832)
 const Build := preload("res://scripts/plots/plots_build.gd")  # the ruin with a price, and the shed you put up there (#834)
@@ -173,24 +171,11 @@ func _retro() -> void:
 	mat.set_shader_parameter("strength", float(cfg["dither"]))
 	r.call("_apply")
 
-# The bike you came on: solid, and E on it goes home. The same parts as at a raid's exit, without the raid.
+# The bike by the gate: solid, and E sits you on it (#1178, ride_bike.gd builds "Vehicle", "VehicleLook" and "BikeRide").
+# It was a door home until the plots became home (#836) and that door only loaded this place again.
 func _bike() -> void:
 	var v: Dictionary = _cfg["vehicle"]
-	var where := Vector3(v["at"][0], 0, v["at"][1])
-	var turn := Basis(Vector3.UP, deg_to_rad(float(v["yaw"])))
-	var size: Vector3 = RaidVehicle.size(v["kind"])
-	_body("Vehicle", _box(size), Transform3D(turn, where + Vector3.UP * size.y * 0.5))
-	var look := RaidVehicle.build(v["kind"])
-	look.name = "VehicleLook"
-	look.transform = Transform3D(turn, where)
-	add_child(look)
-	var door: Node3D = DoorScript.new()
-	door.name = "BikeDoor"
-	door.position = where + Vector3.UP
-	door.set("target_place", PlacesScript.home_id)
-	door.set("prompt_text", String(v["text"]))
-	door.set("max_distance", 3.0)
-	add_child(door)
+	RideBike.stand(self, Transform3D(Basis(Vector3.UP, deg_to_rad(float(v["yaw"]))), Vector3(v["at"][0], 0, v["at"][1])))
 
 # The site has no floor items of its own; this only puts back what you dropped here on an earlier visit.
 func _drops() -> void:
