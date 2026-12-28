@@ -13,6 +13,7 @@ const RaidVehicle := preload("res://scripts/raid_vehicle.gd")
 const FoldingBike := preload("res://scripts/folding_bike.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
 const BikeTow := preload("res://scripts/bike_tow.gd")
+const BikeHands := preload("res://scripts/bike_hands.gd")
 
 const GROUP := "ride_bike"
 const G := 9.81                          # the real one: the lean is what a real rider needs, whatever the game's gravity
@@ -24,6 +25,7 @@ var solid: StaticBody3D     # the standing bike's box; off while it is ridden (t
 var look: Node3D            # the model, RaidVehicle.build("bike")
 var seat: InteractableScript
 var rider: CharacterBody3D = null
+var hands: Node3D = null    # both hands on the bar and the torch strapped to it, while ridden (#1181, bike_hands.gd)
 var tow: RefCounted = null  # the scrap cart on the hook (#1179, bike_tow.gd); null = none
 var speed := 0.0            # m/s along where the bike points; minus = pushed back with the feet
 var steer := 0.0            # radians the bar is turned, plus = left
@@ -164,6 +166,7 @@ func mount(player: Node3D) -> bool:
 	seat.transform = look.transform
 	seat.prompt_text = String(cfg["text"]["dismount"])
 	_dress(true)
+	hands = BikeHands.put_on(look, body, cfg)
 	var wheel: Dictionary = cfg["frontWheel"]
 	var ball := SphereShape3D.new()
 	ball.radius = float(wheel["radius"])
@@ -215,6 +218,8 @@ func dismount(forced := false) -> bool:
 	var size := RaidVehicle.size("bike")
 	var ahead := -body.global_basis.z
 	var at := Transform3D(Basis(Vector3.UP, body.rotation.y + QUARTER), body.global_position + ahead * float(cfg["seatBackM"]))
+	if is_instance_valid(hands):
+		hands.call("take_off")
 	look.reparent(_look_home, false)
 	look.global_transform = at
 	_dress(false)

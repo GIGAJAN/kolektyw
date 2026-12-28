@@ -6,6 +6,8 @@
 #   the link, only while the cart is hitched: a short thick water pipe lashed along the cart's handle with two wide
 #     wraps of inner tube and a wire twist, elbowed towards the bike and nearly level, its end hammered flat and holed
 #     to drop over the nail.
+#   the torch's strap, only while somebody rides (#1181, bike_hands.gd lays the torch across the bar): two turns of
+#     inner tube round the torch and the bar and a twist of wire. It is drawn with the bracket, as one mesh.
 # The bracket is built in the bike's space (+X forward, y 0 the ground), the link in the cart's (handle towards +Z).
 # The nail stands on the line the cart turns about (bike.json TOW.hitchBackM), so the holed end stays on it at any fold.
 # Geometry and picture pieces come from folding_bike.gd's own patch builder, so the pixels are as fat as the bike's.
@@ -26,7 +28,7 @@ const FOOT_BOLT := Vector2(-0.037, 0.207)   # z, y: the one bolt that holds the 
 
 enum { FLAT, UPRIGHT, ROD, LEAF, BARREL, NAIL, NUT, THREAD, PIPE, TAB, RUBBER, RUBBER_PATCHED, WIRE }
 
-static var _cache := {}     # "bracket", "link": ArrayMesh; "patches": for the painter
+static var _cache := {}     # "bracket", "link", "strap", "bracket_strap": ArrayMesh; "patches": for the painter
 
 # ---- what the game calls ----
 
@@ -63,8 +65,14 @@ static func link(bike_model: Node3D, cart: Node3D) -> Node3D:
 	mi.call("pose")
 	return mi
 
+# The strap that holds the rider's torch on the bar: shown or not. It rides in the bracket's own mesh (no draw call more).
+static func strap(bike_model: Node3D, on: bool) -> void:
+	var mi := bike_model.get_node_or_null("Look/Hitch") as MeshInstance3D if bike_model != null else null
+	if mi != null:
+		mi.mesh = _mesh("bracket_strap" if on else "bracket")
+
 static func triangles() -> Dictionary:
-	return {"bracket": _count(_mesh("bracket")), "link": _count(_mesh("link"))}
+	return {"bracket": _count(_mesh("bracket")), "link": _count(_mesh("link")), "strap": _count(_mesh("strap"))}
 
 static func _count(m: ArrayMesh) -> int:
 	return (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
@@ -98,6 +106,8 @@ static func _build() -> void:
 	_bracket(t)
 	var split: int = t.patches.size()
 	_link(t)
+	var split2: int = t.patches.size()
+	_strap(t)
 	t._pack()
 	var rows := 0
 	for q: Dictionary in t.patches:
@@ -106,10 +116,10 @@ static func _build() -> void:
 		push_error("bike hitch: the picture is too small (%d of %d rows)" % [rows, ROWS])
 	var all: Array = t.patches
 	for i in all.size():
-		all[i]["of"] = "bracket" if i < split else "link"
+		all[i]["of"] = "bracket" if i < split else "link" if i < split2 else "strap"
 	_cache["patches"] = all
-	for which: String in ["bracket", "link"]:
-		t.patches = all.filter(func(q: Dictionary) -> bool: return q["of"] == which)
+	for which: String in ["bracket", "link", "strap", "bracket_strap"]:
+		t.patches = all.filter(func(q: Dictionary) -> bool: return q["of"] in which.split("_"))
 		# the bike's builder lays UVs out for a square picture; ours is a strip of its top rows
 		var arrays := (t.mesh() as ArrayMesh).surface_get_arrays(0)
 		var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
@@ -184,6 +194,23 @@ static func _link(t: RefCounted) -> void:
 	# and between them a turn of fence wire, its two ends twisted together with pliers and left sticking out
 	t._grid(WIRE, [_wrap(rng, -0.132, 0.006, 0.001), _wrap(rng, -0.126, 0.007, 0.001)], true)
 	t._tube(WIRE, [Vector3(-0.129, 0.879, 0.740), Vector3(-0.121, 0.899, 0.730), Vector3(-0.136, 0.921, 0.736)], [0.0024, 0.0022, 0.0016], 3)
+
+# Round the torch lying across the bar (bike_hands.gd TORCH_AT) and under the bar: bike space.
+static func _strap(t: RefCounted) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED + 7
+	var turn := func(x: float, slant: float, out: float) -> Array:
+		var ring := []
+		for q: Vector2 in [Vector2(0.055, 0.9625), Vector2(0.0725, 0.953), Vector2(0.0735, 0.930), Vector2(0.066, 0.899), Vector2(0.048, 0.894), Vector2(0.036, 0.922), Vector2(0.0375, 0.953)]:
+			var o := (q - Vector2(0.055, 0.935)).normalized() * (out + rng.randf_range(0.0, 0.002))
+			ring.append(Vector3(x + slant * (q.y - 0.93) / 0.03 + rng.randf_range(-0.0012, 0.0012), q.y + o.y, q.x + o.x))
+		ring.append(ring[0])
+		return ring
+	t._grid(RUBBER, [turn.call(0.226, 0.006, 0.0015), turn.call(0.248, -0.004, 0.0015)], true)
+	t._grid(RUBBER, [turn.call(0.243, -0.007, 0.004), turn.call(0.264, 0.005, 0.0035)], true)
+	t._grid(RUBBER, [[Vector3(0.246, 0.900, 0.050), Vector3(0.262, 0.899, 0.060)], [Vector3(0.243, 0.868, 0.046), Vector3(0.255, 0.862, 0.058)]], false)
+	t._grid(WIRE, [turn.call(0.289, 0.004, 0.0008), turn.call(0.2945, 0.005, 0.0008)], true)
+	t._tube(WIRE, [Vector3(0.292, 0.963, 0.056), Vector3(0.298, 0.979, 0.064), Vector3(0.287, 0.992, 0.060)], [0.0022, 0.002, 0.0015], 3)
 
 # One turn round the handle's grip and the pipe beside it, at `x`; `slant` = how far it runs askew, `out` = how loose.
 static func _wrap(rng: RandomNumberGenerator, x: float, slant: float, out: float) -> Array:
