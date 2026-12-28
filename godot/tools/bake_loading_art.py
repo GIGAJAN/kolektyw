@@ -64,6 +64,7 @@ class Picture:
         self.depth = ((d[..., 0] + d[..., 1] / 255) / 255) ** 2 * cfg["far"]
         self.sky = d[..., 0] >= 254
         self.world = self._world()
+        self.root = ROOT
 
     def layer(self, name, signs=False):
         a = np.array(Image.open(self.dir / f"{name}.png").convert("RGB"))
@@ -150,6 +151,8 @@ class Picture:
         h = p["haze"]
         k = self.steps((self.depth - h["fromM"]) / (h["toM"] - h["fromM"]), h["steps"]) * h["max"]
         c = c + (col(p["sky"]["mid"]) * 0.55 - c) * k[..., None]
+        if "garden" in p:
+            return self.garden.in_place(c, sky)
         if "windows" in p:
             c = self.dim_windows(c, self.layer("albedo"))
         return np.where(self.sky[..., None], sky, c)
@@ -392,6 +395,7 @@ class Picture:
             dusk = b["duskMost"] * (0.35 + 0.65 * fbm(self.px / 16, self.py / 4, self.p["seed"] + 97)) * (1 - step(345, 432, self.py) * 0.7)
             dark = dark + (col(b["dusk"]) - dark) * (dusk * step(b["from"], b["black"], self.py))[..., None]
         k = self.steps(k * side, 12)[..., None]
+        k = np.maximum(k, b.get("keep", 0))  # what lies in the dark can still be guessed
         return dark + (c - dark) * k
 
     def to_palette(self, c):

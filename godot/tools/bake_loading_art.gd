@@ -3,6 +3,7 @@
 #   python godot/tools/quiet.py --resolution 768x432 -s res://tools/bake_loading_art.gd -- <place> <folder for the layers> [views=<name,name>]
 # views= : only looks for a camera: one plain picture of each view in "scout" of data/loading_art.json ({name: {at, fov}}, add it while looking).
 # Layers of a picture: albedo (paint without light), empty (the same without the people), depth, and one lit picture for every entry of "lights" (that light alone, hard shadows).
+# With "stage3d" (the allotments) tools/loading_garden_stage.gd first lays the place out anew, and one more layer, ids, says which pixel belongs to what.
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -63,6 +64,10 @@ func _run() -> void:
 			gone.visible = false
 	for f: Dictionary in cfg.get("figures", []):
 		_put(f)
+	var garden: RefCounted = null
+	if cfg.has("stage3d"):  # a place that has to be laid out anew for its picture
+		garden = (load("res://tools/loading_garden_stage.gd") as GDScript).new()
+		garden.call("build", _scene, cfg["stage3d"])
 	root.disable_3d = false
 	var only := ""
 	for a in args:
@@ -92,6 +97,9 @@ func _run() -> void:
 		(_scene.find_child(String(f["node"]), true, false) as Node3D).visible = false
 	root.debug_draw = Viewport.DEBUG_DRAW_UNSHADED
 	await _shot("empty")
+	if garden != null:
+		garden.call("show_ids", _scene)
+		await _shot("ids")
 	_end()
 
 # The farm never comes back from quit() with software Vulkan; every picture is on the disk by now.
