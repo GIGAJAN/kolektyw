@@ -151,6 +151,8 @@ def works(c, tag="wall", **o):
     c.n = noise
     if tag == "wall" and o.get("works"):                           # through the foundry's own door: it takes the kit's sharpening back
         return F.foundry(c, "works_wall", **o)
+    if tag == "sill" and o["place"].look.get("sills") == "cast":
+        return coping(c)
     if tag in OWN:
         return OWN[tag](c, **o)
     rgb = F.foundry(c, tag, **o)

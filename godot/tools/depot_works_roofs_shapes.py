@@ -1,6 +1,6 @@
-"""The roofs of the boiler works and the power station and the tall chimney of depot 6 (#1175), baked by bake_depot_props.py:
+"""The roofs of the boiler works, the power station and its control room and the tall chimney of depot 6 (#1175), baked by bake_depot_props.py:
 
-  python godot/tools/bake_depot_props.py - roofs_chimney roofs_kotlarnia roofs_elektrownia
+  python godot/tools/bake_depot_props.py - roofs_chimney roofs_kotlarnia roofs_elektrownia roofs_nastElek
 
 Sizes come from data/depot6/works.json, the look from data/depot6/works_roofs.json (which explains every number). Look only: the colliders
 are the old flat boxes and the straight cylinder. The game still draws a plain roof under each shape, so no gap here ever shows the sky.
@@ -389,8 +389,8 @@ class Flat(Roofs):
         """Map metres along a wall -> metres to the right of its middle, seen from outside."""
         return {"N": m - self.c[0], "S": self.c[0] - m, "E": self.c[2] - m, "W": m - self.c[2]}[name]
 
-    def edge4(self, name, F, half):
-        """One side of the cornice. Every line of its profile runs on to the mitre at both corners."""
+    def edge4(self, name, F, half, stop=(None, None)):
+        """One side of the cornice. Every line of its profile runs on to the mitre at both corners, or to `stop` (metres from the middle)."""
         d, r = self.d, self.r
         cast = np.linspace(-1, 1, 6)[1:-1] * half
         wob = {(i, k): (r.uniform(-0.005, 0.005), r.uniform(-0.005, 0.005)) for i in range(len(d["cornice"])) for k in range(4)}
@@ -410,15 +410,18 @@ class Flat(Roofs):
                 across = A(q[0] - p[0], q[1] - p[1])
                 n = F.out * across[1] - UP * across[0]
                 self.sheet([rows[i + 1], rows[i]], tag, n, dens if i < len(points) - 1 - last else 24, step=i)
-        profile(d["cornice"], "cast", cast, 48, last=1)
+        profile(d["cornice"], "cast", cast, 48, *stop, last=1)
         gaps = sorted(tuple(sorted((self.along(name, a), self.along(name, b)))) for s, a, b in d["tin_gone"] if s == name)
         bent = [(self.along(name, m), k) for s, m, k in d["tin_bent"] if s == name]
         push = lambda u: sum(k for m, k in bent if abs(u - m) < 1e-6)
         edges = [None] + [v for g in gaps for v in g] + [None]
         for a, b in zip(edges[::2], edges[1::2]):
+            a, b = stop[0] if a is None else a, stop[1] if b is None else b
             lo, hi = -half if a is None else a, half if b is None else b
             inner = sorted([u for u in np.linspace(-half, half, 5)[1:-1] if lo + 0.5 < u < hi - 0.5 and all(abs(u - m) > 0.8 for m, _ in bent)] + [m + k for m, _ in bent for k in (-0.35, 0, 0.35) if lo < m < hi])
             profile(d["tin"], "flashing", inner, 40, a, b, push, still=True)
+        if "dentils" not in d:
+            return
         w, y0, y1, out, every = d["dentils"]
         long = half + 0.25
         n = round((2 * long - w) / every)
@@ -450,6 +453,70 @@ class Flat(Roofs):
                 self.turned(at(h + 0.04) + A(k * 0.12, 0, 0), A(1, 0, 0), ax, A(0, 0, 1), (0.012, 0.08, 0.015), "iron", "tb", 24)
 
 
+# ---------------------------------------------------------------- its control room: low, a stepped concrete eave on the two free sides
+
+class Leaning(Flat):
+    """A flat roof against higher neighbours: the eave only goes along the free sides (N and E), the tar paper is turned up the walls of the others."""
+    def make(self):
+        d = self.d
+        x0, x1, z0, z1 = self.b["rect"]
+        at = self.open("roof", Place("N", 0.0, 0.0, foot=0.0, top=12.0))
+        self.c = A(at[2], 0, at[4])
+        X, Z = (x1 - x0) / 2, (z1 - z0) / 2
+        self.y = self.b["h"] + load("works")["roofT"] + 0.005
+        self.out = d["tin"][3][0] - 0.02                           # the tin laps over the edge of the tar paper
+        self.top(at)
+        #   side: middle of the wall, to the right seen from outside, half its length, where it stops (None = goes round the corner)
+        for name, mid, right, half, stop in (("N", A(0, 0, Z), A(1, 0, 0), X, (-X - d["butt"][0], None)), ("E", A(X, 0, 0), A(0, 0, -1), Z, (None, Z + d["butt"][1]))):
+            F = Side(name, mid, right, half, (0, 0))
+            self.edge4(name, F, half, stop)
+        self.end(Side("N", A(0, 0, Z), A(1, 0, 0), X, (0, 0)), -X - d["butt"][0])
+        self.upturn(X, Z)
+
+    def lie(self, x, z):
+        """Height of the roof: it falls a little to the free corner, less than the tin stands up, with hollows between."""
+        X, Z = (self.b["rect"][1] - self.b["rect"][0]) / 2, (self.b["rect"][3] - self.b["rect"][2]) / 2
+        e = np.clip(min(X + self.out - x, Z + self.out - z, x + X, z + Z) / 1.2, 0, 1)
+        return self.y + self.d["dip"] * e * (0.6 + 0.4 * np.sin(x * 1.1 + 1.0) * np.cos(z * 0.9))
+
+    def top(self, at):
+        d = self.d
+        x0, x1, z0, z1 = self.b["rect"]
+        w, h = x1 - x0 + self.out, z1 - z0 + self.out
+        xs, zs = np.linspace(0, w, 5), np.linspace(0, h, 5)
+        P = lambda u, v: (lambda x, z: (A(x, self.lie(x, z), z), UP, (u, BASE + v)))(u + x0 - at[2], v + z0 - at[4])
+        mid = lambda x, z: (x - x0, z - z0)
+
+        def mesh(emit):
+            for a, b in zip(xs, xs[1:]):
+                for e, f in zip(zs, zs[1:]):
+                    emit([P(a, e), P(b, e), P(b, f)])
+                    emit([P(a, e), P(b, f), P(a, f)])
+        s = d["soot"]
+        self.face(self.F, (0.0, w, BASE, BASE + h), "tar", mesh, dens=40, patches=[(*mid(*q[:2]), *q[2:]) for q in d["patches"]], puddles=[(*mid(*q[:2]), q[2]) for q in d["puddles"]],
+                  vents=[], soot=(*mid(*s["at"]), s["r"], *s["wind"]))
+
+    def end(self, F, u):
+        """The end of the eave beside the neighbour's pier: what stands out further than the pier is shut."""
+        for q in self.d["end"]:
+            self.quad(*[F.flat(u, y, out) for out, y in q], "cast", 40, face=-F.right)
+
+    def upturn(self, X, Z):
+        """Tar paper turned up against the higher walls, round what stands out of them."""
+        gap, r = 0.02, self.r
+        line = [A(x - self.c[0], 0, z - self.c[2]) for x, z in self.d["upturn"]]
+        for p, q in zip(line, line[1:]):
+            long = np.linalg.norm(q - p)
+            n = max(1, round(long / 1.4))
+            t = (q - p) / long
+            inn = A(-t[2], 0, t[0])                                # the walls lie to the right of the way: from north to south, then east
+            pts = [p + (q - p) * i / n + inn * gap for i in range(n + 1)]
+            high = [self.y + 0.22 + r.uniform(-0.025, 0.025) for _ in pts]
+            low = lambda k: A(k[0], max(self.y + 0.004, self.lie(k[0], k[2]) + 0.004), k[2])
+            self.sheet([[k + UP * h for k, h in zip(pts, high)], [low(k) + UP * 0.05 for k in pts]], "strip", inn, 40)
+            self.sheet([[low(k) + UP * 0.05 for k in pts], [low(k + inn * 0.2) + UP * 0.008 for k in pts]], "strip", UP + inn * 0.3, 40)
+
+
 def chimney(S):
     Chimney(S, "chimney").build()
 
@@ -460,3 +527,7 @@ def kotlarnia(S):
 
 def elektrownia(S):
     Flat(S, "elektrownia").build()
+
+
+def nastElek(S):
+    Leaning(S, "nastElek").build()

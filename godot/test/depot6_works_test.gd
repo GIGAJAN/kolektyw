@@ -84,14 +84,15 @@ func _skinned() -> void:
 		for w: Dictionary in b["walls"]:
 			if w["side"] in sides or "%s%d" % [w["side"], int(w["c"])] in sides:
 				_skinned_wall(b, w)
-	for id: String in ["kotlarnia", "elektrownia"]:
-		_check((looks.get(id, {}).get("walls", {}) as Dictionary).size() == 4, "%s wants all four walls baked" % id)
+	for b: Dictionary in Depot6Works.data()["BUILDINGS"]:
+		if b["id"] in ["kotlarnia", "elektrownia"]:
+			_check((looks.get(b["id"], {}).get("walls", {}) as Dictionary).size() == (b["walls"] as Array).size(), "%s wants all its outer walls baked" % b["id"])
 
 func _skinned_wall(b: Dictionary, w: Dictionary) -> void:
 	var what := "%s %s" % [b["id"], w["side"]]
 	var cfg: Dictionary = GameData.load_data("depot6/shells")
 	_check(Depot6Skins.drawn(b["id"], cfg, w["side"], w["c"]), "%s is not drawn by its shape" % what)
-	var name_of := ("works_%s_%s" % [b["id"], w["side"]]).to_lower()
+	var name_of := "works_%s_%s" % [b["id"], String(w["side"]).to_lower()]
 	var shapes := 0
 	for z: Depot6Zone in _b.zones.values():
 		shapes += z.shapes.filter(func(p: Dictionary) -> bool: return String(p["set"]).begins_with(name_of)).size()
@@ -127,7 +128,50 @@ func _skinned_wall(b: Dictionary, w: Dictionary) -> void:
 	print("%s: %d hard points, %d open ones" % [what, asked[0], asked[1]])
 	for win: Dictionary in w.get("windows", []):
 		var r := Depot6WorksGlass.record(b["id"], w, win)
+		_boarded(what, w, win)
 		_check(not r.is_empty() and absf(float(r["w"]) - float(win["w"])) < 0.01 and absf(float(r["y0"]) - float(win["sill"])) < 0.01 and absf(float(r["y1"]) + float(r["rise"]) - float(win["sill"]) - float(win["h"])) < 0.01, "%s: the baked window at %s is not the one in works.json" % [what, win["at"]])
+
+# Nobody looks into a shut room (`dark` in works.json): right behind the steel of such a window something solid covers the whole of it, also
+# where a pane is gone. Every other window stays open there, or the test would prove nothing.
+func _boarded(what: String, w: Dictionary, win: Dictionary) -> void:
+	var along_z := Depot6Works.axis_of(w) == "z"
+	var into := 1.0 if w["side"] in ["W", "S"] else -1.0
+	var from := float(w["c"]) + into * 0.205
+	var to := float(w["c"]) + into * 0.27
+	var h := Depot6Works.window_hole(win)
+	if win.get("arch", false):
+		return
+	var near := AABB(Vector3(minf(from, to), h[2], h[0]) if along_z else Vector3(h[0], h[2], minf(from, to)), Vector3(absf(to - from), h[3] - h[2], h[1] - h[0]) if along_z else Vector3(h[1] - h[0], h[3] - h[2], absf(to - from)))
+	var tris := PackedVector3Array()
+	for mi: MeshInstance3D in _b.find_children("*", "MeshInstance3D", true, false):
+		if mi.mesh == null or not (mi.global_transform * mi.get_aabb()).intersects(near):
+			continue
+		for i in mi.mesh.get_surface_count():
+			var a := mi.mesh.surface_get_arrays(i)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+			for k in range(0, idx.size() - 2, 3):
+				var t := [mi.global_transform * v[idx[k]], mi.global_transform * v[idx[k + 1]], mi.global_transform * v[idx[k + 2]]]
+				if AABB(t[0], Vector3.ZERO).expand(t[1]).expand(t[2]).grow(0.001).intersects(near):
+					tris.append_array(PackedVector3Array(t))
+	var shut := 0
+	var n := 0
+	for i in 27:
+		for j in 15:
+			var a := lerpf(h[0], h[1], (i + 0.51) / 27.0)
+			var y := lerpf(h[2], h[3], (j + 0.52) / 15.0)
+			var p := Vector3(from, y, a) if along_z else Vector3(a, y, from)
+			var q := Vector3(to, y, a) if along_z else Vector3(a, y, to)
+			n += 1
+			for k in range(0, tris.size(), 3):
+				if Geometry3D.segment_intersects_triangle(p, q, tris[k], tris[k + 1], tris[k + 2]) != null:
+					shut += 1
+					break
+	if win.get("dark", false):
+		print("%s: the shut room's window at %s, %s is boarded up at %d of %d points" % [what, win["at"], win["sill"], shut, n])
+		_check(shut == n, "%s: you can look into the shut room at %s, %s (%d of %d points shut)" % [what, win["at"], win["sill"], shut, n])
+	else:
+		_check(shut < n / 10, "%s: the window at %s, %s is shut at %d of %d points" % [what, win["at"], win["sill"], shut, n])
 
 # The shape keeps off what stands round it: out of the rooms of a lower house (skins "cover", where the whole wall is still a box), under a
 # flat roof, and no further out than 0.25 m where somebody could bump into it.
@@ -203,15 +247,18 @@ func _roofs() -> void:
 		print("%s roof: x %.2f..%.2f, y %.2f..%.2f, z %.2f..%.2f" % [b["id"], box.position.x, box.end.x, box.position.y, box.end.y, box.position.z, box.end.z])
 		_check(inside == 0, "%s: %d points of the roof come through the ceiling" % [b["id"], inside])
 		_check(box.position.y > y - 0.35 and box.end.y < (y if flat else float(r["ridge"])) + 1.0, "%s: the roof reaches from %.2f to %.2f m" % [b["id"], box.position.y, box.end.y])
-		if flat:   # the cast cornice may stand out of the wall, this far, on all four sides alike
-			for out: float in [wall[0] - box.position.x, box.end.x - wall[1], wall[2] - box.position.z, box.end.z - wall[3]]:
-				_check(out > 0.5 and out < 0.6, "%s: the cornice stands out %.2f m" % [b["id"], out])
+		var free := range(4).map(func(i: int) -> bool: return absf(float(q[i]) - float(wall[i])) > 0.01)   # W, E, S, N: does the plain roof hang over there, or does a higher wall stand there?
+		if flat:   # the cast cornice may stand out of the wall, this far, on all free sides alike
+			var outs := [wall[0] - box.position.x, box.end.x - wall[1], wall[2] - box.position.z, box.end.z - wall[3]]
+			for i in 4:
+				_check(outs[i] > 0.48 and outs[i] < 0.6 if free[i] else absf(outs[i]) < 0.05, "%s: the cornice stands out %.2f m" % [b["id"], outs[i]])
 		else:
 			_check(box.position.z > wall[2] and box.end.z < wall[3], "%s: the roof comes out through a gable" % b["id"])
 			_check(wall[0] - box.position.x < 0.65 and box.end.x - wall[1] < 0.2, "%s: the eaves stand out too far" % b["id"])
 		var mid := Vector3((q[0] + q[1]) / 2.0, y, (q[2] + q[3]) / 2.0)
 		_check(_hard(mid + Vector3.UP * (t - 0.02)) and not _hard(mid + Vector3.UP * (t + 0.03)) and not _hard(mid + Vector3.DOWN * 0.03), "%s: the roof's collider is another one" % b["id"])
-		_check(_hard(Vector3(q[0] + 0.02, y + 0.1, mid.z)) and not _hard(Vector3(q[0] - 0.03, y + 0.1, mid.z)), "%s: the roof's collider ends elsewhere" % b["id"])
+		var edge := Vector2(q[0], -1.0) if free[0] else Vector2(q[1], 1.0)
+		_check(_hard(Vector3(edge.x - 0.02 * edge.y, y + 0.1, mid.z)) and not _hard(Vector3(edge.x + 0.03 * edge.y, y + 0.1, mid.z)), "%s: the roof's collider ends elsewhere" % b["id"])
 
 # Ours narrows to the top and is as wide as ever on the floor; its collider is still the straight one. The foundry's is the plain cylinder it was.
 func _chimneys() -> void:

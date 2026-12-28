@@ -18,13 +18,14 @@ from cellar_props_kit import MATS
 from depot_canteen_shapes import A, UP
 import depot_works_paint as paint
 from depot_foundry_paint import Place
-from depot_foundry_shapes import COURSE, DENS, HALF, HW, OUT, REACH, THICK, Window, course, patch
+from depot_foundry_shapes import COURSE, DENS, GLASS, HALF, HW, OUT, REACH, THICK, Window, course, patch
 from depot_foundry_sides import Sides
 
 MATS["works"] = paint.works
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "depot6")
 PROUD = 0.004                                                      # brick stands this much over the game's strip behind it: no two faces in one plane
 LINTEL = {"gate": 0.42, "door": 0.26}
+WIDE = 6                                                           # a window with more panes side by side than this is a band
 
 
 def load(name):
@@ -60,7 +61,7 @@ class Works(Sides):
         self.w = find(self.building["walls"], key)
         self.look = dict(looks, **looks["walls"].get(key, {}))
         self.mates = [(find(self.building["walls"], k), look.get("from")) for k, look in looks["walls"].items()]
-        self.lid = -PROUD if self.look.get("cornice") else PROUD   # under a flat roof the wall ends a hair below its slab
+        self.lid = -PROUD if "cornice" in self.look else PROUD      # under a flat roof the wall ends a hair below its slab ([] = the roof brings its own eave)
         self.SEED = [self.look["seed"], sum(map(ord, key))]
         Sides.__init__(self, S)
 
@@ -176,7 +177,7 @@ class Works(Sides):
         rows = [[r.choice(list("gcpo"), p=[g["smashed"], g["cracked"], g["papered"], 1 - g["smashed"] - g["cracked"] - g["papered"]]) for _ in range(w.cols)] for _ in range(w.rows)]
         if r.random() < g["tin"]:
             cw, rh = (w.u1 - w.u0) / w.cols, (w.y1 - w.y0) / w.rows
-            n, m, left = max(1, w.cols - 1), min(2, w.rows), r.random() < 0.5
+            n, m, left = max(1, w.cols - 1) if w.cols <= WIDE else 3, min(2, w.rows), r.random() < 0.5
             w.tin = [(-0.02 if left else (w.cols - n) * cw + 0.02, w.rows, -0.05, n * cw, m * rh + 0.05, r.uniform(-3, 3), 2 if left else 3)]
             for j in range(w.rows - m, w.rows):
                 for i in range(n) if left else range(w.cols - n, w.cols):
@@ -188,6 +189,15 @@ class Works(Sides):
         P, r = self.place, self.r
         P.runs += [(w.u0 - 0.02, w.y0 - 0.05, r.uniform(1.0, 2.6), 0.15, 0.95), (w.u1 + 0.05, w.y0 - 0.05, r.uniform(1.0, 3.2), 0.17, 1.0)]
         P.rust += [(w.u0 + r.uniform(0.2, 0.8) * (w.u1 - w.u0), w.y0 - 0.1, r.uniform(0.6, 1.3), 0.055)]
+
+    def soldiers(self, w):
+        """Over a band of windows no bricks on end but one long cast beam (its place in the picture: lintel() in the paint)."""
+        if w.cols <= WIDE:
+            return Sides.soldiers(self, w)
+        a, b, y0, y1, o = w.u0 - 0.22, w.u1 + 0.22, w.y1, w.y1 + 2 * COURSE, dict(at=w.y1, burst=False)
+        self.bar((a, y0, 0.0), (b, y1, 0.045), "lintel", "kb", dens=56, **o)
+        self.quad(A(a, y0, 0.045), A(b, y0, 0.045), A(b, y0, GLASS), A(a, y0, GLASS), "lintel", 40, face=(0, -1, 0), **o)
+        self.solid((a, y0, 0.0), (b, y1, 0.045))
 
     def glaze(self, q, i):
         lo, hi = self.span(q["at"] - q["w"] / 2, q["at"] + q["w"] / 2)
@@ -202,7 +212,9 @@ class Works(Sides):
         if w.rows > 4 and r.random() < 0.6:
             w.lone = (int(r.integers(2, w.rows - 1)),)
         a, b = -0.12, q["w"] + 0.12
-        if r.random() < 0.65:                                      # a brick or two of the sill gone
+        if self.look.get("sills") == "cast":                       # one cast slab, a corner of it off now and then
+            w.ends = [(a, b - (r.uniform(0.05, 0.11) if r.random() < 0.4 else 0.0))]
+        elif r.random() < 0.65:                                    # a brick or two of the sill gone
             m = r.uniform(0.35, 0.75) * q["w"]
             w.ends = [(a, m), (m + r.uniform(0.2, 0.32), b)]
         else:
@@ -221,7 +233,7 @@ class Works(Sides):
         y0 = self.foot - 0.05 if o["y"] <= self.foot else float(o["y"])
         w = Window(o["kind"], (lo + hi) / 2, float(o["w"]), y0, float(o["y"] + o["top"]), 0.0, 1, 1, "o", 0)      # only its hole and the bricks gone beside it
         w.notches = self.notches(max(y0, self.foot + 0.1), w.y1, 1) if o["kind"] == "gate" else []
-        w.beam = LINTEL[o["kind"]]
+        w.beam = self.look.get("lintel", LINTEL)[o["kind"]]
         w.floor = y0 > self.foot
         return w
 
@@ -241,9 +253,9 @@ class Works(Sides):
         W = [self.glaze(q, i + 1) for i, q in enumerate(w.get("windows", []))]
         G = [self.opening(o) for o in w.get("openings", []) if self.shown(self.u(o["at"]), o["y"] + o["top"])]
         self.gates = G
-        y0, y1 = L["belt"]
+        bands = [q[:2] for q in (L.get("belt"), L.get("cast_belt")) if q]
         self.keep = self.blocked + lamps + [(q.u0 - 0.36, q.u1 + 0.36, q.y0 - 0.2, q.y1 + q.rise + 0.35) for q in W] + [(q.u0 - 0.36, q.u1 + 0.36, q.y0 - 0.2, q.y1 + q.beam + 0.05) for q in G]
-        self.keep += [(0.0, 0.7, 0.0, self.ptop + 0.35), (self.wide - 0.7, self.wide, 0.0, self.ptop + 0.35), (0.0, self.wide, y0, y1)]
+        self.keep += [(0.0, 0.7, 0.0, self.ptop + 0.35), (self.wide - 0.7, self.wide, 0.0, self.ptop + 0.35)] + [(0.0, self.wide, *q) for q in bands]
         self.keep += [(a - 0.05, b + 0.05, y - 0.5, y) for a, b, y in self.steps]
         if own:
             self.keep += [(x - h - 0.03, x + h + 0.03, 0.0, self.top) for x, h in self.piers]
@@ -295,7 +307,10 @@ class Works(Sides):
         if L["teeth"]:
             self.teeth()
         self.cornice()
-        self.belt()
+        if L.get("belt"):
+            self.belt()
+        if "cast_belt" in L:
+            self.cast_belt(*L["cast_belt"])
         self.cracks(G)
         P.smoke = [(*q[:4], q[4] * L["soot"]) for q in P.smoke]
 
@@ -520,6 +535,35 @@ class Works(Sides):
                 P.runs.append((sum(holes[-1]) / 2, y0, r.uniform(2.5, 4.8), 0.22, 1.0))
                 u = holes[-1][1] + r.uniform(1.4, 3.2)
             self.band(a, b, y0, y1, y0 + 0.12, holes, [(p + 0.08, q - 0.08) for p, q in holes if r.random() < 0.6], (0.05, 0.1), hidden=[*ends, *(v for x, h in piers[1:-1] for v in (x - h, x + h))])
+
+    def cast_belt(self, y0, y1, d):
+        """A plain cast concrete belt along the whole wall, whole from end to end (a gap looks like a black hole from below). Round a corner
+        the wall along z goes on over the end of the one along x; against a pier of the neighbour in the same plane it stops a hair short."""
+        r, P, along_z, k = self.r, self.place, self.w["side"] in "EW", 0.03
+        reach = [d if along_z and self.mates_at(m) else (0.045 if self.butts[i] else 0.0) for i, m in enumerate((self.start, self.start + self.dir * self.wide))]
+        a, b = -reach[0], self.wide + reach[1]
+        n = max(2, round((b - a) / 1.7))
+        us = [a] + [a + (b - a) * (i + r.uniform(-0.1, 0.1)) / n for i in range(1, n)] + [b]
+        row = lambda y, z, wob: [A(u, y + (r.uniform(-wob, wob) if 0 < i < n else 0.0), z) for i, u in enumerate(us)]
+        back, top, low, under = row(y1, 0.0, 0), row(y1 - k, d, 0.004), row(y0, d, 0.004), row(y0, 0.0, 0)
+        o = dict(at=y0, burst=False)
+        self.sheet([back, top], "coping", (0, 1, 0.3), 40)
+        self.sheet([top, low], "lintel", (0, 0, 1), 56, **o)
+        self.sheet([low, under], "lintel", (0, -1, 0), 32, **o)
+        for u, s, i in ((a, -1, 0), (b, 1, -1)):
+            q = [back[i], top[i], low[i], under[i]]
+            self.quad(*(q if s < 0 else q[::-1]), "lintel", 40, face=(s, 0, 0), **o)
+        self.solid((a, y0, 0.0), (b, y1 - k, d - 0.01))
+        for y, long in ((y0, 3.2), (self.top, 1.0)):               # the wet runs down under it, and a little under the eave
+            u = r.uniform(0.3, 1.0)
+            while u < self.wide - 0.2:
+                if r.random() < 0.8:
+                    P.runs.append((u, y, r.uniform(0.35, 1.0) * long, r.uniform(0.13, 0.24), r.uniform(0.7, 1.0)))
+                u += r.uniform(0.5, 1.5)
+
+    def mates_at(self, m):
+        """Has the wall round this corner (map metres) a shape of its own?"""
+        return any(w["side"] in "NS" and abs(w["c"] - m) < 0.01 for w, _ in self.mates)
 
     def windows_and_gates(self):
         return [w for _, _, w in self.glazed] + self.gates

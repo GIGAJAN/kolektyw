@@ -7,7 +7,7 @@ extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 const ARCH_N := 8
-const INSET := 0.05  # the plain slab ends this far inside the baked cornice
+const INSET := 0.05  # the plain slab ends this far inside the baked cornice; where a higher neighbour stands it runs up to that wall
 
 # How the outside of this building (or "chimney") looks as baked shapes; {} = none, the plain blocks stay.
 static func look(what: String) -> Dictionary:
@@ -27,7 +27,8 @@ static func build(z: Depot6Zone, b: Dictionary, r: Dictionary, d: Dictionary, cf
 		_shapes(z, baked)
 	match String(r["kind"]):
 		"flat" when not baked.is_empty():
-			z.box(q[0] + INSET, q[1] - INSET, y, y + float(baked["inner"]), q[2] + INSET, q[3] - INSET, roof, false)
+			var over := func(i: int) -> float: return INSET if absf(float(q[i]) - float(b["rect"][i])) > 0.01 else 0.0
+			z.box(q[0] + over.call(0), q[1] - over.call(1), y, y + float(baked["inner"]), q[2] + over.call(2), q[3] - over.call(3), roof, false)
 			z.collider(q[0], q[1], y, y + t, q[2], q[3])
 		"flat":
 			z.box_cut(q[0], q[1], y, y + t, q[2], q[3], roof, Depot6Works._holes(r))

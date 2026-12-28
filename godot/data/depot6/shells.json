@@ -125,6 +125,9 @@
    {"set": "works_elektrownia_s", "piece": "wall", "only": [["S", 76]], "at": [2.5, 8, 76], "out": "S"},
    {"set": "works_elektrownia_n", "piece": "wall", "only": [["N", 93]], "at": [2.5, 8, 93], "out": "N", "cover": [-3, 3.5, 0, 10.5]},
    {"set": "works_elektrownia_w", "piece": "wall", "only": [["W", -3]], "at": [-3, 15, 84.5], "out": "W", "from": 13}
+  ]},
+  "nastElek": {"depth": 0.2, "pieces": [
+   {"set": "works_nastElek_e", "piece": "wall", "only": [["E", 3.5]], "at": [3.5, 5, 96.5], "out": "E"}
   ]}
  },
  "facade": {

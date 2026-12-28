@@ -4,6 +4,8 @@ class_name Depot6WorksGlass
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
+const BOARDS := 0.215   # m behind the wall's face: the boards of a shut room's window (`dark` in works.json) begin right behind its steel
+const BOARD_W := 0.24
 
 # The baked window that belongs to window `win` of wall `w`.
 static func record(id: String, w: Dictionary, win: Dictionary) -> Dictionary:
@@ -21,4 +23,18 @@ static func hole(id: String, w: Dictionary, win: Dictionary) -> Array:
 
 static func window(z: Depot6Zone, id: String, w: Dictionary, win: Dictionary, cfg: Dictionary, wall: String) -> void:
 	z.merge.wall_data = Vector2(float(w["y"][1]), z.wall_seed)
-	Depot6FoundryGlass.draw(z, cfg, record(id, w, win), float(Depot6Works.data()["wallT"]), z.palette_name(Depot6Zone.WEAR_WALL.get(wall, wall)))
+	var r := record(id, w, win)
+	Depot6FoundryGlass.draw(z, cfg, r, float(Depot6Works.data()["wallT"]), z.palette_name(Depot6Zone.WEAR_WALL.get(wall, wall)))
+	if win.get("dark", false):
+		_boards(z, w, r)
+
+# Nobody looks into a shut room: upright boards nailed up behind the window, every other one a little further back, all of them lapping
+# over the next and into the wall, so there is no slit between them even where a pane is gone.
+static func _boards(z: Depot6Zone, w: Dictionary, r: Dictionary) -> void:
+	var s := {"side": w["side"], "axis": Depot6Works.axis_of(w), "c": float(w["c"])}
+	var half := float(r["w"]) * 0.5 + 0.01
+	var n := maxi(2, roundi(half * 2.0 / BOARD_W))
+	for i in n:
+		var a := float(r["at"]) - half + half * 2.0 * i / n
+		var back := BOARDS + 0.018 * (i % 2)
+		Depot6Facade._b(z, s, maxf(a - 0.015, float(r["at"]) - half), minf(a + half * 2.0 / n + 0.015, float(r["at"]) + half), float(r["y0"]), float(r["y1"]) + float(r["rise"]) + 0.01, -back, -back - 0.02, "wood")
