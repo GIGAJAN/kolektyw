@@ -304,6 +304,10 @@ func _run() -> void:
 	_key(KEY_E, false)
 	if _player.get("bike") != _bike or String(_bike.get("last_note")) != String(_cfg["text"]["noRoom"]):
 		return _fail("6. got off into a wall")
+	# A guard's grip (player.on_hands_bound) takes you off all the same.
+	_player.call("on_hands_bound")
+	if _player.get("bike") != null or (_world.get_node("Vehicle").get_child(0) as CollisionShape3D).disabled:
+		return _fail("6. grabbed by a guard, but still in the saddle")
 
 	# 7. The mouse turns the head only, as far as the neck goes.
 	await _make()
