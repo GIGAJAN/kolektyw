@@ -239,7 +239,8 @@ func _bolts() -> void:
 		if d.interactable.prompt_text != text:
 			d.interactable.prompt_text = text
 
-# Opens the shut doors on the next stretch of his path, away from him. No noise for the guards: he knows it is him.
+# Opens the shut doors on the next stretch of his path, away from him. A bolted one too, from either side (he has the key): his mesh
+# leads through it, and a man who had chased you into the cellar stood behind it for good (#1165). No noise for the guards: he knows it is him.
 func _open_for(g: GuardPatrol) -> void:
 	var from := g.global_position
 	var left := float(_cfg["guardAhead"])
@@ -249,7 +250,7 @@ func _open_for(g: GuardPatrol) -> void:
 		var to := path[i] if step.length() <= left else from + step.normalized() * left
 		for k in doors.size():
 			var d := doors[k]
-			if not d.is_open() and d.only_from == 0 and _crosses(d, from, to):
+			if not d.is_open() and _crosses(d, from, to):
 				var side := d.side_away_from(g.global_position)
 				var net := NetDoors.shared(self)
 				if net != null:
