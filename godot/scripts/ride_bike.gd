@@ -12,6 +12,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const RaidVehicle := preload("res://scripts/raid_vehicle.gd")
 const FoldingBike := preload("res://scripts/folding_bike.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
+const BikeTow := preload("res://scripts/bike_tow.gd")
 
 const GROUP := "ride_bike"
 const G := 9.81                          # the real one: the lean is what a real rider needs, whatever the game's gravity
@@ -23,6 +24,7 @@ var solid: StaticBody3D     # the standing bike's box; off while it is ridden (t
 var look: Node3D            # the model, RaidVehicle.build("bike")
 var seat: InteractableScript
 var rider: CharacterBody3D = null
+var tow: RefCounted = null  # the scrap cart on the hook (#1179, bike_tow.gd); null = none
 var speed := 0.0            # m/s along where the bike points; minus = pushed back with the feet
 var steer := 0.0            # radians the bar is turned, plus = left
 var yaw_rate := 0.0         # radians a second, plus = left
@@ -82,14 +84,53 @@ func _ready() -> void:
 	seat.prompt_text = String(cfg["text"]["mount"])
 	seat.max_distance = float(cfg["mountReach"])
 	seat.add_box(size + Vector3(0.1, 0.15, 0.2), Vector3.UP * size.y * 0.55)
+	seat.set_meta(BikeTow.HITCH_META, true)   # the cart lets hands on its handle use this (scrap_cart.gd may_use)
 	add_child(seat)
 	seat.used.connect(_on_used)
 	process_priority = -1   # before the player's _process: it copies the camera to the hands' camera, so the head must be set by then
 	set_process(false)
 
 func _on_used() -> void:
-	if rider == null and Engine.get_physics_frames() >= _quiet_until:
-		mount(get_tree().get_first_node_in_group("player") as Node3D)
+	if rider != null or Engine.get_physics_frames() < _quiet_until:
+		return
+	var player := get_tree().get_first_node_in_group("player") as CharacterBody3D
+	var held: Variant = player.get("cart") if player != null else null
+	if held is CharacterBody3D:
+		hitch(held as CharacterBody3D, player)
+	else:
+		mount(player)
+
+# Standing: E on the bike means "hook the cart on" for the one who holds the cart, "get on" for anybody else.
+func _physics_process(_delta: float) -> void:
+	if rider != null:
+		return
+	var player := get_tree().get_first_node_in_group("player")
+	var hooking := tow == null and player != null and player.get("cart") != null
+	seat.prompt_text = String(BikeTow.data()["text"]["hitch"] if hooking else cfg["text"]["mount"])
+	seat.max_distance = float(BikeTow.data()["hitchReachM"] if hooking else cfg["mountReach"])   # the cart is between you and the bike
+
+# ---- the cart behind (#1179) ----
+
+# Where the bike's middle stands on the ground, and where it points: standing or ridden.
+func middle() -> Vector3:
+	return look.global_position if rider == null else rider.global_position + ahead() * float(cfg["seatBackM"])
+
+func ahead() -> Vector3:
+	var way := look.global_basis.x if rider == null else -rider.global_basis.z
+	return Vector3(way.x, 0.0, way.z).normalized()
+
+func hitch(cart: CharacterBody3D, player: CharacterBody3D) -> bool:
+	if rider != null or tow != null or cart == null:
+		return false
+	tow = BikeTow.hitch(self, cart, player)
+	_quiet_until = Engine.get_physics_frames() + 15   # the same E must not sit you on the bike
+	return tow != null
+
+# Called by the cart when E is pressed on its handle: off the hook and into that player's hands.
+func unhitch(player: Node) -> bool:
+	if tow == null:
+		return true
+	return rider == null and player is CharacterBody3D and tow.release(player as CharacterBody3D)
 
 # ---- on and off ----
 
@@ -131,6 +172,8 @@ func mount(player: Node3D) -> bool:
 	_ball.position = Vector3(0.0, float(wheel["height"]), -(back + FoldingBike.FRONT.x + FoldingBike.WHEEL - ball.radius))
 	body.add_child(_ball)
 	rider = body
+	if tow != null:
+		tow.ride(body, true)
 	speed = 0.0
 	steer = 0.0
 	yaw_rate = 0.0
@@ -153,6 +196,8 @@ func dismount(forced := false) -> bool:
 	if rider == null:
 		return false
 	var body := rider
+	if tow != null:
+		tow.ride(body, false)   # beside the bike the cart is in the way like anything else
 	_ball.disabled = true   # it is the rider who steps aside, not the wheel
 	var step: Variant = null
 	for side: float in [-1.0, 1.0]:
@@ -162,6 +207,8 @@ func dismount(forced := false) -> bool:
 			break
 	if step == null and not forced:
 		_ball.disabled = false
+		if tow != null:
+			tow.ride(body, true)
 		_note(String(cfg["text"]["noRoom"]))
 		return false
 	var size := RaidVehicle.size("bike")
@@ -244,8 +291,9 @@ func ride_tick(body: CharacterBody3D, delta: float, speed_factor: float, can_spr
 		if not _braked:
 			speed = move_toward(speed, -float(cfg["reverseSpeed"]), float(cfg["accel"]) * delta)
 	elif pedal:
-		var top := float(cfg["sprintSpeed"] if hard else cfg["cruiseSpeed"]) * speed_factor
-		speed = move_toward(speed, top, float(cfg["accel"] if speed < top else cfg["coastDecel"]) * delta)
+		var pull: float = tow.speed_share() if tow != null else 1.0   # a cart behind: slower off the mark, lower top speed
+		var top := float(cfg["sprintSpeed"] if hard else cfg["cruiseSpeed"]) * speed_factor * pull
+		speed = move_toward(speed, top, (float(cfg["accel"]) * pull if speed < top else float(cfg["coastDecel"])) * delta)
 	else:
 		speed = move_toward(speed, 0.0, float(cfg["coastDecel"]) * delta)
 
@@ -254,6 +302,8 @@ func ride_tick(body: CharacterBody3D, delta: float, speed_factor: float, can_spr
 	steer = clampf(lerpf(steer, want, 1.0 - exp(-float(cfg["steerEase"]) * delta)), -limit, limit)
 	yaw_rate = speed / float(cfg["wheelbase"]) * tan(steer)
 	lean = atan(speed * yaw_rate / G)
+	var stood := body.global_transform   # where the tick began: a cart that cannot follow takes it back
+	var speed_was := speed
 	body.rotation.y += yaw_rate * delta
 
 	var ahead := -body.global_basis.z
@@ -272,6 +322,13 @@ func ride_tick(body: CharacterBody3D, delta: float, speed_factor: float, can_spr
 		went.y = 0.0
 	var real := went.dot(along)
 	speed = clampf(real, 0.0, speed) if speed >= 0.0 else clampf(real, speed, 0.0)
+	if tow != null and not tow.follow(body, delta):
+		body.global_transform = stood
+		body.velocity = Vector3.ZERO
+		speed = 0.0
+		yaw_rate = 0.0
+		lean = 0.0
+		tow.blocked(body, delta, speed_was)
 	_mark_tick()
 	return hard and speed > 0.0
 

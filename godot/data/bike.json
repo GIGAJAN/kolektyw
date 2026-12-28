@@ -48,5 +48,25 @@
       "riding": "W: pedałuj, S: hamuj, A / D: skręt, Shift: mocniej. E: zsiądź (gdy zwolnisz).",
       "noRoom": "Nie ma gdzie zsiąść."
     }
+  },
+  "TOW": {
+    "_comment": "The scrap cart hitched behind the bike (#1179, scripts/bike_tow.gd). The cart's handle hangs on the hook, so the drawbar is as long as the cart's handle is from its axle (1.1 m, scrap_cart.gd HANDLE_Z). Test: test/bike_cart_test.gd.",
+    "hitchBackM": 0.8,
+    "_hitchBackM": "The hook: metres behind the middle of the bike, on its line. The rear tyre ends at 0.755 and the mudguard's reflector at about 0.79, so this is just behind them.",
+    "maxHitchAngleDeg": 70,
+    "_maxHitchAngleDeg": "How far the drawbar may fold against the bike (0 = the cart straight behind). A move that would fold it further is not made: the bike stops. It happens when backing up; ride forward to straighten out.",
+    "towEmptyShare": 0.85,
+    "towFullShare": 0.55,
+    "_towShare": "What is left of cruiseSpeed, sprintSpeed and accel with an empty cart behind and with a full one (60 kg); in between by the load.",
+    "hitchReachM": 3.5,
+    "_hitchReachM": "From how far E on the bike hooks the cart on: further than getting on (mountReach), because the cart is between you and the bike.",
+    "unhitchBackM": 0.5,
+    "_unhitchBackM": "Taking it off the hook rolls the cart this far back from the bike, so that you can stand at its handle.",
+    "text": {
+      "hitch": "Podczep wózek",
+      "unhitch": "Odczep wózek",
+      "noRoom": "Za rowerem nie ma miejsca na wózek.",
+      "noRoomOff": "Nie ma jak odczepić: za wózkiem ciasno."
+    }
   }
 }

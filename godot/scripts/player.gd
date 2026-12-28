@@ -117,7 +117,7 @@ var hands_free: bool:
 	get: return cart == null and bike == null and (cuffs == null or bool(cuffs.hands_free))
 
 func may_use(it: InteractableScript) -> bool:
-	return cart == null and (bike == null or it == bike.seat) and (cuffs == null or bool(cuffs.may_use(it)))
+	return (cart == null or cart.may_use(it)) and (bike == null or it == bike.seat) and (cuffs == null or bool(cuffs.may_use(it)))
 
 # A guard has grabbed you: off the ladder.
 func on_hands_bound() -> void:
