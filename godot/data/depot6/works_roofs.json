@@ -1,5 +1,5 @@
 {
-  "_comment": "The roofs of the boiler works and the power station and the tall chimney as baked shapes (#1175, tools/depot_works_roofs_shapes.py; put in the game by scripts/depot6/depot6_works_roofs.gd). Only the look: footprints, eaves, ridge and the chimney's r and h stay in works.json. shapes = where each baked piece stands: [set, piece, x, y, z, the way its front looks]. inner = how thick the plain roof is that the game still draws under the shape, so that the ceiling stays shut. A change of anything but shapes and inner wants a new bake: python godot/tools/bake_depot_props.py - roofs_chimney roofs_kotlarnia roofs_elektrownia.",
+  "_comment": "The roofs of the boiler works, the power station and its control room and the tall chimney as baked shapes (#1175, tools/depot_works_roofs_shapes.py; put in the game by scripts/depot6/depot6_works_roofs.gd). Only the look: footprints, eaves, ridge and the chimney's r and h stay in works.json. shapes = where each baked piece stands: [set, piece, x, y, z, the way its front looks]. inner = how thick the plain roof is that the game still draws under the shape, so that the ceiling stays shut. A change of anything but shapes and inner wants a new bake: python godot/tools/bake_depot_props.py - roofs_chimney roofs_kotlarnia roofs_elektrownia roofs_nastElek.",
   "chimney": {
     "_comment": "rTop = its radius at the top, sides = of the round. hoops = heights (m); every hoop hides the joint of two drums, so the bricks stay their size while the drum narrows. slipped: [which hoop, how far down, degrees askew, towards where]. crown: rings from the bottom [from, to, how far out]. rim = courses gone from the rim, side by side. soot = [where the black begins, where all is black] (m). rungs: at (degrees, 0 = east, 90 = south), from, every, gone and bent = which ones. foot = the outside begins here: below it the shaft stands in the hall, no rain and no soot.",
     "seed": 3535, "rTop": 1.15, "sides": 20, "seam": 216,
@@ -36,5 +36,18 @@
     "tin_bent": [["E", 80.9, 0.05], ["S", 5.2, 0.045], ["W", 88.4, 0.05]],
     "dentils": [0.12, 16.785, 16.99, 0.37, 0.38],
     "shapes": [["roofs_elektrownia", "roof", 2.5, 17, 84.5, "N"]]
+  },
+  "nastElek": {
+    "_comment": "The power station's control room: low between higher walls. Keys as above, but the eave (cornice, tin) goes only along N and E; no brackets. butt = how far it runs past the wall's end, [N towards the boiler works' pier, E into the power station's wall] (m); end = the four-cornered pieces ([out, y], from the upper corner at the wall) that shut its end beside that pier. upturn = the way of the tar paper turned up the higher walls, from north to south, round the power station's pier, then east [x, z]. soot = blown over the wall from the big chimney: at [x, z].",
+    "seed": 2929, "inner": 0.2, "dip": 0.02,
+    "patches": [[1.9, 97.6, 1.7, 1.1, 5, 0.85], [-1.6, 95.2, 1.1, 1.9, -4, 0.4], [2.6, 94.6, 0.9, 0.8, 9, 0.65]],
+    "puddles": [[0.4, 98.3, 1.0], [-1.2, 97.6, 0.6]],
+    "soot": {"at": [-0.6, 92.6], "r": 3.0, "wind": [0.45, 0.89]},
+    "cornice": [[0.0, 10.345], [0.07, 10.35], [0.07, 10.42], [0.18, 10.43], [0.18, 10.495], [0.48, 10.515], [0.48, 10.625], [0.2, 10.75], [0.2, 10.7]],
+    "tin": [[0.478, 10.58], [0.5, 10.583], [0.505, 10.65], [0.3, 10.763], [0.05, 10.735]],
+    "tin_gone": [], "tin_bent": [["E", 95.4, 0.045], ["N", 1.6, 0.04]],
+    "butt": [0.044, 0.01], "end": [[[0.0, 10.75], [0.07, 10.75], [0.07, 10.35], [0.0, 10.345]], [[0.07, 10.75], [0.18, 10.75], [0.18, 10.43], [0.07, 10.42]], [[0.18, 10.75], [0.48, 10.625], [0.48, 10.515], [0.18, 10.495]]],
+    "upturn": [[-3, 99.98], [-3, 93.25], [-2.35, 93.25], [-2.35, 93], [3.98, 93]],
+    "shapes": [["roofs_nastElek", "roof", 0.25, 10.5, 96.5, "N"]]
   }
 }
