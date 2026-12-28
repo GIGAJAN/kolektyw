@@ -1,0 +1,282 @@
+# Debug rides of the bike on the allotments (#1178): numbers for "does it stop, pass through, hop or shake".
+#   godot --headless --path godot --fixed-fps 60 -s res://tools/bike_debug_ride.gd -- targets     every solid thing, from four sides
+#   godot --headless --path godot --fixed-fps 144 -s res://tools/bike_debug_ride.gd -- free <csv>  a free ride; the view logged every drawn frame
+# The person's save is not written.
+extends SceneTree
+
+var scene: Node
+var player: CharacterBody3D
+var bike: Node
+
+func _initialize() -> void:
+	root.get_node("Places").set("autostart", false)
+	root.get_node("Menu").queue_free()
+	_run()
+
+func _ticks(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+func _keys_up() -> void:
+	for a in ["move_forward", "move_back", "move_left", "move_right", "sprint"]:
+		Input.action_release(a)
+
+func _put(at: Vector3, yaw: float) -> void:
+	_keys_up()
+	bike.set("speed", 0.0)
+	bike.set("steer", 0.0)
+	bike.set("yaw_rate", 0.0)
+	bike.set("lean", 0.0)
+	player.velocity = Vector3.ZERO
+	player.global_position = at
+	player.rotation.y = yaw
+
+func _box_of(co: CollisionObject3D) -> Variant:
+	var box := AABB()
+	var first := true
+	for s in co.find_children("*", "CollisionShape3D", true, false):
+		var cs := s as CollisionShape3D
+		if cs.shape == null or cs.disabled:
+			continue
+		var a: AABB = cs.global_transform * cs.shape.get_debug_mesh().get_aabb()
+		box = a if first else box.merge(a)
+		first = false
+	return null if first else box
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	var gs := root.get_node("GameState")
+	gs.save_path = "user://dbg_save.json"
+	gs.state["minutes"] = 1320.0
+	gs.state["cart_repaired"] = true
+	await process_frame
+	scene = (load("res://scenes/places/plots.tscn") as PackedScene).instantiate()
+	root.add_child(scene)
+	current_scene = scene
+	player = scene.get_node("Player") as CharacterBody3D
+	player.set_process_input(false)
+	await _ticks(30)
+	bike = scene.get_node("BikeRide")
+	if not bike.call("mount", player):
+		print("DBG FAIL: could not get on")
+		quit(1)
+		return
+	await _ticks(10)
+	if args[0] == "targets":
+		await _targets()
+	elif args[0] == "movie":
+		await _movie()
+	elif args[0] == "trace":
+		_trace = true
+		var co := scene.get_node(args[1]) as CollisionObject3D
+		var box: AABB = _box_of(co)
+		var d := Vector3(float(args[2]), 0.0, float(args[3]))
+		var mid := box.get_center()
+		var half := absf(d.x) * box.size.x * 0.5 + absf(d.z) * box.size.z * 0.5
+		await _one(args[1], co, box, Vector3(mid.x, 0.05, mid.z) + -d * (half + 5.0), d)
+	else:
+		await _free(args[1], args[2] if args.size() > 2 else "all")
+	quit(0)
+
+func _targets() -> void:
+	for b in scene.find_children("*", "CollisionObject3D", true, false):
+		var co := b as CollisionObject3D
+		if co == player or (co.collision_layer & player.collision_mask) == 0 or co is Area3D:
+			continue
+		var got: Variant = _box_of(co)
+		if got == null:
+			continue
+		var box: AABB = got
+		if box.position.y > 1.5 or box.size.x > 30.0 or box.size.z > 30.0:
+			continue
+		var mid := box.get_center()
+		for d: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.BACK, Vector3.FORWARD]:
+			var half := absf(d.x) * box.size.x * 0.5 + absf(d.z) * box.size.z * 0.5
+			var start := Vector3(mid.x, 0.05, mid.z) + d * (half + 5.0)
+			await _one(String(scene.get_path_to(co)), co, box, start, -d)
+	print("DBG TARGETS: %d runs, worst dy/tick %.3f m, worst air ticks %d, runs sliding sideways %d, runs inside a box %d (the body's own worst step %.3f m, at %s)" % [
+			_runs, _worst_view, _worst_air, _side_runs, _inside_runs, _worst_dy, _worst_at])
+
+# Totals over the `targets` rides. dy/tick = how far the eyes rise or drop in one tick (what the player sees); the body itself
+# steps onto a low obstacle at once and the view follows eased (#1183). Sideways = more than 3 ticks moving faster than
+# 0.05 m/s across where the bike points.
+var _runs := 0
+var _worst_dy := 0.0
+var _worst_view := 0.0
+var _worst_at := ""
+var _worst_air := 0
+var _side_runs := 0
+var _inside_runs := 0
+
+func _one(label: String, co: CollisionObject3D, box: AABB, start: Vector3, dir: Vector3) -> void:
+	_put(start, atan2(-dir.x, -dir.z))
+	await _ticks(3)
+	if player.test_move(player.global_transform, Vector3(0.0, 0.0, 0.0001)) or absf(player.global_position.y) > 0.3:
+		return   # the start is inside something else or off the ground
+	await _ticks(20)
+	if player.global_position.distance_to(start) > 0.2:
+		return
+	Input.action_press("move_forward")
+	var top := 0.0
+	var max_y := -9.0
+	var max_dy := 0.0
+	var view_dy := 0.0
+	var cam := player.get_node("Head/Camera3D") as Node3D
+	var eye_y := cam.global_position.y
+	var inside := 0
+	var hits := {}
+	var air := 0
+	var side := 0
+	var tail_move := 0.0      # metres moved in the last 2 s
+	var tail_speed: Array[float] = []
+	var first_hit := -1
+	var prev := player.global_position
+	var grown := box.grow(-0.05).abs()
+	for t in 360:
+		await physics_frame
+		var p := player.global_position
+		var sp := float(bike.get("speed"))
+		top = maxf(top, sp)
+		max_y = maxf(max_y, p.y)
+		max_dy = maxf(max_dy, absf(p.y - prev.y))
+		view_dy = maxf(view_dy, absf(cam.global_position.y - eye_y))
+		eye_y = cam.global_position.y
+		if not player.is_on_floor():
+			air += 1
+		if absf(Vector3(p.x - prev.x, 0.0, p.z - prev.z).dot(player.global_basis.x)) * 60.0 > 0.05:
+			side += 1
+		if grown.has_point(Vector3(p.x, clampf(p.y + 0.5, grown.position.y, grown.end.y), p.z)):
+			inside += 1
+		for i in player.get_slide_collision_count():
+			var c := player.get_slide_collision(i)
+			if absf(c.get_normal().y) < 0.7:
+				hits[String((c.get_collider() as Node).name)] = true
+				if first_hit < 0:
+					first_hit = t
+		if _trace:
+			var names := []
+			for i in player.get_slide_collision_count():
+				var c := player.get_slide_collision(i)
+				names.append("%s n(%.2f %.2f %.2f)" % [(c.get_collider() as Node).name, c.get_normal().x, c.get_normal().y, c.get_normal().z])
+			print("T|%d|%.3f %.3f %.3f|sp %.3f|vy %.2f|fl %d|%s" % [t, p.x, p.y, p.z, sp, player.velocity.y, int(player.is_on_floor()), "; ".join(names)])
+		if t >= 240:
+			tail_move += Vector2(p.x - prev.x, p.z - prev.z).length()
+			tail_speed.append(sp)
+		prev = p
+	Input.action_release("move_forward")
+	var lo := 9.0
+	var hi := -9.0
+	for s in tail_speed:
+		lo = minf(lo, s)
+		hi = maxf(hi, s)
+	var end := player.global_position
+	_runs += 1
+	if max_dy > _worst_dy:
+		_worst_dy = max_dy
+		_worst_at = "%s %d %d" % [label, int(dir.x), int(dir.z)]
+	_worst_view = maxf(_worst_view, view_dy)
+	_worst_air = maxi(_worst_air, air)
+	_side_runs += int(side > 3)
+	_inside_runs += int(inside > 0)
+	var went := Vector2(end.x - start.x, end.z - start.z).length()
+	print("RUN|%s|%s|dir %d %d|size %.2f %.2f %.2f|went %.2f|top %.2f|hit@%d %s|maxy %.3f|maxdy %.3f|viewdy %.3f|air %d|side %d|inside %d|tail_move %.3f|tail_speed %.2f..%.2f|yaw_off %.1f" % [
+		label, co.get_class(), int(dir.x), int(dir.z), box.size.x, box.size.y, box.size.z, went, top, first_hit, ",".join(hits.keys()),
+		max_y, max_dy, view_dy, air, side, inside, tail_move, lo, hi, rad_to_deg(angle_difference(atan2(-dir.x, -dir.z), player.rotation.y))])
+
+# A free ride along the main path: straight, slalom, full-lock circles, sprint, brake. Every drawn frame: where the eyes are.
+var _trace := false
+var _log: FileAccess
+var _phase := ""
+func _free(csv: String, _what: String) -> void:
+	_log = FileAccess.open(csv, FileAccess.WRITE)
+	_log.store_line("frame,tick,phase,t,cx,cy,cz,cyaw,croll,cpitch,bx,by,bz,byaw,speed,steer,lean,floor")
+	_put(Vector3(1.9, 0.02, 21.0), 0.0)
+	bike.set("head_yaw", 0.0)
+	var probe := Probe.new()   # after every other _process of the frame: what is really drawn
+	probe.process_priority = 10000
+	probe.tick = _frame
+	root.add_child(probe)
+	var plan := [["settle", 60, []], ["straight", 420, ["move_forward"]], ["slalom_l", 70, ["move_forward", "move_left"]],
+		["slalom_r", 140, ["move_forward", "move_right"]], ["slalom_l", 140, ["move_forward", "move_left"]],
+		["slalom_r", 70, ["move_forward", "move_right"]], ["coast", 120, []], ["brake", 120, ["move_back"]],
+		["circle_slow", 30, ["move_forward"]], ["circle_slow", 300, ["move_left"]],
+		["circle_fast", 600, ["move_forward", "move_left"]], ["sprint", 240, ["move_forward", "sprint"]], ["stop", 150, ["move_back"]]]
+	for step: Array in plan:
+		_keys_up()
+		_phase = step[0]
+		if _phase == "brake" or _phase == "sprint":
+			_put(Vector3(1.9, 0.02, 21.0), 0.0)   # back to the gate: room ahead
+			if _phase == "sprint":
+				bike.set("speed", 5.5)
+		for k: String in step[2]:
+			Input.action_press(k)
+		await _ticks(int(step[1]))
+	_keys_up()
+	_log.close()
+
+var _n := 0
+func _frame() -> void:
+	var cam := root.get_viewport().get_camera_3d()
+	var c := cam.global_transform
+	var e := c.basis.get_euler(EULER_ORDER_YXZ)
+	var p := player.global_position
+	_log.store_line("%d,%d,%s,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.4f,%.4f,%.4f,%.5f,%.4f,%.4f,%.4f,%d" % [_n, Engine.get_physics_frames(), _phase,
+		Time.get_ticks_usec() / 1e6, c.origin.x, c.origin.y, c.origin.z, e.y, e.z, e.x, p.x, p.y, p.z, player.rotation.y,
+		float(bike.get("speed")), float(bike.get("steer")), float(bike.get("lean")), int(player.is_on_floor())])
+	_n += 1
+
+class Probe extends Node:
+	var tick: Callable
+	func _process(_d: float) -> void:
+		tick.call()
+
+# A film of the ride and of each thing the target rides found (run with a window and --write-movie).
+func _at(path: String, d: Vector3) -> void:
+	var box: AABB = _box_of(scene.get_node(path) as CollisionObject3D)
+	var mid := box.get_center()
+	var half := absf(d.x) * box.size.x * 0.5 + absf(d.z) * box.size.z * 0.5
+	_put(Vector3(mid.x, 0.05, mid.z) - d * (half + 5.0), atan2(-d.x, -d.z))
+
+func _movie() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = 60
+	root.add_child(layer)
+	var label := Label.new()
+	label.position = Vector2(24, 60)
+	label.add_theme_font_size_override("font_size", 26)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 8)
+	layer.add_child(label)
+	bike.set("head_yaw", 0.0)
+	bike.set("pitch", deg_to_rad(-8.0))
+	await _ticks(270)   # the note with the keys has gone
+	var gate := Vector3(1.9, 0.02, 21.0)
+	var shots := [
+		["1. Jazda prosto i slalom", "", Vector3.ZERO, [[300, ["move_forward"]], [70, ["move_forward", "move_left"]], [140, ["move_forward", "move_right"]], [140, ["move_forward", "move_left"]], [70, ["move_forward", "move_right"]], [90, ["move_back"]]]],
+		["2. Czolowo w plot", "Thing2_fence", Vector3(0, 0, -1), [[260, ["move_forward"]]]],
+		["3. Ukosem w sciane szopy", "Sheds/Bench/BackWall", Vector3(1, 0, 0), [[360, ["move_forward"]]]],
+		["4. Lezaca sztacheta (12 cm)", "Thing27_palea", Vector3(1, 0, 0), [[260, ["move_forward"]]]],
+		["5. Betonowy klocek (8 cm)", "Thing16_block1", Vector3(0, 0, 1), [[400, ["move_forward"]]]],
+		["6. Zwalony pien", "Thing40_trunk", Vector3(-1, 0, 0), [[330, ["move_forward"]]]],
+		["7. Zakret az do przeszkody", "", Vector3.ZERO, [[480, ["move_forward", "move_left"]]]],
+	]
+	for shot: Array in shots:
+		label.text = shot[0]
+		if shot[1] == "":
+			_put(gate, 0.0)
+		else:
+			_at(shot[1], shot[2])
+		await _ticks(40)
+		for step: Array in shot[3]:
+			_keys_up()
+			for k: String in step[1]:
+				Input.action_press(k)
+			await _ticks(int(step[0]))
+		_keys_up()
+		await _ticks(30)
+	label.text = "8. Zsiadanie"
+	_put(gate, 0.0)
+	await _ticks(60)
+	bike.call("dismount")
+	await _ticks(120)
+	print("DBG MOVIE OK")

@@ -13,6 +13,7 @@ const RaidVehicle := preload("res://scripts/raid_vehicle.gd")
 const FoldingBike := preload("res://scripts/folding_bike.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
 const BikeTow := preload("res://scripts/bike_tow.gd")
+const BikeGround := preload("res://scripts/bike_ground.gd")
 
 const GROUP := "ride_bike"
 const G := 9.81                          # the real one: the lean is what a real rider needs, whatever the game's gravity
@@ -25,6 +26,8 @@ var look: Node3D            # the model, RaidVehicle.build("bike")
 var seat: InteractableScript
 var rider: CharacterBody3D = null
 var tow: RefCounted = null  # the scrap cart on the hook (#1179, bike_tow.gd); null = none
+var ground: RefCounted = null   # walls, low obstacles, the floor while ridden (#1183, bike_ground.gd)
+var view_drop := 0.0        # metres the view and the bike's model still lag behind a step of the body (eased away)
 var speed := 0.0            # m/s along where the bike points; minus = pushed back with the feet
 var steer := 0.0            # radians the bar is turned, plus = left
 var yaw_rate := 0.0         # radians a second, plus = left
@@ -35,13 +38,15 @@ var eye := 0.0              # eye height now (eases down into the saddle)
 var last_note := ""         # tests
 var _head: Node3D
 var _pivot: Node3D          # on the ground under the rider: the lean turns about the line the tyres stand on
-var _ball: CollisionShape3D # the front wheel, on the rider's body
+var _ball: CollisionShape3D # the front wheel, on the rider's body: an upright drum, round to slip along a wall, flat-fronted for a kerb
 var _look_home: Node
 var _stood_mesh: Mesh       # front turned, as a bike on its stand; the ridden one has it straight
 var _ride_mesh: Mesh
 var _was_e := true
 var _braked := false        # S stopped the bike: it stays put until S is let go, then S pushes back
 var _quiet_until := 0       # physics frame: the E that got you off must not sit you back on
+var _prev_drop := 0.0
+var _now_drop := 0.0
 # The last two ticks, for the frames drawn between them (see _process).
 var _prev_at := Vector3.ZERO
 var _prev_yaw := 0.0
@@ -164,14 +169,21 @@ func mount(player: Node3D) -> bool:
 	seat.prompt_text = String(cfg["text"]["dismount"])
 	_dress(true)
 	var wheel: Dictionary = cfg["frontWheel"]
-	var ball := SphereShape3D.new()
+	var ball := CylinderShape3D.new()
 	ball.radius = float(wheel["radius"])
+	ball.height = float(wheel["tall"])
 	_ball = CollisionShape3D.new()
 	_ball.name = "BikeFrontWheel"
 	_ball.shape = ball
 	_ball.position = Vector3(0.0, float(wheel["height"]), -(back + FoldingBike.FRONT.x + FoldingBike.WHEEL - ball.radius))
 	body.add_child(_ball)
 	rider = body
+	ground = BikeGround.new()
+	ground.set("bike", self)
+	view_drop = 0.0
+	_prev_drop = 0.0
+	_now_drop = 0.0
+	ground.start(body)
 	if tow != null:
 		tow.ride(body, true)
 	speed = 0.0
@@ -231,6 +243,7 @@ func dismount(forced := false) -> bool:
 	body.rotation.y += head_yaw   # you face where you were looking
 	_head.rotation = Vector3(pitch, 0.0, 0.0)
 	body.velocity = Vector3.ZERO
+	ground.stop(body)
 	body.set("bike", null)
 	rider = null
 	speed = 0.0
@@ -275,7 +288,7 @@ func max_steer(at_speed: float) -> float:
 func ride_tick(body: CharacterBody3D, delta: float, speed_factor: float, can_sprint: bool, gravity: float) -> bool:
 	var e := Input.is_action_pressed("interact")
 	var slow := absf(speed) <= float(cfg["dismountMaxSpeed"])
-	if e and not _was_e and slow and body.is_on_floor() and dismount():
+	if e and not _was_e and slow and bool(ground.get("grounded")) and dismount():
 		return false
 	_was_e = e
 	seat.enabled = slow   # "[E] Zsiądź" shows on the bike only when E would work
@@ -301,36 +314,32 @@ func ride_tick(body: CharacterBody3D, delta: float, speed_factor: float, can_spr
 	var want := Input.get_axis("move_right", "move_left") * limit
 	steer = clampf(lerpf(steer, want, 1.0 - exp(-float(cfg["steerEase"]) * delta)), -limit, limit)
 	yaw_rate = speed / float(cfg["wheelbase"]) * tan(steer)
-	lean = atan(speed * yaw_rate / G)
 	var stood := body.global_transform   # where the tick began: a cart that cannot follow takes it back
 	var speed_was := speed
 	body.rotation.y += yaw_rate * delta
-
-	var ahead := -body.global_basis.z
-	var along := ahead
-	var grounded := body.is_on_floor()
-	if grounded:
-		along = ahead.slide(body.get_floor_normal()).normalized()   # up and down a slope at the same speed
-		body.velocity = along * speed
-	else:
-		body.velocity = Vector3(ahead.x * speed, body.velocity.y - gravity * delta, ahead.z * speed)
-	var before := body.global_position
-	body.move_and_slide()
-	# What the ground really gave: a wall takes the speed away.
-	var went := (body.global_position - before) / delta
-	if not grounded:
-		went.y = 0.0
-	var real := went.dot(along)
-	speed = clampf(real, 0.0, speed) if speed >= 0.0 else clampf(real, speed, 0.0)
+	if yaw_rate != 0.0 and not ground.wheel_free(body):
+		body.rotation.y = stood.basis.get_euler().y   # the front wheel is against a wall on that side: no turning into it
+		yaw_rate = 0.0
+	var was_grounded := bool(ground.get("grounded"))
+	ground.move(body, delta, gravity)
 	if tow != null and not tow.follow(body, delta):
 		body.global_transform = stood
 		body.velocity = Vector3.ZERO
 		speed = 0.0
 		yaw_rate = 0.0
-		lean = 0.0
 		tow.blocked(body, delta, speed_was)
+	# The lean is what the turn needs, but it gets there at leanRateDeg: a hit that stops the turn does not snap the view upright.
+	lean = move_toward(lean, atan(speed * yaw_rate / G), deg_to_rad(float(cfg["leanRateDeg"])) * delta)
+	# A step of the body onto an obstacle or off it: the view and the model follow it smoothly (pose_view).
+	var stepped := body.global_position.y - stood.origin.y
+	if was_grounded and bool(ground.get("grounded")) and absf(stepped) <= float(cfg["rollOverM"]) + 0.05:
+		view_drop = clampf(view_drop + stepped, -0.3, 0.3)
 	_mark_tick()
 	return hard and speed > 0.0
+
+# The front wheel's drum on the rider's body (bike_ground.gd).
+func front_ball() -> CollisionShape3D:
+	return _ball
 
 # The mouse (player.look): radians, x = right, y = down. The head only.
 func turn_head(by: Vector2) -> void:
@@ -353,9 +362,12 @@ func pose_view(delta: float) -> void:
 		return
 	eye = lerpf(eye, float(cfg["eyeHeight"]), 1.0 - exp(-float(cfg["eyeEase"]) * delta))
 	var roll := view_roll()
-	_head.position = Vector3(-sin(roll) * eye, cos(roll) * eye, 0.0)
+	view_drop = lerpf(view_drop, 0.0, 1.0 - exp(-float(cfg["eyeEase"]) * delta))
+	_prev_drop = _now_drop
+	_now_drop = view_drop
+	_head.position = Vector3(-sin(roll) * eye, cos(roll) * eye - view_drop, 0.0)
 	_head.basis = _head_basis(roll, 0.0)
-	_pivot.transform = Transform3D(Basis(Vector3.BACK, lean), Vector3.ZERO)
+	_pivot.transform = Transform3D(Basis(Vector3.BACK, lean), Vector3.DOWN * view_drop)
 
 func _mark_tick() -> void:
 	_prev_at = _now_at
@@ -374,7 +386,7 @@ func _process(_delta: float) -> void:
 	var yaw_back := angle_difference(_now_yaw, lerp_angle(_prev_yaw, _now_yaw, f))
 	var behind := rider.global_basis.inverse() * (_prev_at.lerp(_now_at, f) - _now_at)
 	var lean_now := lerpf(_prev_lean, _now_lean, f)
-	_pivot.transform = Transform3D(Basis(Vector3.UP, yaw_back) * Basis(Vector3.BACK, lean_now), behind)
+	_pivot.transform = Transform3D(Basis(Vector3.UP, yaw_back) * Basis(Vector3.BACK, lean_now), behind + Vector3.DOWN * lerpf(_prev_drop, _now_drop, f))
 	_head.basis = _head_basis(view_roll(lean_now), yaw_back)
 
 func _note(text: String) -> void:
