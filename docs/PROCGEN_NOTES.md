@@ -148,7 +148,7 @@ Works: PKP Cargo Tabor Ostrów Wlkp. (way 334993649), ZNTK Oleśnica (162568404)
 - **Tracks do not shuffle:** curves and switches need exact geometry. Pick from a few hand-made track skeletons and shuffle the buildings around them.
 - **Sameness:** with few buildings every map looks alike after a few raids. The number of good buildings decides, not the algorithm.
 - **Fairness:** a bad seed can give no way out, loot by the gate or a guard at the start. Needs the judge above and a safe spare map.
-- **Load time:** the budget is 3 s for building the map (`DEPOT6_BUILD.md` §2); layout, retries and the guards' mesh come on top.
+- **Load time:** the test limit for building the map is 30 s (team decision 2026-12-28, `DEPOT6_BUILD.md` §2). It is a ceiling, not a goal: layout, retries and the guards' mesh come on top, and players wait for all of it every raid.
 - **Look:** ground dirt follows the plan by itself, but the insides of halls do not yet (see "Tied to depot 6 today").
 - **Co-op and bug reports:** everyone must build the same map from the seed; show the seed so a bad map can be repeated.
 - **Saves:** picked-up loot is remembered by id, so ids must include the seed and the plot.
