@@ -3,9 +3,14 @@
 # Writes <folder>/bike_ride_straight.png and bike_ride_turn.png. Needs a window (not --headless). The person's save is not written.
 # pitch, head: where the head looks. eye, back: try another eyeHeight / seatBackM without touching data/bike.json.
 # outside=1: seen by a camera riding along beside the bike, to check the model under the rider (wheels on the ground, the lean).
+# cart=1 (#1179): the bike is ridden onto the main path and left there, the repaired scrap cart is hooked on with the real
+#   calls and towed off in a left turn; one picture from outside, <folder>/bike_cart_turn.png.
+#   [straight=N] ticks of W alone, then [frames=N] ticks of W + A (or key=move_right) before it (default 0 and 110),
+#   [cam=x,y,z] metres from the hook (x east, z south).
 extends SceneTree
 
 const START := Vector3(1.9, 0.02, 21.0)   # on the main path just inside the gate, looking north along it
+const PARK := Vector3(1.8, 0.02, 19.2)    # the same path, far enough from the fence for a cart behind the bike
 
 func _initialize() -> void:
 	root.get_node("Places").set("autostart", false)
@@ -35,6 +40,7 @@ func _run() -> void:
 	var gs := root.get_node("GameState")
 	gs.save_path = "user://shot_save.json"
 	gs.state["minutes"] = 1320.0   # 22:00
+	gs.state["cart_repaired"] = _arg("cart", "") != ""
 	await process_frame
 	var scene := (load("res://scenes/places/plots.tscn") as PackedScene).instantiate()
 	root.add_child(scene)
@@ -43,6 +49,10 @@ func _run() -> void:
 	player.set_process_input(false)   # the real mouse must not turn the head
 	await _frames(30)
 	var bike := scene.get_node("BikeRide")
+	if _arg("cart", "") != "":
+		await _cart_turn(scene, player, bike, folder)
+		quit(0)
+		return
 	for pair: Array in [["eye", "eyeHeight"], ["back", "seatBackM"]]:
 		if _arg(pair[0], "") != "":
 			(bike.get("cfg") as Dictionary)[pair[1]] = float(_arg(pair[0], ""))
@@ -69,3 +79,49 @@ func _run() -> void:
 	await _frames(80)
 	await _save(player, bike, folder + "/bike_ride_turn.png")
 	quit(0)
+
+# The bike on the path, the cart from its place by the shed into the player's hands, then on the hook; a left turn.
+func _cart_turn(scene: Node, player: CharacterBody3D, bike: Node, folder: String) -> void:
+	if not bike.call("mount", player):
+		print("SHOT FAIL: could not get on")
+		return
+	player.global_position = PARK
+	player.rotation.y = 0.0
+	await _frames(5)
+	if not bike.call("dismount"):
+		print("SHOT FAIL: could not get off on the path")
+		return
+	var cart := scene.get_tree().get_first_node_in_group("scrap_cart") as CharacterBody3D
+	if cart == null:
+		print("SHOT FAIL: no cart at home")
+		return
+	player.global_position = cart.call("handle_spot")
+	if not cart.call("grab", player):
+		print("SHOT FAIL: could not take the cart at %s: %s" % [cart.global_position, cart.get("last_note")])
+		return
+	if not bike.call("hitch", cart, player):
+		print("SHOT FAIL: could not hitch on the path: %s" % bike.get("last_note"))
+		return
+	var tow := bike.get("tow") as RefCounted
+	print("SHOT hitched on the path: cart at %s, handle %.3f m from the hook, I stand at %s" % [cart.global_position,
+			(cart.call("handle_spot") as Vector3).distance_to(tow.call("hitch_point")), player.global_position])
+	if not bike.call("mount", player):
+		print("SHOT FAIL: could not get on")
+		return
+	bike.set("head_yaw", 0.0)
+	await _frames(280)   # the note with the keys has gone
+	Input.action_press("move_forward")
+	await _frames(int(_arg("straight", "0")))
+	Input.action_press(_arg("key", "move_left"))
+	await _frames(int(_arg("frames", "110")))
+	var off := _arg("cam", "2.6,1.5,2.4").split_floats(",")
+	var hook: Vector3 = tow.call("hitch_point")
+	var cam := Camera3D.new()
+	cam.fov = 45.0
+	scene.add_child(cam)
+	cam.global_position = hook + Vector3(off[0], off[1], off[2])
+	cam.look_at(hook + Vector3.UP * 0.5)
+	cam.make_current()
+	print("SHOT towing: %.2f m/s, drawbar folded %.1f deg, %d ticks taken back, bike at %s, cart at %s" % [bike.get("speed"),
+			rad_to_deg(float(tow.get("angle"))), tow.get("refused"), player.global_position, cart.global_position])
+	await _save(player, bike, folder + "/bike_cart_turn.png")

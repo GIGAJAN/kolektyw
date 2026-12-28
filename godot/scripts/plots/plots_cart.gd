@@ -1,6 +1,8 @@
 # The scrap cart at home (#852): a wreck by the bench shed with its price on a stake. E pays money and steel once from the
 # shared store (the same counting as the shed you put up, plots_build.gd); GameState.state["cart_repaired"] is saved and
 # shared in a room by net_state.gd, and from then on the whole cart stands here and goes on raids (depot6_builder.gd).
+# The whole cart at home is the real one (scrap_cart.gd, #1179): you can push it about the garden and hook it to the bike.
+# It is this place's own cart (save: cart.plots), not the one a raid finds by the vehicle.
 # Numbers and words: data/cart.json WRECK. Test: test/net_cart_test.gd and test/cart_test.gd. Called by plots_site.gd.
 extends Node3D
 
@@ -20,8 +22,10 @@ const NoteArt := preload("res://scripts/plots/plots_cart_note_art.gd")
 var _cfg: Dictionary
 var _repaired := false
 var _thing: Node3D
+var _cart: Node3D   # the whole cart, once repaired
 var _meshes: Array = []
 var _hud: CanvasLayer
+const PLACE_ID := "plots"   # as plots_site.gd: the cart's place in the save
 
 static func build(site: Node3D) -> void:
 	var c: Node3D = new()
@@ -53,6 +57,12 @@ func _state() -> bool:
 
 func _put(repaired: bool) -> void:
 	_repaired = repaired
+	if _cart != null:   # another game was loaded: out of the hands, off the hook, and no longer "the place's cart"
+		_cart.call("release")
+		if _cart.get("hitch") != null:
+			(_cart.get("hitch") as Node).get("tow").call("drop")
+		_cart.remove_from_group(Cart.GROUP)
+		_cart = null
 	if _thing != null:
 		# Gone from sight and from the way at once, freed a moment later: the player may still point at it.
 		_thing.visible = false
@@ -64,7 +74,13 @@ func _put(repaired: bool) -> void:
 	_thing.name = "Cart" if repaired else "Wreck"
 	add_child(_thing)
 	var at := Vector3(_cfg["at"][0], 0.0, _cfg["at"][1])
-	var look := Art.build() if repaired else Art.build_wreck()
+	if repaired:
+		_cart = Cart.placed(PLACE_ID)
+		_cart.set("spot_override", {"pos": [at.x, 0.0, at.z], "yawDeg": float(_cfg["yawDeg"])})   # until it has been moved
+		_thing.add_child(_cart)
+		_meshes = _thing.find_children("*", "MeshInstance3D", true, false)
+		return
+	var look := Art.build_wreck()
 	look.position = at
 	look.rotation_degrees.y = float(_cfg["yawDeg"])
 	_thing.add_child(look)
@@ -80,8 +96,7 @@ func _put(repaired: bool) -> void:
 	shape.position = Cart.BOX_AT
 	body.add_child(shape)
 	_thing.add_child(body)
-	if not repaired:
-		_note()
+	_note()
 	_meshes = _thing.find_children("*", "MeshInstance3D", true, false)
 
 func _note() -> void:
@@ -151,6 +166,7 @@ func _process(_delta: float) -> void:
 			_knocks()
 	# From across the garden nobody can tell its shadow in the grass, and that costs draw calls.
 	var cam := get_viewport().get_camera_3d()
-	var far := 0.0 if cam == null else cam.global_position.distance_to(Vector3(_cfg["at"][0], 0.0, _cfg["at"][1]))
+	var stands := _cart.global_position if _cart != null else Vector3(_cfg["at"][0], 0.0, _cfg["at"][1])
+	var far := 0.0 if cam == null else cam.global_position.distance_to(stands)
 	for mi: GeometryInstance3D in _meshes:
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if far < float(_cfg["near_m"]) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

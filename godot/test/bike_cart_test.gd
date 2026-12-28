@@ -1,6 +1,7 @@
 # Headless test of the scrap cart towed by the bike (#1179, scripts/bike_tow.gd), on its own flat floor:
 # hitching with E, the cart straight behind, the smaller circle it runs on, slower with a load, a post only the cart
-# would hit, the drawbar's limit when backing up, taking it off the hook again.
+# would hit, the drawbar's limit when backing up, taking it off the hook again; last, the real allotments: the repaired
+# cart at home can be taken and hooked onto the bike by the gate.
 #   godot --headless --path godot -s res://test/bike_cart_test.gd --fixed-fps 60
 # Prints the measured numbers and "BIKE CART OK" (exit 0) or "BIKE CART FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -342,7 +343,31 @@ func _run() -> void:
 	_cart.call("_on_handle")
 	if _tow() == null or _player.get("cart") != null or String(_bike.get("last_note")) != String(_tow_cfg["text"]["noRoomOff"]):
 		return _fail("7. unhitched into a wall")
+
+	# 8. At home: the repaired cart is the real one, and it hooks onto the bike by the gate.
 	_keys_up()
+	root.remove_child(_world)
+	_world.free()
+	var gs := root.get_node("GameState")
+	gs.reset_state()
+	gs.state["cart_repaired"] = true
+	root.get_node("Places").set("current", "plots")
+	var home := (load("res://scenes/places/plots.tscn") as PackedScene).instantiate() as Node3D
+	root.add_child(home)
+	current_scene = home
+	await _ticks(20)
+	_cart = Cart.of(home) as CharacterBody3D
+	_bike = home.get_node("BikeRide")
+	_player = home.get_node("Player") as CharacterBody3D
+	if _cart == null or not home.has_node("CartWreck/Cart"):
+		return _fail("8. no cart to push at home once it is repaired")
+	var stood := _cart.global_position
+	_player.global_position = _cart.handle_spot()
+	if not _cart.grab(_player) or not _bike.call("hitch", _cart, _player):
+		return _fail("8. at home: could not take the cart and hook it on (%s / %s)" % [_cart.get("last_note"), _bike.get("last_note")])
+	if _gap() > 0.02 or not _bike.call("mount", _player) or (gs.state["cart"] as Dictionary).get("plots", {}).is_empty():
+		return _fail("8. at home: handle %.3f m off the hook, or could not get on, or the cart's place is not kept" % _gap())
+	print("8. OK: at home the repaired cart (it stood at %.1f, %.1f) hooks onto the bike by the gate: handle %.4f m from the hook, cart at %.1f, %.1f" % [stood.x, stood.z, _gap(), _cart.global_position.x, _cart.global_position.z])
 	if not _failed:
 		print("BIKE CART OK")
 		quit(0)
