@@ -37,4 +37,4 @@ static func _boards(z: Depot6Zone, w: Dictionary, r: Dictionary) -> void:
 	for i in n:
 		var a := float(r["at"]) - half + half * 2.0 * i / n
 		var back := BOARDS + 0.018 * (i % 2)
-		Depot6Facade._b(z, s, maxf(a - 0.015, float(r["at"]) - half), minf(a + half * 2.0 / n + 0.015, float(r["at"]) + half), float(r["y0"]), float(r["y1"]) + float(r["rise"]) + 0.01, -back, -back - 0.02, "ps1:planks_door_heavy")
+		Depot6Facade._b(z, s, maxf(a - 0.015, float(r["at"]) - half), minf(a + half * 2.0 / n + 0.015, float(r["at"]) + half), float(r["y0"]), float(r["y1"]) + float(r["rise"]) + 0.01, -back, -back - 0.02, "js:js_wood_dark_heavy")
