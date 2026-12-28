@@ -123,6 +123,8 @@ power station and the garages; `tyly_hal` looks into the yard of the store. The 
 through ceilings. Until 1c (#1165) the heat pipe deck `estCiep` ends on the wall of the kotlarnia and has no ladder. Tests: `depot6_layout_test.gd`
 (numbers only), `depot6_works_test.gd` (every open room walked to). High walkways and ladders of the three tall halls:
 `halls/works/levels.json`; what carries them and the pipes: `works.json` "steel", `depot6_works_steel.gd` (no jumps: the broken bridges are dead ends 5.7-6 m apart; `"surface": "metal"` makes a deck ring), with a small loot pool of their own (`highPower`, `highSteel`: spots with `"area"`).
+The bogie hall (z 26–55, annex 55–60) has no walkways of its own but a standing crane with a walkable deck (#1177; `works.json` "crane",
+`depot6_works_crane.gd`); the coal yard (z 69–74) is a bunker with a heap (`works_walks.json` "coal").
 
 Order: 1 → 2 → 3 → 4 → 5 → (6a ‖ 6b ‖ 6c ‖ 6d) → 7 → 8. Stage 1 can run beside stage 2 (different files).
 Every stage ends with something you can walk through at `?debug&scene=depot6&at=x,z`.
