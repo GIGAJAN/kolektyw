@@ -111,8 +111,8 @@ walls with windows and openings, partitions, floors, stairs, roofs, and `rooms` 
 `dispatch`, `canteen`, `power`, `store`, `steel`; `loot_roll_test.gd` adds them up into the agreed shares). A guard beat, `zaklady`, goes round the
 power station and the garages; `tyly_hal` looks into the yard of the store. The guards' mesh is cut the "monotone" way, or stairs that turn back lead
 through ceilings. Until 1c (#1165) the heat pipe deck `estCiep` ends on the wall of the kotlarnia and has no ladder. Tests: `depot6_layout_test.gd`
-(numbers only), `depot6_works_test.gd` (every open room walked to). High walkways, beams and ladders of the three tall halls:
-`halls/works/levels.json`; what carries them and the pipes: `works.json` "steel", `depot6_works_steel.gd` (gaps are 2.4 m: a running jump), with a small loot pool of their own (`highPower`, `highSteel`: spots with `"area"`).
+(numbers only), `depot6_works_test.gd` (every open room walked to). High walkways and ladders of the three tall halls:
+`halls/works/levels.json`; what carries them and the pipes: `works.json` "steel", `depot6_works_steel.gd` (no jumps: the broken bridges are dead ends 5.7-6 m apart; `"surface": "metal"` makes a deck ring), with a small loot pool of their own (`highPower`, `highSteel`: spots with `"area"`).
 
 Order: 1 → 2 → 3 → 4 → 5 → (6a ‖ 6b ‖ 6c ‖ 6d) → 7 → 8. Stage 1 can run beside stage 2 (different files).
 Every stage ends with something you can walk through at `?debug&scene=depot6&at=x,z`.
