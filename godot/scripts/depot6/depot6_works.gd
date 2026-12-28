@@ -7,6 +7,7 @@ class_name Depot6Works
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
+const Crane := preload("res://scripts/depot6/depot6_works_crane.gd")
 const PULL := 0.02   # faces in one plane flicker: inner things stop this much short of an outer face
 const LEAF := 0.06   # thickness of a gate leaf
 
@@ -80,6 +81,7 @@ static func build(zone_of: Callable, cfg: Dictionary) -> Dictionary:
 		for q: Array in b.get("fallen", []):  # the piece of a high walkway that broke off lies under its gap; low enough to walk over
 			z.box(q[0], q[1], 0.1, 0.2, q[2], q[3], _col(d, "steel"))
 		Depot6WorksSteel.build(z, b.get("steel", {}))
+		Crane.build(z, b.get("crane", {}))
 		if b.has("mast"):
 			Depot6WorksRoofs.mast(z, b, _col(d, "steel"))
 		_extras(z, b, d, cfg, info)
