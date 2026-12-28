@@ -10,11 +10,13 @@ extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 const Cart := preload("res://scripts/scrap_cart.gd")
+const HitchArt := preload("res://scripts/bike_hitch_art.gd")
 const HITCH_META := "cart_hitch"   # on the bike's Interactable: the one thing hands on the cart may still use
 
 var cfg: Dictionary
 var bike: Node3D            # ride_bike.gd
 var cart: CharacterBody3D   # scrap_cart.gd
+var link: Node3D            # the bar from the cart's handle to the bike's bracket, seen only while hitched (#1184)
 var angle := 0.0            # radians between where the bike points and the drawbar (0 = straight behind)
 var refused := 0            # ticks taken back so far (tests)
 
@@ -37,6 +39,7 @@ static func hitch(to_bike: Node3D, the_cart: CharacterBody3D, player: CharacterB
 	the_cart.global_position = at
 	the_cart.rotation.y = pose[1]
 	the_cart.set("hitch", to_bike)
+	tow.link = HitchArt.link(to_bike.get("look") as Node3D, the_cart)
 	(the_cart.get_node("Handle") as Node).set("prompt_text", String(tow.cfg["text"]["unhitch"]))
 	the_cart.call("_changed")   # saved, and told to friends, like any other move of the cart
 	# You stood at the handle, which is now at the bike's tail: step aside if that is inside something.
@@ -65,6 +68,8 @@ func release(player: CharacterBody3D) -> bool:
 func drop() -> void:
 	ride(bike.get("rider") as CharacterBody3D, false)
 	cart.set("hitch", null)
+	if is_instance_valid(link):
+		link.free()
 	(cart.get_node("Handle") as Node).set("prompt_text", "Złap wózek")
 	bike.set("tow", null)
 

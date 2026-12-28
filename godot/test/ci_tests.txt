@@ -23,6 +23,7 @@ res://test/cart_test.gd --fixed-fps 60 | CART OK | script
 res://test/cart_rattle_test.gd --fixed-fps 60 | CART RATTLE OK | script
 res://test/bike_ride_test.gd --fixed-fps 60 | BIKE RIDE OK | all
 res://test/bike_cart_test.gd --fixed-fps 60 | BIKE CART OK | all
+res://test/bike_hitch_test.gd --fixed-fps 60 | BIKE HITCH OK | all
 res://test/sausage_test.gd --fixed-fps 60 | SAUSAGE OK | all
 res://test/throw_switch_test.gd --fixed-fps 60 | THROW SWITCH OK | all
 res://test/throw_hand_test.gd --fixed-fps 60 | THROW HAND OK | all
