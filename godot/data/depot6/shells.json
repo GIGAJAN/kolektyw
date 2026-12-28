@@ -114,7 +114,9 @@
    {"set": "foundry_east", "piece": "lantern_end", "only": [], "at": [-38, 10, 137]},
    {"set": "foundry_east", "piece": "lantern_end", "only": [], "at": [-38, 10, 112], "out": "S"}
   ]},
-  "kotlarnia": {"depth": 0.2, "set": "boiler", "piece": "north", "only": [["N", 100]], "at": [-14, 8, 100]}
+  "kotlarnia": {"depth": 0.2, "pieces": [
+   {"set": "works_kotlarnia_n", "piece": "wall", "only": [["N", 100]], "at": [-8.5, 8, 100], "out": "N"}
+  ]}
  },
  "facade": {
     "_comment": "Facade pieces on every outer wall (#477, depot6_facade.gd): all visual only. Heights in m above the floor, 'out' = how far a piece stands off the wall face. Foundry (odlewnia) draws its own.",

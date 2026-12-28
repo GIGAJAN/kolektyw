@@ -87,14 +87,8 @@ def listed(sets):
 
 def write_works():
     """The same for the works buildings that have a baked wall (#1175): data/depot6/works_windows.json."""
-    import cellar_props_kit as kit
-    import depot_boiler_shapes as boiler
-    import depot_foundry_paint as paint
-    f = boiler.Boiler(kit.Set(0))
-    f.build()
-    for k in paint.BORROWED:
-        kit.PAL.pop(k, None)
-    rows = [dict(r, id="kotlarnia") for r in listed([("boiler", f)])[0]]
+    import depot_works_shapes as works
+    rows = [dict(r, id=b) for b, f in works.windows() for r in listed([(b, f)])[0]]
     text = ('{"_comment": "The see-through windows in the baked walls of the works buildings (id = which one), written by tools/depot_foundry_windows.py, never by hand. '
             'What the keys mean: foundry_windows.json.",\n "glass": %s, "windows": [\n' % -GLASS)
     with open(os.path.join(DATA, "works_windows.json"), "w", encoding="utf8", newline="\n") as out:

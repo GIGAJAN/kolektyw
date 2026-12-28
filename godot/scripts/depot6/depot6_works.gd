@@ -187,13 +187,16 @@ static func _seen_across(b: Dictionary, w: Dictionary, cfg: Dictionary) -> Vecto
 # A wall round the corner from such a wall ends at its strip, or its end would show in the face of the shape.
 static func _seen_along(b: Dictionary, w: Dictionary, cfg: Dictionary) -> Vector2:
 	var a := Vector2(w["a"][0], w["a"][1])
+	# where both have a shape the strip along x fills the corner, short of the other shape's face
+	var both := axis_of(w) == "x" and Depot6Skins.drawn(b["id"], cfg, w["side"], w["c"])
+	var pull := float(Depot6Skins.of(b["id"], cfg)["depth"]) if both else float(data()["wallT"])
 	for o: Dictionary in b.get("walls", []):
 		if axis_of(o) == axis_of(w) or not Depot6Skins.drawn(b["id"], cfg, o["side"], o["c"]) or float(w["c"]) < float(o["a"][0]) - 0.01 or float(w["c"]) > float(o["a"][1]) + 0.01:
 			continue
 		if absf(float(o["c"]) - a.x) < 0.01:
-			a.x += float(data()["wallT"])
+			a.x += pull
 		elif absf(float(o["c"]) - a.y) < 0.01:
-			a.y -= float(data()["wallT"])
+			a.y -= pull
 	return a
 
 static func _window(z: Depot6Zone, s: Dictionary, win: Dictionary, c: Vector2, d: Dictionary, cfg: Dictionary) -> void:

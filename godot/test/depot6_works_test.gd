@@ -74,7 +74,7 @@ func _run() -> void:
 # The boiler works' north gable (#1175) is a baked shape; its colliders are still the whole wall with nothing but the gate and the steps cut out.
 func _skinned() -> void:
 	var z: Depot6Zone = _b.zones["worksPower"]
-	_check(z.shapes.filter(func(p: Dictionary) -> bool: return p["set"] == "boiler" and p["piece"] == "north").size() == 1, "the north gable of the boiler works is not drawn by its shape")
+	_check(z.shapes.filter(func(p: Dictionary) -> bool: return p["set"] == "works_kotlarnia_n").size() == 1, "the north gable of the boiler works is not drawn by its shape")
 	var b: Dictionary = (Depot6Works.data()["BUILDINGS"] as Array).filter(func(q: Dictionary) -> bool: return q["id"] == "kotlarnia")[0]
 	var w: Dictionary = (b["walls"] as Array).filter(func(q: Dictionary) -> bool: return q["side"] == "N")[0]
 	var space := _b.get_world_3d().direct_space_state

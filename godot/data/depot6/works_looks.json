@@ -1,0 +1,19 @@
+{
+  "_comment": "How the outer walls of the works buildings look once they are baked shapes (#1175, tools/depot_works_shapes.py). Only the look: every size, window, gate and step comes from works.json. Per building one block; walls = the walls that are in the game, by side (N, or N100 when a side has several walls: the line of the wall), each may overrule any key of its building. seed = other damage, same building. piers: brick piers at both corners, ending `under` m below the wall's lowest top. belt: a band of two courses [from, to] m up. teeth: a row of set-out bricks under the top, one every so many m. coping: cast slabs on a stepped gable; gone = the share that fell. panes: about how large [width, height]. glass: shares of the panes that are smashed, cracked, papered, and of the windows with tin nailed on. bricks: [palette colour, how much] laid over the photo bricks. gone: patches of fallen brick per 10 m2. soot, damp: 1 = as on the foundry. letters: painted on the wall: at = middle (map metres), lines [text, top (m), width of a letter, width of the brush].",
+  "kotlarnia": {
+    "seed": 1175,
+    "bricks": ["BRICK_DARK", 0.12],
+    "piers": {"under": 1.1},
+    "belt": [5.5, 5.75],
+    "teeth": 0.27,
+    "coping": {"t": 0.13, "gone": 0.12},
+    "panes": [0.5, 0.6],
+    "glass": {"smashed": 0.2, "cracked": 0.14, "papered": 0.05, "tin": 0.3},
+    "gone": 1.0,
+    "soot": 1.0,
+    "damp": 1.0,
+    "walls": {
+      "N": {"letters": {"at": -8.5, "lines": [["КОТЕЛЬНЫЙ", 9.42, 0.36, 0.085], ["ЦЕХ", 8.42, 0.4, 0.09]]}}
+    }
+  }
+}
