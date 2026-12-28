@@ -105,5 +105,51 @@
         "weedsFoot": 352
       }
     }
+  },
+  "carpark": {
+    "scene": "carpark",
+    "far": 300,
+    "camera": {"at": [-4.5, 1.7, 2.5, -50, 2], "fov": 46},
+    "figures": [],
+    "lights": [
+      {"name": "ambient", "kind": "ambient", "energy": 1.0},
+      {"name": "moon", "kind": "sun", "energy": 3.0, "yaw": 30, "pitch": -40},
+      {"name": "lamp", "kind": "omni", "energy": 12, "at": [4.52, 5.36, -7.09], "range": 45, "fall": 0.8}
+    ],
+    "paint": {
+      "seed": 21,
+      "palette": ["NEAR_BLACK", "COAL", "NIGHT_SKY", "CAB_GLASS", "GUARD_COAT", "GLASS_DIRTY", "EYE_IRIS_DARK", "MUD", "SOOT", "MORTAR_DARK", "BRICK_SOOT", "RUST", "WOOD", "CONCRETE_DARK", "GUARD_SKIN_DRIED", "COPPER_DARK", "SODIUM_LAMP", "TORCH_BULB", "FLASHLIGHT", "GUARD_OLD_CAP_TOP", "CONCRETE", "LEAD_GREY"],
+      "light": {
+        "ambient": 0.05,
+        "ambientColor": "EYE_IRIS_DARK",
+        "moon": 0.28,
+        "moonColor": "DAYLIGHT_COLD",
+        "lamp": 2.2,
+        "lampColor": "SODIUM_LAMP",
+        "steps": 8,
+        "roofDarkFromM": 50,
+        "roofDarkToM": 60,
+        "half": 4.0,
+        "power": 1.3,
+        "colourful": 0.8,
+        "insideXM": -999,
+        "inside": 1,
+        "glassPx": [7, 2],
+        "haloPx": 40
+      },
+      "sky": {"low": "MORTAR_DARK", "mid": "GUARD_COAT", "high": "CAB_GLASS", "top": "NEAR_BLACK", "base": 0.2, "paleAt": [330, 200], "paleSize": [520, 230]},
+      "haze": {"fromM": 40, "toM": 130, "steps": 5, "max": 0.3},
+      "frost": {"strength": 0.75, "ground": 0.35, "belowM": 2.0, "farM": 26},
+      "windows": {"fromM": 60, "over": 0.12, "keep": [[245, 86], [620, 218]], "glow": 0.4},
+      "wet": {"lowM": -0.2, "highM": 0.06, "farM": 40, "sizeM": 2.0, "share": 0.3, "strength": 0.85, "pools": []},
+      "lampAtM": [4.52, 5.81, -7.09],
+      "noPlates": [],
+      "bottom": {"from": 296, "black": 339},
+      "near": {
+        "garage": {"x": [704, 768], "top": 96, "slope": -0.22, "foot": 330, "footSlope": 0.4, "rib": 13, "paint": "PAINT_GREEN_FADED", "light": 0.22},
+        "weeds": 60,
+        "weedsFoot": 350
+      }
+    }
   }
 }
