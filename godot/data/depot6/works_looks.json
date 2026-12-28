@@ -1,5 +1,5 @@
 {
-  "_comment": "How the outer walls of the works buildings look once they are baked shapes (#1175, tools/depot_works_shapes.py). Only the look: every size, window, gate and step comes from works.json. Per building one block; walls = the walls that are in the game, by side (N, or N100 when a side has several walls: the line of the wall), each may overrule any key of its building. seed = other damage, same building. piers: brick piers at both corners, ending `under` m below the wall's lowest top. belt: a band of two courses [from, to] m up. teeth: a row of set-out bricks under the top, one every so many m. coping: cast slabs on a stepped gable; gone = the share that fell. panes: about how large [width, height]. glass: shares of the panes that are smashed, cracked, papered, and of the windows with tin nailed on. bricks: [palette colour, how much] laid over the photo bricks. gone: patches of fallen brick per 10 m2. from: the wall starts at this height (m), a lower house hides the rest; piers null = none. soot, damp: 1 = as on the foundry. letters: painted on the wall: at = middle (map metres), lines [text, top (m), width of a letter, width of the brush].",
+  "_comment": "How the outer walls of the works buildings look once they are baked shapes (#1175, tools/depot_works_shapes.py). Only the look: every size, window, gate and step comes from works.json. Per building one block; walls = the walls that are in the game, by side (N, or N100 when a side has several walls: the line of the wall), each may overrule any key of its building. seed = other damage, same building. piers: brick piers at both corners, ending `under` m below the wall's lowest top; or `at`: [[middle (map metres), half its width], ...], each up to the cornice. belt: a band of two courses [from, to] m up. teeth: a row of set-out bricks under the top, one every so many m; null = none. cornice: straight courses under a flat roof, from the lowest: [from, to (m under the top), how far out]; one that stands out more than 0.25 lies over the piers too. coping: cast slabs on a stepped gable; gone = the share that fell. panes: about how large [width, height]. glass: shares of the panes that are smashed, cracked, papered, and of the windows with tin nailed on. bricks: [palette colour, how much] laid over the photo bricks. gone: patches of fallen brick per 10 m2. from: the wall starts at this height (m), a lower house hides the rest; piers null = none. cover: [along0, along1, y0, y1] (map metres), a part of the wall behind a lower house: no shape there, the whole old wall stays. soot, damp: 1 = as on the foundry. letters: painted on the wall: at = middle (map metres), lines [text, top (m), width of a letter, width of the brush].",
   "kotlarnia": {
     "seed": 1175,
     "bricks": ["BRICK", 0.3],
@@ -17,6 +17,26 @@
       "S": {"seed": 2210, "glass": {"smashed": 0.14, "cracked": 0.2, "papered": 0.1, "tin": 0.7}, "coping": {"t": 0.13, "gone": 0.2}, "gone": 1.0},
       "W": {"seed": 3307, "glass": {"smashed": 0.26, "cracked": 0.12, "papered": 0.04, "tin": 0.45}, "gone": 0.7},
       "E": {"seed": 4412, "from": 10.6, "piers": null, "glass": {"smashed": 0.3, "cracked": 0.2, "papered": 0.0, "tin": 0.5}}
+    }
+  },
+  "elektrownia": {
+    "seed": 5517,
+    "bricks": ["BRICK", 0.3],
+    "piers": null,
+    "belt": [3.94, 4.16],
+    "teeth": null,
+    "cornice": [[1.14, 1.03, 0.05], [0.81, 0.59, 0.13], [0.59, 0.37, 0.265], [0.37, 0, 0.29]],
+    "coping": {"t": 0.13, "gone": 0.0},
+    "panes": [0.48, 0.74],
+    "glass": {"smashed": 0.2, "cracked": 0.14, "papered": 0.05, "tin": 0.35},
+    "gone": 0.7,
+    "soot": 1.0,
+    "damp": 1.0,
+    "walls": {
+      "E": {"piers": {"at": [[76.35, 0.3], [80.3, 0.3], [84.5, 0.3], [88.75, 0.3], [92.65, 0.3]]}},
+      "S": {"seed": 6621, "piers": {"at": [[7.85, 0.1], [-2.65, 0.3]]}, "glass": {"smashed": 0.26, "cracked": 0.16, "papered": 0.06, "tin": 0.7}, "gone": 0.9},
+      "N": {"seed": 7733, "piers": {"at": [[7.65, 0.3], [-2.65, 0.3]]}, "cover": [-3, 3.5, 0, 10.5], "glass": {"smashed": 0.16, "cracked": 0.2, "papered": 0.08, "tin": 0.5}},
+      "W": {"seed": 8846, "from": 13, "gone": 0.9}
     }
   }
 }

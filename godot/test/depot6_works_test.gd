@@ -82,7 +82,8 @@ func _skinned() -> void:
 		for w: Dictionary in b["walls"]:
 			if w["side"] in sides or "%s%d" % [w["side"], int(w["c"])] in sides:
 				_skinned_wall(b, w)
-	_check((looks["kotlarnia"]["walls"] as Dictionary).size() == 4, "the boiler works wants all four walls baked")
+	for id: String in ["kotlarnia", "elektrownia"]:
+		_check((looks.get(id, {}).get("walls", {}) as Dictionary).size() == 4, "%s wants all four walls baked" % id)
 
 func _skinned_wall(b: Dictionary, w: Dictionary) -> void:
 	var what := "%s %s" % [b["id"], w["side"]]
@@ -93,6 +94,7 @@ func _skinned_wall(b: Dictionary, w: Dictionary) -> void:
 	for z: Depot6Zone in _b.zones.values():
 		shapes += z.shapes.filter(func(p: Dictionary) -> bool: return String(p["set"]).begins_with(name_of)).size()
 	_check(shapes == 1, "%s: %d shapes stand there" % [what, shapes])
+	_relief(b, w, cfg, name_of)
 	var space := _b.get_world_3d().direct_space_state
 	var along_z := Depot6Works.axis_of(w) == "z"
 	var into := 1.0 if w["side"] in ["W", "S"] else -1.0
@@ -124,6 +126,39 @@ func _skinned_wall(b: Dictionary, w: Dictionary) -> void:
 	for win: Dictionary in w.get("windows", []):
 		var r := Depot6WorksGlass.record(b["id"], w, win)
 		_check(not r.is_empty() and absf(float(r["w"]) - float(win["w"])) < 0.01 and absf(float(r["y0"]) - float(win["sill"])) < 0.01 and absf(float(r["y1"]) + float(r["rise"]) - float(win["sill"]) - float(win["h"])) < 0.01, "%s: the baked window at %s is not the one in works.json" % [what, win["at"]])
+
+# The shape keeps off what stands round it: out of the rooms of a lower house (skins "cover", where the whole wall is still a box), under a
+# flat roof, and no further out than 0.25 m where somebody could bump into it.
+func _relief(b: Dictionary, w: Dictionary, cfg: Dictionary, set_name: String) -> void:
+	var what := "%s %s" % [b["id"], w["side"]]
+	var along_z := Depot6Works.axis_of(w) == "z"
+	var out := 1.0 if w["side"] in ["N", "E"] else -1.0
+	var cover := Depot6Skins.cover(b["id"], cfg, w["side"], w["c"])
+	var flat: bool = (b["roofs"] as Array).all(func(r: Dictionary) -> bool: return r["kind"] == "flat")
+	var far := 0.0
+	var top := 0.0
+	var inside := 0
+	for z: Depot6Zone in _b.zones.values():
+		for p: Dictionary in z.shapes:
+			if p["set"] != set_name:
+				continue
+			var at := Transform3D(Basis(Vector3.UP, p["yaw"]), p["pos"])
+			for v: Vector3 in p["layer"]["pos"]:
+				var m := at * v
+				var a := m.z if along_z else m.x
+				top = maxf(top, m.y)
+				if m.y < 10.0:
+					far = maxf(far, ((m.x if along_z else m.z) - float(w["c"])) * out)
+				if not cover.is_empty() and a > cover[0] + 0.01 and a < cover[1] - 0.01 and m.y > cover[2] + 0.01 and m.y < cover[3] - 0.01:
+					inside += 1
+	print("%s: stands out %.3f m below 10 m, up to %.3f m high" % [what, far, top])
+	_check(far < 0.252, "%s: stands out %.3f m where one walks" % [what, far])
+	_check(not flat or top < float(w["y"][1]), "%s: reaches into the roof, %.3f m" % [what, top])
+	if cover.is_empty():
+		return
+	_check(inside == 0, "%s: %d points of the shape poke into the house in front of it" % [what, inside])
+	var mid := Vector2((cover[0] + cover[1]) / 2.0, (cover[2] + cover[3]) / 2.0)
+	_check(Depot6Works._seen(b, w, cfg).any(func(q: Array) -> bool: return q[0].x < mid.x and q[0].y > mid.x and q[2].x < mid.y and q[2].y > mid.y and q[1].is_equal_approx(Depot6Works.faces(w))), "%s: the wall behind the lower house is not whole" % what)
 
 # No trunk before the garages, in a gateway, or against a wall with windows.
 func _growth() -> void:

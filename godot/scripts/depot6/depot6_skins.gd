@@ -11,6 +11,8 @@
 #   out         optional: which way the shape's front (+z) looks: N (as modelled, the default) | S | W | E.
 #   from        optional, works buildings only (#1175): the shape begins this high (m); below it a lower house stands against the wall,
 #               which stays a whole box there.
+#   cover       optional, works buildings only (#1175): [along0, along1, y0, y1] in map metres, a part of the wall a lower house stands against:
+#               no shape there, the wall stays a whole box.
 #   hole        optional: a door cut out of a wall along x, [x0, x1, y0, y1] in map metres (#1165). The strip behind it: "windows".
 #   pieces      optional: several shapes, [{set, piece, only, at, out}, ...], one per wall, instead of the one above.
 #   porch       boxes [x0, x1, y0, y1, z0, z1] in map metres, colliders. The shape itself is look only.
@@ -39,6 +41,13 @@ static func from(id: String, cfg: Dictionary, side: String, c: float) -> float:
 		if p.has("from") and (p.get("only", []) as Array).any(func(w: Array) -> bool: return w[0] == side and absf(float(w[1]) - c) < 0.05):
 			return float(p["from"])
 	return -INF
+
+# The part of this wall that has no shape and stays a whole box, [along0, along1, y0, y1]; [] = none.
+static func cover(id: String, cfg: Dictionary, side: String, c: float) -> Array:
+	for p: Dictionary in pieces(of(id, cfg)):
+		if p.has("cover") and (p.get("only", []) as Array).any(func(w: Array) -> bool: return w[0] == side and absf(float(w[1]) - c) < 0.05):
+			return p["cover"]
+	return []
 
 # A wall over a lower roof of the same building, or against its neighbour, as if it were an outer wall of the taller part; other walls as they are.
 static func as_outer(s: Dictionary) -> Dictionary:

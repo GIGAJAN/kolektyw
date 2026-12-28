@@ -10,7 +10,7 @@ Frame: the wall as you see it from outside: x = metres from its left end, y up, 
 and height, because a .bin holds +-16 m (walls up to 32 m). The bake prints the line for shells.json "skins". Helpers and how a face is
 made: depot_foundry_shapes.py, depot_foundry_sides.py. The game keeps the inner 0.2 m of the wall and the gates' leaves (depot6_works.gd).
 Nothing stands out more than 0.25 m below 10 m. A wall whose foot is hidden by a lower house (look "from") is made from that height up;
-below it the game keeps the whole wall.
+below it the game keeps the whole wall; the same for a part of a wall that a lower house covers (look "cover").
 """
 import json, os
 import numpy as np
@@ -60,6 +60,7 @@ class Works(Sides):
         self.w = find(self.building["walls"], key)
         self.look = dict(looks, **looks["walls"].get(key, {}))
         self.mates = [(find(self.building["walls"], k), look.get("from")) for k, look in looks["walls"].items()]
+        self.lid = -PROUD if self.look.get("cornice") else PROUD   # under a flat roof the wall ends a hair below its slab
         self.SEED = [self.look["seed"], sum(map(ord, key))]
         Sides.__init__(self, S)
 
@@ -83,6 +84,7 @@ class Works(Sides):
         self.dir = 1 if side in "NW" else -1
         self.start = w["a"][0] if self.dir == 1 else w["a"][1]
         self.wide, self.foot = float(w["a"][1] - w["a"][0]), float(self.look.get("from", w["y"][0]))
+        self.cover = [(*self.span(*q[:2]), *map(float, q[2:])) for q in [self.look["cover"]]] if "cover" in self.look else []
         self.steps = self.profile()
         self.top, self.low_top = max(s[2] for s in self.steps), min(self.steps[0][2], self.steps[-1][2])
         self.butts = [self.taller(self.start), self.taller(self.start + self.dir * self.wide)]
@@ -96,6 +98,7 @@ class Works(Sides):
         self.begin("wall", p, self.wide, mid, low)
         at = [self.start + self.dir * mid, low, w["c"]] if side in "NS" else [w["c"], low, self.start + self.dir * mid]
         low = ', "from": %g' % self.foot if "from" in self.look else ""
+        low += ', "cover": %s' % json.dumps(self.look["cover"]) if self.cover else ""
         self.skin = '{"set": "%s", "piece": "wall", "only": [["%s", %g]], "at": [%g, %g, %g], "out": "%s"%s}' % (set_name(self.building["id"], self.key), side, w["c"], *at, side, low)
         self.wall()
 
@@ -222,19 +225,30 @@ class Works(Sides):
         w.floor = y0 > self.foot
         return w
 
+    def shown(self, u, y):
+        """Is this spot of the wall in the shape, or does a lower house hide it?"""
+        return y > self.foot and not any(a < u < b and c < y < d for a, b, c, d in self.cover)
+
     # -- the wall
     def wall(self):
         w, r, P, L = self.w, self.r, self.place, self.look
-        self.ptop = self.low_top - L["piers"]["under"] if L["piers"] else self.foot
+        own = (L["piers"] or {}).get("at")                         # piers of its own, up to the cornice; else one at each corner, with a head
+        self.ledges = [(course(self.top - a), course(self.top - b) if b > 0.05 else self.top - PROUD, d) for a, b, d in L.get("cornice", [])]
+        self.ptop = min([y for y, _, d in self.ledges if d > OUT] or [self.top]) if own else self.low_top - L["piers"]["under"] if L["piers"] else self.foot
+        self.piers = [(self.u(m), half) for m, half in own] if own else [(HW + 0.05, HW), (self.wide - HW - 0.05, HW)]
         self.blocked = self.pipes()
         lamps = self.lamps()
         W = [self.glaze(q, i + 1) for i, q in enumerate(w.get("windows", []))]
-        G = [self.opening(o) for o in w.get("openings", [])]
+        G = [self.opening(o) for o in w.get("openings", []) if self.shown(self.u(o["at"]), o["y"] + o["top"])]
         self.gates = G
         y0, y1 = L["belt"]
         self.keep = self.blocked + lamps + [(q.u0 - 0.36, q.u1 + 0.36, q.y0 - 0.2, q.y1 + q.rise + 0.35) for q in W] + [(q.u0 - 0.36, q.u1 + 0.36, q.y0 - 0.2, q.y1 + q.beam + 0.05) for q in G]
         self.keep += [(0.0, 0.7, 0.0, self.ptop + 0.35), (self.wide - 0.7, self.wide, 0.0, self.ptop + 0.35), (0.0, self.wide, y0, y1)]
         self.keep += [(a - 0.05, b + 0.05, y - 0.5, y) for a, b, y in self.steps]
+        if own:
+            self.keep += [(x - h - 0.03, x + h + 0.03, 0.0, self.top) for x, h in self.piers]
+        self.keep += [(a - 0.1, b + 0.1, c, d + 0.4) for a, b, c, d in self.cover]
+        self.keep += [(0.0, self.wide, self.ledges[0][0], self.top)] if self.ledges else []
         if "letters" in L:
             t = L["letters"]
             for text, y, size, width in t["lines"]:
@@ -243,19 +257,32 @@ class Works(Sides):
                 self.keep.append((self.u(t["at"]) - n / 2 - 0.05, self.u(t["at"]) + n / 2, y - 1.5 * size, y + 0.35 * size))
         slabs = self.slabs() if len(self.steps) > 1 else []        # where water gets in decides where bricks fall
         caps = self.fallen()
-        line = [(0.0, self.steps[0][2] + PROUD)]
+        line = [(0.0, self.steps[0][2] + self.lid)]
         for (_, b, y), (_, _, v) in zip(self.steps, self.steps[1:]):         # the risers too stand a hair out of the strip behind
             e = b - PROUD if v > y else b + PROUD
             line += [(e, y + PROUD), (e, v + PROUD)]
-        self.line = line + [(self.wide, self.steps[-1][2] + PROUD)]
+        self.line = line + [(self.wide, self.steps[-1][2] + self.lid)]
         foot = self.foot - 0.07 if self.foot <= 0 else self.foot
-        self.bay([(0.0, foot), (self.wide, foot)] + self.line[::-1], (-1 / 32, self.wide + 1 / 32, foot - 0.03, self.top + 1 / 16), W + G, caps, W, works=True)
+        self.bay(self.sole(foot) + self.line[::-1], (-1 / 32, self.wide + 1 / 32, foot - 0.03, self.top + 1 / 16), W + G, caps, W, works=True)
         self.pictures[-1][1](lambda tri: None)                     # fails now, not after the painting, if this seed makes a face that cannot be cut
         for q in G:
             self.gateway(q)
         for q in W:
             self.window(q)
-        for i, x in enumerate((HW + 0.05, self.wide - HW - 0.05) if L["piers"] else ()):
+        for i, (x, half) in enumerate(self.piers if own else ()):
+            low = max([self.foot] + [d for a, b, _, d in self.cover if a < x < b])
+            spots, y = [], low + r.uniform(0.3, 1.0)
+            while y < self.ptop - 0.9:
+                spots.append((int(r.integers(0, 2)), y, int(r.integers(3, 8))))
+                y += r.uniform(1.3, 3.4)
+            if half == HW and low <= 0:
+                self.pilaster(i, x, self.ptop, spots)
+            else:
+                self.slim(i, x, half, low, spots)
+            for k in (-1, 1):
+                if r.random() < 0.6 and 0.2 < x + k * (half + 0.15) < self.wide - 0.2:
+                    P.runs.append((x + k * (half + 0.15), self.ledges[0][0], r.uniform(2.5, 7.0), 0.2, 1.0))
+        for i, (x, _) in enumerate(self.piers if L["piers"] and not own else ()):
             spots, y = [], self.foot + r.uniform(0.3, 1.0)
             while y < self.ptop - 0.9:
                 spots.append((int(r.integers(0, 2)), y, int(r.integers(3, 8))))
@@ -265,10 +292,61 @@ class Works(Sides):
             P.runs.append((x + (0.45 if i == 0 else -0.45), self.ptop, r.uniform(3.5, 7.0), 0.2, 1.0))
         self.edges()
         self.coping(slabs)
-        self.teeth()
+        if L["teeth"]:
+            self.teeth()
+        self.cornice()
         self.belt()
         self.cracks(G)
         P.smoke = [(*q[:4], q[4] * L["soot"]) for q in P.smoke]
+
+    def sole(self, foot):
+        """The lower edge of the wall from left to right, over what a lower house covers from one end."""
+        out = [(0.0, foot), (self.wide, foot)]
+        for a, b, _, y in self.cover:
+            assert (a < 1e-6) != (b > self.wide - 1e-6), "a cover begins at one end of the wall"
+            out = [(0.0, y), (b, y), (b, foot), out[1]] if a < 1e-6 else [out[0], (a, foot), (a, y), (self.wide, y)]
+        return out
+
+    def slim(self, i, x, half, low, spots):
+        """A pier of another width, or one that begins over a lower roof. Its broken corners go right back to the wall."""
+        F, foot = self.F, low - 0.05 if low <= 0 else low
+        sides = {0: [(x - half, foot)], 1: [(x + half, foot)]}
+        for k, y, n in spots:
+            y0, y1, g = course(y), course(y) + n * COURSE, (1 - 2 * k) * min(HALF * 0.75, half * 0.8)
+            e = sides[k][0][0]
+            if y0 > sides[k][-1][1] + COURSE and y1 < self.ptop - COURSE:
+                sides[k] += [(e, y0), (e + g, y0), (e + g, y1), (e, y1)]
+        left, right = [sides[k] + [(sides[k][0][0], self.ptop)] for k in (0, 1)]
+
+        def mesh(emit):
+            self.plate(emit, F, right + left[::-1], [], [], OUT)
+            for line in (left, right[::-1]):
+                for a, b in zip(line, line[1:]):
+                    self.fold(emit, a, b, OUT)
+        # the picture is wider than the pier: its sides are painted with the bricks next to it
+        self.face(F, (x - half - 0.26, x + half + 0.26, foot - 1 / 64, self.ptop), "pier", mesh, OUT, pier=i, caps=[], windows=[])
+        self.solid((x - half, foot, 0.0), (x + half, self.ptop, OUT - 0.01))
+
+    def cornice(self):
+        """Straight courses under a flat roof, each further out than the one below (look "cornice"): [from, to (m under the top), how far out].
+        What stands out less than the piers runs from pier to pier. Round a corner the walls along z go on over the end of those along x."""
+        r, P, round_ = self.r, self.place, self.w["side"] in "EW"
+        for y0, y1, d in self.ledges:
+            e = d if round_ else 0.0
+            spans, whole = [(-e, self.wide + e)], d > OUT or not self.look["piers"]
+            if not whole:
+                xs = [v for x, h in sorted(self.piers) for v in (x - h, x + h)]
+                spans = [q for q in zip(xs[1::2], xs[2::2]) if q[1] - q[0] > 0.1]
+            for a, b in spans:
+                holes, u = [], a + r.uniform(0.8, 3.0)
+                while u < b - 1.2 and y1 < self.top - 0.05:        # the topmost course carries the roof and is whole
+                    n = 0.25 * int(r.integers(1, 5))
+                    holes.append((u, u + n))
+                    P.runs.append((u + n / 2, y0, r.uniform(1.4, 5.0), 0.2, 1.0))
+                    u += n + r.uniform(1.8, 5.5)
+                for p, q in zip([a] + [h[1] for h in holes], [h[0] for h in holes] + [b]):
+                    self.course(p, q, y0, y1, d, a, b, hidden=() if whole and round_ else (a, b))
+                self.solid((a, y0, 0.0), (b, y1, d - 0.01))
 
     def fallen(self):
         """Patches where bricks fell out: most at the foot (frost, splashes) and high up (rain); and one stretch laid again."""
@@ -339,10 +417,11 @@ class Works(Sides):
             if self.butts[int(s > 0)]:
                 continue
             near = [w for w in self.building["walls"] if axis(w) != axis(self.w) and abs(w["c"] - m) < 0.01 and w["a"][0] - 0.01 <= self.w["c"] <= w["a"][1] + 0.01]
-            top = self.over(u) + PROUD
+            top = self.over(u) + self.lid
             other = min(top, near[0]["y"][1]) if near else top
-            mate = [low for w, low in self.mates if near and w is near[0]]
-            parts = [(self.foot - 0.07 if self.foot <= 0 else self.foot, mate[0] if mate else other, REACH, 0.0)] if not mate or mate[0] else []
+            mate = [lowest for w, lowest in self.mates if near and w is near[0]]
+            low = max([self.foot] + [d for a, b, _, d in self.cover if a - 0.01 < u < b + 0.01])
+            parts = [(low - 0.07 if low <= 0 else low, mate[0] if mate else other, REACH, 0.0)] if not mate or mate[0] else []
             if top - other > 0.05:
                 parts.append((other, top, THICK, PROUD))
                 q = sorted((u, u - s * 0.2))
@@ -357,7 +436,7 @@ class Works(Sides):
                 lo, hi = sorted((p[1], q[1]))
                 P = [A(p[0], hi, THICK), A(p[0], hi, 0), A(p[0], lo, 0), A(p[0], lo, THICK)]
                 self.quad(*(P if s < 0 else P[::-1]), "worn", DENS, face=(s, 0, 0))
-            else:
+            elif self.lid > 0:
                 self.quad(A(p[0], p[1], THICK), A(q[0], q[1], THICK), A(q[0], q[1], 0), A(p[0], p[1], 0), "bed", DENS, face=UP)
 
     def slabs(self):
@@ -422,8 +501,10 @@ class Works(Sides):
         r, (y0, y1), P = self.r, self.look["belt"], self.place
         if y0 < self.foot:
             return
-        ends = (2 * HW + 0.05, self.wide - 2 * HW - 0.05)
-        stops = [(q.u0, q.u1) for q in self.windows_and_gates() if q.y0 - 0.15 < y1 and q.y1 + q.rise + getattr(q, "beam", 0.3) > y0] + [q[:2] for q in self.blocked if q[2] - 0.05 < y1 and q[3] + 0.05 > y0]
+        piers = sorted(self.piers)
+        ends = (round(piers[0][0] + piers[0][1], 6), round(piers[-1][0] - piers[-1][1], 6))
+        stops = [(q.u0, q.u1) for q in self.windows_and_gates() if q.y0 - 0.15 < y1 and q.y1 + q.rise + getattr(q, "beam", 0.3) > y0] + [q[:2] for q in self.blocked + self.cover if q[2] - 0.05 < y1 and q[3] + 0.05 > y0]
+        stops += [(x - h, x + h) for x, h in piers[1:-1]]
         x, runs = ends[0], []
         for a, b in sorted(stops) + [(ends[1], ends[1])]:
             if a - x > 0.3:
@@ -435,7 +516,7 @@ class Works(Sides):
                 holes.append((u, u + r.uniform(0.25, 0.7)))
                 P.runs.append((sum(holes[-1]) / 2, y0, r.uniform(2.5, 4.8), 0.22, 1.0))
                 u = holes[-1][1] + r.uniform(1.4, 3.2)
-            self.band(a, b, y0, y1, y0 + 0.12, holes, [(p + 0.08, q - 0.08) for p, q in holes if r.random() < 0.6], (0.05, 0.1), hidden=ends)
+            self.band(a, b, y0, y1, y0 + 0.12, holes, [(p + 0.08, q - 0.08) for p, q in holes if r.random() < 0.6], (0.05, 0.1), hidden=[*ends, *(v for x, h in piers[1:-1] for v in (x - h, x + h))])
 
     def windows_and_gates(self):
         return [w for _, _, w in self.glazed] + self.gates

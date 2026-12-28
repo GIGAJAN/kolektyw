@@ -8,7 +8,7 @@ const GameData := preload("res://scripts/game_data.gd")
 # The baked window that belongs to window `win` of wall `w`.
 static func record(id: String, w: Dictionary, win: Dictionary) -> Dictionary:
 	for r: Dictionary in GameData.load_data("depot6/works_windows")["windows"]:
-		if r["id"] == id and r["side"] == w["side"] and absf(float(r["c"]) - float(w["c"])) < 0.05 and absf(float(r["at"]) - float(win["at"])) < 0.05:
+		if r["id"] == id and r["side"] == w["side"] and absf(float(r["c"]) - float(w["c"])) < 0.05 and absf(float(r["at"]) - float(win["at"])) < 0.05 and absf(float(r["y0"]) - float(win["sill"])) < 0.05:  # one window may stand over another
 			return r
 	push_error("no baked window in %s %s at %s: run tools/bake_depot_props.py" % [id, w["side"], win["at"]])
 	return {}

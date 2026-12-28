@@ -176,39 +176,55 @@ static func _outer_wall(z: Depot6Zone, b: Dictionary, w: Dictionary, d: Dictiona
 			info["gates"].append({"id": b["id"], "side": w["side"], "at": o["at"], "y": o["y"], "state": o["state"]})
 
 # The boxes of a wall by height, [[along, across, height], ...]: usually one. A shape that begins over a lower house (skins "from") leaves
-# the whole wall below it, and the walls round its corners change there too.
+# the whole wall below it, and the walls round its corners change there too. The same behind a lower house (skins "cover").
 static func _seen(b: Dictionary, w: Dictionary, cfg: Dictionary) -> Array:
 	var ys: Array[float] = [float(w["y"][0]), float(w["y"][1])]
 	for o: Dictionary in b["walls"]:
 		var from := Depot6Skins.from(b["id"], cfg, o["side"], o["c"])
-		if from > ys[0] and from < float(w["y"][1]) and (o == w or axis_of(o) != axis_of(w)) and not ys.has(from):
-			ys.append(from)
+		var edges := [from] if o == w or axis_of(o) != axis_of(w) else []
+		var hidden := Depot6Skins.cover(b["id"], cfg, o["side"], o["c"])
+		if not hidden.is_empty() and (o == w or (axis_of(o) != axis_of(w) and float(w["c"]) > hidden[0] - 0.01 and float(w["c"]) < hidden[1] + 0.01)):
+			edges += [float(hidden[2]), float(hidden[3])]
+		for y: float in edges:
+			if y > ys[0] and y < float(w["y"][1]) and not ys.has(y):
+				ys.append(y)
 	ys.sort()
+	var own := Depot6Skins.cover(b["id"], cfg, w["side"], w["c"])
 	var out := []
 	for i in ys.size() - 1:
 		var mid := (ys[i] + ys[i + 1]) / 2.0
-		out.append([_seen_along(b, w, cfg, mid), _seen_across(b, w, cfg, mid), Vector2(ys[i], ys[i + 1])])
+		var cuts: Array[float] = [float(w["a"][0]), float(w["a"][1])]
+		if not own.is_empty() and mid > own[2] and mid < own[3]:
+			for a: float in [own[0], own[1]]:
+				if a > cuts[0] + 0.01 and a < cuts[-1] - 0.01:
+					cuts.insert(cuts.size() - 1, a)
+		for k in cuts.size() - 1:
+			var part := Vector2(cuts[k], cuts[k + 1])
+			out.append([_seen_along(b, w, cfg, mid, part), _seen_across(b, w, cfg, mid, (part.x + part.y) / 2.0), Vector2(ys[i], ys[i + 1])])
 	return out
 
-static func _shaped(b: Dictionary, w: Dictionary, cfg: Dictionary, y: float) -> bool:
-	return Depot6Skins.drawn(b["id"], cfg, w["side"], w["c"]) and y > Depot6Skins.from(b["id"], cfg, w["side"], w["c"])
+# Is the outside of this wall a baked shape at the height y and the place `a` along it?
+static func _shaped(b: Dictionary, w: Dictionary, cfg: Dictionary, y: float, a: float) -> bool:
+	if not Depot6Skins.drawn(b["id"], cfg, w["side"], w["c"]) or y < Depot6Skins.from(b["id"], cfg, w["side"], w["c"]):
+		return false
+	var h := Depot6Skins.cover(b["id"], cfg, w["side"], w["c"])
+	return h.is_empty() or a < h[0] - 0.01 or a > h[1] + 0.01 or y < h[2] or y > h[3]
 
-# What is still drawn as a box of a wall whose outside is a baked shape (#1175, shells.json "skins"): the inner strip. y = how high up we ask.
-static func _seen_across(b: Dictionary, w: Dictionary, cfg: Dictionary, y: float) -> Vector2:
+# What is still drawn as a box of a wall whose outside is a baked shape (#1175, shells.json "skins"): the inner strip. y = how high up we ask, a = where along it.
+static func _seen_across(b: Dictionary, w: Dictionary, cfg: Dictionary, y: float, a: float) -> Vector2:
 	var c := faces(w)
-	if not _shaped(b, w, cfg, y):
+	if not _shaped(b, w, cfg, y, a):
 		return c
 	var depth := float(Depot6Skins.of(b["id"], cfg)["depth"])
 	return Vector2(c.x + depth, c.y) if w["side"] in ["W", "S"] else Vector2(c.x, c.y - depth)
 
-# A wall round the corner from such a wall ends at its strip, or its end would show in the face of the shape.
-static func _seen_along(b: Dictionary, w: Dictionary, cfg: Dictionary, y: float) -> Vector2:
-	var a := Vector2(w["a"][0], w["a"][1])
+# A wall round the corner from such a wall ends at its strip, or its end would show in the face of the shape. a = from, to: the wall or a part.
+static func _seen_along(b: Dictionary, w: Dictionary, cfg: Dictionary, y: float, a: Vector2) -> Vector2:
 	# where both have a shape the strip along x fills the corner, short of the other shape's face
-	var both := axis_of(w) == "x" and _shaped(b, w, cfg, y)
+	var both := axis_of(w) == "x" and _shaped(b, w, cfg, y, (a.x + a.y) / 2.0)
 	var pull := float(Depot6Skins.of(b["id"], cfg)["depth"]) if both else float(data()["wallT"])
 	for o: Dictionary in b.get("walls", []):
-		if axis_of(o) == axis_of(w) or not _shaped(b, o, cfg, y) or float(w["c"]) < float(o["a"][0]) - 0.01 or float(w["c"]) > float(o["a"][1]) + 0.01:
+		if axis_of(o) == axis_of(w) or not _shaped(b, o, cfg, y, float(w["c"])) or float(w["c"]) < float(o["a"][0]) - 0.01 or float(w["c"]) > float(o["a"][1]) + 0.01:
 			continue
 		if absf(float(o["c"]) - a.x) < 0.01:
 			a.x += pull
