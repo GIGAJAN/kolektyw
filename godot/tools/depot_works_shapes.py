@@ -329,7 +329,9 @@ class Works(Sides):
 
     def cornice(self):
         """Straight courses under a flat roof, each further out than the one below (look "cornice"): [from, to (m under the top), how far out].
-        What stands out less than the piers runs from pier to pier. Round a corner the walls along z go on over the end of those along x."""
+        What stands out less than the piers runs from pier to pier. Round a corner the walls along z go on over the end of those along x.
+        look "cornice_gaps": the share of its weak spots where bricks are gone; default none (from below they read as black holes): there the
+        damp still runs down."""
         r, P, round_ = self.r, self.place, self.w["side"] in "EW"
         for y0, y1, d in self.ledges:
             e = d if round_ else 0.0
@@ -341,7 +343,8 @@ class Works(Sides):
                 holes, u = [], a + r.uniform(0.8, 3.0)
                 while u < b - 1.2 and y1 < self.top - 0.05:        # the topmost course carries the roof and is whole
                     n = 0.25 * int(r.integers(1, 5))
-                    holes.append((u, u + n))
+                    if self.look.get("cornice_gaps") and r.random() < self.look["cornice_gaps"]:
+                        holes.append((u, u + n))
                     P.runs.append((u + n / 2, y0, r.uniform(1.4, 5.0), 0.2, 1.0))
                     u += n + r.uniform(1.8, 5.5)
                 for p, q in zip([a] + [h[1] for h in holes], [h[0] for h in holes] + [b]):
