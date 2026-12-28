@@ -22,8 +22,8 @@ const ALLOWED := {
 # Less 0.55 m: 11 railing ends now stop 5 cm inside an outer wall, with their deck (Depot6Levels.off_facade).
 # And 3 boxes, 9.2 m round the cellar stairs of the old heat node (#1103).
 # And 3 boxes, 1.5 m at the well end of the three half landings of the office stairs (#1164).
-const RAIL_BOXES := 165
-const RAIL_METRES := 1253.65
+const RAIL_BOXES := 182
+const RAIL_METRES := 1245.10
 
 var _fails: Array[String] = []
 

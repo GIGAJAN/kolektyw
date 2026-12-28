@@ -332,7 +332,7 @@
     "stairs": { "tread": 0.28, "slabT": 0.3, "wallT": 0.15, "stringer": { "t": 0.06, "up": 0.12, "down": 0.22 } },
     "pit": { "depth": 1.4, "floorT": 0.3, "wallT": 0.15, "rampRun": 2.4 },
     "tunnel": { "floorT": 0.3, "wallT": 0.15, "ceilT": 0.3 },
-    "noSlab": ["antZap", "dachPrz", "dachWag", "kotB1", "kotB2", "eleB1", "eleB2", "wozB1"]
+    "noSlab": ["antZap", "dachPrz", "dachWag"]
   },
 
   "bounds": { "wallH": 4, "wallT": 1, "groundDepth": 1 },

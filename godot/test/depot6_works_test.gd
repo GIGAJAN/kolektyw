@@ -147,43 +147,58 @@ func _follow(what: String, way: PackedVector3Array, to: Vector3) -> void:
 	var end := _player.global_position
 	_check(end.distance_to(to) < 0.8, "%s: got stuck at %s on the way to %s" % [what, end, to])
 
-# The walkways high in the halls: a line along decks and beams with nothing to stop you, and the jumps over the broken pieces.
+# The walkways high in the halls (a workman's way, not an obstacle course): on foot from end to end without a jump. The broken bridges
+# are dead ends that nobody can jump, a side without a railing lets you fall, and the grating rings.
 func _high() -> void:
 	var lines := {
-		"boiler house, round over the beam": [Vector3(-4.0, 7, 91.0), Vector3(-4.0, 7, 85.8), Vector3(-11.42, 7, 85.8), Vector3(-11.42, 7, 89.4), Vector3(-13.0, 7, 89.4)],
+		"boiler house, round": [Vector3(-4.0, 7, 91.0), Vector3(-4.0, 7, 85.8), Vector3(-11.42, 7, 85.8), Vector3(-11.42, 7, 89.4), Vector3(-13.0, 7, 89.4)],
 		"boiler house, under the roof": [Vector3(-4.0, 10.4, 86.6), Vector3(-4.0, 10.4, 93.5), Vector3(-12.6, 10.4, 93.5)],
-		"power station, over the beam": [Vector3(-2.0, 8, 91.5), Vector3(-2.0, 8, 84.5), Vector3(5.77, 8, 84.5), Vector3(5.77, 8, 88.75), Vector3(7.0, 8, 88.75)],
+		"power station, round": [Vector3(-2.0, 8, 91.5), Vector3(-2.0, 8, 84.5), Vector3(5.77, 8, 84.5), Vector3(5.77, 8, 88.75), Vector3(7.0, 8, 88.75)],
 		"power station, under the roof": [Vector3(-2.0, 12.5, 83.7), Vector3(-2.0, 12.5, 80.3), Vector3(6.6, 12.5, 80.3)],
 		"bogie hall, crane driver's stand": [Vector3(2.2, 5.6, 58.0), Vector3(2.2, 5.6, 51.0), Vector3(6.2, 5.6, 51.0)],
 	}
 	for what: String in lines:
 		await _follow(what, PackedVector3Array(lines[what]), lines[what][-1])
-	await _leap("boiler house", Vector3(-12.6, 7, 89.4), Vector3(-9.4, 7, 89.4), Vector3(-7.0, 7, 89.4))
-	await _leap("power station", Vector3(-1.2, 8, 88.75), Vector3(2.2, 8, 88.75), Vector3(4.6, 8, 88.75))
-	await _leap("bogie hall", Vector3(2.2, 5.6, 40.0), Vector3(2.2, 5.6, 43.4), Vector3(2.2, 5.6, 45.8))
+		_check(_player.stealth.surface == "metal", "%s: the grating does not ring" % what)
+	for e: Dictionary in GameData.load_data("depot6/halls/works/levels")["ELEVATED"]:
+		var r: Dictionary = e["rect"]
+		_check(minf(float(r["x1"]) - float(r["x0"]), float(r["z1"]) - float(r["z0"])) > 0.75 or String(e["label"]).contains("zerwany"), "%s is a beam, not a walkway" % e["id"])
+	await _leap("boiler house", Vector3(-13.2, 7, 89.4), Vector3(-10.7, 7, 89.4))
+	await _leap("boiler house, back", Vector3(-3.7, 7, 89.4), Vector3(-5.0, 7, 89.4))
+	await _leap("power station", Vector3(-2.3, 8, 88.75), Vector3(-0.6, 8, 88.75))
+	await _leap("power station, back", Vector3(7.3, 8, 88.75), Vector3(5.2, 8, 88.75))
+	await _leap("bogie hall", Vector3(2.2, 5.6, 36.0), Vector3(2.2, 5.6, 40.2))
+	await _leap("bogie hall, back", Vector3(2.2, 5.6, 50.0), Vector3(2.2, 5.6, 46.2))
+	await _leap("off the hoist walkway", Vector3(-6.5, 10.4, 93.3), Vector3(-6.5, 10.4, 93.9))
+	await _leap("through the lost railing", Vector3(-7.9, 7, 85.6), Vector3(-7.9, 7, 86.3))
 
-func _leap(what: String, from: Vector3, edge: Vector3, land: Vector3) -> void:
+# Over the edge at a run, with the jump held or without: down you go.
+func _leap(what: String, from: Vector3, edge: Vector3) -> void:
 	var d := (edge - from).normalized()
-	for jump: bool in [true, false]:   # at a run you get over; who does not jump falls
+	for jump: bool in [true, false]:
+		_heal()   # every fall hurts, and after a few you would be carried home
 		_player.global_position = from + Vector3.UP * 0.1
 		_player.velocity = Vector3.ZERO
 		_player.rotation.y = atan2(-d.x, -d.z)
 		await _ticks(5)
 		Input.action_press("move_forward")
 		Input.action_press("sprint")
-		for i in 150:
+		for i in 200:
 			await physics_frame
-			var left := (edge - _player.global_position).dot(d)
-			if jump and left < 0.3:
+			if jump and (edge - _player.global_position).dot(d) < 0.2:
 				Input.action_press("jump")
-			if left < -(land - edge).length() - 0.6 or _player.global_position.y < edge.y - 1.0:
+			if _player.global_position.y < edge.y - 2.0:
 				break
 		for a: String in ["move_forward", "sprint", "jump"]:
 			Input.action_release(a)
 		await _ticks(5)
-		var y := _player.global_position.y
-		_check(absf(y - land.y) < 0.1 if jump else y < land.y - 0.5, "%s, the gap %s a jump: ends at %s" % [what, "with" if jump else "without", _player.global_position])
+		_check(_player.global_position.y < edge.y - 2.0, "%s, %s a jump: does not fall, ends at %s" % [what, "with" if jump else "without", _player.global_position])
 		_player.velocity = Vector3.ZERO
+	_heal()
+
+func _heal() -> void:
+	for zone: String in ["legs", "arms"]:
+		_player.health.heal(zone, 100.0)
 
 func _boiler() -> void:
 	var b: Dictionary = Depot6Works.data()["BOILER"]
