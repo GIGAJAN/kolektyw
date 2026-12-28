@@ -1,0 +1,44 @@
+{
+  "_comment": "Hand-written (#1172, scripts/loading_screen.gd). tipSeconds: how long a tip stays. roomSeconds: with friends the screen leaves by itself after this. 'places' lists the scenes that get a loading screen, each with its own tips; {action} = the player's key for that action (controls.json). Every tip must be true in the game: check the data before changing one.",
+  "tipSeconds": 7,
+  "roomSeconds": 8,
+  "texts": { "loading": "Wczytywanie...", "start": "[Spacja] Zaczynamy", "trip": "Droga: %d min" },
+  "tips": [
+    "Kucnij ({crouch_toggle}): kroki cichsze i trudniej cię wypatrzyć. Kolana ponarzekają później.",
+    "Latarka ({torch_toggle}) pomaga widzieć. Strażnikom też pomaga. Zwłaszcza ciebie.",
+    "Przytrzymaj {throw} i rzuć kamieniem. Ktoś na pewno pójdzie sprawdzić, co tam stuka.",
+    "Zegarek ({watch}) pokazuje, ile zostało nocy. Świt nie przyjmuje reklamacji.",
+    "Świt cię zastał? Uciekniesz, ale połowa gratów z plecaka zostanie po drodze.",
+    "Zakują cię, to zabiorą cały plecak. Nie przywiązuj się do tego, czego nie doniosłeś.",
+    "W kajdankach też można żyć: znajdź kawałek drutu i dłub ({pick_cuffs}). Po cichu.",
+    "Ranny? {quick_heal} opatrzy cię tym, co masz w plecaku. Wódka się nie liczy.",
+    "Trzymaj {exit_markers}, a zobaczysz, gdzie się stąd wychodzi i jak to daleko.",
+    "Kiełbasa to najlepszy przyjaciel człowieka. Pies też tak uważa i na chwilę o tobie zapomni."
+  ],
+  "places": {
+    "depot6": [
+      "Po zajezdni chodzi czterech strażników. Nie każdy ma psa, ale nie zakładaj, że ten nie.",
+      "Drut jezdny to czysta miedź. Waży swoje, więc zostaw na niego miejsce w plecaku.",
+      "Kałuże i staw: woda spowalnia i chlupie głośniej niż twoje buty na betonie.",
+      "Strażnicy chodzą z latarkami. Widzisz światło? Masz chwilę, żeby nie być tam, gdzie świeci."
+    ],
+    "pgr": [
+      "Bezpański pies najpierw szczeka, potem biegnie. Te dwie sekundy to twój czas na decyzję.",
+      "Puszka albo kamień odciągną psa z legowiska. Z bliska i tak cię wywącha.",
+      "Stróż przychodzi dopiero po kilku minutach. Do tego czasu rządzą psy.",
+      "Pies, który długo szczeka, sprowadzi stróża z drugiego końca PGR-u."
+    ],
+    "carpark": [
+      "Ciemne okno w budce? Stróż wyszedł na obchód. Jasne: siedzi i udaje, że pracuje.",
+      "Pies przy budce jest na łańcuchu. Pięć metrów. Warto zapamiętać tę liczbę.",
+      "Katalizatora gołą ręką nie ruszysz. Weź piłkę do metalu albo szlifierkę.",
+      "Piłka do metalu tnie długo. Szlifierka szybko, ale słychać ją aż na drugim końcu parkingu."
+    ],
+    "plots": [
+      "Palenie izolacji jest szybkie, ale dym ciekawi sąsiadów. A sąsiedzi znają milicję.",
+      "Nożem obierasz dłużej, za to błyszcząca miedź sprzedaje się drożej niż opalona.",
+      "Łóżko pod wiatą leczy nogi i ręce. Najtańszy lekarz w okolicy.",
+      "Wózek z wraku przy komórce da się postawić na koła. Udźwignie 60 kg. Kręgosłup dziękuje."
+    ]
+  }
+}

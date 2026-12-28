@@ -25,6 +25,7 @@ func _run() -> void:
 	if a[0] != "title":
 		root.get_node("Menu").queue_free()
 	root.get_node("Places").set("autostart", false)
+	root.get_node("Places").loading.waits = false  # nobody is there to press Space
 	root.get_node("GameState").reset_state()
 	if not await reel.run(a[0]):
 		printerr("REEL FAIL " + a[0])
