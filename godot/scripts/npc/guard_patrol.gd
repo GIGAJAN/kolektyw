@@ -10,7 +10,7 @@
 # MULTIPLAYER LATER: movement and route logic should run on the HOST only. `drive_enabled` = false makes this node a
 # puppet (it never moves itself; a client would just copy the host's position, yaw and `state`). No networking here.
 # Facing: his forward is -Z (the model's), so rotation.y = atan2(-dir.x, -dir.z). Numbers: data/depot6/guards.json.
-# Test: test/guard_patrol_test.gd. Not handled yet: stairs (the capsule does not climb steps; the brain's job if it needs them).
+# Test: test/guard_patrol_test.gd. Stairs and kerbs: player_stairs.gd.
 class_name GuardPatrol
 extends CharacterBody3D
 
@@ -20,12 +20,20 @@ signal stuck_skipped(index: int)
 
 const GUARD_SCENE := preload("res://scenes/npc/railway_guard.tscn")
 const NavReady := preload("res://scripts/npc/nav_ready.gd")
+const StairsScript := preload("res://scripts/player_stairs.gd")   # low steps and kerbs, as the player takes them
+const GameData := preload("res://scripts/game_data.gd")
 const WORLD_MASK := 1     # what he walks on and bumps into (physics layer "world")
 const GUARD_LAYER := 2    # his own layer: rays and the player's body do not hit him yet (the brain decides when they should)
 const RADIUS := 0.3       # = the navmesh agent (shells.json "nav")
 const HEIGHT := 1.8
 const EDGE_REACH := 0.02  # m: _slide() looks this far round him for what holds him ...
 const EDGE_HEIGHTS := [0.4, 0.8, 1.2, 1.5]   # ... at these heights
+const UNDER := 1.3        # m: a corner of the path no higher over his feet than this is on his floor
+const CLIMB_FOR := 1.5    # s: so long he feels for steps after something held him
+const SLOWED := 0.6       # s without getting on (_watch_stuck) that count as held
+const OFF_WAY := 0.3     # m beside the walkable mesh that count as off it
+const CRAWL := 0.35      # he got less far than this share of what he wanted: something holds him
+const LEDGE := 0.8        # m: something this high in his way he hops onto, when the mesh leads up there (the platform)
 const EDGE_STEP := 0.005  # m: how far it moves him off it
 
 var guard_id := ""
@@ -42,6 +50,10 @@ var brain_over := {}          # this man's own brain numbers, over data/guard_br
 var tuning := {}
 var model: RailwayGuard
 var agent: NavigationAgent3D
+var _stairs := StairsScript.new(GameData.load_data("player")["PLAYER"])
+var _climb_left := 0.0
+var _put_from := Vector3.INF   # where _put_back last took him from
+var _corner := 0   # which corner of the path he walks to, see _next_corner()
 var stuck_count := 0          # how many times he gave up a point (the test and the debug print read it)
 var visits := {}              # route index -> how many times he got there
 
@@ -91,6 +103,9 @@ func _ready() -> void:
 	collision_layer = 1 << (GUARD_LAYER - 1)
 	collision_mask = WORLD_MASK | WorldLayers.MESH
 	floor_snap_length = 0.2
+	# Godot stops a body dead that walks into a wall within 15 degrees of head-on. On the corner of a garage that held him for good, his path
+	# leading round the corner just past it (#1165): he slides along at any angle.
+	wall_min_slide_angle = 0.0
 	var shape := CapsuleShape3D.new()
 	shape.radius = RADIUS
 	shape.height = HEIGHT
@@ -109,6 +124,7 @@ func _ready() -> void:
 	agent.path_search_max_polygons = 0  # no limit, as Depot6Nav.path(): the default stops short on a long way
 	add_child(agent)
 	agent.link_reached.connect(_on_link)
+	agent.path_changed.connect(func() -> void: _corner = 0)
 	model = GUARD_SCENE.instantiate() as RailwayGuard
 	model.variant = variant
 	add_child(model)
@@ -231,12 +247,24 @@ func step(dt: float) -> void:
 
 # move_and_slide, plus a way out of a Godot trap (#1130): when he touches the upright edge of a box (a wagon's corner, a post) at
 # exactly his own radius, the engine stops the whole move but reports only the floor, so nothing slides him off and he stands
-# there for good at full `velocity`. A real wall takes the velocity away, so speed without movement means the trap.
+# there for good at full `velocity`. The same when he walks straight at such an edge (#1165): there the engine takes the velocity away.
 func _slide(dt: float) -> void:
 	var was := global_position
-	move_and_slide()
-	var speed := _flat(velocity).length()
-	if speed < 0.1 or _flat(global_position - was).length() > speed * dt * 0.1:
+	var want := _flat(velocity)
+	# Kerbs and steps as the player takes them (#1165): the mesh leads over 0.3 m, a capsule alone climbs hardly any of it. The search for
+	# steps costs as much as the rest of his walk, so only where his way goes up and for a while after something has held him.
+	_climb_left = maxf(0.0, _climb_left - dt)
+	if _stuck_t > SLOWED or _way_goes_up():
+		_climb_left = CLIMB_FOR
+	var stepped := false
+	if (_climb_left > 0.0 or _stairs.active) and (is_on_floor() or _stairs.active) and velocity.y <= 0.01:
+		stepped = _stairs.walk(self, dt)
+	if not stepped:
+		move_and_slide()
+	if want.length() < 0.05 or _flat(global_position - was).length() > want.length() * dt * CRAWL:
+		return
+	_climb_left = CLIMB_FOR
+	if _hop_up(want.normalized()):
 		return
 	# Ask what is beside him and step a few millimetres off it. With spheres: a capsule (or cylinder) is blind to the edge here.
 	var ball := SphereShape3D.new()
@@ -250,20 +278,55 @@ func _slide(dt: float) -> void:
 		var hit := get_world_3d().direct_space_state.get_rest_info(q)
 		var off := _flat(hit.get("normal", Vector3.ZERO))
 		if off.length() > 0.5:   # not the floor or a ceiling
-			global_position += off.normalized() * EDGE_STEP
+			off = off.normalized()
+			var aside := want.slide(off).normalized() if want.dot(off) < 0.0 else Vector3.ZERO   # and round it, the way he is going
+			global_position += off * EDGE_STEP
+			if not test_move(global_transform, aside * EDGE_STEP):
+				global_position += aside * EDGE_STEP
 			return
+
+# Held by a ledge that the way leads onto: up he goes, as at a link (_on_link). The link does not cover a man who was sent off anew
+# right at the platform edge: he has it behind him already (#1165).
+func _hop_up(dir: Vector3) -> bool:
+	if not is_on_floor() or not _way_goes_up() or test_move(global_transform, Vector3.UP * LEDGE):
+		return false
+	if test_move(global_transform.translated(Vector3.UP * LEDGE), dir * RADIUS):
+		return false   # a wall
+	velocity.y = float(tuning.get("hopSpeed", 4.6))
+	return true
+
+# Do the next corners lie higher than flat ground ever has them (0.2 m over it)? Else the low thing is one to walk round.
+func _way_goes_up() -> bool:
+	var path := agent.get_current_navigation_path()
+	for i in range(_corner, mini(_corner + 3, path.size())):
+		if path[i].y > global_position.y + 0.25:
+			return true
+	return false
 
 # A link in the walkable mesh leads over an edge (the platform of depot 6, #724): up = he hops, down = he just walks off it.
 func _on_link(d: Dictionary) -> void:
-	if (d["link_exit_position"] as Vector3).y > global_position.y + 0.3 and is_on_floor():
+	if (d["link_exit_position"] as Vector3).y > global_position.y + 0.3 and (is_on_floor() or _stairs.active):
+		_stairs.stop()
 		velocity.y = float(tuning.get("hopSpeed", 4.6))
+
+# The corner of the path to walk to. The agent ticks a corner off by its distance in space, and over rough slopes the mesh runs up to half a
+# metre above the ground: he stood right under a corner for good (#1165). Here a corner he stands under counts as passed.
+func _next_corner(pos: Vector3) -> Vector3:
+	var next := agent.get_next_path_position()
+	var path := agent.get_current_navigation_path()
+	if path.is_empty():
+		return next
+	_corner = clampi(maxi(_corner, agent.get_current_navigation_path_index()), 0, path.size() - 1)
+	while _corner < path.size() - 1 and absf(path[_corner].y - pos.y) < UNDER and _flat(path[_corner] - pos).length() < agent.path_desired_distance:
+		_corner += 1
+	return path[_corner]
 
 func _step_walk(dt: float) -> void:
 	var pos := global_position
 	if _flat(_target - pos).length() <= float(tuning.get("arriveRadius", 0.5)) or agent.is_navigation_finished():
 		_reached()
 		return
-	var to := _flat(agent.get_next_path_position() - pos)
+	var to := _flat(_next_corner(pos) - pos)
 	if to.length() < 0.02:
 		_slow_down(dt)
 		return
@@ -344,6 +407,9 @@ func _watch_stuck(dt: float) -> void:
 	if _flat(global_position - _stuck_ref).length() >= float(tuning.get("stuckDistance", 0.3)):
 		_stuck_ref = global_position
 		_stuck_t = 0.0
+	elif _stuck_t >= float(tuning.get("stuckSeconds", 4.0)) and _put_back():
+		_stuck_ref = global_position
+		_stuck_t = 0.0
 	elif _stuck_t >= float(tuning.get("stuckSeconds", 4.0)):
 		stuck_count += 1
 		if OS.is_debug_build():
@@ -353,6 +419,20 @@ func _watch_stuck(dt: float) -> void:
 			_next_waypoint()
 		else:
 			stop()
+
+# The last resort for a man who fell off his way and cannot get back (an inspection pit, #1165): onto the nearest spot of it.
+# Once per spot: held there again, he gives the point up as ever.
+func _put_back() -> bool:
+	if _flat(global_position - _put_from).length() < 1.0:
+		return false
+	var on := _snap(global_position)
+	if _flat(on - global_position).length() <= OFF_WAY and absf(on.y - global_position.y) < UNDER:
+		return false
+	_put_from = global_position
+	global_position = on + Vector3(0.0, 0.05, 0.0)
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+	return true
 
 # The first time the walkable mesh answers: put him on it and give the agent the point he was told to walk to.
 func _nav_sync() -> bool:

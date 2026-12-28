@@ -168,6 +168,7 @@ res://test/depot6_nav_ready_test.gd | DEPOT6 NAV READY OK | all
 res://test/depot6_layout_test.gd | DEPOT6 LAYOUT OK | all
 res://test/depot6_works_test.gd --fixed-fps 60 | DEPOT6 WORKS OK | all
 res://test/depot6_under_test.gd --fixed-fps 60 | DEPOT6 UNDER OK | all
+res://test/depot6_walks_test.gd --fixed-fps 60 | DEPOT6 WALKS OK | all
 res://test/depot6_gallery_test.gd | DEPOT6 GALLERY OK | all
 res://test/guard_patrol_test.gd --fixed-fps 60 | GUARD PATROL OK | all
 res://test/guard_brain_test.gd | GUARD BRAIN OK | all
@@ -175,6 +176,7 @@ res://test/guard_duo_test.gd | GUARD DUO OK | all
 res://test/guard_places_test.gd | GUARD PLACES OK | all
 res://test/depot6_alertness_test.gd | DEPOT6 ALERTNESS OK | all | lock=net
 res://test/guard_edge_test.gd | GUARD EDGE OK | all
+res://test/guard_anywhere_test.gd | GUARD ANYWHERE OK | all
 res://test/guard_bribe_test.gd --fixed-fps 60 | GUARD BRIBE OK | all
 res://test/guard_corner_hearing_test.gd | GUARD CORNER OK | all
 res://test/guard_touch_test.gd | GUARD TOUCH OK | all

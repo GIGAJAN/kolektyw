@@ -101,7 +101,7 @@
    {"set": "foundry", "piece": "front", "only": [["N", 140]], "at": [-46, 9, 140]},
    {"set": "foundry_west", "piece": "west", "only": [["W", -46]], "at": [-46, 7, 124.5], "out": "W"},
    {"set": "foundry_south", "piece": "south", "only": [["S", 109]], "at": [-38, 9, 109], "out": "S"},
-   {"set": "foundry_south", "piece": "south_annex", "only": [["S", 109]], "at": [-26, 0, 109], "out": "S"},
+   {"set": "foundry_south", "piece": "south_annex", "only": [["S", 109]], "at": [-26, 0, 109], "out": "S", "hole": [-28.9, -27.9, 5.25, 7.25]},
    {"set": "foundry_east", "piece": "annex_east", "only": [["E", -22]], "at": [-22, 0, 120], "out": "E"},
    {"set": "foundry_east", "piece": "upper", "only": [["E", -30], ["E", -29.8]], "at": [-29.8, 11, 123.5], "out": "E"},
    {"set": "foundry_east", "piece": "short", "only": [["E", -30]], "at": [-30, 7, 139], "out": "E"},
@@ -178,6 +178,7 @@
     "biuro": [[-66.4, 152, -64.6, 152, 2.1, 1.0], [-63.5, 145.2, -63.5, 146.8, 2.1, 1.0]],
     "portiernia": [[23, 38.6, 23, 40.4, 2.1, 1.0], [21.9, 38, 22.7, 38, 2.1, 1.0]],
     "warsztaty": [[-45.1, 95.2, -43.9, 95.2, 9.2, 7.0]],
+    "odlewnia": [[-28.9, 109, -27.9, 109, 7.25, 5.25]],
     "wezel": [[93.2, 80, 94.4, 80, 2.0, 1.2], [97.5, 83.9, 97.5, 84.9, 1.35, 0, 1]]
   },
   "_blockWindowsComment": "Glass-block windows placed by hand (#1103): building id -> side -> [from, to, sill, top] along the wall in map metres, whole 0.2 m blocks. Their look: steelWindow.blockOf. wezel: a wide one to the graveyard, a narrow one by the door, half walled up (tools/depot_node_shell.py, west_side).",

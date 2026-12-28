@@ -88,6 +88,8 @@ func _gaps(builder: Node3D, segs: Array) -> Array:
 		_add_rect(out, r, true, 0.0, float(GameData.load_data("depot6/buildings")["ANNEX"]["doorTop"]), "workshop")
 	for g: Dictionary in (builder.get("works") as Dictionary)["gaps"]:
 		_add(out, g["axis"], g["a"], g["b"], g["c0"], g["c1"], g["y"], g["top"], "works")
+	for g: Dictionary in Depot6Walks.data()["doors"]:  # from a pipe walkway into the foundry (#1165)
+		_add(out, g["axis"], g["a"], g["b"], g["c0"], g["c1"], g["y"], g["top"], "works")
 	var c: Dictionary = GameData.load_data("depot6/buildings")["ANNEX"]["cellarDoor"]  # at the foot of the annex stairs, bolted from the corridor behind it (#1164)
 	out.append({"axis": "z", "a": c["z0"], "b": c["z1"], "c0": float(c["x"]) - 0.075, "c1": float(c["x"]) + 0.075, "y": c["y"], "top": c["top"], "from": "tunnel"})
 	out.append((builder.get("bar") as Depot6Bar).door_gap())  # LAST: a door's number is the same on every computer
@@ -237,7 +239,8 @@ func _bolts() -> void:
 		if d.interactable.prompt_text != text:
 			d.interactable.prompt_text = text
 
-# Opens the shut doors on the next stretch of his path, away from him. No noise for the guards: he knows it is him.
+# Opens the shut doors on the next stretch of his path, away from him. A bolted one too, from either side (he has the key): his mesh
+# leads through it, and a man who had chased you into the cellar stood behind it for good (#1165). No noise for the guards: he knows it is him.
 func _open_for(g: GuardPatrol) -> void:
 	var from := g.global_position
 	var left := float(_cfg["guardAhead"])
@@ -247,7 +250,7 @@ func _open_for(g: GuardPatrol) -> void:
 		var to := path[i] if step.length() <= left else from + step.normalized() * left
 		for k in doors.size():
 			var d := doors[k]
-			if not d.is_open() and d.only_from == 0 and _crosses(d, from, to):
+			if not d.is_open() and _crosses(d, from, to):
 				var side := d.side_away_from(g.global_position)
 				var net := NetDoors.shared(self)
 				if net != null:

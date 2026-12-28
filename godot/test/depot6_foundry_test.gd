@@ -148,8 +148,8 @@ func _yard_checks(b: Node3D) -> void:
 		var need := 4.5 if over else 2.6
 		print("pipe route %s: underside %.2f m, over a road %s" % [r["route"]["id"], r["underside"], str(over)])
 		_check(float(r["underside"]) >= need, "pipe %s is only %.2f m above the ground (need %.1f)" % [r["route"]["id"], r["underside"], need])
-	for i in 6:  # the road under the air pipe: a walk across it (the walkway's own posts stand at x -51.6..-50.4, not part of this stage)
-		var hit := _line(Vector2(-49.6, 102.0 + float(i)), Vector2(-44.0, 102.0 + float(i)))
+	for i in 6:  # the road under the air pipe: a walk across it (the walkway's own posts stand at x -51.6..-50.4, not part of this stage; those of the pipe walkway of #1165 at the very edge of the road, z 101.9)
+		var hit := _line(Vector2(-49.6, 102.4 + float(i)), Vector2(-44.0, 102.4 + float(i)))
 		_check(hit == "", "road under the air pipe blocked at %s" % hit)
 	# Walking lines through the zone.
 	_path("gate -> foundry road -> bund gap", [Vector2(-38, 139.8), Vector2(-38, 143.5), Vector2(-12, 143.5), Vector2(-12, 130), Vector2(8, 130), Vector2(8, 134.5), Vector2(8, 135.0), Vector2(10, 135.0)])
