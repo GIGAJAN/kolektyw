@@ -10,14 +10,15 @@
 # Numbers: data/bike.json. Test: test/bike_ride_test.gd checks 8-14. Debug rides: tools/bike_debug_ride.gd.
 extends RefCounted
 
-const LOW := 0.005          # metres above the ground the way ahead is tried at
-const GAP := 0.003          # left between the front wheel and a wall it scuffs, so that the next roll is not pushed off it sideways
-const STEP_SPARE := 0.02
-const PRESS := 6.0          # m/s down while rounding an obstacle's edge: keeps the tyre on it, so Godot goes on calling it floor
-const LOOK := 0.75          # metres ahead that must be free above rollOverM for a thing to count as ridden over: a heap, a log
-                            # or a tyre starts low and goes on up
-const SETTLE := 0.6         # m/s it rolls back off an edge it stopped on
-const EDGE_ANGLE := 55.0    # degrees: the rim of a rollOverM obstacle under the body's round foot is this steep and still floor    # tried this much higher than rollOverM, so that a thing exactly that high passes
+# The fine numbers (bike.json BIKE.ground), read once when the rider gets on.
+var LOW := 0.0              # metres above the ground the way ahead is tried at
+var GAP := 0.0              # left between the front wheel and a wall it scuffs
+var STEP_SPARE := 0.0
+var PRESS := 0.0            # m/s down while rounding an obstacle's edge: keeps the tyre on it, so Godot goes on calling it floor
+var LOOK := 0.0             # metres ahead that must be free above rollOverM for a thing to count as ridden over
+var SETTLE := 0.0           # m/s it rolls back off an edge it stopped on
+var EDGE_ANGLE := 0.0       # degrees: the rim of a rollOverM obstacle under the body's round foot is this steep and still floor
+var _fine: Dictionary
 
 const Pitch := preload("res://scripts/bike_pitch.gd")
 
@@ -37,6 +38,14 @@ var _floor_angle_was := 0.0
 # Getting on and off: the walker's floor rules do not suit a wheel. His floor snap (0.4 m, for stairs) is what made the
 # body dip on a hit, so it is off; and floor is floor up to EDGE_ANGLE, so that an obstacle's rim counts.
 func start(body: CharacterBody3D) -> void:
+	_fine = bike.cfg["ground"]
+	LOW = float(_fine["lowM"])
+	GAP = float(_fine["gapM"])
+	STEP_SPARE = float(_fine["stepSpareM"])
+	PRESS = float(_fine["pressSpeed"])
+	LOOK = float(_fine["lookAheadM"])
+	SETTLE = float(_fine["settleSpeed"])
+	EDGE_ANGLE = float(_fine["edgeAngleDeg"])
 	_floor_angle_was = body.floor_max_angle
 	body.floor_max_angle = deg_to_rad(EDGE_ANGLE)
 	_base_y = body.global_position.y
@@ -54,7 +63,7 @@ func move(body: CharacterBody3D, delta: float, gravity: float) -> void:
 	pitch.feel(self, body, ahead, delta)
 	# Stopped part of the way up the edge of something: back down onto the ground, as a wheel rolls back.
 	slope_dy = 0.0
-	if grounded and absf(float(bike.speed)) < 0.05 and _perched(body):
+	if grounded and absf(float(bike.speed)) < float(_fine["stoppedSpeed"]) and _perched(body):
 		var asked: float = bike.speed
 		bike.speed = -SETTLE
 		_roll(body, ahead, ahead, delta, gravity)
@@ -91,7 +100,7 @@ func _in_the_way(hit: KinematicCollision3D, motion: Vector3) -> bool:
 
 # Resting above the ground it rolled on, on something that is not ground.
 func _perched(body: CharacterBody3D) -> bool:
-	return body.global_position.y - _base_y > 0.012 and not (_floor_known and body.is_on_floor() and _is_slope(body.get_floor_normal()))
+	return body.global_position.y - _base_y > float(_fine["perchM"]) and not (_floor_known and body.is_on_floor() and _is_slope(body.get_floor_normal()))
 
 # Free rolling (Godot's move_and_slide): nothing is in the way but the ground.
 func _roll(body: CharacterBody3D, ahead: Vector3, along: Vector3, delta: float, gravity: float) -> void:
@@ -115,7 +124,7 @@ func _roll(body: CharacterBody3D, ahead: Vector3, along: Vector3, delta: float, 
 	# Walls were dealt with before the move, so on the ground the speed stands unless something this small still held the
 	# body up (the last of an obstacle's edge slows the body a little, not the bike). In the air a wall takes it as before.
 	var real := went.dot(along)
-	if not grounded or absf(real) < absf(bike.speed) * 0.5:
+	if not grounded or absf(real) < absf(bike.speed) * float(_fine["heldUpShare"]):
 		bike.speed = clampf(real, 0.0, bike.speed) if bike.speed >= 0.0 else clampf(real, bike.speed, 0.0)
 	_since_bump += Vector2(went.x, went.z).length() * delta
 	if body.is_on_floor():
@@ -141,7 +150,7 @@ func _roll(body: CharacterBody3D, ahead: Vector3, along: Vector3, delta: float, 
 			body.velocity.y = 0.0
 
 func near_bump() -> bool:
-	return _since_bump < 1.0
+	return _since_bump < float(_fine["nearBumpM"])
 
 # One obstacle costs speed once, however many ticks its edge takes.
 func _bump() -> void:

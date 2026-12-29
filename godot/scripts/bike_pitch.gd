@@ -5,9 +5,7 @@
 # the bike stays as the ground under the rider has it, and the drum meets the thing. Called by bike_ground.gd.
 extends RefCounted
 
-const REACH := 1.2          # metres ahead of the rider's body the front tyre touches the ground
-const STEPS := 6            # looks at the ground along that
-const RATE := 90.0          # degrees a second the nose follows at most
+# Numbers: bike.json BIKE.pitch (reachM, steps, probeM, stepSpareM, rateDeg).
 
 var angle := 0.0            # radians, plus = nose up
 var _ball: CollisionShape3D
@@ -24,13 +22,17 @@ func feel(ground: RefCounted, body: CharacterBody3D, ahead: Vector3, delta: floa
 	var skip: Array[RID] = [body.get_rid()]
 	if bike.tow != null:
 		skip.append((bike.tow.cart as CollisionObject3D).get_rid())
-	var most := tan(deg_to_rad(float(bike.cfg["maxSlopeDeg"]))) * REACH / STEPS + 0.02   # more between two looks = a step
+	var c: Dictionary = bike.cfg["pitch"]
+	var reach := float(c["reachM"])
+	var steps := int(c["steps"])
+	var probe := float(c["probeM"])
+	var most := tan(deg_to_rad(float(bike.cfg["maxSlopeDeg"]))) * reach / steps + float(c["stepSpareM"])   # more between two looks = a step
 	var even := true
 	var first := 0.0
 	var last := 0.0
-	for i in STEPS + 1:
-		var p := body.global_position + ahead * (REACH * i / STEPS)
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.7, p + Vector3.DOWN * 0.7, body.collision_mask, skip))
+	for i in steps + 1:
+		var p := body.global_position + ahead * (reach * i / steps)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * probe, p + Vector3.DOWN * probe, body.collision_mask, skip))
 		if hit.is_empty() or (i > 0 and absf((hit["position"] as Vector3).y - last) > most):
 			even = false
 			break
@@ -39,10 +41,10 @@ func feel(ground: RefCounted, body: CharacterBody3D, ahead: Vector3, delta: floa
 			first = last
 	var want := 0.0
 	if even:
-		want = atan2(last - first, REACH)
+		want = atan2(last - first, reach)
 	elif body.is_on_floor() and bool(ground.call("_is_slope", body.get_floor_normal())):
 		var n := body.get_floor_normal()
 		want = atan2(-n.dot(ahead), n.y)   # as the ground under the rider lies
-	angle = move_toward(angle, want, deg_to_rad(RATE) * delta)
+	angle = move_toward(angle, want, deg_to_rad(float(c["rateDeg"])) * delta)
 	var out := -_home.z
 	_ball.position = Vector3(_home.x, _home.y * cos(angle) + out * sin(angle), -(out * cos(angle) - _home.y * sin(angle)))

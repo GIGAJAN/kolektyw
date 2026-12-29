@@ -98,7 +98,8 @@ func _ready() -> void:
 	seat.name = "Seat"
 	seat.prompt_text = String(cfg["text"]["mount"])
 	seat.max_distance = float(cfg["mountReach"])
-	seat.add_box(size + Vector3(0.1, 0.15, 0.2), Vector3.UP * size.y * 0.55)
+	var grow: Array = cfg["seatBoxGrowM"]
+	seat.add_box(size + Vector3(grow[0], grow[1], grow[2]), Vector3.UP * size.y * 0.55)
 	seat.set_meta(BikeTow.HITCH_META, true)   # the cart lets hands on its handle use this (scrap_cart.gd may_use)
 	add_child(seat)
 	seat.used.connect(_on_used)
@@ -138,7 +139,7 @@ func hitch(cart: CharacterBody3D, player: CharacterBody3D) -> bool:
 	if rider != null or tow != null or cart == null:
 		return false
 	tow = BikeTow.hitch(self, cart, player)
-	_quiet_until = Engine.get_physics_frames() + 15   # the same E must not sit you on the bike
+	_quiet_until = Engine.get_physics_frames() + _quiet_ticks()   # the same E must not sit you on the bike
 	return tow != null
 
 # Called by the cart when E is pressed on its handle: off the hook and into that player's hands.
@@ -270,7 +271,7 @@ func dismount(forced := false) -> bool:
 	rider = null
 	speed = 0.0
 	lean = 0.0
-	_quiet_until = Engine.get_physics_frames() + 15
+	_quiet_until = Engine.get_physics_frames() + _quiet_ticks()
 	set_process(false)
 	return true
 
@@ -360,7 +361,8 @@ func ride_tick(body: CharacterBody3D, delta: float, speed_factor: float, can_spr
 	# (What a slope alone raises it by is no step: the view goes up a ramp with the body.)
 	var stepped := body.global_position.y - stood.origin.y - float(ground.get("slope_dy"))
 	if was_grounded and bool(ground.get("grounded")) and absf(stepped) <= float(cfg["rollOverM"]) + 0.05:
-		view_drop = clampf(view_drop + stepped, -0.3, 0.3)
+		var most := float(cfg["ground"]["viewDropMaxM"])
+		view_drop = clampf(view_drop + stepped, -most, most)
 	_mark_tick()
 	return hard and speed > 0.0
 
@@ -447,8 +449,11 @@ func _process(_delta: float) -> void:
 	if tow != null:
 		tow.view.show(f)   # the cart is drawn between its ticks as the bike is
 
+func _quiet_ticks() -> int:
+	return roundi(float(cfg["regrabQuietS"]) * Engine.physics_ticks_per_second)
+
 func _note(text: String) -> void:
 	last_note = text
 	var places := get_node_or_null("/root/Places")
 	if places != null and DisplayServer.get_name() != "headless":
-		places.show_note(text, 4.0)
+		places.show_note(text, float(cfg["hintSeconds"]))

@@ -15,9 +15,6 @@ const GameData := preload("res://scripts/game_data.gd")
 const Cart := preload("res://scripts/scrap_cart.gd")
 const HitchArt := preload("res://scripts/bike_hitch_art.gd")
 const View := preload("res://scripts/bike_tow_view.gd")
-const SWINGS := [0.0, 2.0, -2.0, 4.0, -4.0, 6.0, -6.0, 8.0, -8.0]   # degrees about the hook, the nearest first
-const WIDER := [10.0, -10.0, 12.0, -12.0, 14.0, -14.0, 16.0, -16.0]  # more, for getting free of what it is caught on
-const PAIR_M := 3.0         # metres: a low thing the bike has just paid for is the same thing when the cart reaches it
 const HITCH_META := "cart_hitch"   # on the bike's Interactable: the one thing hands on the cart may still use
 
 var cfg: Dictionary
@@ -57,14 +54,15 @@ static func hitch(to_bike: Node3D, the_cart: CharacterBody3D, player: CharacterB
 	var towed: Dictionary = tow._own_cfg.duplicate()   # never into the GameData cache
 	towed["maxStepM"] = float(to_bike.get("cfg")["rollOverM"])
 	the_cart.set("cfg", towed)
-	tow.view.start(the_cart)
+	tow.view.start(the_cart, float(to_bike.get("cfg")["ground"]["viewDropMaxM"]))
 	tow.link = HitchArt.link(to_bike.get("look") as Node3D, the_cart)
 	(the_cart.get_node("Handle") as Node).set("prompt_text", String(tow.cfg["text"]["unhitch"]))
 	the_cart.call("_changed")   # saved, and told to friends, like any other move of the cart
 	# You stood at the handle, which is now at the bike's tail: step aside if that is inside something.
 	if not _fits(player, player.global_position):
 		var side: Vector3 = ahead.cross(Vector3.UP)
-		for spot: Vector3 in [-side * 0.9, side * 0.9, -side * 0.9 - ahead * 0.8, side * 0.9 - ahead * 0.8]:
+		var aside: Array = tow.cfg["stepAsideM"]
+		for spot: Vector3 in [-side * aside[0], side * aside[0], -side * aside[0] - ahead * aside[1], side * aside[0] - ahead * aside[1]]:
 			if _fits(player, tow.hitch_point() + spot):
 				player.global_position = tow.hitch_point() + spot + Vector3.UP * (player.global_position.y - tow.hitch_point().y)
 				break
@@ -133,7 +131,7 @@ func follow(body: CharacterBody3D, delta: float) -> bool:
 	bar = bar.normalized() if bar.length() > 0.0001 else ahead
 	var way := signf(float(bike.get("speed")))
 	# Backing up with the bar let go: a pushed trailer folds by itself, so a hand on the drawbar steadies it.
-	if way < 0.0 and absf(float(bike.get("steer"))) <= 0.1 * float(bike.call("max_steer", bike.get("speed"))):
+	if way < 0.0 and absf(float(bike.get("steer"))) <= float(cfg["steadyBarShare"]) * float(bike.call("max_steer", bike.get("speed"))):
 		var fold := ahead.signed_angle_to(bar, Vector3.UP)
 		bar = bar.rotated(Vector3.UP, -signf(fold) * minf(absf(fold), deg_to_rad(float(cfg["reverseStraighten"])) * delta))
 	var pose: Array = _pose(hitch_at, bar)
@@ -159,7 +157,7 @@ func follow(body: CharacterBody3D, delta: float) -> bool:
 	_low_thing(stepped, went)
 	_heard(body, delta, went, swung and not _scraping)
 	_scraping = swung
-	view.rolled(stepped if absf(stepped) > 0.02 else 0.0, float(bike.get("cfg")["eyeEase"]), delta)
+	view.rolled(stepped if absf(stepped) > float(cfg["stepM"]) else 0.0, float(bike.get("cfg")["eyeEase"]), delta)
 	if went > 0.001:
 		cart.emit_signal("rolled", went, float(cart.call("load_kg")))
 	cart.call("_send_pose", delta)
@@ -173,8 +171,8 @@ func _seat(body: CharacterBody3D, hitch_at: Vector3, bar: Vector3, ahead: Vector
 		if not wide:
 			return []   # folded to the limit: swinging the cart back by force is no way out, riding the other way is
 		# ... unless the other way was refused just now: then the cart is dragged round at the limit until the pair is free.
-		bar = ahead.rotated(Vector3.UP, signf(ahead.signed_angle_to(bar, Vector3.UP)) * (most - deg_to_rad(0.5)))
-	for swing: float in SWINGS + (WIDER if wide else []):
+		bar = ahead.rotated(Vector3.UP, signf(ahead.signed_angle_to(bar, Vector3.UP)) * (most - deg_to_rad(float(cfg["limitBackDeg"]))))
+	for swing: float in (cfg["swingsDeg"] as Array) + ((cfg["widerDeg"] as Array) if wide else []):
 		var b := bar.rotated(Vector3.UP, deg_to_rad(swing))
 		if ahead.angle_to(b) > most:
 			continue
@@ -190,8 +188,8 @@ func _low_thing(stepped: float, went: float) -> void:
 	if bumps != _bumps_seen:
 		_bumps_seen = bumps
 		_since_cost = 0.0   # the bike has just paid for it
-	if absf(stepped) > 0.02:
-		if _since_cost > PAIR_M:
+	if absf(stepped) > float(cfg["stepM"]):
+		if _since_cost > float(cfg["pairM"]):
 			bike.set("speed", float(bike.get("speed")) * float(bike.get("cfg")["rollOverKeep"]))
 		_since_cost = 0.0
 	_since_cost += went
@@ -206,7 +204,7 @@ func blocked(body: CharacterBody3D, delta: float, speed_was: float) -> void:
 	_heard(body, delta, 0.0, absf(speed_was) >= float((cart.get("_noise") as Dictionary)["hitSpeed"]))
 	var ahead: Vector3 = bike.call("ahead")
 	var other := -signf(speed_was)
-	var hitch_at := hitch_point() + ahead * (other * 0.02)
+	var hitch_at := hitch_point() + ahead * (other * float(cfg["freeStepM"]))
 	var bar := hitch_at - cart.global_position
 	bar.y = 0.0
 	if other != 0.0 and _seat(body, hitch_at, bar.normalized(), ahead).is_empty():

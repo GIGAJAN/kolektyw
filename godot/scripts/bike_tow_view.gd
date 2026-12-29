@@ -9,6 +9,7 @@ extends RefCounted
 
 var cart: CharacterBody3D
 var drop := 0.0             # metres the cart is still drawn below (or above) a step it has made
+var most := 0.3             # ... at most (bike.json BIKE.ground.viewDropMaxM)
 var _prev_at := Vector3.ZERO
 var _prev_yaw := 0.0
 var _prev_drop := 0.0
@@ -16,8 +17,9 @@ var _now_at := Vector3.ZERO
 var _now_yaw := 0.0
 var _now_drop := 0.0
 
-func start(the_cart: CharacterBody3D) -> void:
+func start(the_cart: CharacterBody3D, drop_most: float) -> void:
 	cart = the_cart
+	most = drop_most
 	still()
 
 # One tick has been made: the cart rolled from where it was to where it is. `stepped`: metres up it went by a step.
@@ -25,7 +27,7 @@ func rolled(stepped: float, ease: float, delta: float) -> void:
 	_prev_at = _now_at
 	_prev_yaw = _now_yaw
 	_prev_drop = _now_drop
-	drop = clampf(drop + stepped, -0.3, 0.3)
+	drop = clampf(drop + stepped, -most, most)
 	drop = lerpf(drop, 0.0, 1.0 - exp(-ease * delta))
 	_now_at = cart.global_position
 	_now_yaw = cart.rotation.y
