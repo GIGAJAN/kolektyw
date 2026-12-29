@@ -8,6 +8,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const Pal := preload("res://scripts/palette.gd")
 const RetroPass := preload("res://scripts/retro_pass.gd")
 const RideBike := preload("res://scripts/ride_bike.gd")
+const BikePark := preload("res://scripts/bike_park.gd")
 const PickupSpawner := preload("res://scripts/pickup_spawner.gd")
 const Shelter := preload("res://scripts/plots/plots_shelter.gd")  # where you live (#830)
 const Sheds := preload("res://scripts/plots/plots_sheds.gd")  # where you burn and strip cables (#832)
@@ -175,7 +176,12 @@ func _retro() -> void:
 # It was a door home until the plots became home (#836) and that door only loaded this place again.
 func _bike() -> void:
 	var v: Dictionary = _cfg["vehicle"]
-	RideBike.stand(self, Transform3D(Basis(Vector3.UP, deg_to_rad(float(v["yaw"]))), Vector3(v["at"][0], 0, v["at"][1])))
+	var spot := Transform3D(Basis(Vector3.UP, deg_to_rad(float(v["yaw"]))), Vector3(v["at"][0], 0, v["at"][1]))
+	# The bike's place is not saved, the cart's is: if the cart was left on the bike's spot, the bike stands a little further up the path.
+	var gs := get_node_or_null("/root/GameState")
+	if gs != null and bool(gs.state.get("cart_repaired", false)):
+		spot = BikePark.clear_of_cart(spot, (gs.state.get("cart", {}) as Dictionary).get(PLACE_ID, {}))
+	RideBike.stand(self, spot)
 
 # The site has no floor items of its own; this only puts back what you dropped here on an earlier visit.
 func _drops() -> void:

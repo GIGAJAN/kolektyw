@@ -79,6 +79,7 @@ func release(player: CharacterBody3D) -> bool:
 	cart.global_position = at
 	player.global_position = Vector3(stand.x, player.global_position.y, stand.z)
 	drop()
+	cart.call("_changed")   # it rolled back: saved (and told to friends) where it stands now, not where it hung
 	return true
 
 # The link is gone; the cart stays where it is.

@@ -137,8 +137,8 @@ func _one(label: String, co: CollisionObject3D, box: AABB, start: Vector3, dir: 
 	if player.test_move(player.global_transform, Vector3(0.0, 0.0, 0.0001)) or absf(player.global_position.y) > 0.3:
 		return   # the start is inside something else or off the ground
 	await _ticks(20)
-	if player.global_position.distance_to(start) > 0.2:
-		return
+	if player.global_position.distance_to(start) > 0.2 or player.global_position.y > 0.02:
+		return   # pushed off its start, or standing on top of something: not a ride from the floor
 	Input.action_press("move_forward")
 	var top := 0.0
 	var max_y := -9.0

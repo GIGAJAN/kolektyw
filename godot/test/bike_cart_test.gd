@@ -543,6 +543,43 @@ func _run() -> void:
 	if _gap() > 0.02 or not _bike.call("mount", _player) or (gs.state["cart"] as Dictionary).get("plots", {}).is_empty():
 		return _fail("8. at home: handle %.3f m off the hook, or could not get on, or the cart's place is not kept" % _gap())
 	print("8. OK: at home the repaired cart (it stood at %.1f, %.1f) hooks onto the bike by the gate: handle %.4f m from the hook, cart at %.1f, %.1f" % [stood.x, stood.z, _gap(), _cart.global_position.x, _cart.global_position.z])
+
+	# 14. Save (#1178 audit): taking the cart off the hook rolls it back 0.5 m; the save must have it where it stands.
+	if not _bike.call("dismount"):
+		return _fail("14. could not get off at home")
+	await _ticks(20)
+	var hung := _cart.global_position
+	_cart.call("_on_handle")
+	await _ticks(5)
+	var kept: Array = (gs.state["cart"] as Dictionary)["plots"]["pos"]
+	var stale := _flat(Vector3(kept[0], kept[1], kept[2]), _cart.global_position)
+	if _player.get("cart") != _cart or stale > 0.01:
+		return _fail("14. unhitched: the cart stands %.2f m from where the save has it (it rolled %.2f m back)" % [stale, _flat(hung, _cart.global_position)])
+	print("14. OK: unhitched at home: the cart rolled %.2f m back and the save has it there (%.3f m off)" % [_flat(hung, _cart.global_position), stale])
+
+	# 15. Load: the bike's place is not saved, the cart's is. With the cart left on the bike's own spot the bike used to
+	# load inside it; now the bike stands further up the path and the cart is where it was saved.
+	_cart.release()
+	var park: Dictionary = GameData.load_data("plots/site")["vehicle"]
+	var left_at := Vector3(park["at"][0], 0.0, park["at"][1])
+	(gs.state["cart"] as Dictionary)["plots"] = {"pos": [left_at.x, 0.0, left_at.z], "yaw": deg_to_rad(float(park["yaw"]) - 90.0), "load": []}
+	root.remove_child(home)
+	home.free()
+	home = (load("res://scenes/places/plots.tscn") as PackedScene).instantiate() as Node3D
+	root.add_child(home)
+	current_scene = home
+	await _ticks(20)
+	_cart = Cart.of(home) as CharacterBody3D
+	_bike = home.get_node("BikeRide")
+	_player = home.get_node("Player") as CharacterBody3D
+	var apart := _flat(_bike.global_position, _cart.global_position)
+	var moved := _flat(_bike.global_position, left_at)
+	var cart_off := _flat(_cart.global_position, left_at)
+	var free: bool = _cart.call("_clear", _player, _cart.global_position, _cart.rotation.y)
+	_player.global_position = _bike.global_position + Vector3(1.2, 0.05, 0.0)
+	if not free or cart_off > 0.01 or moved < 0.5 or moved > 4.01 or absf(fmod(moved + 0.001, 0.5)) > 0.01 or not _bike.call("mount", _player):
+		return _fail("15. loaded with the cart on the bike's spot: bike and cart %.2f m apart, the cart's box free: %s, the cart %.2f m from where it was saved, the bike %.2f m from its spot" % [apart, free, cart_off, moved])
+	print("15. OK: loaded with the cart saved on the bike's spot: the cart is where it was saved (%.3f m off), the bike stands %.1f m further up the path, %.2f m from the cart (was 0.00), the cart's box free, the bike can be ridden" % [cart_off, moved, apart])
 	if not _failed:
 		print("BIKE CART OK")
 		quit(0)

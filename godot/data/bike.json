@@ -100,6 +100,12 @@
       "rateDeg": 90.0,
       "_rateDeg": "Degrees a second the nose follows the ground at most."
     },
+    "park": {
+      "_comment": "When a place loads, the bike stands at its spot (data/plots/site.json). If the saved scrap cart stands on that spot, the bike is stood further up the way it points instead (scripts/bike_park.gd): the first place, in steps of stepM up to reachM, where the two are gapM apart.",
+      "stepM": 0.5,
+      "reachM": 4.0,
+      "gapM": 0.1
+    },
     "regrabQuietS": 0.25,
     "_regrabQuietS": "After getting off (or hooking the cart on) E on the bike is not read for this long, so the same press does not sit you back on.",
     "hintSeconds": 4.0,
