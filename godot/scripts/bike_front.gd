@@ -1,53 +1,100 @@
-# The front of the bike you ride, as a part of its own that turns with the bar (#1181): wheel, fork, mudguard, bar
-# and lamp (folding_bike.gd mesh("front")), turned about the head tube by ride_bike.gd's `steer`. The parked bike
-# stays one mesh; this exists only while somebody rides. The dynamo lamp (bike_lamp.gd, a sibling) is turned with it,
-# and bike_hands.gd reads this node's transform for the fists and the torch on the bar.
-# The bar's angle only changes on physics ticks; between them it is blended with the physics interpolation fraction,
-# as ride_bike.gd blends the bike's own turn and lean, or the bar would judder in the view above 60 Hz.
+# The moving parts of the bike you ride (#1181, #1178), as meshes of their own on the bike's leaning mesh:
+#   - "Front": fork, mudguard, bar and lamp (folding_bike.gd mesh("front")), turned about the head tube by
+#     ride_bike.gd's `steer`; the dynamo lamp (bike_lamp.gd, a sibling) is turned with it, and bike_hands.gd reads this
+#     node's transform for the fists and the torch on the bar;
+#   - "Front/FrontWheel" and "RearWheel": each turns on its axle by the ground that passed under the bike;
+#   - "Cranks": cranks, pedals and chainring, round once per WHEELS.metresPerCrankTurn while you pedal forwards
+#     (W held, not braking), still when you coast, brake or push back with your feet.
+# A bike nobody has ridden yet is one mesh. Once ridden it stays in these parts when it is parked again (the front back
+# at the kickstand's turn), so that the wheels and the cranks stay as they stopped and do not snap back.
+# Angles only change on physics ticks; between them they are blended with the physics interpolation fraction, as
+# ride_bike.gd blends the bike's own turn and lean, or bar and wheels would judder in the view above 60 Hz.
+# One wheel's logic: wheel_spin.gd. Numbers: data/bike.json WHEELS. Tests: test/bike_hands_test.gd, wheel_spin_test.gd.
 extends MeshInstance3D
 
 const Bike := preload("res://scripts/folding_bike.gd")
+const Spin := preload("res://scripts/wheel_spin.gd")
+const GameData := preload("res://scripts/game_data.gd")
 const NAME := "Front"
+const PARTS := ["body", "front", "front_wheel", "rear_wheel", "cranks"]
 
-static var _mesh_cache: ArrayMesh
+static var _meshes := {}
 
-var ride: Node              # ride_bike.gd: its `steer`, radians, plus = left
+var ride: Node              # ride_bike.gd: its `steer` (radians, plus = left), `rider`, ahead()
+var ridden := false
+var spins := {"front": Spin.new(Bike.WHEEL), "rear": Spin.new(Bike.WHEEL), "cranks": Spin.new(1.0)}   # the cranks' "radius": metres a radian
 var _prev := 0.0
 var _now := 0.0
+var _was: Variant = null    # where the rider was a tick ago
+var _parts := {}
 
 # `body` is the bike's leaning mesh (it has just been given the ridden or the standing mesh by ride_bike.gd _dress).
-static func dress(body: MeshInstance3D, rider_of: Node, ridden: bool) -> void:
+static func dress(body: MeshInstance3D, rider_of: Node, now_ridden: bool) -> void:
 	var front := body.get_node_or_null(NAME)
-	if not ridden:
-		if front != null:
-			body.remove_child(front)
-			front.queue_free()
-		return
-	if front != null:
-		return
-	if _mesh_cache == null:
-		_mesh_cache = Bike.new(0.0).mesh("front")
-	var mi: MeshInstance3D = (load("res://scripts/bike_front.gd") as GDScript).new()
-	mi.name = NAME
-	mi.mesh = _mesh_cache
-	mi.material_override = body.material_override
-	mi.set("ride", rider_of)
-	body.add_child(mi)
+	if front == null:
+		if not now_ridden:
+			return   # never ridden: one mesh, as it was built
+		if _meshes.is_empty():
+			var bike := Bike.new(0.0)
+			for part: String in PARTS:
+				_meshes[part] = bike.mesh(part)
+		front = (load("res://scripts/bike_front.gd") as GDScript).new()
+		front.name = NAME
+		front.mesh = _meshes["front"]
+		front.material_override = body.material_override
+		front.set("ride", rider_of)
+		body.add_child(front)
+		for q: Array in [["FrontWheel", "front_wheel", front], ["RearWheel", "rear_wheel", body], ["Cranks", "cranks", body]]:
+			var mi := MeshInstance3D.new()
+			mi.name = q[0]
+			mi.mesh = _meshes[q[1]]
+			mi.material_override = body.material_override
+			(q[2] as Node).add_child(mi)
+			(front.get("_parts") as Dictionary)[q[0]] = mi
+	body.mesh = _meshes["body"]   # parked again too: the parts stay as they stopped
+	front.call("_set_ridden", now_ridden)
 
 func _ready() -> void:
 	process_priority = -1          # with ride_bike.gd: before the hands and the lights that stand on the bar
-	process_physics_priority = 10  # after the player's tick has moved the bar
-	_now = float(ride.get("steer")) if is_instance_valid(ride) else 0.0
-	_prev = _now
-	turn(_now)
+	process_physics_priority = 10  # after the player's tick has moved the bike and its bar
+	(spins["cranks"] as Spin).radius = float(GameData.load_data("bike")["WHEELS"]["metresPerCrankTurn"]) / TAU
+
+func _set_ridden(now: bool) -> void:
+	ridden = now
+	_was = null
+	set_process(now)
+	set_physics_process(now)
+	if now:
+		_now = float(ride.get("steer")) if is_instance_valid(ride) else 0.0
+		_prev = _now
+		turn(_now)
+	else:   # on its kickstand, the front turned as a bike left standing always is; wheels and cranks as they stopped
+		for spin: Spin in spins.values():
+			spin.roll(0.0)
+		turn(deg_to_rad(Bike.TURN))
+		_place(1.0)
 
 func _physics_process(_delta: float) -> void:
-	if is_instance_valid(ride):
-		_prev = _now
-		_now = float(ride.get("steer"))
+	if not is_instance_valid(ride):
+		return
+	_prev = _now
+	_now = float(ride.get("steer"))
+	var rider := ride.get("rider") as Node3D
+	if rider == null:
+		return
+	# the ground that really passed under the bike this tick, along its line: a tick taken back by a wall is no rolling
+	var here := rider.global_position
+	var went := (here - (_was as Vector3)).dot(ride.call("ahead") as Vector3) if _was != null else 0.0
+	_was = here
+	(spins["front"] as Spin).roll(went)
+	(spins["rear"] as Spin).roll(went)
+	var pedalling := went > 0.0 and Input.is_action_pressed("move_forward") and not Input.is_action_pressed("move_back")
+	(spins["cranks"] as Spin).roll(went if pedalling else 0.0)
 
 func _process(_delta: float) -> void:
-	turn(angle_at(Engine.get_physics_interpolation_fraction()))
+	var f := Engine.get_physics_interpolation_fraction()
+	turn(angle_at(f))
+	_place(f)
 
 # The bar's angle a share `f` of the way from the last tick to this one.
 func angle_at(f: float) -> float:
@@ -58,3 +105,11 @@ func turn(angle: float) -> void:
 	var lamp := get_parent().get_node_or_null("Lamp") as Node3D
 	if lamp != null:
 		lamp.transform = transform
+
+# Wheels and cranks round their axles. The bike points along +X and the axles along +Z: rolling forwards, the top
+# of a wheel goes forwards, which is a turn the other way round +Z.
+func _place(f: float) -> void:
+	for q: Array in [["FrontWheel", "front", Bike.FRONT], ["RearWheel", "rear", Bike.REAR], ["Cranks", "cranks", Bike.BB]]:
+		var part := _parts.get(q[0]) as Node3D
+		if part != null:
+			part.transform = Spin.about(q[2], Vector3.BACK, -(spins[q[1]] as Spin).at(f))

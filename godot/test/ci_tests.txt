@@ -29,6 +29,7 @@ res://test/bike_view_smooth_test.gd --fixed-fps 240 | BIKE VIEW OK | all
 res://test/bike_hitch_test.gd --fixed-fps 60 | BIKE HITCH OK | all
 res://test/bike_hands_test.gd --fixed-fps 60 | BIKE HANDS OK | all
 res://test/bike_lamp_test.gd --fixed-fps 60 | BIKE LAMP OK | all
+res://test/wheel_spin_test.gd --fixed-fps 60 | WHEEL SPIN OK | all
 res://test/sausage_test.gd --fixed-fps 60 | SAUSAGE OK | all
 res://test/throw_switch_test.gd --fixed-fps 60 | THROW SWITCH OK | all
 res://test/throw_hand_test.gd --fixed-fps 60 | THROW HAND OK | all

@@ -1,10 +1,10 @@
 # Headless test of the hands on the bike's bar and the torch strapped to it (#1181, scripts/bike_hands.gd,
-# bike_front.gd), on its own flat floor: in the saddle the walking arms are hidden, the bike is two meshes (the front
-# turns with the bar) and two fists lie on the bar's grips (measured from the bike's own mesh) with the bar turned
+# bike_front.gd), on its own flat floor: in the saddle the walking arms are hidden, the bike is five meshes (the front
+# turns with the bar, the wheels and the cranks on their axles) and two fists lie on the bar's grips (measured from the bike's own mesh) with the bar turned
 # 35 degrees either way and the bike leaning 19.6 degrees either way; each sleeve has an elbow (a break of at least
 # 12 degrees seen from above, two parts of 0.25 to 0.40 m); the torch's and the dynamo lamp's light look where the
 # FRONT WHEEL points; the bar's turn is blended between ticks without a step; off the bike all of it is gone, the
-# bike is one mesh again, the walking arms are back and the light is back with the view. Also the triangle count.
+# bike stands in its parts with the front turned as on the kickstand, the walking arms are back and the light is back with the view. Also the triangle count.
 #   godot --headless --path godot -s res://test/bike_hands_test.gd --fixed-fps 60
 # Prints the measured numbers and "BIKE HANDS OK" (exit 0) or "BIKE HANDS FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -204,8 +204,8 @@ func _check() -> String:
 	var hands := model.get_node_or_null("BikeHands") as Node3D
 	var bar := model.get_node_or_null("Look/Front") as Node3D
 	print("bike meshes: %d parked, %d ridden" % [parked, bike_meshes.call()])
-	if parked != 1 or bike_meshes.call() != 2 or bar == null:
-		return "the parked bike must be 1 mesh and the ridden one 2 (body and turning front)"
+	if parked != 1 or bike_meshes.call() != 5 or bar == null:
+		return "the bike nobody has ridden must be 1 mesh and the ridden one 5 (body, turning front, two wheels, cranks)"
 	if walking.visible:
 		return "in the saddle the walking arms (and the torch in them) still show"
 	if hands == null or hands.get_node_or_null("Front/Fists") == null or hands.get_node_or_null("Sleeves") == null or hands.get_node_or_null("Front/BarTorch") == null:
@@ -315,8 +315,9 @@ func _check() -> String:
 			"visible" if walking.visible else "HIDDEN", back, light.global_position.distance_to(cam.global_position), "gone" if dynamo == HitchArt._mesh("dynamo") else "STILL THERE"])
 	if not left.is_empty():
 		return "the riding hands are still there after getting off"
-	if bike_meshes.call() != 1:
-		return "the parked bike is not one mesh again"
+	var stood := (_bike.get("look") as Node3D).get_node("Look/Front") as Node3D
+	if bike_meshes.call() != 5 or not stood.transform.is_equal_approx(Bike.front_turn(Bike.TURN)):
+		return "parked again, the bike keeps its 5 parts (wheels as they stopped) with the front turned as on the kickstand"
 	if not walking.visible:
 		return "the walking arms did not come back"
 	if light.get_parent() != cam or back > AIM_DEG or light.global_position.distance_to(cam.global_position) > 0.6:

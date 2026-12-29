@@ -226,5 +226,10 @@
     "fillEnergy": 0.16,
     "fillRangeM": 1.1,
     "_fill": "A weak warm light that touches only the arms and the torch (the walking hands have one too): where it hangs, how strong, how far."
+  },
+  "WHEELS": {
+    "_comment": "What turns on the bike you ride (#1178, scripts/bike_front.gd, wheel_spin.gd). The wheels turn by the ground that passes under them over their radius (0.255 m, from the model). Test: test/wheel_spin_test.gd.",
+    "metresPerCrankTurn": 4.5,
+    "_metresPerCrankTurn": "Pedalling (W held, not braking, rolling forwards): the cranks, pedals and chainring go round once for this many metres rolled. Coasting, braking and pushing back with the feet: they stand still."
   }
 }

@@ -100,6 +100,7 @@ func _ready() -> void:
 	add_child(shape)
 	_look = Art.build()
 	add_child(_look)
+	preload("res://scripts/cart_wheels.gd").attach(_look)   # the wheels turn when it rolls (#1178)
 	_load_view = Node3D.new()
 	_load_view.name = "Load"
 	add_child(_load_view)

@@ -44,20 +44,32 @@ func _check() -> String:
 		if not Rect2(0, 0, 1, 1).grow(0.0001).has_point(q):
 			return "a part lies outside the picture: %s" % q
 	bike.free()
-	# The bike you ride (ride_bike.gd, bike_front.gd): the same bicycle with the front straight, in two meshes, the
-	# front (wheel, fork, mudguard, bar, lamp) being the one that turns. Together they are the whole bike, no more.
+	# The bike you ride (ride_bike.gd, bike_front.gd): the same bicycle with the front straight, in five meshes: the body,
+	# the front that turns with the bar, the two wheels on their axles, and cranks with pedals and chainring.
+	# Together they are the whole bike, no triangle more, and each turning part sits round its axle.
 	var ridden := Bike.new(0.0)
 	var count := {}
-	for part: String in ["", "body", "front"]:
-		count[part] = (ridden.mesh(part).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
-	var front_box := ridden.mesh("front").get_aabb()
-	var body_box := ridden.mesh("body").get_aabb()
-	print("ridden: body %d + front %d = %d triangles; the front reaches from x %.2f to %.2f, the body from %.2f to %.2f" % [count["body"], count["front"], count[""],
-			front_box.position.x, front_box.end.x, body_box.position.x, body_box.end.x])
-	if count["body"] + count["front"] != count[""] or count[""] > MAX_TRIANGLES or count["front"] < 200 or count["body"] < 200:
-		return "the ridden bike's two meshes are %d + %d triangles, the whole %d (at most %d)" % [count["body"], count["front"], count[""], MAX_TRIANGLES]
-	if front_box.position.x < 0.05 or body_box.end.x > 0.42:
-		return "the split is wrong: the front starts at x %.2f, the body ends at %.2f" % [front_box.position.x, body_box.end.x]
+	var box_of := {}
+	var sum := 0
+	for part: String in ["", "body", "front", "front_wheel", "rear_wheel", "cranks"]:
+		var m := ridden.mesh(part)
+		count[part] = (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+		box_of[part] = m.get_aabb()
+		if part != "":
+			sum += count[part]
+	print("ridden: body %d + front %d + front wheel %d + rear wheel %d + cranks %d = %d triangles (the whole: %d)" % [count["body"], count["front"],
+			count["front_wheel"], count["rear_wheel"], count["cranks"], sum, count[""]])
+	if sum != count[""] or count[""] > MAX_TRIANGLES:
+		return "the ridden bike's parts are %d triangles, the whole %d (at most %d)" % [sum, count[""], MAX_TRIANGLES]
+	for q: Array in [["front_wheel", Bike.FRONT, Bike.WHEEL], ["rear_wheel", Bike.REAR, Bike.WHEEL], ["cranks", Bike.BB, 0.16]]:
+		var part_box: AABB = box_of[q[0]]
+		var mid := part_box.get_center()
+		var reach := maxf(part_box.size.x, part_box.size.y) * 0.5
+		print("%s: %d triangles, its middle %.3f m from its axle, reaching %.3f m from it" % [q[0], count[q[0]], Vector2(mid.x - q[1].x, mid.y - q[1].y).length(), reach])
+		if count[q[0]] < 20 or Vector2(mid.x - q[1].x, mid.y - q[1].y).length() > 0.03 or absf(reach - float(q[2])) > 0.03:
+			return "the %s does not sit round its axle" % q[0]
+	if (box_of["body"] as AABB).end.x > 0.42 or (box_of["front"] as AABB).position.x < 0.05:
+		return "the split is wrong: the front starts at x %.2f, the body ends at %.2f" % [(box_of["front"] as AABB).position.x, (box_of["body"] as AABB).end.x]
 	var fresh := Art.paint()
 	var baked: Image = (load(Bike.PICTURE) as Texture2D).get_image()
 	baked.convert(Image.FORMAT_RGBA8)

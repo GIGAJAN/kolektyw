@@ -69,6 +69,7 @@ static func _material() -> StandardMaterial3D:
 # turn_deg 0 = the front straight, for the bike you ride (ride_bike.gd); the picture is the same.
 func _init(turn_deg := TURN) -> void:
 	_wheel(REAR, SPOKES_REAR)
+	_part(0, "rear_wheel")
 	_frame()
 	_saddle()
 	_rack()
@@ -79,14 +80,20 @@ func _init(turn_deg := TURN) -> void:
 	_xf = front_turn(turn_deg)
 	var front_from := patches.size()
 	_wheel(FRONT, SPOKES_FRONT)
+	_part(front_from, "front_wheel")
+	front_from = patches.size()
 	_fork()
 	_mudguard(FRONT, 50.0, 160.0, 0.009)
 	_bar()
 	_lamp()
-	for i in range(front_from, patches.size()):
-		patches[i]["front"] = true   # what turns with the bar (bike_front.gd, for the bike you ride)
+	_part(front_from, "front")   # what turns with the bar (bike_front.gd, for the bike you ride)
 	_xf = Transform3D.IDENTITY
 	_pack()
+
+# Every patch added since `from` belongs to this part of the bike you ride (bike_front.gd): what turns on its own.
+func _part(from: int, part: String) -> void:
+	for i in range(from, patches.size()):
+		patches[i]["part"] = part
 
 # ---- the parts ----
 
@@ -208,6 +215,7 @@ func _rack() -> void:
 func _drive() -> void:
 	var z := 0.052
 	_sheet(RING, BB + Vector3(0, 0, z), Vector2(0.18, 0.18))
+	_part(patches.size() - 1, "cranks")
 	_sheet(SPROCKET, REAR + Vector3(0, 0, 0.040), Vector2(0.08, 0.08))
 	# The chain: two runs, the lower one hangs
 	for run: Array in [[Vector3(-0.07, 0.353, z), Vector3(-0.29, 0.322, 0.046), Vector3(-0.50, 0.289, 0.040)], [Vector3(-0.07, 0.187, z), Vector3(-0.29, 0.196, 0.046), Vector3(-0.50, 0.221, 0.040)]]:
@@ -216,6 +224,7 @@ func _drive() -> void:
 			rings.append([p + Vector3(0, 0.005, 0), p + Vector3(0, -0.005, 0)])
 		_grid(CHAIN, rings, false)
 	# Cranks and pedals: the right one forward and down, so the left one stays clear of the stand
+	var cranks_from := patches.size()
 	for s: float in [1.0, -1.0]:
 		var d := Vector3(cos(deg_to_rad(-35.0)), sin(deg_to_rad(-35.0)), 0) * s
 		var a := BB + Vector3(0, 0, 0.078 * s)
@@ -223,6 +232,7 @@ func _drive() -> void:
 		_tube(CHROME, [a - d * 0.016, b + d * 0.012], [0.0155, 0.0105], 4, true)
 		var tilt := Vector3(0, 0, -14.0 if s > 0.0 else 22.0)
 		_box(GRIP, b + Vector3(0, 0, 0.052 * s), Vector3(0.072, 0.024, 0.078), tilt)
+	_part(cranks_from, "cranks")
 	# Half a guard over the upper run: a plate with its top edge folded in over the chain
 	var rings := []
 	for q: Array in [[0.030, 0.280, 0.010, 0.279], [0.016, 0.326, -0.010, 0.297], [-0.018, 0.359, -0.040, 0.318], [-0.07, 0.376, -0.075, 0.322], [-0.15, 0.366, -0.15, 0.318],
@@ -424,12 +434,13 @@ func _pack() -> void:
 	if bottom > SIZE:
 		push_error("folding bike: the picture is too small (%d of %d rows)" % [bottom, SIZE])
 
-# The whole bicycle, or one part of it: "front" = wheel, fork, mudguard, bar and lamp (what turns with the bar), "body" = the rest.
+# The whole bicycle, or one part of it: "front" = fork, mudguard, bar and lamp (what turns with the bar), "front_wheel" and
+# "rear_wheel" (each turns on its axle, FRONT and REAR), "cranks" = cranks, pedals and chainring (they turn about BB), "body" = the rest.
 func mesh(part := "") -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for q: Dictionary in patches:
-		if part != "" and (part == "front") != q.has("front"):
+		if part != "" and part != String(q.get("part", "body")):
 			continue
 		var at := Rect2(q["at"])
 		if q.has("tri"):
