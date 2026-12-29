@@ -4,8 +4,8 @@
 # (eased over easeSeconds, only so that it does not pop).
 #   - the dynamo, its wire and tape: one mesh from the bike add-ons' picture (bike_hitch_art.gd "dynamo");
 #   - the lit glass: a flat unshaded patch over the lens that fills in by a few dithered steps, never a halo;
-#   - one real SpotLight3D, set up as the hand torch is (player.gd _setup_flashlight): no shadows, so it costs one
-#     light without a shadow pass. It looks where the BIKE's front looks and leans with it.
+#   - one real SpotLight3D, only while somebody rides, set up as the hand torch is (player.gd _setup_flashlight): no
+#     shadows, so it costs one light without a shadow pass. It looks where the BIKE's front looks and leans with it.
 # A child of the bike model's leaning mesh, standing where the front stands: turned on the kickstand, turning with
 # the bar when ridden (so the light looks where the front wheel points). Stealth is not told about it (player_stealth.gd finds lamps by itself, but the rider is behind this one's
 # cone): whether guards see it is a later task. Numbers: data/bike.json LAMP. Test: test/bike_lamp_test.gd.
@@ -20,7 +20,7 @@ const BAYER := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
 var cfg: Dictionary
 var ride: Node              # ride_bike.gd: its `speed` and `rider` are all this reads
-var light: SpotLight3D
+var light: SpotLight3D      # null while nobody rides
 var level := 0.0            # 0..1, what the speed gives, eased
 var flicker := 0.0          # 0..1 of the light lost this tick
 var _glow: MeshInstance3D
@@ -61,20 +61,6 @@ func _ready() -> void:
 	_glow.position = Bike.LAMP + Vector3(0.0075, 0.0, 0.0)
 	_glow.visible = false
 	add_child(_glow)
-	light = SpotLight3D.new()
-	light.name = "Beam"
-	light.light_color = Palette.TORCH_BULB
-	light.light_energy = 0.0
-	light.spot_range = float(cfg["rangeM"])
-	light.spot_angle = float(cfg["angleDeg"])
-	light.spot_angle_attenuation = 1.4
-	light.spot_attenuation = float(GameData.load_data("flashlight")["TORCH_DECAY"])
-	light.shadow_enabled = false   # as the hand torch: no shadow pass
-	light.light_specular = 0.0
-	# -z of the light along the bike's +X, then down by dipDeg
-	light.transform = Transform3D(Basis(Vector3.UP, -PI / 2.0) * Basis(Vector3.RIGHT, -deg_to_rad(float(cfg["dipDeg"]))), Bike.LAMP + Vector3(0.012, 0.0, 0.0))
-	light.visible = false
-	add_child(light)
 	_stand(false)
 
 func _physics_process(delta: float) -> void:
@@ -89,6 +75,26 @@ func _physics_process(delta: float) -> void:
 func _stand(ridden: bool) -> void:
 	if not ridden:
 		transform = Bike.front_turn(Bike.TURN)
+
+# The real light is in the scene only while somebody rides: a parked bike must not add a lamp to the place (the
+# allotments count theirs: one by the gate, test/plots_site_test.gd; and stealth keeps a list of every lamp it meets).
+func _beam() -> void:
+	light = SpotLight3D.new()
+	light.name = "Beam"
+	light.light_color = Palette.TORCH_BULB
+	light.light_energy = 0.0
+	light.spot_range = float(cfg["rangeM"])
+	light.spot_angle = float(cfg["angleDeg"])
+	light.spot_angle_attenuation = 1.4
+	light.spot_attenuation = float(GameData.load_data("flashlight")["TORCH_DECAY"])
+	light.shadow_enabled = false   # as the hand torch: no shadow pass
+	light.light_specular = 0.0
+	# -z of the light along the bike's +X, then down by dipDeg
+	light.transform = Transform3D(Basis(Vector3.UP, -PI / 2.0) * Basis(Vector3.RIGHT, -deg_to_rad(float(cfg["dipDeg"]))), Bike.LAMP + Vector3(0.012, 0.0, 0.0))
+	add_child(light)
+
+func energy() -> float:
+	return light.light_energy if light != null else 0.0
 
 # What the lamp gives at this speed, flicker left out: 0..1.
 func steady(speed: float, ridden: bool) -> float:
@@ -108,8 +114,14 @@ func tick(delta: float, speed: float, ridden: bool) -> void:
 		wave += 0.5
 	flicker = clampf(wave, 0.0, 1.0) * slow * float(cfg["flickerDepth"])
 	var now := level * (1.0 - flicker)
-	light.light_energy = float(cfg["energy"]) * now
-	light.visible = now > 0.0
+	if ridden and light == null:
+		_beam()
+	elif not ridden and now <= 0.0 and light != null:
+		light.free()
+		light = null
+	if light != null:
+		light.light_energy = float(cfg["energy"]) * now
+		light.visible = now > 0.0
 	# the glass: whole steps only, each a denser dither
 	var steps := float(cfg["glowSteps"])
 	var step := ceilf(now * steps) / steps

@@ -37,7 +37,7 @@ func _hold(speed: float, ridden: bool, seconds: float) -> Array:
 	for i in int(seconds / TICK):
 		_lamp.call("tick", TICK, speed, ridden)
 		if i >= int((seconds - 1.0) / TICK):
-			seen.append(_light.light_energy)
+			seen.append(float(_lamp.call("energy")))
 	var sum := 0.0
 	for e: float in seen:
 		sum += e
@@ -67,21 +67,28 @@ func _check() -> String:
 	_lamp = (bike.get("look") as Node3D).get_node_or_null("Look/Lamp") as Node3D
 	if _lamp == null or _lamp.get_node_or_null("Dynamo") == null:
 		return "the bike has no dynamo lamp"
-	_light = _lamp.get("light") as SpotLight3D
 	var cfg: Dictionary = _lamp.get("cfg")
-	var lights := _lamp.find_children("*", "Light3D", true, false).size()
-	print("parked, nobody on it: energy %.3f, light %s, glass %s; %d real light, shadows %s, colour %s" % [_light.light_energy, "on" if _light.visible else "off",
-			"lit" if (_lamp.get_node("Glow") as Node3D).visible else "dark", lights, "on" if _light.shadow_enabled else "off", _light.light_color.to_html(false)])
-	if _light.light_energy != 0.0 or _light.visible or (_lamp.get_node("Glow") as Node3D).visible:
+	var lights := world.find_children("*", "Light3D", true, false).filter(func(l: Node) -> bool: return not player.is_ancestor_of(l)).size()
+	print("parked, nobody on it: energy %.3f, glass %s, %d lights in the place (the bike must add none)" % [float(_lamp.call("energy")),
+			"lit" if (_lamp.get_node("Glow") as Node3D).visible else "dark", lights])
+	if float(_lamp.call("energy")) != 0.0 or (_lamp.get_node("Glow") as Node3D).visible:
 		return "the parked bike's lamp is lit"
-	if lights != 1 or _light.shadow_enabled:
-		return "more than one light, or it casts shadows"
-	if not _light.light_color.is_equal_approx(PaletteScript.TORCH_BULB):
-		return "the light is %s, not the palette's TORCH_BULB" % _light.light_color.to_html(false)
+	if lights != 0 or _lamp.get("light") != null:
+		return "the parked bike has a light in the scene (%d lights)" % lights
 
 	# by the numbers, the lamp fed with speeds by hand
 	_lamp.set_physics_process(false)
 	var nobody: Array = _hold(4.5, false, 1.5)
+	if _lamp.get("light") != null:
+		return "a light in the scene with nobody riding"
+	_hold(4.5, true, 0.5)
+	_light = _lamp.get("light") as SpotLight3D
+	var mine := _lamp.find_children("*", "Light3D", true, false).size()
+	print("ridden: %d real light, shadows %s, colour %s" % [mine, "on" if _light.shadow_enabled else "off", _light.light_color.to_html(false)])
+	if mine != 1 or _light.shadow_enabled:
+		return "more than one light, or it casts shadows"
+	if not _light.light_color.is_equal_approx(PaletteScript.TORCH_BULB):
+		return "the light is %s, not the palette's TORCH_BULB" % _light.light_color.to_html(false)
 	var seen := {}
 	for v: float in [0.0, 0.9, 1.5, 3.0, 4.5, 7.5]:
 		seen[v] = _hold(v, true, 3.0)
@@ -101,7 +108,7 @@ func _check() -> String:
 	var dark_after := -1.0
 	for i in 30:
 		_lamp.call("tick", TICK, 0.0, true)
-		if _light.light_energy == 0.0 and dark_after < 0.0:
+		if float(_lamp.call("energy")) == 0.0 and dark_after < 0.0:
 			dark_after = (i + 1) * TICK
 	print("stopped from 4.5 m/s: dark after %.2f s" % dark_after)
 	if dark_after < 0.0 or dark_after > 0.3:
@@ -112,18 +119,19 @@ func _check() -> String:
 	if not bike.call("mount", player):
 		return "could not get on"
 	await _ticks(10)
-	if _light.light_energy != 0.0:
+	if float(_lamp.call("energy")) != 0.0:
 		return "lit in the saddle at a standstill"
 	Input.action_press("move_forward")
 	await _ticks(300)
+	_light = _lamp.get("light") as SpotLight3D
 	bike.set("head_yaw", deg_to_rad(90.0))
 	await _ticks(3)
 	var ahead: Vector3 = bike.call("ahead")
 	var aim := -_light.global_basis.z
 	var off := absf(rad_to_deg(Vector2(aim.x, aim.z).angle_to(Vector2(ahead.x, ahead.z))))
 	print("riding at %.2f m/s, head turned 90: energy %.3f, the lamp looks %.2f deg from where the bike points and %.1f deg down, %.2f m above the ground" % [
-			absf(float(bike.get("speed"))), _light.light_energy, off, rad_to_deg(asin(-aim.y)), _light.global_position.y])
-	if _light.light_energy <= 0.0 or not (_lamp.get_node("Glow") as Node3D).visible:
+			absf(float(bike.get("speed"))), float(_lamp.call("energy")), off, rad_to_deg(asin(-aim.y)), _light.global_position.y])
+	if float(_lamp.call("energy")) <= 0.0 or not (_lamp.get_node("Glow") as Node3D).visible:
 		return "riding, but the lamp is dark"
 	if off > AIM_DEG:
 		return "the lamp looks %.1f degrees away from where the bike points" % off
@@ -131,12 +139,12 @@ func _check() -> String:
 	bike.set("speed", 0.0)
 	bike.set("head_yaw", 0.0)
 	await _ticks(18)
-	if _light.light_energy != 0.0:
+	if float(_lamp.call("energy")) != 0.0:
 		return "still lit 0.3 s after the bike stopped"
 	if not bike.call("dismount"):
 		return "could not get off"
 	await _ticks(10)
-	print("off the bike: energy %.3f" % _light.light_energy)
-	if _light.light_energy != 0.0 or _light.visible:
-		return "lit with nobody on the bike"
+	print("off the bike: energy %.3f" % float(_lamp.call("energy")))
+	if float(_lamp.call("energy")) != 0.0 or _lamp.get("light") != null:
+		return "lit, or a light left in the scene, with nobody on the bike"
 	return ""

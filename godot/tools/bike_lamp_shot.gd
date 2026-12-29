@@ -24,7 +24,7 @@ func _save(path: String, bike: Node) -> void:
 		print("SHOT FAIL: cannot write %s (give the folder as a full path)" % path)
 		return
 	var lamp := (bike.get("look") as Node3D).get_node("Look/Lamp")
-	print("SHOT %s: %.2f m/s, lamp energy %.3f" % [path, bike.get("speed"), (lamp.get("light") as Light3D).light_energy])
+	print("SHOT %s: %.2f m/s, lamp energy %.3f" % [path, bike.get("speed"), float(lamp.call("energy"))])
 
 func _run() -> void:
 	var folder := OS.get_cmdline_user_args()[0]
@@ -73,7 +73,8 @@ func _run() -> void:
 	lamp.set_physics_process(false)
 	for i in 20:
 		lamp.call("tick", 1.0 / 60.0, 4.5, true)
-	(lamp.get("light") as Light3D).visible = false   # only the glass: the beam would wash the picture out
+	if lamp.get("light") != null:
+		(lamp.get("light") as Light3D).visible = false   # only the glass: the beam would wash the picture out
 	var cam := Camera3D.new()
 	cam.fov = 50.0
 	cam.near = 0.03
