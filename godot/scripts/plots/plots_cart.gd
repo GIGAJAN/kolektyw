@@ -78,7 +78,10 @@ func _put(repaired: bool) -> void:
 		_cart = Cart.placed(PLACE_ID)
 		_cart.set("spot_override", {"pos": [at.x, 0.0, at.z], "yawDeg": float(_cfg["yawDeg"])})   # until it has been moved
 		_thing.add_child(_cart)
-		_meshes = _thing.find_children("*", "MeshInstance3D", true, false)
+		# Only what lives as long as the cart: the things on its bed come and go with the load (scrap_cart.gd
+		# _show_load frees them), so they are looked up each time in _process.
+		var bed := _cart.get("_load_view") as Node
+		_meshes = _thing.find_children("*", "MeshInstance3D", true, false).filter(func(m: Node) -> bool: return bed == null or not bed.is_ancestor_of(m))
 		return
 	var look := Art.build_wreck()
 	look.position = at
@@ -168,5 +171,8 @@ func _process(_delta: float) -> void:
 	var cam := get_viewport().get_camera_3d()
 	var stands := _cart.global_position if _cart != null else Vector3(_cfg["at"][0], 0.0, _cfg["at"][1])
 	var far := 0.0 if cam == null else cam.global_position.distance_to(stands)
-	for mi: GeometryInstance3D in _meshes:
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if far < float(_cfg["near_m"]) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var cast := GeometryInstance3D.SHADOW_CASTING_SETTING_ON if far < float(_cfg["near_m"]) else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var bed: Node = _cart.get("_load_view") if _cart != null else null
+	for mi: Variant in _meshes + (bed.get_children() if bed != null else []):
+		if is_instance_valid(mi) and mi is GeometryInstance3D and not (mi as Node).is_queued_for_deletion():
+			(mi as GeometryInstance3D).cast_shadow = cast
