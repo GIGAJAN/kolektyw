@@ -149,6 +149,46 @@ func _stand_clear() -> String:
 		return "the folded stand hangs %.2f m above the ground, the parked one's foot is %.3f m above it before the bike leans" % [low, parked_low]
 	return ""
 
+# Over `ticks` physics ticks, what would be drawn at 90, 144 and 240 frames a second: for each spin the worst a drawn
+# step is off the mean of the steps round it, in degrees. Even = every frame the wheel is as much further round.
+func _evenness(spins: Dictionary, ticks := 24) -> Dictionary:
+	var rates := [90.0, 144.0, 240.0]
+	var drawn := {}
+	var clock := {}
+	for name: String in spins:
+		for rate: float in rates:
+			drawn[[name, rate]] = []
+			clock[[name, rate]] = 0.0
+	for tick in ticks:
+		await physics_frame
+		for key: Array in drawn:
+			while float(clock[key]) < 1.0:
+				(drawn[key] as Array).append(float((spins[key[0]] as RefCounted).call("at", clock[key])))
+				clock[key] = float(clock[key]) + 60.0 / float(key[1])
+			clock[key] = float(clock[key]) - 1.0
+	var worst := {}
+	for key: Array in drawn:
+		var steps := []
+		var d: Array = drawn[key]
+		for i in range(1, d.size()):
+			steps.append(float(d[i]) - float(d[i - 1]))
+		var off := 0.0
+		for i in range(2, steps.size() - 2):
+			var mean := (float(steps[i - 2]) + float(steps[i - 1]) + float(steps[i]) + float(steps[i + 1]) + float(steps[i + 2])) / 5.0
+			off = maxf(off, absf(float(steps[i]) - mean))
+		worst[key] = [rad_to_deg(off), rad_to_deg(absf(float(steps[steps.size() / 2])))]
+	return worst
+
+# One line for the report and the worst of all, degrees.
+func _even_line(what: String, worst: Dictionary) -> float:
+	var parts := []
+	var most := 0.0
+	for key: Array in worst:
+		parts.append("%s at %d: %.4f (step %.2f)" % [key[0], int(key[1]), worst[key][0], worst[key][1]])
+		most = maxf(most, float(worst[key][0]))
+	print("%s, drawn step off its local mean, deg: %s" % [what, "; ".join(parts)])
+	return most
+
 func _check() -> String:
 	var stand_why := _stand_clear()
 	if stand_why != "":
@@ -222,6 +262,35 @@ func _check() -> String:
 	print("at %.2f m/s, drawn 144 times a second: %d frames, each %.4f to %.4f rad further" % [_bike.get("speed"), drawn.size(), least, most_step])
 	if least <= 0.0 or most_step > least * 1.5:
 		return "the drawn wheel steps between ticks (%.4f to %.4f rad a frame)" % [least, most_step]
+	# a full-lock circle at walking pace, two laps: each wheel turns by its OWN way (the front runs on the wider circle)
+	_hold(["move_left"])
+	var paths := [0.0, 0.0]
+	var was: Variant = null
+	var lap := 0.0
+	var heading := _player.rotation.y
+	var s0 := [_angle(_spins(), "front"), _angle(_spins(), "rear")]
+	for i in 3000:
+		_bike.set("speed", 1.5)
+		await physics_frame
+		var ahead: Vector3 = _bike.call("ahead")
+		var mid: Vector3 = _bike.call("middle")
+		var now := [mid + ahead * Bike.FRONT.x, mid + ahead * Bike.REAR.x]
+		if was != null:
+			paths[0] += (now[0] as Vector3).distance_to(was[0])
+			paths[1] += (now[1] as Vector3).distance_to(was[1])
+		was = now
+		lap += absf(angle_difference(heading, _player.rotation.y))
+		heading = _player.rotation.y
+		if lap >= 2.0 * TAU:
+			break
+	await physics_frame
+	var front_rad: float = _angle(_spins(), "front") - float(s0[0])
+	var rear_rad: float = _angle(_spins(), "rear") - float(s0[1])
+	print("full lock (bar %.1f deg) at 1.5 m/s, %.2f laps: front wheel %.2f rad for its own %.2f m (wanted %.2f, off %.2f %%), rear %.2f rad for its own %.2f m (wanted %.2f, off %.2f %%)" % [
+			rad_to_deg(float(_bike.get("steer"))), lap / TAU, front_rad, paths[0], paths[0] / Bike.WHEEL, _off(front_rad, paths[0] / Bike.WHEEL),
+			rear_rad, paths[1], paths[1] / Bike.WHEEL, _off(rear_rad, paths[1] / Bike.WHEEL)])
+	if _off(front_rad, paths[0] / Bike.WHEEL) > 2.0 or _off(rear_rad, paths[1] / Bike.WHEEL) > 2.0 or paths[0] < paths[1] * 1.1:
+		return "in a full-lock circle the wheels turned %.2f (front) and %.2f (rear) rad for %.2f and %.2f m" % [front_rad, rear_rad, paths[0], paths[1]]
 	# getting off: the wheels stay as they stopped
 	_hold([])
 	_bike.set("speed", 0.0)
@@ -240,8 +309,14 @@ func _check() -> String:
 	if not _cart.grab(_player) or not _bike.call("hitch", _cart, _player) or not _bike.call("mount", _player):
 		return "could not hitch the cart and get on: %s" % _bike.get("last_note")
 	var wheels := (_cart.get_node("Look/Wheels") as Node).get("spins") as Dictionary
+	_hold(["move_forward"])
+	await _ticks(600)
+	var even: float = _even_line("towed straight at %.2f m/s" % float(_bike.get("speed")), await _evenness(wheels))
 	_hold(["move_forward", "move_left"])
 	await _ticks(720)
+	even = maxf(even, _even_line("towed in the steady circle", await _evenness(wheels)))
+	if even > 0.05:
+		return "the towed cart's wheels are drawn unevenly: a step is %.3f degrees off its local mean" % even
 	var a0 := [_angle(wheels, "L"), _angle(wheels, "R")]
 	var path := 0.0
 	var turned := 0.0
@@ -281,6 +356,10 @@ func _check() -> String:
 	a0 = [_angle(wheels, "L"), _angle(wheels, "R")]
 	var from := _cart.global_position
 	_hold(["move_forward"])
+	await _ticks(150)   # up to pushing pace
+	var pushed_even: float = _even_line("pushed by hand", await _evenness(wheels))
+	if pushed_even > 0.05:
+		return "the pushed cart's wheels are drawn unevenly: a step is %.3f degrees off its local mean" % pushed_even
 	for i in 900:
 		await physics_frame
 		if _flat(_cart.global_position, from) >= 3.0:
