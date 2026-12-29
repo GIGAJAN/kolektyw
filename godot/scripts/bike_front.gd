@@ -25,7 +25,7 @@ var ridden := false
 var spins := {"front": Spin.new(Bike.WHEEL), "rear": Spin.new(Bike.WHEEL), "cranks": Spin.new(1.0)}   # the cranks' "radius": metres a radian
 var _prev := 0.0
 var _now := 0.0
-var _was: Variant = null    # where the rider was a tick ago
+var _was: Variant = null    # where the two tyres stood on the ground a tick ago: [front, rear]
 var _parts := {}
 
 # `body` is the bike's leaning mesh (it has just been given the ridden or the standing mesh by ride_bike.gd _dress).
@@ -83,11 +83,20 @@ func _physics_process(_delta: float) -> void:
 	var rider := ride.get("rider") as Node3D
 	if rider == null:
 		return
-	# the ground that really passed under the bike this tick, along its line: a tick taken back by a wall is no rolling
-	var here := rider.global_position
-	var went := (here - (_was as Vector3)).dot(ride.call("ahead") as Vector3) if _was != null else 0.0
+	# The ground that really passed under each tyre this tick, along the way that wheel points: a tick taken back by a
+	# wall is no rolling, and in a turn the front wheel, which runs on the wider circle, turns more than the rear.
+	var ahead: Vector3 = ride.call("ahead")
+	var middle: Vector3 = ride.call("middle")
+	var here := [middle + ahead * Bike.FRONT.x, middle + ahead * Bike.REAR.x]
+	var went_front := 0.0
+	var went := 0.0
+	if _was != null:
+		var front_step: Vector3 = (here[0] as Vector3) - (_was[0] as Vector3)
+		var rear_step: Vector3 = (here[1] as Vector3) - (_was[1] as Vector3)
+		went_front = front_step.length() * signf(front_step.dot(ahead.rotated(Vector3.UP, _now)))   # its own way, forwards or back
+		went = rear_step.length() * signf(rear_step.dot(ahead))
 	_was = here
-	(spins["front"] as Spin).roll(went)
+	(spins["front"] as Spin).roll(went_front)
 	(spins["rear"] as Spin).roll(went)
 	var pedalling := went > 0.0 and Input.is_action_pressed("move_forward") and not Input.is_action_pressed("move_back")
 	(spins["cranks"] as Spin).roll(went if pedalling else 0.0)

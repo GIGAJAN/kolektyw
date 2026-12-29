@@ -15,7 +15,10 @@ const Bike := preload("res://scripts/folding_bike.gd")
 const Art := preload("res://scripts/bike_hitch_art.gd")
 const GameData := preload("res://scripts/game_data.gd")
 const SEED := 1182
-const GLASS_R := 0.034
+const GLASS_R := 0.034              # the lit patch: just inside the lamp's rim on the model (0.036 m)
+# The scissor that lets the dither's cells through: at the full step nearly all of them; kept off 0 and 1, where a scissor misbehaves.
+const SCISSOR_FULL := 0.97
+const SCISSOR_RANGE := [0.02, 0.99]
 const BAYER := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
 var cfg: Dictionary
@@ -127,7 +130,7 @@ func tick(delta: float, speed: float, ridden: bool) -> void:
 	var steps := float(cfg["glowSteps"])
 	var step := ceilf(now * steps) / steps
 	_glow.visible = step > 0.0
-	_glass.alpha_scissor_threshold = clampf(1.0 - step * 0.97, 0.02, 0.99)
+	_glass.alpha_scissor_threshold = clampf(1.0 - step * SCISSOR_FULL, SCISSOR_RANGE[0], SCISSOR_RANGE[1])
 
 # ---- the lit glass ----
 

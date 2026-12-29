@@ -1,6 +1,8 @@
 # The scrap cart's two wheels turn when it rolls (#1178): pushed by hand, towed by the bike, or moved on a friend's
 # screen, each wheel by its OWN way over the ground, so in a turn the outer one turns faster than the inner one and
-# rolled backwards they turn back. A child of the cart's look (scrap_cart_art.gd builds the wheels as "WheelL" and
+# rolled backwards they turn back. The way is read from the cart's BODY, tick by tick (its look is moved to a blended
+# pose on drawn frames, bike_tow_view.gd: measuring that would judder), and the angle is blended to the drawn frame
+# here. A child of the cart's look (scrap_cart_art.gd builds the wheels as "WheelL" and
 # "WheelR", each round its own hub). The logic of one wheel: wheel_spin.gd. Test: test/wheel_spin_test.gd.
 extends Node3D
 
@@ -19,11 +21,14 @@ static func attach(look: Node3D) -> Node3D:
 func _ready() -> void:
 	process_physics_priority = 20   # after whoever moves the cart this tick: the hands that push it, the bike that tows it
 
+func _body() -> Node3D:   # the cart itself (scrap_cart.gd), which only moves on physics ticks
+	return get_parent().get_parent() as Node3D
+
 func _spot(side: String) -> Vector3:   # where that wheel stands on the ground
-	return (get_parent() as Node3D).global_transform * Vector3(-Art.WHEEL_X if side == "L" else Art.WHEEL_X, 0.0, 0.0)
+	return _body().global_transform * Vector3(-Art.WHEEL_X if side == "L" else Art.WHEEL_X, 0.0, 0.0)
 
 func _physics_process(_delta: float) -> void:
-	var ahead := -(get_parent() as Node3D).global_basis.z   # the cart's nose
+	var ahead := -_body().global_basis.z   # the cart's nose
 	for side: String in spins:
 		var here := _spot(side)
 		(spins[side] as Spin).roll((here - (_was.get(side, here) as Vector3)).dot(ahead))

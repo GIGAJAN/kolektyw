@@ -4,7 +4,8 @@
 # 60 Hz. Standing still it keeps the angle it stopped at. Used by bike_front.gd and cart_wheels.gd.
 extends RefCounted
 
-const MAX_STEP_M := 0.6     # more than this in one tick is no rolling: the thing was put somewhere else
+# A guard, not a tunable: more than this in one tick (36 m/s) is no rolling, the thing was put somewhere else.
+const MAX_STEP_M := 0.6
 
 var radius := 0.25
 var angle := 0.0            # radians rolled so far, plus = forwards
