@@ -342,11 +342,24 @@ func _reverse() -> void:
 	# caught: ride past the well so that the cart's corner catches, then try to get free with S and steering away
 	if _at("Thing9_well", Vector3(0, 0, -1), 0.55):
 		await _ticks(20)
+		var r_before: int = tow.get("refused")
+		var s_before: int = tow.get("scraped")
+		var well := (_box_of(scene.get_node("Thing9_well") as CollisionObject3D) as AABB).get_center()
 		Input.action_press("move_forward")
-		await _ticks(360)
+		for t in 360:   # until it is caught (a second of refused ticks) or well past
+			await physics_frame
+			if int(tow.get("refused")) - r_before > 60 or player.global_position.z < well.z - 4.0:
+				break
 		var r1: int = tow.get("refused")
 		var stuck_at := player.global_position
-		print("REV|caught at the well: speed %.2f, refused so far %d, fold %.1f" % [float(bike.get("speed")), r1, rad_to_deg(float(tow.get("angle")))])
+		if r1 - r_before <= 60:
+			_keys_up()
+			var met: Variant = (bike.get("ground") as RefCounted).get("met")
+			print("REV|the well does not catch the cart: swung past it in %d ticks, %d taken back; the pair is %.1f m beyond the well's middle at %.2f m/s%s" % [
+					int(tow.get("scraped")) - s_before, r1 - r_before, well.z - player.global_position.z, float(bike.get("speed")),
+					"" if float(bike.get("speed")) > 0.5 or not (met is Node) else ", the BIKE stopped at %s" % (met as Node).name])
+			return
+		print("REV|caught at the well: speed %.2f, refused in the approach %d, fold %.1f" % [float(bike.get("speed")), r1 - r_before, rad_to_deg(float(tow.get("angle")))])
 		for way: Array in [["only W + steer away", [["move_forward", "move_left"], 240]], ["S 1.5 s, then W + steer away", [["move_back"], 90, ["move_forward", "move_left"], 300]]]:
 			_keys_up()
 			var seq: Array = way[1]
