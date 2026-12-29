@@ -337,7 +337,8 @@ func ride_tick(body: CharacterBody3D, delta: float, speed_factor: float, can_spr
 	# The lean is what the turn needs, but it gets there at leanRateDeg: a hit that stops the turn does not snap the view upright.
 	lean = move_toward(lean, atan(speed * yaw_rate / G), deg_to_rad(float(cfg["leanRateDeg"])) * delta)
 	# A step of the body onto an obstacle or off it: the view and the model follow it smoothly (pose_view).
-	var stepped := body.global_position.y - stood.origin.y
+	# (What a slope alone raises it by is no step: the view goes up a ramp with the body.)
+	var stepped := body.global_position.y - stood.origin.y - float(ground.get("slope_dy"))
 	if was_grounded and bool(ground.get("grounded")) and absf(stepped) <= float(cfg["rollOverM"]) + 0.05:
 		view_drop = clampf(view_drop + stepped, -0.3, 0.3)
 	_mark_tick()
@@ -373,7 +374,11 @@ func pose_view(delta: float) -> void:
 	_now_drop = view_drop
 	_head.position = Vector3(-sin(roll) * eye, cos(roll) * eye - view_drop, 0.0)
 	_head.basis = _head_basis(roll, 0.0)
-	_pivot.transform = Transform3D(Basis(Vector3.BACK, lean), Vector3.DOWN * view_drop)
+	_pivot.transform = Transform3D(_tipped(lean), Vector3.DOWN * view_drop)
+
+# The model's lean into the turn, and its nose up or down with a slope (bike_pitch.gd).
+func _tipped(lean_now: float) -> Basis:
+	return Basis(Vector3.RIGHT, float(ground.get("pitch").get("angle")) if ground != null else 0.0) * Basis(Vector3.BACK, lean_now)
 
 func _mark_tick() -> void:
 	_prev_at = _now_at
@@ -392,7 +397,7 @@ func _process(_delta: float) -> void:
 	var yaw_back := angle_difference(_now_yaw, lerp_angle(_prev_yaw, _now_yaw, f))
 	var behind := rider.global_basis.inverse() * (_prev_at.lerp(_now_at, f) - _now_at)
 	var lean_now := lerpf(_prev_lean, _now_lean, f)
-	_pivot.transform = Transform3D(Basis(Vector3.UP, yaw_back) * Basis(Vector3.BACK, lean_now), behind + Vector3.DOWN * lerpf(_prev_drop, _now_drop, f))
+	_pivot.transform = Transform3D(Basis(Vector3.UP, yaw_back) * _tipped(lean_now), behind + Vector3.DOWN * lerpf(_prev_drop, _now_drop, f))
 	_head.basis = _head_basis(view_roll(lean_now), yaw_back)
 
 func _note(text: String) -> void:

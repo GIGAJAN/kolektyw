@@ -27,7 +27,7 @@
     "_headOnShare": "A wall met this squarely or more stops the bike (1 = straight at it, 0 = along it; 0.64 = about 40 degrees off the wall). Less: it glances off and turns to run along the wall.",
     "deflectRateDeg": 150,
     "_deflectRateDeg": "Glancing off a wall: how fast the bike turns away along it, degrees a second.",
-    "glanceScrub": 0.6,
+    "glanceScrub": 0.18,
     "_glanceScrub": "Glancing off a wall: the share of speed lost in each tick of touching it, times how squarely it is met.",
     "glanceBarShare": 0.05,
     "_glanceBarShare": "Glancing off a wall also knocks the bar the same way, by this share of the turn. More and the bike swerves well away from the wall after it has let go.",
