@@ -20,15 +20,12 @@ var SETTLE := 0.0           # m/s it rolls back off an edge it stopped on
 var EDGE_ANGLE := 0.0       # degrees: the rim of a rollOverM obstacle under the body's round foot is this steep and still floor
 var _fine: Dictionary
 
-# Tolerances of the arithmetic, not numbers to tune.
+# Guards of the arithmetic and the geometry, not numbers to tune (those are in bike.json BIKE.ground).
 const NO_MOVE := 0.00001    # metres: a move shorter than this is no move, nothing ahead needs trying
-const FACING := 0.05        # an edge's normal leans this much (its share along the way ridden) before it counts as "the far side"
 const RISE_SEEN := 0.001    # metres up in one tick before the body counts as climbing
 const SPEED_SEEN := 0.01    # m/s: tells rolling back off an edge (exactly -settleSpeed) from being ridden backwards
-const DROP_REACH := 0.05    # metres further down than the step itself the landing is looked for
 const RISE_SLACK := 0.005   # metres over rollOverM a landing may measure and still be "rollOverM high"
 const FLAT_NORMAL := 0.05   # a touch whose normal is this near to straight up or down has no side to it
-const FACING_BACK := 0.02   # a touched face must look back along the way ridden by at least this to be in the way
 const TOUCH_SLACK := 0.03   # metres round the front wheel's drum within which a touching point is the drum's
 
 const Pitch := preload("res://scripts/bike_pitch.gd")
@@ -38,6 +35,7 @@ var grounded := true        # the wheels are on something (Godot's is_on_floor i
 var bumps := 0              # obstacles ridden over so far (tests)
 var wall_ticks := 0         # ticks in which a wall was met (tests)
 var met: Object = null      # what the last of them was (debug rides)
+var pivots := 0             # ticks in which the bike turned on the spot against something (tests)
 var _since_bump := 99.0     # metres rolled since the last one: one obstacle costs speed once
 var _lost := 0              # ticks since Godot last saw floor under the body
 var pitch := Pitch.new()    # the nose up or down with the ground (slopes), and the front wheel's drum with it
@@ -107,7 +105,8 @@ func _is_slope(n: Vector3) -> bool:
 # What the front wheel's drum meets is higher than all the bike rides over; a slope under it is the bike's own to
 # follow (bike_pitch.gd lifts the drum with the ground).
 func _in_the_way(hit: KinematicCollision3D, motion: Vector3) -> bool:
-	return not _is_slope(hit.get_normal()) and (_on_ball(hit, Vector3.UP * LOW) or _faces(hit, motion))
+	# (Facing is asked of the drum too: backing away from a thing the drum still touches, the touch is behind the move.)
+	return _faces(hit, motion) and (_on_ball(hit, Vector3.UP * LOW) or not _is_slope(hit.get_normal()))
 
 # Resting above the ground it rolled on, on something that is not ground.
 func _perched(body: CharacterBody3D) -> bool:
@@ -119,7 +118,7 @@ func _roll(body: CharacterBody3D, ahead: Vector3, along: Vector3, delta: float, 
 	if grounded:
 		var n := body.get_floor_normal()
 		body.velocity = along * float(bike.speed)
-		if _lost > 0 or (_floor_known and body.is_on_floor() and (near_bump() or not _is_slope(n)) and n.dot(ahead) * signf(bike.speed) > FACING):
+		if _lost > 0 or (_floor_known and body.is_on_floor() and (near_bump() or not _is_slope(n)) and n.dot(ahead) * signf(bike.speed) > float(_fine["farSideLean"])):
 			body.velocity += Vector3.DOWN * PRESS   # down the far side of an obstacle with the tyre on its edge
 	else:
 		body.velocity = Vector3(ahead.x * bike.speed, body.velocity.y - gravity * delta, ahead.z * bike.speed)
@@ -189,7 +188,7 @@ func _ride_over(body: CharacterBody3D, motion: Vector3, hit: KinematicCollision3
 	high.origin.y += most + STEP_SPARE
 	high.origin += motion
 	var drop := KinematicCollision3D.new()
-	if not body.test_move(high, Vector3.DOWN * (most + STEP_SPARE + DROP_REACH), drop) or _on_ball(drop, high.origin - from.origin):
+	if not body.test_move(high, Vector3.DOWN * (most + STEP_SPARE + float(_fine["landingReachM"])), drop) or _on_ball(drop, high.origin - from.origin):
 		return false   # nothing under the body there, or it would hang by its front wheel
 	var rise := high.origin.y + drop.get_travel().y - from.origin.y
 	if rise > most + RISE_SLACK or from.origin.y + rise - _base_y > most + RISE_SLACK:
@@ -203,7 +202,7 @@ func _ride_over(body: CharacterBody3D, motion: Vector3, hit: KinematicCollision3
 func _faces(hit: KinematicCollision3D, motion: Vector3) -> bool:
 	var n := hit.get_normal()
 	n.y = 0.0
-	return n.length() < FLAT_NORMAL or -motion.normalized().dot(n.normalized()) > FACING_BACK
+	return n.length() < FLAT_NORMAL or -motion.normalized().dot(n.normalized()) > float(_fine["inTheWayShare"])
 
 # Was it the front wheel's drum that touched? (A test_move does not say which shape; the touching point does.)
 # `shift`: where the tried body stood against where it stands now.
@@ -218,35 +217,52 @@ func _on_ball(hit: KinematicCollision3D, shift: Vector3) -> bool:
 func _meet_wall(body: CharacterBody3D, motion: Vector3, hit: KinematicCollision3D, delta: float) -> void:
 	wall_ticks += 1
 	met = hit.get_collider()
-	var way := motion.normalized()
+	var way := motion.normalized()          # the way it travels: ahead, or back when pushed back with the feet
+	var back := float(bike.speed) < 0.0
 	var n := hit.get_normal()
 	n.y = 0.0
 	n = n.normalized() if n.length() > FLAT_NORMAL else -way
 	var into := -way.dot(n)   # 1 = straight at it, 0 = along it
-	if bike.speed < 0.0 or into >= float(bike.cfg["headOnShare"]):
-		body.global_position += way * clampf(hit.get_travel().dot(way), 0.0, motion.length())
+	if into >= float(bike.cfg["headOnShare"]):
+		body.global_position += way * clampf(hit.get_travel().dot(way) - GAP, 0.0, motion.length())
 		bike.speed = 0.0
+		_pivot(body, -1.0 if back else 1.0, delta)
 		return
-	var ahead := -body.global_basis.z
-	var tangent := ahead - n * ahead.dot(n)
+	# A glance, forwards or backwards alike: the bike turns so that its way lies along the wall.
+	var tangent := way - n * way.dot(n)
 	tangent.y = 0.0
 	var most := deg_to_rad(float(bike.cfg["deflectRateDeg"])) * delta
-	var turn := clampf(ahead.signed_angle_to(tangent.normalized(), Vector3.UP), -most, most)
+	var turn := clampf(way.signed_angle_to(tangent.normalized(), Vector3.UP), -most, most)
 	body.rotation.y += turn
-	var limit: float = bike.max_steer(bike.speed)
-	bike.steer = clampf(float(bike.steer) + turn * float(bike.cfg["glanceBarShare"]), -limit, limit)   # the bar is knocked the same way
+	if not back:
+		var limit: float = bike.max_steer(bike.speed)
+		bike.steer = clampf(float(bike.steer) + turn * float(bike.cfg["glanceBarShare"]), -limit, limit)   # the bar is knocked the same way
 	into = maxf(into, 0.0)
 	# What scuffing costs, but never more than sliding along the wall would have.
 	bike.speed *= maxf(1.0 - float(bike.cfg["glanceScrub"]) * into, 1.0 - into * into)
 	# On, the new way: turning has swung the front wheel off the wall, so there is usually room.
-	ahead = _along(body, -body.global_basis.z)
+	way = _along(body, -body.global_basis.z) * (-1.0 if back else 1.0)
 	var low := body.global_transform
 	low.origin.y += LOW
 	var again := KinematicCollision3D.new()
 	var room := motion.length()
-	if body.test_move(low, ahead * room, again):
-		room = clampf(again.get_travel().dot(ahead) - GAP, 0.0, room)
-	body.global_position += ahead * room
+	if body.test_move(low, way * room, again):
+		room = clampf(again.get_travel().dot(way) - GAP, 0.0, room)
+	body.global_position += way * room
+
+# Stopped squarely against something with the bar turned: the bike cannot roll on, but the turned front wheel can
+# roll sideways along the thing, the bike turning about its rear wheel, until its way is a glance and it rides off.
+# (Without this a thing met head-on needs two metres of backing up, and a pocket shorter than that has no way out.)
+# Nothing turns if that would swing the front wheel into something.
+func _pivot(body: CharacterBody3D, travel: float, delta: float) -> void:
+	if absf(float(bike.steer)) < deg_to_rad(float(bike.cfg["pivotBarDeg"])):
+		return
+	var turn := signf(bike.steer) * travel * deg_to_rad(float(bike.cfg["pivotRateDeg"])) * delta
+	body.rotation.y += turn
+	if wheel_free(body):
+		pivots += 1
+	else:
+		body.rotation.y -= turn
 
 # Turning the bar must not swing the front wheel into a wall beside it.
 func wheel_free(body: CharacterBody3D) -> bool:

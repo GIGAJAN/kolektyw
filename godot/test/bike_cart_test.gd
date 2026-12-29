@@ -176,7 +176,10 @@ func _run() -> void:
 	var handle_says := String(_cart.get_node("Handle").get("prompt_text"))
 	if gap1 > 0.02 or hit.get("collider") != _cart or not me_free or handle_says != "Odczep wózek" or String(seat.get("prompt_text")) != "Wsiądź na rower":
 		return _fail("1. hitched: handle %.3f m from the hook, solid: %s, I am free: %s, handle says '%s'" % [gap1, hit.get("collider") == _cart, me_free, handle_says])
-	print("1. OK: E on the bike with the cart in hand: handle %.3f m from the hook (%.2f m behind the bike's middle), cart solid, I stand free at %s" % [gap1, want_hook.z, _player.global_position])
+	var to_saddle := _flat(_player.global_position, _bike.global_position)
+	if to_saddle > float(_cfg["mountReach"]) - 0.5:
+		return _fail("1. hitched: I stand %.2f m from the bike's middle, 'Wsiądź na rower' reaches %.1f m" % [to_saddle, _cfg["mountReach"]])
+	print("1. OK: E on the bike with the cart in hand: handle %.3f m from the hook (%.2f m behind the bike's middle), cart solid, I stand free at %s, %.2f m from the bike's middle ('Wsiądź' reaches %.1f m)" % [gap1, want_hook.z, _player.global_position, to_saddle, _cfg["mountReach"]])
 
 	# 2 + 4. Straight 20 m: the cart stays on the hook, straight behind; the empty cart's top speed.
 	if not _bike.call("mount", _player):

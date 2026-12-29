@@ -3,6 +3,9 @@
 #   godot --headless --path godot --fixed-fps 144 -s res://tools/bike_debug_ride.gd -- free <csv>  a free ride; the view logged every drawn frame
 #   godot --headless --path godot --fixed-fps 60 -s res://tools/bike_debug_ride.gd -- gate [x z yaw]   from where the bike stands by
 #       the gate (or from that spot: the bike's middle, yaw as in data/plots/site.json): W alone, W + A and W + D for 4 s each
+#   godot --headless --path godot --fixed-fps 60 -s res://tools/bike_debug_ride.gd -- free_after_block [only=<part of a name>]
+#       the `targets` rides again; after each one that ended blocked (it rode, then stood for the last 2 s): S for 1.5 s,
+#       W + left 2 s, W + right 2 s. How many bikes end within 2 m of where they blocked (#1178 audit: at most one).
 # The person's save is not written.
 extends SceneTree
 
@@ -64,7 +67,15 @@ func _run() -> void:
 		quit(1)
 		return
 	await _ticks(10)
-	if args[0] == "targets":
+	if args[0] == "free_after_block":
+		_escape = true
+		for a in args:
+			if a.begins_with("only="):
+				_only = a.substr(5)
+		await _targets()
+		print("DBG BIKE FREE AFTER BLOCK: %d rides ended blocked | ended within 2 m of there after S 1.5 s, W + left 2 s, W + right 2 s: %d | ticks with the rider inside something: %d | ticks sliding sideways off a wall: %d" % [
+				_escapes["blocked"], _escapes["near"], _escapes["inside"], _escapes["side"]])
+	elif args[0] == "targets":
 		await _targets()
 	elif args[0] == "gate":
 		await _gate(args)
@@ -82,9 +93,54 @@ func _run() -> void:
 		await _free(args[1], args[2] if args.size() > 2 else "all")
 	quit(0)
 
+var _escape := false
+var _only := ""
+var _escapes := {"blocked": 0, "near": 0, "inside": 0, "side": 0}
+
+# After a ride that ended blocked: what a rider would try.
+func _get_free(label: String) -> void:
+	var from := player.global_position
+	var by_s := 0.0
+	var ground := bike.get("ground") as RefCounted
+	for step: Array in [[["move_back"], 90], [["move_forward", "move_left"], 120], [["move_forward", "move_right"], 120]]:
+		_keys_up()
+		for k: String in step[0]:
+			Input.action_press(k)
+		for t in int(step[1]):
+			var was := player.global_position
+			var walls := int(ground.get("wall_ticks"))
+			await physics_frame
+			var p := player.global_position
+			if _in_any():
+				_escapes["inside"] += 1
+			# sideways travel is allowed only in a tick that met a wall (the slide along it), nowhere else
+			if int(ground.get("wall_ticks")) == walls and absf(Vector3(p.x - was.x, 0.0, p.z - was.z).dot(player.global_basis.x)) * 60.0 > 0.05:
+				_escapes["side"] += 1
+		if step[0] == ["move_back"]:
+			by_s = Vector2(player.global_position.x - from.x, player.global_position.z - from.z).length()
+	_keys_up()
+	var off := Vector2(player.global_position.x - from.x, player.global_position.z - from.z).length()
+	_escapes["blocked"] += 1
+	_escapes["near"] += int(off < 2.0)
+	var met: Variant = ground.get("met")
+	print("FREE|%s|S 1.5 s moved it %.2f m|ends %.2f m from where it blocked|%s|last met %s|inside so far %d, sideways so far %d" % [label, by_s, off, "NEAR" if off < 2.0 else "free", (met as Node).name if met is Node else "-", _escapes["inside"], _escapes["side"]])
+
+# Is the rider's capsule (0.03 m thinner, held clear of the floor) in anything taller than the bike rides over?
+func _in_any() -> bool:
+	_in(player)   # builds the probe
+	_probe.transform = (player.get_node("CollisionShape3D") as Node3D).global_transform.translated(Vector3.UP * 0.05)
+	for hit: Dictionary in player.get_world_3d().direct_space_state.intersect_shape(_probe, 8):
+		var co := hit["collider"] as CollisionObject3D
+		var box: Variant = _box_of(co) if co != null else null
+		if co != null and co.name != "GroundBody" and box != null and (box as AABB).end.y > float(bike.get("cfg")["rollOverM"]) + 0.05:
+			return true
+	return false
+
 func _targets() -> void:
 	for b in scene.find_children("*", "CollisionObject3D", true, false):
 		var co := b as CollisionObject3D
+		if _only != "" and not String(scene.get_path_to(co)).contains(_only):
+			continue
 		if co == player or (co.collision_layer & player.collision_mask) == 0 or co is Area3D:
 			continue
 		var got: Variant = _box_of(co)
@@ -205,6 +261,8 @@ func _one(label: String, co: CollisionObject3D, box: AABB, start: Vector3, dir: 
 	print("RUN|%s|%s|dir %d %d|size %.2f %.2f %.2f|went %.2f|top %.2f|hit@%d %s|maxy %.3f|maxdy %.3f|viewdy %.3f|air %d|side %d|inside %d|tail_move %.3f|tail_speed %.2f..%.2f|yaw_off %.1f" % [
 		label, co.get_class(), int(dir.x), int(dir.z), box.size.x, box.size.y, box.size.z, went, top, first_hit, ",".join(hits.keys()),
 		max_y, max_dy, view_dy, air, side, inside, tail_move, lo, hi, rad_to_deg(angle_difference(atan2(-dir.x, -dir.z), player.rotation.y))])
+	if _escape and top > 0.5 and tail_move < 0.05:
+		await _get_free("%s dir %d %d" % [label, int(dir.x), int(dir.z)])
 
 # A free ride along the main path: straight, slalom, full-lock circles, sprint, brake. Every drawn frame: where the eyes are.
 var _trace := false

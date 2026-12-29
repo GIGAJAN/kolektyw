@@ -428,7 +428,12 @@ func _run() -> void:
 	var leaning := rad_to_deg(float(_bike.get("lean")))
 	var front := -_player.global_basis.z
 	_box(_player.global_position + front * 4.0 + Vector3.UP * 1.5, Vector3(12, 3, 1), _player.rotation.y)
-	g = await _watch(3 * 60)
+	g = await _watch(40)
+	_key(KEY_W, false)   # (W and the bar held on, the bike would turn on the spot and ride off along the wall: check 18)
+	_key(KEY_A, false)
+	var after_hit: Dictionary = await _watch(140)
+	g["lean_step"] = maxf(float(g["lean_step"]), float(after_hit["lean_step"]))
+	g["eye_step"] = maxf(float(g["eye_step"]), float(after_hit["eye_step"]))
 	if int(g["hit_at"]) < 0 or leaning < 19.0 or float(g["lean_step"]) > 2.1 or float(g["eye_step"]) > 0.04 or absf(float(_bike.get("lean"))) > 0.01:
 		return _fail("11. hit leaning %.1f deg: lean changed %.2f deg in a tick, the eyes moved %.3f m against the body, lean after %.1f" % [leaning, g["lean_step"], g["eye_step"], rad_to_deg(float(_bike.get("lean")))])
 	print("11. OK: a wall met leaning %.1f deg: the lean went upright by at most %.2f deg a tick, the eyes by at most %.3f m a tick against the body" % [leaning, g["lean_step"], g["eye_step"]])
@@ -503,6 +508,52 @@ func _run() -> void:
 		if _player.global_position.y > 0.012 or not _player.is_on_floor() or float(g["top"]) > float(_cfg["rollOverM"]) + 0.03 or _player.global_position.z < at_z:
 			return _fail("17. leaning board, %s: rests at y %.3f, on the floor: %s, rose to %.3f m, at z %.2f (board from %.1f)" % ["crawling" if crawl else "fast", _player.global_position.y, _player.is_on_floor(), g["top"], _player.global_position.z, at_z])
 		print("17. OK: a leaning board met %s: the bike rests on the ground (y %.4f), never higher than %.3f m, %.2f m short of it" % ["at a crawl" if crawl else "at cruise", _player.global_position.y, maxf(float(g["top"]), float(rest["top"])), _player.global_position.z - at_z])
+
+	# 18. A pocket (#1178 audit; like the two on the allotments, by the barrow and by the log): nose against a wall, a stump
+	# a hand's width behind the rider, a wall close on the right. S only gets as far as the stump. Then W with the bar
+	# turned away: the bike turns on the spot against the wall until it can ride off along it.
+	await _make()
+	_box(Vector3(0, 1.5, -8.0 - 0.5), Vector3(12, 3, 1))
+	_box(Vector3(0.7, 1.0, -6.0), Vector3(0.2, 2.0, 4.0))
+	_key(KEY_W, true)
+	await _ticks(5 * 60)
+	_key(KEY_W, false)
+	var nose_at := _player.global_position
+	_box(nose_at + Vector3(0, 0.2, radius + 0.25 + 0.15), Vector3(0.3, 0.4, 0.3))   # 0.25 m behind the rider's back
+	await _ticks(5)
+	var solid_things: Array = []
+	for b in _world.get_children():
+		if b is StaticBody3D and (b as Node3D).position.y > 0.0:
+			solid_things.append(b)
+	var feeler := PhysicsShapeQueryParameters3D.new()
+	var slim := CapsuleShape3D.new()
+	var capsule := _player.get_node("CollisionShape3D") as CollisionShape3D
+	slim.radius = (capsule.shape as CapsuleShape3D).radius - 0.03
+	slim.height = (capsule.shape as CapsuleShape3D).height - 0.06
+	feeler.shape = slim
+	feeler.exclude = [_player.get_rid()]
+	var in_thing := 0
+	var plan := [[KEY_S, KEY_S, 90], [KEY_W, KEY_A, 300]]
+	var went_back := 0.0
+	for step: Array in plan:
+		_keys_up()
+		_key(step[0], true)
+		_key(step[1], true)
+		for i in int(step[2]):
+			await physics_frame
+			feeler.transform = capsule.global_transform.translated(Vector3.UP * 0.05)
+			for touched: Dictionary in _world.get_world_3d().direct_space_state.intersect_shape(feeler, 8):
+				if solid_things.has(touched["collider"]):
+					in_thing += 1
+		if step[0] == KEY_S:
+			went_back = nose_at.distance_to(_player.global_position)
+	_keys_up()
+	var got_away := Vector2(_player.global_position.x - nose_at.x, _player.global_position.z - nose_at.z).length()
+	var turned_on_spot := int(_ground().get("pivots"))
+	if absf(nose_at.z + 8.0 - 1.455) > 0.05 or went_back > 0.3 or went_back < 0.1 or got_away < 2.0 or in_thing > 0 or turned_on_spot == 0:
+		return _fail("18. pocket: stopped at z %.2f, S backed %.2f m (the stump is 0.25 m behind), W + bar away for 5 s: %.2f m away (at least 2), %d ticks turning on the spot, the rider inside something on %d ticks" % [
+				nose_at.z, went_back, got_away, turned_on_spot, in_thing])
+	print("18. OK: a pocket (wall ahead, a stump 0.25 m behind, a wall on the right): S backs %.2f m and no further; W with the bar turned away: the bike turns on the spot for %d ticks and rides off, %.2f m away after 5 s, the rider never inside anything" % [went_back, turned_on_spot, got_away])
 	_keys_up()
 	if not _failed:
 		print("BIKE RIDE OK")

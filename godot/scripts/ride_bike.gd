@@ -21,11 +21,8 @@ const MenuKeys := preload("res://scripts/menu_keys.gd")
 const GROUP := "ride_bike"
 const G := 9.81                          # the real one: the lean is what a real rider needs, whatever the game's gravity
 const PITCH_LIMIT := deg_to_rad(89.0)    # as player.gd
-const STANDING_V2 := 0.0001 # (m/s) squared: slower than 1 cm/s the bar's limit is the plain one (no dividing by nothing)
-const SEAT_BOX_MID := 0.55  # the "look here and press E" box sits this share of the bike's height up (a little above its middle)
 const FLOOR_CLEAR := 0.05   # metres the "can I stand there" sweep is held above the floor, so that the floor is not in its way
 const RAY_FROM := 0.5       # metres above the feet the look for ground under a spot starts from
-const STEP_SLACK := 0.05    # metres past rollOverM a change of height still counts as a step (the view eases it), not as a fall
 const QUARTER := PI / 2.0                # the model points along +X, the player looks along -Z
 
 var cfg: Dictionary
@@ -104,7 +101,7 @@ func _ready() -> void:
 	seat.prompt_text = String(cfg["text"]["mount"])
 	seat.max_distance = float(cfg["mountReach"])
 	var grow: Array = cfg["seatBoxGrowM"]
-	seat.add_box(size + Vector3(grow[0], grow[1], grow[2]), Vector3.UP * size.y * SEAT_BOX_MID)
+	seat.add_box(size + Vector3(grow[0], grow[1], grow[2]), Vector3.UP * size.y * float(cfg["seatBoxMidShare"]))
 	seat.set_meta(BikeTow.HITCH_META, true)   # the cart lets hands on its handle use this (scrap_cart.gd may_use)
 	add_child(seat)
 	seat.used.connect(_on_used)
@@ -313,7 +310,8 @@ func max_steer(at_speed: float) -> float:
 	var v2 := at_speed * at_speed
 	# (With the cart on the hook the limit is gentler: the pair leans less and turns wider, bike.json TOW.)
 	var pull := float(tow.cfg["maxLateralAccel"] if tow != null else cfg["maxLateralAccel"])
-	return limit if v2 < STANDING_V2 else minf(limit, atan(float(cfg["wheelbase"]) * pull / v2))
+	# At walking pace the bar turns all the way, cart or no cart: tight places are got out of slowly.
+	return limit if absf(at_speed) < float(cfg["fullSteerBelow"]) else minf(limit, atan(float(cfg["wheelbase"]) * pull / v2))
 
 # One physics tick in the saddle, called by player.gd instead of its own walking. True = pedalling hard (costs breath).
 func ride_tick(body: CharacterBody3D, delta: float, speed_factor: float, can_sprint: bool, gravity: float) -> bool:
@@ -365,7 +363,7 @@ func ride_tick(body: CharacterBody3D, delta: float, speed_factor: float, can_spr
 	# A step of the body onto an obstacle or off it: the view and the model follow it smoothly (pose_view).
 	# (What a slope alone raises it by is no step: the view goes up a ramp with the body.)
 	var stepped := body.global_position.y - stood.origin.y - float(ground.get("slope_dy"))
-	if was_grounded and bool(ground.get("grounded")) and absf(stepped) <= float(cfg["rollOverM"]) + STEP_SLACK:
+	if was_grounded and bool(ground.get("grounded")) and absf(stepped) <= float(cfg["rollOverM"]) + float(cfg["ground"]["stepSlackM"]):
 		var most := float(cfg["ground"]["viewDropMaxM"])
 		view_drop = clampf(view_drop + stepped, -most, most)
 	_mark_tick()

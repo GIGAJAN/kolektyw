@@ -17,7 +17,6 @@ const HitchArt := preload("res://scripts/bike_hitch_art.gd")
 const View := preload("res://scripts/bike_tow_view.gd")
 const STILL := 0.00001      # metres or radians: less than this the cart has not moved
 const NO_BAR := 0.0001      # metres: with the axle this near under the hook the drawbar has no direction of its own
-const ROLLED := 0.001       # metres in a tick from which the wheels are heard to turn (as scrap_cart.gd push_tick)
 const FLOOR_CLEAR := 0.06   # metres the standing-room test is held above the floor, so that the floor is not "in it"
 const HITCH_META := "cart_hitch"   # on the bike's Interactable: the one thing hands on the cart may still use
 
@@ -63,14 +62,14 @@ static func hitch(to_bike: Node3D, the_cart: CharacterBody3D, player: CharacterB
 	tow.link = HitchArt.link(to_bike.get("look") as Node3D, the_cart)
 	(the_cart.get_node("Handle") as Node).set("prompt_text", String(tow.cfg["text"]["unhitch"]))
 	the_cart.call("_changed")   # saved, and told to friends, like any other move of the cart
-	# You stood at the handle, which is now at the bike's tail: step aside if that is inside something.
-	if not _fits(player, player.global_position):
-		var side: Vector3 = ahead.cross(Vector3.UP)
-		var aside: Array = tow.cfg["stepAsideM"]
-		for spot: Vector3 in [-side * aside[0], side * aside[0], -side * aside[0] - ahead * aside[1], side * aside[0] - ahead * aside[1]]:
-			if _fits(player, tow.hitch_point() + spot):
-				player.global_position = tow.hitch_point() + spot + Vector3.UP * (player.global_position.y - tow.hitch_point().y)
-				break
+	# You stood at the cart's handle, wherever that was; the cart is now behind the bike. You are put beside the hook,
+	# clear of both and within reach of the saddle ("Wsiądź na rower" reaches mountReach from the bike).
+	var side: Vector3 = ahead.cross(Vector3.UP)
+	var aside: Array = tow.cfg["stepAsideM"]
+	for spot: Vector3 in [-side * aside[0], side * aside[0], -side * aside[0] - ahead * aside[1], side * aside[0] - ahead * aside[1]]:
+		if _fits(player, tow.hitch_point() + spot):
+			player.global_position = tow.hitch_point() + spot + Vector3.UP * (player.global_position.y - tow.hitch_point().y)
+			break
 	return tow
 
 # Off the hook, into the player's hands: the cart rolls back a little so that he can stand between it and the bike.
@@ -186,7 +185,7 @@ func follow(body: CharacterBody3D, delta: float) -> bool:
 	_heard(body, delta, went, swung and not _scraping)
 	_scraping = swung
 	view.rolled(stepped if absf(stepped) > float(cfg["stepM"]) else 0.0, float(bike.get("cfg")["eyeEase"]), delta)
-	if went > ROLLED:
+	if went > float(cfg["rolledM"]):
 		cart.emit_signal("rolled", went, float(cart.call("load_kg")))
 	cart.call("_send_pose", delta)
 	return true

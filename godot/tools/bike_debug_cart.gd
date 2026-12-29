@@ -105,8 +105,8 @@ func _run() -> void:
 				_only = a.substr(5)
 		await _targets()
 		if _escape:
-			print("DBG FREE AFTER BLOCK: %d rides ended blocked | stayed within 0.3 m of there after S 1.5 s, W + left 2 s, W + right 2 s: %d | S alone moved less than 0.3 m: %d | ticks with the cart's box not free: %d | worst fold %.1f deg" % [
-					_escapes["blocked"], _escapes["stuck"], _escapes["s_short"], _escapes["cart_in"], _escapes["fold"]])
+			print("DBG FREE AFTER BLOCK: %d rides ended blocked | ended within 2 m of there after S 1.5 s, W + left 2 s, W + right 2 s: %d | stayed within 0.3 m: %d | S alone moved less than 0.3 m: %d | ticks with the cart's box not free: %d | worst fold %.1f deg" % [
+					_escapes["blocked"], _escapes["near"], _escapes["stuck"], _escapes["s_short"], _escapes["cart_in"], _escapes["fold"]])
 	elif args[0] == "reverse":
 		await _reverse()
 	elif args[0] == "free":
@@ -119,7 +119,7 @@ var _worst := {"gap": 0.0, "fold": 0.0, "dy": 0.0, "cart_in": 0, "shake": 0.0, "
 
 var _escape := false
 var _only := ""
-var _escapes := {"blocked": 0, "stuck": 0, "s_short": 0, "cart_in": 0, "fold": 0.0}
+var _escapes := {"blocked": 0, "stuck": 0, "s_short": 0, "cart_in": 0, "fold": 0.0, "near": 0}
 
 # After a ride that ended blocked: what a rider would try. Returns [metres S alone moved it, the furthest it got].
 func _get_free(label: String) -> void:
@@ -142,7 +142,11 @@ func _get_free(label: String) -> void:
 	_escapes["blocked"] += 1
 	_escapes["stuck"] += int(far < 0.3)
 	_escapes["s_short"] += int(by_s < 0.3)
-	print("FREE|%s|S 1.5 s moved it %.2f m|furthest after W + left, W + right %.2f m|%s" % [label, by_s, far, "STUCK" if far < 0.3 else ("S short" if by_s < 0.3 else "free")])
+	var off := Vector2(player.global_position.x - from.x, player.global_position.z - from.z).length()
+	_escapes["near"] += int(off < 2.0)
+	var met: Variant = (bike.get("ground") as RefCounted).get("met")
+	print("FREE|%s|S 1.5 s moved it %.2f m|furthest after W + left, W + right %.2f m|ends %.2f m from where it blocked|%s|%s|bike last met %s" % [label, by_s, far, off,
+			"STUCK" if far < 0.3 else ("S short" if by_s < 0.3 else "free"), "NEAR" if off < 2.0 else "2 m away", (met as Node).name if met is Node else "-"])
 
 func _targets() -> void:
 	for b in scene.find_children("*", "CollisionObject3D", true, false):
