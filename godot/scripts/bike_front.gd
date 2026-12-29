@@ -35,9 +35,10 @@ static func dress(body: MeshInstance3D, rider_of: Node, now_ridden: bool) -> voi
 		if not now_ridden:
 			return   # never ridden: one mesh, as it was built
 		if _meshes.is_empty():
-			var bike := Bike.new(0.0)
+			var bike := Bike.new(0.0, true)   # ridden: the kickstand folded up, clear of the crank
 			for part: String in PARTS:
 				_meshes[part] = bike.mesh(part)
+			_meshes["body_parked"] = Bike.new(0.0).mesh("body")   # parked again: the stand is down
 		front = (load("res://scripts/bike_front.gd") as GDScript).new()
 		front.name = NAME
 		front.mesh = _meshes["front"]
@@ -51,7 +52,7 @@ static func dress(body: MeshInstance3D, rider_of: Node, now_ridden: bool) -> voi
 			mi.material_override = body.material_override
 			(q[2] as Node).add_child(mi)
 			(front.get("_parts") as Dictionary)[q[0]] = mi
-	body.mesh = _meshes["body"]   # parked again too: the parts stay as they stopped
+	body.mesh = _meshes["body" if now_ridden else "body_parked"]   # parked again too: the parts stay as they stopped
 	front.call("_set_ridden", now_ridden)
 
 func _ready() -> void:

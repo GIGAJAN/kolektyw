@@ -3,6 +3,7 @@
 #   python godot/tools/quiet.py --fixed-fps 60 --resolution 1280x720 -s res://tools/wheels_shot.gd -- <folder, full path>
 # Writes <folder>/wheels_a.png and wheels_b.png (from behind and beside, the same standing camera, 0.1 s apart: compare the
 # spokes, the pedals and the cart's spokes; a white lamp at the camera for these two only, prompts and hands off) and
+# wheels_stand_up.png (the ridden bike from its left, close: the kickstand folded up, the same lamp) and
 # wheels_saddle.png (from the saddle, looking down past the bar at the front wheel, as in the game).
 # Needs a window. The person's save is not written.
 extends SceneTree
@@ -79,4 +80,13 @@ func _run() -> void:
 	await _save(folder + "/wheels_a.png", bike)
 	await _frames(5, bike)   # with the frame the picture waits for: 0.1 s
 	await _save(folder + "/wheels_b.png", bike)
+	# the left side, close: the kickstand folded up under the chainstay, the crank going past it
+	cam.fov = 72.0
+	cam.global_position = model.global_transform * Vector3(-0.42, 0.40, -0.78)
+	cam.look_at(model.global_transform * Vector3(-0.22, 0.27, 0.0))
+	await _frames(3, bike)
+	cam.global_position = model.global_transform * Vector3(-0.42, 0.40, -0.78)
+	cam.look_at(model.global_transform * Vector3(-0.22, 0.27, 0.0))
+	await _frames(1, bike)
+	await _save(folder + "/wheels_stand_up.png", bike)
 	quit(0)

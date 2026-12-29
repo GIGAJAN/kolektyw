@@ -67,14 +67,15 @@ static func _material() -> StandardMaterial3D:
 	return m
 
 # turn_deg 0 = the front straight, for the bike you ride (ride_bike.gd); the picture is the same.
-func _init(turn_deg := TURN) -> void:
+# stand_up: the kickstand folded up along the chainstay, as on the bike you ride (bike_front.gd); the picture is the same.
+func _init(turn_deg := TURN, stand_up := false) -> void:
 	_wheel(REAR, SPOKES_REAR)
 	_part(0, "rear_wheel")
 	_frame()
 	_saddle()
 	_rack()
 	_drive()
-	_stand()
+	_stand(stand_up)
 	_mudguard(REAR, 28.0, 178.0, 0.0)
 	_reflector()
 	_xf = front_turn(turn_deg)
@@ -242,8 +243,26 @@ func _drive() -> void:
 		rings.append([Vector3(q[0], q[1], o - 0.022), Vector3(q[0], q[1], o), Vector3(q[2], q[3], o + 0.001)])
 	_grid(PAINT, rings, false)
 
-func _stand() -> void:
-	_tube(STEEL, [Vector3(-0.088, 0.262, -0.028), Vector3(-0.10, 0.25, -0.05), Vector3(-0.156, 0.025, -0.166), Vector3(-0.183, 0.022, -0.176)], [0.010, 0.009, 0.0085, 0.0075], 4, true)
+const STAND_HINGE := Vector3(-0.088, 0.262, -0.028)
+const STAND_FOOT := Vector3(-0.156, 0.025, -0.166)       # down: where its leg meets the ground
+const STAND_FOLDED := Vector3(-0.368, 0.227, -0.0475)     # up: the same point, under the left chainstay, inside the crank's sweep
+
+# Down, the bike leans on it. Up, the same stand is swung about its hinge until the leg lies along the chainstay:
+# clear of the left crank and pedal, the rear wheel and the cart's hitch bracket (test/wheel_spin_test.gd measures it).
+func _stand(up: bool) -> void:
+	var from := patches.size()
+	_tube(STEEL, [STAND_HINGE, Vector3(-0.10, 0.25, -0.05), STAND_FOOT, Vector3(-0.183, 0.022, -0.176)], [0.010, 0.009, 0.0085, 0.0075], 4, true)
+	var swing := Basis(Quaternion((STAND_FOOT - STAND_HINGE).normalized(), (STAND_FOLDED - STAND_HINGE).normalized())) if up else Basis.IDENTITY
+	for i in range(from, patches.size()):
+		var q: Dictionary = patches[i]
+		q["stand"] = true
+		if up:   # the patch keeps its size, so its place on the picture is the same
+			for row: Array in q["p"]:
+				for j in row.size():
+					row[j] = STAND_HINGE + swing * ((row[j] as Vector3) - STAND_HINGE)
+			for row: Array in q["n"]:
+				for j in row.size():
+					row[j] = swing * (row[j] as Vector3)
 
 # A bent strip over a wheel, from angle a0 to a1 (degrees, 0 = forward, 90 = up). Its rim is dented in one place.
 func _mudguard(c: Vector3, a0: float, a1: float, dent: float) -> void:

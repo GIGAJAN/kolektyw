@@ -91,7 +91,68 @@ func _go(keys: Array, metres: float, most := 1200) -> Array:
 func _off(got: float, want: float) -> float:
 	return absf(got - want) / absf(want) * 100.0
 
+# Points over a bent patch of the bike (folding_bike.gd), `nu` along and `nv` round it.
+func _samples(q: Dictionary, nu: int, nv: int) -> Array:
+	var out := []
+	for i in nu + 1:
+		for j in nv + 1:
+			out.append(Bike.point(q, float(i) / nu, float(j) / nv)[0])
+	return out
+
+# The kickstand of the ridden bike is folded up: clear of the cranks and pedals all the way round, of the rear wheel
+# and of the cart's hitch bracket. Parked, it is down, its foot on the ground.
+func _stand_clear() -> String:
+	var ridden := Bike.new(0.0, true)
+	var stand := []
+	var cranks := []
+	for q: Dictionary in ridden.patches:
+		if q.has("stand"):
+			stand.append_array(_samples(q, 24, 4))
+		elif String(q.get("part", "")) == "cranks" and q.has("p"):
+			cranks.append_array(_samples(q, 5, 4))
+	var low := INF
+	var high := -INF
+	for p: Vector3 in stand:
+		low = minf(low, p.y)
+		high = maxf(high, p.y)
+	var nearest := INF
+	var at_deg := 0.0
+	for step in 72:
+		var turn := Basis(Vector3.BACK, deg_to_rad(step * 5.0))
+		for c: Vector3 in cranks:
+			var now := Bike.BB + turn * (c - Bike.BB)
+			for p: Vector3 in stand:
+				if now.distance_squared_to(p) < nearest * nearest:
+					nearest = now.distance_to(p)
+					at_deg = step * 5.0
+	var wheel := INF
+	for p: Vector3 in stand:   # the tyre and rim: a ring 0.256 m out, 0.022 m to each side; the hub's barrel at the axle
+		var out_r := Vector2(p.x - Bike.REAR.x, p.y - Bike.REAR.y).length()
+		wheel = minf(wheel, Vector2(maxf(0.0, out_r - 0.256), maxf(0.0, absf(p.z) - 0.024)).length())
+		wheel = minf(wheel, Vector2(maxf(0.0, out_r - 0.022), maxf(0.0, absf(p.z) - 0.066)).length())
+	var bracket := INF
+	var hitch: PackedVector3Array = (load("res://scripts/bike_hitch_art.gd") as GDScript).call("_mesh", "bracket").surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	for v: Vector3 in hitch:
+		for p: Vector3 in stand:
+			bracket = minf(bracket, v.distance_to(p))
+	var parked_low := INF
+	for q: Dictionary in Bike.new(0.0).patches:
+		if q.has("stand"):
+			for p: Vector3 in _samples(q, 24, 4):
+				parked_low = minf(parked_low, p.y)
+	print("kickstand, ridden (folded %.0f deg about its hinge, %.2f to %.2f m above the ground): nearest the cranks and pedals over a whole turn %.3f m (at %.0f deg), the rear wheel %.3f m, the hitch bracket %.3f m; parked and not yet leaning: its foot %.3f m above the ground" % [
+			rad_to_deg((Bike.STAND_FOOT - Bike.STAND_HINGE).angle_to(Bike.STAND_FOLDED - Bike.STAND_HINGE)), low, high, nearest, at_deg, wheel, bracket, parked_low])
+	if nearest < 0.01 or wheel < 0.01 or bracket < 0.01:
+		return "the folded kickstand is %.3f m from the cranks, %.3f m from the rear wheel, %.3f m from the bracket" % [nearest, wheel, bracket]
+	# (parked, the bike leans onto it: that its foot then stands on the ground is folding_bike_test.gd's check, unchanged)
+	if low < 0.12 or parked_low > 0.03:
+		return "the folded stand hangs %.2f m above the ground, the parked one's foot is %.3f m above it before the bike leans" % [low, parked_low]
+	return ""
+
 func _check() -> String:
+	var stand_why := _stand_clear()
+	if stand_why != "":
+		return stand_why
 	await _make()
 	var per_turn := float(GameData.load_data("bike")["WHEELS"]["metresPerCrankTurn"])
 	if not _bike.call("mount", _player):
