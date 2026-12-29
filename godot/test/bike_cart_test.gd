@@ -34,6 +34,10 @@ func _ticks(n: int) -> void:
 	for i in n:
 		await physics_frame
 
+func _frames(n: int) -> void:
+	for i in n:
+		await process_frame
+
 func _key(code: Key, pressed: bool) -> void:
 	var ev := InputEventKey.new()
 	ev.physical_keycode = code
@@ -597,7 +601,7 @@ func _run() -> void:
 	_cart.release()
 	var park: Dictionary = GameData.load_data("plots/site")["vehicle"]
 	var left_at := Vector3(park["at"][0], 0.0, park["at"][1])
-	(gs.state["cart"] as Dictionary)["plots"] = {"pos": [left_at.x, 0.0, left_at.z], "yaw": deg_to_rad(float(park["yaw"]) - 90.0), "load": []}
+	(gs.state["cart"] as Dictionary)["plots"] = {"pos": [left_at.x, 0.0, left_at.z], "yaw": deg_to_rad(float(park["yaw"]) - 90.0), "load": ["medal"]}
 	root.remove_child(home)
 	home.free()
 	home = (load("res://scenes/places/plots.tscn") as PackedScene).instantiate() as Node3D
@@ -615,6 +619,33 @@ func _run() -> void:
 	if not free or cart_off > 0.01 or moved < 0.5 or moved > 4.01 or absf(fmod(moved + 0.001, 0.5)) > 0.01 or not _bike.call("mount", _player):
 		return _fail("15. loaded with the cart on the bike's spot: bike and cart %.2f m apart, the cart's box free: %s, the cart %.2f m from where it was saved, the bike %.2f m from its spot" % [apart, free, cart_off, moved])
 	print("15. OK: loaded with the cart saved on the bike's spot: the cart is where it was saved (%.3f m off), the bike stands %.1f m further up the path, %.2f m from the cart (was 0.00), the cart's box free, the bike can be ridden" % [cart_off, moved, apart])
+
+	# 17. The cart at home with things on it (#1178 audit): the things on the bed are freed and made anew whenever the load
+	# changes; plots_cart.gd kept them in its list of meshes and then wrote to freed ones every frame (a script error in
+	# the log, which the "all" kind of this test's line in ci_tests.txt would catch) and stopped switching the shadows.
+	_bike.call("dismount")
+	var keeper := home.get_node("CartWreck")
+	var bed := _cart.get("_load_view") as Node3D
+	var wood := (_cart.get("_look") as Node3D).find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var loaded_with := bed.get_child_count()
+	_cart.add_item("medal")
+	await _frames(60)
+	(_cart.get("load_ids") as Array).pop_back()
+	_cart.call("_changed")
+	await _frames(60)
+	var near_m := float(GameData.load_data("cart")["WRECK"]["near_m"])
+	var on := GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var near_ok := wood.cast_shadow == on and (bed.get_child(0) as MeshInstance3D).cast_shadow == on
+	_player.global_position = _cart.global_position + Vector3(near_m + 6.0, 0.05, 0.0)
+	await _frames(10)
+	var far_ok := wood.cast_shadow != on and (bed.get_child(0) as MeshInstance3D).cast_shadow != on
+	_player.global_position = _cart.global_position + Vector3(2.0, 0.05, 0.0)
+	await _frames(10)
+	var back_ok := wood.cast_shadow == on and (bed.get_child(0) as MeshInstance3D).cast_shadow == on
+	var freed := (keeper.get("_meshes") as Array).filter(func(m: Variant) -> bool: return not is_instance_valid(m)).size()
+	if loaded_with != 1 or bed.get_child_count() != 1 or freed > 0 or not near_ok or not far_ok or not back_ok:
+		return _fail("17. the loaded cart at home: %d things loaded from the save, %d on the bed now, %d freed meshes still listed, shadows near %s, far %s, near again %s" % [loaded_with, bed.get_child_count(), freed, near_ok, far_ok, back_ok])
+	print("17. OK: the cart loaded from the save with 1 thing on it; one more put on and taken off, 120 frames: no freed mesh in the list (%d kept), its shadows and the thing's still switch off beyond %.0f m and on again" % [(keeper.get("_meshes") as Array).size(), near_m])
 	if not _failed:
 		print("BIKE CART OK")
 		quit(0)
