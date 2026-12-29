@@ -15,6 +15,8 @@ const InteractableScript := preload("res://scripts/interactable.gd")
 const BikeTow := preload("res://scripts/bike_tow.gd")
 const BikeHands := preload("res://scripts/bike_hands.gd")
 const BikeGround := preload("res://scripts/bike_ground.gd")
+const LookBack := preload("res://scripts/bike_look_back.gd")
+const MenuKeys := preload("res://scripts/menu_keys.gd")
 
 const GROUP := "ride_bike"
 const G := 9.81                          # the real one: the lean is what a real rider needs, whatever the game's gravity
@@ -29,6 +31,7 @@ var rider: CharacterBody3D = null
 var hands: Node3D = null    # both hands on the bar and the torch strapped to it, while ridden (#1181, bike_hands.gd)
 var tow: RefCounted = null  # the scrap cart on the hook (#1179, bike_tow.gd); null = none
 var ground: RefCounted = null   # walls, low obstacles, the floor while ridden (#1183, bike_ground.gd)
+var look_back := LookBack.new()  # the look over the shoulder (#1185, bike_look_back.gd)
 var view_drop := 0.0        # metres the view and the bike's model still lag behind a step of the body (eased away)
 var speed := 0.0            # m/s along where the bike points; minus = pushed back with the feet
 var steer := 0.0            # radians the bar is turned, plus = left
@@ -186,6 +189,7 @@ func mount(player: Node3D) -> bool:
 	ground = BikeGround.new()
 	ground.set("bike", self)
 	view_drop = 0.0
+	look_back = LookBack.new()
 	_prev_drop = 0.0
 	_now_drop = 0.0
 	ground.start(body)
@@ -205,7 +209,7 @@ func mount(player: Node3D) -> bool:
 	_mark_tick()
 	pose_view(0.0)
 	set_process(true)
-	_note(String(cfg["text"]["riding"]))
+	_note(String(cfg["text"]["riding"]).format({"look": MenuKeys.key_name("crouch_hold")}))
 	return true
 
 # Off the bike: beside it, on the left as people do, else on the right. `forced` (a guard has you): even with no room.
@@ -321,6 +325,7 @@ func ride_tick(body: CharacterBody3D, delta: float, speed_factor: float, can_spr
 		speed = move_toward(speed, 0.0, float(cfg["coastDecel"]) * delta)
 
 	var limit := max_steer(speed)
+	look_back.tick(cfg, delta, Input.get_axis("move_right", "move_left"))
 	var want := Input.get_axis("move_right", "move_left") * limit
 	steer = clampf(lerpf(steer, want, 1.0 - exp(-float(cfg["steerEase"]) * delta)), -limit, limit)
 	yaw_rate = speed / float(cfg["wheelbase"]) * tan(steer)
@@ -354,6 +359,9 @@ func front_ball() -> CollisionShape3D:
 
 # The mouse (player.look): radians, x = right, y = down. The head only.
 func turn_head(by: Vector2) -> void:
+	if look_back.held:
+		return   # looking over the shoulder: the mouse waits
+	look_back.turned(-by.x)
 	var limit := deg_to_rad(float(cfg["headYawLimitDeg"]))
 	head_yaw = clampf(head_yaw - by.x, -limit, limit)
 	pitch = clampf(pitch - by.y * (-1.0 if bool(Engine.get_meta("invert_y", false)) else 1.0), -PITCH_LIMIT, PITCH_LIMIT)
@@ -364,8 +372,12 @@ func view_roll(of_lean := lean) -> float:
 	return of_lean * float(cfg["cameraLeanShare"]) if bool(Engine.get_meta("tilt_on", true)) else 0.0
 
 # The head leans with the bike (about the bike's line, so looking sideways in a turn it nods, it does not roll), then turns, then nods.
-func _head_basis(roll: float, extra_yaw: float) -> Basis:
-	return Basis(Vector3.UP, extra_yaw) * Basis(Vector3.BACK, roll) * Basis(Vector3.UP, head_yaw) * Basis(Vector3.RIGHT, pitch)
+func _head_basis(roll: float, extra_yaw: float, f := 1.0) -> Basis:
+	return Basis(Vector3.UP, extra_yaw) * Basis(Vector3.BACK, roll) * Basis(Vector3.UP, look_back.yaw(head_yaw, cfg, f)) * Basis(Vector3.RIGHT, look_back.pitch(pitch, cfg, f))
+
+# Where the head points against the bike right now, the look over the shoulder included (radians, plus = left).
+func looking_yaw() -> float:
+	return look_back.yaw(head_yaw, cfg)
 
 # Where the eyes are this tick (player.gd, after its own camera step and before it stores the view).
 func pose_view(delta: float) -> void:
@@ -402,7 +414,7 @@ func _process(_delta: float) -> void:
 	var behind := rider.global_basis.inverse() * (_prev_at.lerp(_now_at, f) - _now_at)
 	var lean_now := lerpf(_prev_lean, _now_lean, f)
 	_pivot.transform = Transform3D(Basis(Vector3.UP, yaw_back) * _tipped(lean_now), behind + Vector3.DOWN * lerpf(_prev_drop, _now_drop, f))
-	_head.basis = _head_basis(view_roll(lean_now), yaw_back)
+	_head.basis = _head_basis(view_roll(lean_now), yaw_back, f)
 	if tow != null:
 		tow.view.show(f)   # the cart is drawn between its ticks as the bike is
 

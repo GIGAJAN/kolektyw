@@ -127,6 +127,7 @@ func _targets() -> void:
 				await _one(String(scene.get_path_to(co)), box, Vector3(mid.x, 0.05, mid.z) + d * (half + 5.0) + side, -d, off)
 	print("DBG CART TARGETS: %d runs | worst handle-hook gap %.4f m | worst fold %.1f deg | worst bike dy/tick %.3f m | ticks with the cart's box not free %d | most moved in a blocked second %.3f m | most knocks in one run %d | runs that ended blocked %d | most crept while blocked %.3f m" % [
 		_worst["runs"], _worst["gap"], _worst["fold"], _worst["dy"], _worst["cart_in"], _worst["shake"], _worst["knocks"], _worst["stuck_runs"], _worst["creep"]])
+	print("DBG CART TARGETS: of the runs that ended blocked, with only the cart blocked (the bike met no wall): %d" % _only_cart)
 
 func _one(label: String, _box: AABB, start: Vector3, dir: Vector3, off: float) -> void:
 	if not _put(start, atan2(-dir.x, -dir.z)):
@@ -139,6 +140,7 @@ func _one(label: String, _box: AABB, start: Vector3, dir: Vector3, off: float) -
 		return
 	Input.action_press("move_forward")
 	var refused_at: int = tow.get("refused")
+	_walls_seen = int((bike.get("ground") as RefCounted).get("wall_ticks"))
 	var top := 0.0
 	var gap := 0.0
 	var fold := 0.0
@@ -171,10 +173,11 @@ func _one(label: String, _box: AABB, start: Vector3, dir: Vector3, off: float) -
 		if now_refused > was_refused and Vector2(prev.x - _before.x, prev.z - _before.z).length() > 0.0005:
 			knocks += 1
 		was_refused = now_refused
-		for i in player.get_slide_collision_count():
-			var c := player.get_slide_collision(i)
-			if absf(c.get_normal().y) < 0.7:
-				wall = String((c.get_collider() as Node).name)
+		# (since #1183 a wall the bike meets is dealt with before move_and_slide: bike_ground.gd counts it and names it)
+		var ground := bike.get("ground") as RefCounted
+		if int(ground.get("wall_ticks")) > _walls_seen:
+			_walls_seen = int(ground.get("wall_ticks"))
+			wall = String((ground.get("met") as Node).name) if ground.get("met") is Node else "?"
 		if t >= 300:
 			tail += Vector2(p.x - prev.x, p.z - prev.z).length()
 			tail_cart += Vector2(cart.global_position.x - prev_cart.x, cart.global_position.z - prev_cart.z).length()
@@ -192,12 +195,15 @@ func _one(label: String, _box: AABB, start: Vector3, dir: Vector3, off: float) -
 	_worst["knocks"] = maxi(_worst["knocks"], knocks)
 	if blocked:
 		_worst["stuck_runs"] += 1
+		_only_cart += int(wall == "")
 		_worst["shake"] = maxf(_worst["shake"], maxf(tail, tail_cart))
 		_worst["creep"] = maxf(_worst["creep"], tail)
 	var went := Vector2(player.global_position.x - start.x, player.global_position.z - start.z).length()
 	print("RUN|%s|dir %d %d off %.2f|went %.2f|top %.2f|refused %d first@%d|knocks %d|gap %.4f|fold %.1f|dy %.3f|cart_in %d|tail bike %.3f cart %.3f|wall %s" % [
 		label, int(dir.x), int(dir.z), off, went, top, refused, first_block, knocks, gap, fold, dy, cart_in, tail, tail_cart, wall])
 var _before := Vector3.ZERO
+var _walls_seen := 0
+var _only_cart := 0   # runs that ended blocked in which the bike itself met no wall: only the cart held the pair
 
 # A free ride with the cart: straight, slalom, both circles, reversing. Every drawn frame: the eyes, the bike's model, the cart.
 var _log: FileAccess

@@ -486,6 +486,39 @@ func _run() -> void:
 				at_limit, took, int(_tow().get("refused")) - took, unfolded, _speed()])
 	print("12. OK: full lock backwards folds the drawbar to %.1f deg and stops there (%d ticks taken back); riding forward: none taken back, %.1f deg after 3 s" % [at_limit, took, unfolded])
 
+	# 13. A look over the shoulder (#1185): a crouch key held turns the head round to the cart, the bike rides on.
+	await _make()
+	_key(KEY_W, true)
+	await _ticks(4 * 60)
+	var cam := _player.get_node("Head/Camera3D") as Camera3D
+	var want_back := float(_cfg["lookBackDeg"])
+	var heading := _player.rotation.y
+	var looks := []
+	for side: Array in [["left", -120.0], ["right", 300.0]]:
+		_player.call("look", Vector2(side[1], 40))   # the head a little to that side and down, as the mouse leaves it
+		await _ticks(5)
+		var head_was := rad_to_deg(float(_bike.get("head_yaw")))
+		var before_turn := _player.rotation.y
+		_key(KEY_CTRL, true)
+		await _ticks(36)       # 0.6 s
+		var seen := rad_to_deg(float(_bike.call("looking_yaw")))
+		var cam_yaw := rad_to_deg(Vector3.FORWARD.rotated(Vector3.UP, _player.rotation.y).signed_angle_to(-cam.global_basis.z * Vector3(1, 0, 1), Vector3.UP))
+		var to_cart := rad_to_deg((-cam.global_basis.z).angle_to(_cart.global_position + Vector3.UP * 0.5 - cam.global_position))
+		_player.call("look", Vector2(900, 0))   # the mouse is not read meanwhile
+		await _ticks(30)
+		_key(KEY_CTRL, false)
+		await _ticks(36)
+		var back_at := rad_to_deg(float(_bike.call("looking_yaw")))
+		var sign := 1.0 if side[0] == "left" else -1.0
+		if absf(seen - sign * want_back) > 2.0 or absf(absf(cam_yaw) - want_back) > 6.0 or to_cart > 40.0 or absf(back_at - head_was) > 2.0 \
+				or absf(rad_to_deg(float(_bike.get("head_yaw"))) - head_was) > 0.001 or absf(angle_difference(before_turn, _player.rotation.y)) > 0.0001:
+			return _fail("13. look back %s: head at %.1f deg after 0.6 s (should be %.0f), the camera %.1f, the cart %.1f deg off the middle of the view; %.1f deg 0.6 s after letting go (was %.1f); the bike turned %.3f deg" % [
+					side[0], seen, sign * want_back, cam_yaw, to_cart, back_at, head_was, rad_to_deg(angle_difference(before_turn, _player.rotation.y))])
+		looks.append("%s: head %.1f deg after 0.6 s, the cart %.0f deg off the middle of the view, back at %.1f deg 0.6 s after letting go" % [side[0], seen, to_cart, back_at])
+	if absf(rad_to_deg(angle_difference(heading, _player.rotation.y))) > 1.0 or _speed() < 4.0:
+		return _fail("13. looking back the bike turned %.2f deg or slowed to %.2f m/s" % [rad_to_deg(angle_difference(heading, _player.rotation.y)), _speed()])
+	print("13. OK: a crouch key held, riding at %.2f m/s: %s; the bike's heading did not change while looking, the mouse was not read" % [_speed(), "; ".join(looks)])
+
 	# 8. At home: the repaired cart is the real one, and it hooks onto the bike by the gate.
 	_keys_up()
 	root.remove_child(_world)

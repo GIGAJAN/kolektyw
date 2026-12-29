@@ -6,7 +6,8 @@
 # cart=1 (#1179): the bike is ridden onto the main path and left there, the repaired scrap cart is hooked on with the real
 #   calls and towed off in a left turn; one picture from outside, <folder>/bike_cart_turn.png.
 #   [straight=N] ticks of W alone, then [frames=N] ticks of W + A (or key=move_right) before it (default 0 and 110),
-#   [cam=x,y,z] metres from the hook (x east, z south).
+#   [cam=x,y,z] metres from the hook (x east, z south). lookback=1: instead, the rider's own view over the shoulder
+#   (a crouch key held), <folder>/bike_cart_lookback.png.
 extends SceneTree
 
 const START := Vector3(1.9, 0.02, 21.0)   # on the main path just inside the gate, looking north along it
@@ -114,6 +115,15 @@ func _cart_turn(scene: Node, player: CharacterBody3D, bike: Node, folder: String
 	await _frames(int(_arg("straight", "0")))
 	Input.action_press(_arg("key", "move_left"))
 	await _frames(int(_arg("frames", "110")))
+	if _arg("lookback", "") != "":
+		# From the saddle, a crouch key held: the look over the shoulder at the cart (#1185).
+		Input.action_release(_arg("key", "move_left"))
+		Input.action_press("crouch_hold")
+		await _frames(50)
+		print("SHOT looking back: head %.1f deg" % rad_to_deg(float(bike.call("looking_yaw"))))
+		await _save(player, bike, folder + "/bike_cart_lookback.png")
+		Input.action_release("crouch_hold")
+		return
 	var off := _arg("cam", "2.6,1.5,2.4").split_floats(",")
 	var hook: Vector3 = tow.call("hitch_point")
 	var cam := Camera3D.new()

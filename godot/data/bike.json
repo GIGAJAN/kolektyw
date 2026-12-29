@@ -43,6 +43,12 @@
     "_cameraLeanShare": "The bike leans fully into a turn, the view by this share of it (0 = level head). The menu's 'no tilt' setting makes it 0.",
     "headYawLimitDeg": 110,
     "_headYawLimitDeg": "The mouse turns only the head: this far to each side of where the bike points.",
+    "lookBackDeg": 165,
+    "_lookBackDeg": "A crouch key held in the saddle: the head turns this far round, over the shoulder on the side you last steered or looked to (left to begin with), so that the cart on the hook can be seen (#1185).",
+    "lookBackPitchDeg": -15,
+    "_lookBackPitchDeg": "... and tips this far down.",
+    "lookBackEase": 8.0,
+    "_lookBackEase": "Per second: how fast the head goes round and comes back (8 = there within 0.6 s).",
     "eyeHeight": 1.42,
     "_eyeHeight": "Eyes above the ground in the saddle (standing is 1.7).",
     "eyeEase": 8.0,
@@ -64,7 +70,7 @@
     "text": {
       "mount": "Wsiądź na rower",
       "dismount": "Zsiądź",
-      "riding": "W: pedałuj, S: hamuj, A / D: skręt, Shift: mocniej. E: zsiądź (gdy zwolnisz).",
+      "riding": "W: pedałuj, S: hamuj, A / D: skręt, Shift: mocniej, {look}: obejrzyj się. E: zsiądź (gdy zwolnisz).",
       "noRoom": "Nie ma gdzie zsiąść."
     }
   },
