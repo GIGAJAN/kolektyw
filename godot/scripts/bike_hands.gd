@@ -8,9 +8,11 @@
 #     They and the torch stand on "Front", which copies the turn of the bike's bar (bike_front.gd) on every drawn frame.
 #   - The sleeves are the walking rig's cloth (the same block of the same picture): from a shoulder point that stays
 #     with the rider, over an elbow that hangs below and outside the line to the fist, to the wrist that moves with
-#     the bar. Their rings are laid out again whenever the bar has turned (286 points; `sleeve_usec` = what it cost).
+#     the bar. Their rings are laid out again whenever the bar has turned (352 points; `sleeve_usec` = what it cost).
 #     Cloth, not pipe: folds bunched inside the elbow and at the cuff, creases along the forearm, a seam underneath,
-#     darker with dirt towards the cuff, the elbow and in the folds (vertex colours over the picture).
+#     darker with dirt towards the cuff, the elbow and in the folds (vertex colours over the picture). Past the
+#     shoulder point the cloth goes on as the jacket's shoulder, down and back to the body, and closes there: looking
+#     back over the shoulder you see your own shoulder, never the open end of a tube.
 #   - The torch (scenes/torch.tscn, the very object you hold when walking) lies across the bar beside the stem, lens
 #     forward; its strap of inner tube and wire is part of the bike add-ons' picture (bike_hitch_art.gd). The player's
 #     own light is moved to its lens every frame, so it shines where the BAR points; stealth reads the same node as ever.
@@ -31,23 +33,18 @@ const TorchMesh := preload("res://scripts/fp_torch_mesh.gd")
 const GRIP_R := [Vector3(0.216, 1.0225, 0.229), Vector3(0.13, 1.02, 0.27)]
 const GRIP_L := [Vector3(0.204648, 1.02145, -0.234412), Vector3(0.1214, 1.01375, -0.2741)]
 const FIST_ELBOW := Vector3(-0.24, 0.90, 0.17) # the fist is turned round its grip until the wrist looks this way (right side)
-const SHOULDER := Vector3(0.08, -0.25, 0.20)   # from the eyes: a little ahead, down, and to each side
-const ELBOW_DOWN := 0.085                      # the elbow hangs this far below the line from the shoulder to the wrist...
-const ELBOW_OUT := 0.055                       # ... and this far outside it
 const STUMP := 0.075                           # metres of bare wrist kept under the cuff
 const SIDES := 10
 # The sleeve's rings from the closed bottom of the cuff's mouth to the shoulder:
 # [0 = forearm / 1 = upper arm, how far along it, radius, how much the inside of the bend is pinched (-) or bunched (+), dirt 0..1]
 const RINGS := [[0, 0.06, 0.022, 0.0, 0.9], [0, 0.0, 0.048, 0.0, 0.75], [0, 0.07, 0.037, 0.0, 0.85], [0, 0.14, 0.049, 0.0, 0.4],
 	[0, 0.32, 0.038, 0.0, 0.7], [0, 0.48, 0.049, 0.0, 0.2], [0, 0.64, 0.039, 0.0, 0.65], [0, 0.84, 0.053, 0.25, 0.3],
-	[0, 1.0, 0.042, -0.38, 0.9], [1, 0.11, 0.054, 0.30, 0.45], [1, 0.23, 0.043, -0.24, 0.75], [1, 0.60, 0.053, 0.0, 0.15], [1, 1.0, 0.056, 0.0, 0.3]]
+	[0, 1.0, 0.042, -0.38, 0.9], [1, 0.11, 0.054, 0.30, 0.45], [1, 0.23, 0.043, -0.24, 0.75], [1, 0.60, 0.053, 0.0, 0.15], [1, 1.0, 0.056, 0.0, 0.3],
+	# 2 = the jacket's shoulder: from the shoulder point down and back to the body, where it closes (the last ring is a point)
+	[2, 0.28, 0.072, 0.0, 0.25], [2, 0.68, 0.078, 0.0, 0.4], [2, 1.0, 0.0, 0.0, 0.6]]
 const SEAM := 7                                # the column of points the seam runs along (underneath)
-const TORCH_AT := Vector3(0.275, 0.944, 0.055) # across the bar, right of the stem; the torch's own middle
-const TORCH_DIP_DEG := 5.0                     # the lens looks a little down: the pool of light lies on the road ahead
 const ARMS_LAYER := 1 << 17                    # render layer 18, as well as the world's: only the fill light below looks for it
-const FILL_AT := Vector3(-0.05, 1.40, 0.0)     # over the frame, between the bar and the chest
-const FILL_ENERGY := 0.16                      # the weak warm light the walking hands have too (player.gd _setup_hands)
-const FILL_RANGE := 1.1
+# Where the shoulders and elbows are, where the torch lies and the weak light on the arms: data/bike.json HANDS.
 const SEED := 1181
 
 static var _cache := {}
@@ -60,6 +57,8 @@ var _front: Node3D           # turns with the bar: the fists and the torch
 var _sleeves: ArrayMesh
 var _arrays := []
 var _shoulders := []         # [right, left], bike space
+var _torsos := []            # where each shoulder of the jacket ends, closed
+var _hang := Vector2.ZERO    # the elbow: metres down, metres out
 var _elbows := [Vector3.ZERO, Vector3.ZERO]
 var _wrists := [Vector3.ZERO, Vector3.ZERO]
 var _wobble := PackedFloat32Array()
@@ -91,7 +90,12 @@ func _build(player: Node3D, cfg: Dictionary) -> void:
 	if player.has_method("show_arms"):
 		player.call("show_arms", false)
 	var eye := Vector3(-float(cfg["seatBackM"]), float(cfg["eyeHeight"]), 0.0)
-	_shoulders = [eye + SHOULDER, eye + SHOULDER * Vector3(1, 1, -1)]
+	var own: Dictionary = data()
+	var shoulder := _v3(own["shoulder"])
+	var torso := _v3(own["torso"])
+	_shoulders = [eye + shoulder, eye + shoulder * Vector3(1, 1, -1)]
+	_torsos = [_shoulders[0] + torso, _shoulders[1] + torso * Vector3(1, 1, -1)]
+	_hang = Vector2(float(own["elbowDown"]), float(own["elbowOut"]))
 	_front = Node3D.new()
 	_front.name = "Front"
 	add_child(_front)
@@ -121,11 +125,11 @@ func _build(player: Node3D, cfg: Dictionary) -> void:
 	var fill := OmniLight3D.new()
 	fill.name = "Fill"
 	fill.light_color = Palette.TORCH_BULB
-	fill.light_energy = FILL_ENERGY
-	fill.omni_range = FILL_RANGE
+	fill.light_energy = float(own["fillEnergy"])
+	fill.omni_range = float(own["fillRangeM"])
 	fill.light_specular = 0.0
 	fill.light_cull_mask = ARMS_LAYER
-	fill.position = FILL_AT
+	fill.position = _v3(own["fillAt"])
 	add_child(fill)
 	_light = player.get_node_or_null("Head/Camera3D/Flashlight") as SpotLight3D
 	process_priority = 10   # after player.gd and fp_arms.gd have put the light where a hand would hold it, and after the bar has turned
@@ -163,7 +167,13 @@ func _aim() -> void:
 
 # Where the strapped torch lies on the bar (in the front's space, the bar not turned): its lens (-z) forward and a little down.
 static func torch_frame() -> Transform3D:
-	return Transform3D(Basis(Vector3.UP, -PI / 2.0) * Basis(Vector3.RIGHT, -deg_to_rad(TORCH_DIP_DEG)), TORCH_AT)
+	return Transform3D(Basis(Vector3.UP, -PI / 2.0) * Basis(Vector3.RIGHT, -deg_to_rad(float(data()["torchDipDeg"]))), _v3(data()["torchAt"]))
+
+static func data() -> Dictionary:
+	return GameData.load_data("bike")["HANDS"]
+
+static func _v3(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
 
 static func grip_centres() -> Array:
 	return [(GRIP_R[0] + GRIP_R[1]) * 0.5, (GRIP_L[0] + GRIP_L[1]) * 0.5]
@@ -173,9 +183,9 @@ static func fist_centres() -> Array:
 	fists_mesh()
 	return _cache["fists"]
 
-# [shoulder, elbow, wrist] of one arm as it lies now, in the bike's space. side 0 = right, 1 = left.
+# [shoulder, elbow, wrist, where the jacket's shoulder closes] of one arm as it lies now, in the bike's space. side 0 = right, 1 = left.
 func arm(side: int) -> Array:
-	return [_shoulders[side], _elbows[side], _wrists[side]]
+	return [_shoulders[side], _elbows[side], _wrists[side], _torsos[side]]
 
 static func triangles() -> Dictionary:
 	var hands := (fists_mesh().surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
@@ -213,7 +223,7 @@ func _still_arrays() -> void:
 	# along the picture: the cuff at its true size, the long plain cloth above it drawn out (fp_sleeve.gd lays the same block)
 	var shares := []
 	for q: Array in RINGS:
-		var s: float = float(q[1]) * 0.36 if int(q[0]) == 0 else 0.36 + float(q[1]) * 0.38
+		var s: float = float(q[1]) * 0.36 if int(q[0]) == 0 else 0.36 + float(q[1]) * 0.38 if int(q[0]) == 1 else 0.74 - float(q[1]) * 0.3   # the shoulder runs back over the plain cloth
 		shares.append(clampf(s / 0.27 if s < 0.12 else 0.444 + (s - 0.12) / 0.62 * 0.556, 0.0, 1.0))
 	for side in 2:
 		for i in RINGS.size():
@@ -248,7 +258,7 @@ func _lay_sleeves() -> void:
 		var fore: Vector3 = (_front.transform.basis * (places[side][1] as Vector3)).normalized()
 		var shoulder: Vector3 = _shoulders[side]
 		var cuff := wrist + fore * 0.045
-		var hang := Vector3(0.0, -ELBOW_DOWN, ELBOW_OUT * sign)
+		var hang := Vector3(0.0, -_hang.x, _hang.y * sign)
 		var elbow := shoulder.lerp(cuff, 0.5) + hang
 		_wrists[side] = wrist
 		_elbows[side] = elbow
@@ -264,9 +274,14 @@ func _lay_sleeves() -> void:
 				d = (lead - cuff).lerp(elbow - lead, t).normalized()
 				if t > 0.9:
 					d = (d + (shoulder - elbow).normalized()).normalized()   # the ring at the elbow halves the bend
-			else:
+			elif int(q[0]) == 1:
 				here = elbow.lerp(shoulder, t) + Vector3(0.0, -0.012 * sin(t * PI), 0.0)
 				d = (shoulder - elbow).normalized()
+				if t > 0.9:
+					d = (d + ((_torsos[side] as Vector3) - shoulder).normalized()).normalized()   # the ring at the shoulder halves that bend too
+			else:
+				here = shoulder.lerp(_torsos[side], t)
+				d = ((_torsos[side] as Vector3) - shoulder).normalized()
 			var e1 := inside.slide(d).normalized()
 			var e2 := d.cross(e1)
 			for j in cols:

@@ -73,6 +73,7 @@ func _run() -> void:
 	if cart == null:
 		return _fail("no cart at home")
 	player.global_position = cart.call("handle_spot")
+	player.call("show_arms", false)   # no hands in these pictures, walking or riding
 	_cam = Camera3D.new()
 	_cam.near = 0.03
 	scene.add_child(_cam)
@@ -98,6 +99,9 @@ func _run() -> void:
 	# From the saddle, with the player's own camera; the torch moves to it.
 	if not bike.call("mount", player):
 		return _fail("could not get on")
+	var riding_hands := model.get_node_or_null("BikeHands") as Node3D   # the hands on the bar are off too: this is about the hitch
+	if riding_hands != null:
+		riding_hands.visible = false
 	var eyes := player.get_node("Head/Camera3D") as Camera3D
 	_torch.reparent(eyes, false)
 	eyes.make_current()
