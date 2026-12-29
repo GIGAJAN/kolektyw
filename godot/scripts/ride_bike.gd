@@ -279,8 +279,9 @@ func _dress(ridden: bool) -> void:
 		return
 	if _stood_mesh == null:
 		_stood_mesh = mesh.mesh
-		_ride_mesh = FoldingBike.new(0.0).mesh()
+		_ride_mesh = FoldingBike.new(0.0).mesh("body")   # its front is a part of its own, turned by the bar (bike_front.gd)
 	mesh.mesh = _ride_mesh if ridden else _stood_mesh
+	preload("res://scripts/bike_front.gd").dress(mesh, self, ridden)
 	mesh.rotation.x = 0.0 if ridden else FoldingBike.LEAN
 
 # ---- riding ----

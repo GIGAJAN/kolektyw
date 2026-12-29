@@ -77,11 +77,14 @@ func _init(turn_deg := TURN) -> void:
 	_mudguard(REAR, 28.0, 178.0, 0.0)
 	_reflector()
 	_xf = front_turn(turn_deg)
+	var front_from := patches.size()
 	_wheel(FRONT, SPOKES_FRONT)
 	_fork()
 	_mudguard(FRONT, 50.0, 160.0, 0.009)
 	_bar()
 	_lamp()
+	for i in range(front_from, patches.size()):
+		patches[i]["front"] = true   # what turns with the bar (bike_front.gd, for the bike you ride)
 	_xf = Transform3D.IDENTITY
 	_pack()
 
@@ -421,10 +424,13 @@ func _pack() -> void:
 	if bottom > SIZE:
 		push_error("folding bike: the picture is too small (%d of %d rows)" % [bottom, SIZE])
 
-func mesh() -> ArrayMesh:
+# The whole bicycle, or one part of it: "front" = wheel, fork, mudguard, bar and lamp (what turns with the bar), "body" = the rest.
+func mesh(part := "") -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for q: Dictionary in patches:
+		if part != "" and (part == "front") != q.has("front"):
+			continue
 		var at := Rect2(q["at"])
 		if q.has("tri"):
 			for i in q["tri"].size():

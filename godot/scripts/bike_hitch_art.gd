@@ -7,7 +7,8 @@
 #     wraps of inner tube and a wire twist, elbowed towards the bike and nearly level, its end hammered flat and holed
 #     to drop over the nail.
 #   the torch's strap, only while somebody rides (#1181, bike_hands.gd lays the torch across the bar): two turns of
-#     inner tube round the torch and the bar and a twist of wire. It is drawn with the bracket, as one mesh.
+#     inner tube round the torch and the bar and a twist of wire. It is drawn with the dynamo, as one mesh: both
+#     turn with the bar.
 #   the bottle dynamo by the front tyre (#1182, bike_lamp.gd): a dented ribbed bottle on a strip of tin, its twisted
 #     wire taped to the fork and run up to the lamp. Its own mesh, built where the front stands when it is not turned.
 # The bracket is built in the bike's space (+X forward, y 0 the ground), the link in the cart's (handle towards +Z).
@@ -30,7 +31,7 @@ const FOOT_BOLT := Vector2(-0.037, 0.207)   # z, y: the one bolt that holds the 
 
 enum { FLAT, UPRIGHT, ROD, LEAF, BARREL, NAIL, NUT, THREAD, PIPE, TAB, RUBBER, RUBBER_PATCHED, WIRE, BOTTLE, CABLE, TAPE }
 
-static var _cache := {}     # "bracket", "link", "strap", "bracket_strap": ArrayMesh; "patches": for the painter
+static var _cache := {}     # "bracket", "link", "strap", "dynamo", "dynamo_strap": ArrayMesh; "patches": for the painter
 
 # ---- what the game calls ----
 
@@ -67,11 +68,12 @@ static func link(bike_model: Node3D, cart: Node3D) -> Node3D:
 	mi.call("pose")
 	return mi
 
-# The strap that holds the rider's torch on the bar: shown or not. It rides in the bracket's own mesh (no draw call more).
+# The strap that holds the rider's torch on the bar: shown or not. It rides in the dynamo's own mesh (no draw call
+# more), which turns with the bar as the strap must.
 static func strap(bike_model: Node3D, on: bool) -> void:
-	var mi := bike_model.get_node_or_null("Look/Hitch") as MeshInstance3D if bike_model != null else null
+	var mi := bike_model.get_node_or_null("Look/Lamp/Dynamo") as MeshInstance3D if bike_model != null else null
 	if mi != null:
-		mi.mesh = _mesh("bracket_strap" if on else "bracket")
+		mi.mesh = _mesh("dynamo_strap" if on else "dynamo")
 
 static func triangles() -> Dictionary:
 	return {"bracket": _count(_mesh("bracket")), "link": _count(_mesh("link")), "strap": _count(_mesh("strap")), "dynamo": _count(_mesh("dynamo"))}
@@ -122,7 +124,7 @@ static func _build() -> void:
 	for i in all.size():
 		all[i]["of"] = "bracket" if i < split else "link" if i < split2 else "strap" if i < split3 else "dynamo"
 	_cache["patches"] = all
-	for which: String in ["bracket", "link", "strap", "bracket_strap", "dynamo"]:
+	for which: String in ["bracket", "link", "strap", "dynamo", "dynamo_strap"]:
 		t.patches = all.filter(func(q: Dictionary) -> bool: return q["of"] in which.split("_"))
 		# the bike's builder lays UVs out for a square picture; ours is a strip of its top rows
 		var arrays := (t.mesh() as ArrayMesh).surface_get_arrays(0)

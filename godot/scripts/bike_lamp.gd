@@ -6,8 +6,8 @@
 #   - the lit glass: a flat unshaded patch over the lens that fills in by a few dithered steps, never a halo;
 #   - one real SpotLight3D, set up as the hand torch is (player.gd _setup_flashlight): no shadows, so it costs one
 #     light without a shadow pass. It looks where the BIKE's front looks and leans with it.
-# A child of the bike model's leaning mesh, standing where the front stands: turned on the kickstand, straight when
-# ridden. Stealth is not told about it (player_stealth.gd finds lamps by itself, but the rider is behind this one's
+# A child of the bike model's leaning mesh, standing where the front stands: turned on the kickstand, turning with
+# the bar when ridden (so the light looks where the front wheel points). Stealth is not told about it (player_stealth.gd finds lamps by itself, but the rider is behind this one's
 # cone): whether guards see it is a later task. Numbers: data/bike.json LAMP. Test: test/bike_lamp_test.gd.
 extends Node3D
 
@@ -84,9 +84,11 @@ func _physics_process(delta: float) -> void:
 	_stand(ridden)
 	tick(delta, absf(float(ride.get("speed"))), ridden)
 
-# The front of the bike's own mesh is turned on the kickstand and straight when ridden (ride_bike.gd _dress).
+# The front of the bike's own mesh is turned on the kickstand; ridden, it turns with the bar, and bike_front.gd turns
+# this lamp with it on every drawn frame.
 func _stand(ridden: bool) -> void:
-	transform = Bike.front_turn(0.0 if ridden else Bike.TURN)
+	if not ridden:
+		transform = Bike.front_turn(Bike.TURN)
 
 # What the lamp gives at this speed, flicker left out: 0..1.
 func steady(speed: float, ridden: bool) -> float:
