@@ -84,7 +84,7 @@
       "settleSpeed": 0.6,
       "_settleSpeed": "m/s the bike rolls back off an edge it has stopped on.",
       "stoppedSpeed": 0.05,
-      "_stoppedSpeed": "Slower than this it counts as stopped (for rolling back off an edge).",
+      "_stoppedSpeed": "Slower than this it counts as stopped: for rolling back off an edge, and for S (up to this forward speed S backs up at once; above it S brakes, and after braking to a stop S must be let go and pressed again to back up).",
       "perchM": 0.012,
       "_perchM": "Resting this far above the ground it rolled on, on something that is not ground, it is 'on an edge'.",
       "edgeAngleDeg": 55.0,

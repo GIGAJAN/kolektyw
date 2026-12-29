@@ -265,6 +265,23 @@ func _run() -> void:
 		return _fail("4. S from a stop: %.2f m/s (bike %.2f), should roll back at %.2f" % [back, _speed(), _cfg["reverseSpeed"]])
 	print("4. OK: braking from %.2f m/s: %.2f m in %.2f s (v2 / 2a = %.2f m); S held stays put, S again rolls back at %.2f m/s" % [v0, stop, ticks / 60.0, want_stop, back])
 
+	# 4b. At rest with a trace of speed left (a glance leaves 0.0001 m/s behind): S is not "braking" then, it backs up at
+	# once. (It used to count as braking, and after braking S only backs up when let go and pressed again: S did nothing.)
+	await _make()
+	await _ticks(10)
+	_bike.set("speed", 0.0001)
+	var rest_at := _player.global_position
+	_key(KEY_S, true)
+	await _ticks(2)
+	var at_once := _speed()
+	await _ticks(58)
+	var back_b := await _real_speed()
+	var rolled_b := _player.global_position.z - rest_at.z
+	_key(KEY_S, false)
+	if at_once >= 0.0 or absf(back_b - float(_cfg["reverseSpeed"])) > 0.05 or rolled_b < 0.3:
+		return _fail("4b. S held at rest with 0.0001 m/s left: bike speed %.4f after 2 ticks, %.2f m/s after 1 s (should roll back at %.2f), rolled back %.2f m" % [at_once, back_b, _cfg["reverseSpeed"], rolled_b])
+	print("4b. OK: at rest with 0.0001 m/s left, S held: backing after 2 ticks (%.3f m/s), %.2f m/s after 1 s, %.2f m rolled back" % [at_once, back_b, rolled_b])
+
 	# 5. Into the wall at cruise.
 	await _make(true, true)
 	_key(KEY_W, true)

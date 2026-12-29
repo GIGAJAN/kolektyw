@@ -326,10 +326,13 @@ func ride_tick(body: CharacterBody3D, delta: float, speed_factor: float, can_spr
 	var hard := pedal and not brake and can_sprint and Input.is_action_pressed("sprint")
 	if not brake:
 		_braked = false
-	if brake and speed > 0.0:
+	# S is the brake only while the bike really rolls forward. A trace of speed left over (a glance off a wall leaves
+	# 0.0001 m/s) is standing: it must not count as "braked to a stop", or S held would do nothing until pressed again.
+	if brake and speed > float(cfg["ground"]["stoppedSpeed"]):
 		speed = maxf(0.0, speed - float(cfg["brakeDecel"]) * delta)
 		_braked = true
 	elif brake:
+		speed = minf(speed, 0.0)
 		if not _braked:
 			speed = move_toward(speed, -float(cfg["reverseSpeed"]), float(cfg["accel"]) * delta)
 	elif pedal:
