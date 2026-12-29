@@ -52,6 +52,9 @@ var _braked := false        # S stopped the bike: it stays put until S is let go
 var _quiet_until := 0       # physics frame: the E that got you off must not sit you back on
 var _prev_drop := 0.0
 var _now_drop := 0.0
+var _prev_eye := 0.0
+var _now_eye := 0.0
+var _cam: Node3D            # the camera under the head: the eyes' lean offset is put on it (_set_head)
 # The last two ticks, for the frames drawn between them (see _process).
 var _prev_at := Vector3.ZERO
 var _prev_yaw := 0.0
@@ -163,6 +166,11 @@ func mount(player: Node3D) -> bool:
 	head_yaw = clampf(wrapf(body.rotation.y - heading, -PI, PI), -limit, limit)
 	pitch = _head.rotation.x
 	eye = _head.position.y
+	_prev_eye = eye
+	_now_eye = eye
+	_cam = _head.get_node("Camera3D") as Node3D
+	if not get_tree().physics_frame.is_connected(_back_to_tick):
+		get_tree().physics_frame.connect(_back_to_tick)
 	body.global_position = at.origin - ahead * back
 	body.rotation.y = heading
 	body.velocity = Vector3.ZERO
@@ -254,6 +262,8 @@ func dismount(forced := false) -> bool:
 		body.global_position += step as Vector3
 	body.rotation.y += head_yaw   # you face where you were looking
 	_head.rotation = Vector3(pitch, 0.0, 0.0)
+	_cam.position = Vector3.ZERO
+	get_tree().physics_frame.disconnect(_back_to_tick)
 	body.velocity = Vector3.ZERO
 	ground.stop(body)
 	body.set("bike", null)
@@ -366,7 +376,7 @@ func turn_head(by: Vector2) -> void:
 	var limit := deg_to_rad(float(cfg["headYawLimitDeg"]))
 	head_yaw = clampf(head_yaw - by.x, -limit, limit)
 	pitch = clampf(pitch - by.y * (-1.0 if bool(Engine.get_meta("invert_y", false)) else 1.0), -PITCH_LIMIT, PITCH_LIMIT)
-	_head.basis = _head_basis(view_roll(), 0.0)
+	_set_head(view_roll(), 0.0, 1.0)
 
 # The view's share of the lean; none with the menu's "no tilt".
 func view_roll(of_lean := lean) -> float:
@@ -375,6 +385,22 @@ func view_roll(of_lean := lean) -> float:
 # The head leans with the bike (about the bike's line, so looking sideways in a turn it nods, it does not roll), then turns, then nods.
 func _head_basis(roll: float, extra_yaw: float, f := 1.0) -> Basis:
 	return Basis(Vector3.UP, extra_yaw) * Basis(Vector3.BACK, roll) * Basis(Vector3.UP, look_back.yaw(head_yaw, cfg, f)) * Basis(Vector3.RIGHT, look_back.pitch(pitch, cfg, f))
+
+# The head's turn, and the eyes' place against the head: leaned over with the bike and down by a step not yet followed.
+# That offset sits on the camera, not on the head: player.gd blends the head's own position between two ticks in the
+# body's frame, which only turns on ticks, so an offset to the side there would swing ahead of the blended turn (the eye
+# sawed 2.5 mm a frame in turns above 60 fps). Here it is turned back by the same `yaw_back` as the view.
+func _set_head(roll: float, yaw_back: float, f: float) -> void:
+	_head.basis = _head_basis(roll, yaw_back, f)
+	var eye_now := lerpf(_prev_eye, _now_eye, f)
+	var off := Vector3(-sin(roll) * eye_now, cos(roll) * eye_now - eye_now - lerpf(_prev_drop, _now_drop, f), 0.0)
+	_cam.position = _head.basis.inverse() * (Basis(Vector3.UP, yaw_back) * off)
+
+# Before every physics tick: the head and the eyes as the last tick left them, not as the last drawn frame blended
+# them (player.gd does the same for what it blends), so a tick never reads a pose from between two ticks.
+func _back_to_tick() -> void:
+	if rider != null and is_instance_valid(_head) and _head.is_inside_tree():
+		_set_head(view_roll(_now_lean), 0.0, 1.0)
 
 # Where the head points against the bike right now, the look over the shoulder included (radians, plus = left).
 func looking_yaw() -> float:
@@ -389,8 +415,10 @@ func pose_view(delta: float) -> void:
 	view_drop = lerpf(view_drop, 0.0, 1.0 - exp(-float(cfg["eyeEase"]) * delta))
 	_prev_drop = _now_drop
 	_now_drop = view_drop
-	_head.position = Vector3(-sin(roll) * eye, cos(roll) * eye - view_drop, 0.0)
-	_head.basis = _head_basis(roll, 0.0)
+	_prev_eye = _now_eye
+	_now_eye = eye
+	_head.position = Vector3(0.0, eye, 0.0)   # straight above the tyres' line; the lean is on the camera (_set_head)
+	_set_head(roll, 0.0, 1.0)
 	_pivot.transform = Transform3D(_tipped(lean), Vector3.DOWN * view_drop)
 
 # The model's lean into the turn, and its nose up or down with a slope (bike_pitch.gd).
@@ -415,7 +443,7 @@ func _process(_delta: float) -> void:
 	var behind := rider.global_basis.inverse() * (_prev_at.lerp(_now_at, f) - _now_at)
 	var lean_now := lerpf(_prev_lean, _now_lean, f)
 	_pivot.transform = Transform3D(Basis(Vector3.UP, yaw_back) * _tipped(lean_now), behind + Vector3.DOWN * lerpf(_prev_drop, _now_drop, f))
-	_head.basis = _head_basis(view_roll(lean_now), yaw_back, f)
+	_set_head(view_roll(lean_now), yaw_back, f)
 	if tow != null:
 		tow.view.show(f)   # the cart is drawn between its ticks as the bike is
 
