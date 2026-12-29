@@ -238,13 +238,13 @@ func _frame() -> void:
 	var c := cam.global_transform
 	var e := c.basis.get_euler(EULER_ORDER_YXZ)
 	var p := player.global_position
-	var k := cart.global_transform
+	var k := (cart.get("_look") as Node3D).global_transform   # the cart as DRAWN (bike_tow_view.gd), not its body, which only moves on ticks
 	var link := tow.get("link") as Node3D
 	var l := link.global_position if is_instance_valid(link) else Vector3.ZERO
 	var h: Vector3 = cart.call("handle_spot")
 	var hook: Vector3 = tow.call("hitch_point")
 	_log.store_line("%d,%d,%s,%.5f,%.5f,%.5f,%.5f,%.5f,%.4f,%.4f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.5f,%.4f,%.3f,%d,%.4f" % [_n, Engine.get_physics_frames(), _phase,
-		c.origin.x, c.origin.y, c.origin.z, e.y, e.z, p.x, p.z, player.rotation.y, k.origin.x, k.origin.y, k.origin.z, cart.rotation.y, l.x, l.y, l.z,
+		c.origin.x, c.origin.y, c.origin.z, e.y, e.z, p.x, p.z, player.rotation.y, k.origin.x, k.origin.y, k.origin.z, k.basis.get_euler().y, l.x, l.y, l.z,
 		float(bike.get("speed")), rad_to_deg(float(tow.get("angle"))), int(tow.get("refused")), Vector2(h.x - hook.x, h.z - hook.z).length()])
 	_n += 1
 

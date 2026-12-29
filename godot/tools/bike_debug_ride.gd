@@ -219,26 +219,46 @@ func _free(csv: String, _what: String) -> void:
 	probe.process_priority = 10000
 	probe.tick = _frame
 	root.add_child(probe)
-	var plan := [["settle", 60, []], ["straight", 420, ["move_forward"]], ["slalom_l", 70, ["move_forward", "move_left"]],
-		["slalom_r", 140, ["move_forward", "move_right"]], ["slalom_l", 140, ["move_forward", "move_left"]],
-		["slalom_r", 70, ["move_forward", "move_right"]], ["coast", 120, []], ["brake", 120, ["move_back"]],
-		["circle_slow", 30, ["move_forward"]], ["circle_slow", 300, ["move_left"]],
-		["circle_fast", 600, ["move_forward", "move_left"]], ["sprint", 240, ["move_forward", "sprint"]], ["stop", 150, ["move_back"]]]
+	# Where there is room for it (#1178 audit): the slalom and the circles on the widest free ground of the site (6.8 m to
+	# the nearest thing all round), at speeds whose circles fit there. [phase, ticks, keys, start or null, yaw, cruise].
+	var gate := Vector3(1.9, 0.02, 21.0)
+	var open := Vector3(-23.0, 0.02, 12.0)
+	var cruise := float(bike.get("cfg")["cruiseSpeed"])
+	bike.set("cfg", (bike.get("cfg") as Dictionary).duplicate(true))   # never into the GameData cache
+	var plan := [["settle", 60, [], null, 0.0, cruise], ["straight", 420, ["move_forward"], null, 0.0, cruise],
+		["slalom_l", 40, ["move_forward", "move_left"], open + Vector3(0, 0, 5.5), 0.0, 3.0], ["slalom_r", 80, ["move_forward", "move_right"], null, 0.0, 3.0],
+		["slalom_l", 80, ["move_forward", "move_left"], null, 0.0, 3.0], ["slalom_r", 40, ["move_forward", "move_right"], null, 0.0, 3.0],
+		["coast", 120, [], gate, 0.0, cruise], ["brake", 120, ["move_back"], null, 0.0, cruise],
+		["circle_slow", 480, ["move_forward", "move_left"], open + Vector3(1.4, 0, 0), 0.0, 1.5],   # full lock at 1.5 m/s: 1.4 m
+		["circle_fast", 600, ["move_forward", "move_left"], open + Vector3(2.6, 0, 1.5), 0.0, 3.0],  # 3 m/s: 2.6 m
+		["sprint", 240, ["move_forward", "sprint"], gate, 0.0, cruise], ["stop", 150, ["move_back"], null, 0.0, cruise]]
 	for step: Array in plan:
 		_keys_up()
 		_phase = step[0]
-		if _phase == "brake" or _phase == "sprint":
-			_put(Vector3(1.9, 0.02, 21.0), 0.0)   # back to the gate: room ahead
-			if _phase == "sprint":
-				bike.set("speed", 5.5)
+		(bike.get("cfg") as Dictionary)["cruiseSpeed"] = float(step[5])
+		if step[3] != null:
+			_put(step[3], float(step[4]))
+			if _phase in ["coast", "sprint", "slalom_l"]:
+				bike.set("speed", float(step[5]))   # already rolling
 		for k: String in step[2]:
 			Input.action_press(k)
-		await _ticks(int(step[1]))
+		var walls := int((bike.get("ground") as RefCounted).get("wall_ticks"))
+		var slowest := 99.0
+		var fastest := 0.0
+		for t in int(step[1]):
+			await physics_frame
+			slowest = minf(slowest, float(bike.get("speed")))
+			fastest = maxf(fastest, float(bike.get("speed")))
+		var met: Variant = (bike.get("ground") as RefCounted).get("met")
+		var hit := int((bike.get("ground") as RefCounted).get("wall_ticks")) - walls
+		print("PHASE|%s|%d ticks|speed %.2f..%.2f|walls met %d%s" % [_phase, step[1], slowest, fastest, hit, " (%s): NO ROOM HERE, move the route" % (met as Node).name if hit > 0 and met is Node else ""])
 	_keys_up()
 	_log.close()
 
 var _n := 0
 func _frame() -> void:
+	if _log == null or not _log.is_open():
+		return
 	var cam := root.get_viewport().get_camera_3d()
 	var c := cam.global_transform
 	var e := c.basis.get_euler(EULER_ORDER_YXZ)
