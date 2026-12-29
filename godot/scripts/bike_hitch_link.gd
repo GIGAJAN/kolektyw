@@ -5,7 +5,7 @@
 extends MeshInstance3D
 
 const Art := preload("res://scripts/bike_hitch_art.gd")
-const MAX_SLANT_M := 0.45   # further than this the cart is being put somewhere else: do not draw a rubber band
+const GameData := preload("res://scripts/game_data.gd")
 
 var pin: Node3D             # "Pin" on the bike's bracket
 
@@ -18,7 +18,7 @@ func pose() -> void:
 		visible = false
 		return
 	var d := home.global_transform.affine_inverse() * pin.global_position - Art.EYE
-	visible = d.length() < MAX_SLANT_M
+	visible = d.length() < float(GameData.load_data("bike")["HITCH"]["maxSlantM"])   # further: no rubber band
 	# every point moves by d times its share of the way from the handle to the eye
 	var a := (Art.EYE - Art.GRIP) / (Art.EYE - Art.GRIP).length_squared()
 	var b := Basis(Vector3.RIGHT + d * a.x, Vector3.UP + d * a.y, Vector3.BACK + d * a.z)

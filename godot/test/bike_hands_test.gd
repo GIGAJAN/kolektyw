@@ -19,10 +19,10 @@ const NEAR := 0.015            # metres a fist may be off its grip
 const AIM_DEG := 2.0
 const BREAK_DEG := 12.0        # the least an elbow must show, seen from above
 const PART := [0.25, 0.40]     # metres: upper arm and forearm, the bar straight
-const MAX_SLEEVES := 480
+const MAX_SLEEVES := 600      # 480 for the arms, 120 for the two closed jacket shoulders
 # The first brief's aim was 900 for arms and torch. The pack's two hands alone are 904 triangles (the same hands as
 # when walking, as asked) and the torch is 304; the conductor accepted that. This guards what was built.
-const MAX_TRIANGLES := 1760
+const MAX_TRIANGLES := 1880
 
 var _world: Node3D
 var _player: CharacterBody3D
@@ -61,7 +61,112 @@ func _grips() -> Array:
 func _flat_angle(a: Vector3, b: Vector3) -> float:
 	return rad_to_deg(Vector2(a.x, a.z).angle_to(Vector2(b.x, b.z)))
 
+# The sleeves are closed (the only open edge is the bottom of each cuff's mouth, inside the cuff round the wrist), the
+# eyes are outside them and no part of them comes nearer than the camera's near plane; and what of them is in view for
+# every way the head can look: the mouse's +-110 degrees, the look over the shoulder, from 20 degrees up to 60 down.
+func _closed(hands: Node3D, cfg: Dictionary) -> String:
+	var mesh := (hands.get_node("Sleeves") as MeshInstance3D).mesh
+	var arrays := mesh.surface_get_arrays(0)
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var key := func(p: Vector3) -> Vector3i: return Vector3i((p * 20000.0).round())   # points in the same place are one point (the seam, the closed end)
+	var edges := {}
+	var tris := []
+	for i in range(0, index.size(), 3):
+		var k := [key.call(v[index[i]]), key.call(v[index[i + 1]]), key.call(v[index[i + 2]])]
+		if k[0] == k[1] or k[1] == k[2] or k[0] == k[2]:
+			continue   # no area: the fan of the closed end
+		tris.append([v[index[i]], v[index[i + 1]], v[index[i + 2]]])
+		for e in 3:
+			var a: Vector3i = k[e]
+			var b: Vector3i = k[(e + 1) % 3]
+			var name := [a, b] if a < b else [b, a]
+			edges[name] = int(edges.get(name, 0)) + 1
+	var open := 0
+	var away := 0.0
+	var wrists := [(hands.call("arm", 0) as Array)[2], (hands.call("arm", 1) as Array)[2]]
+	for name: Array in edges:
+		if edges[name] == 1:
+			open += 1
+			var mid := Vector3(name[0] + name[1]) / 40000.0
+			away = maxf(away, minf(mid.distance_to(wrists[0]), mid.distance_to(wrists[1])))
+		elif edges[name] != 2:
+			return "an edge of the sleeves is shared by %d triangles" % edges[name]
+	print("sleeves: %d triangles with area, %d open edges, all within %.3f m of a wrist (the two cuff mouths, %d edges each)" % [tris.size(), open, away, Hands.SIDES])
+	if open != 2 * Hands.SIDES or away > 0.12:
+		return "the sleeves have %d open edges, up to %.2f m from a wrist: only the two cuff mouths may be open" % [open, away]
+	var eye := Vector3(-float(cfg["seatBackM"]), float(cfg["eyeHeight"]), 0.0)
+	var cam := (_player.get_node("Head/Camera3D") as Camera3D)
+	var nearest := INF
+	for t: Array in tris:
+		nearest = minf(nearest, Geometry3D.get_closest_point_to_segment(eye, t[0], t[1]).distance_to(eye))
+		nearest = minf(nearest, ((t[0] + t[1] + t[2]) / 3.0 as Vector3).distance_to(eye))
+	var crossings := 0   # a ray from the eyes straight up meets a closed shape an even number of times when the eyes are outside it
+	for t: Array in tris:
+		if Geometry3D.ray_intersects_triangle(eye, Vector3.UP, t[0], t[1], t[2]) != null:
+			crossings += 1
+	print("eyes: %.3f m from the nearest cloth (near plane %.2f m), a ray up crosses the sleeves %d times" % [nearest, cam.near, crossings])
+	if nearest < cam.near + 0.05 or crossings % 2 != 0:
+		return "the eyes are inside the sleeves or %.3f m from them" % nearest
+	# which way the triangles are wound: the same for all of them, so most of them say it
+	var wound := 0.0
+	for t: Array in tris:
+		var mid0: Vector3 = (t[0] + t[1] + t[2]) / 3.0
+		wound += signf(((t[1] - t[0]) as Vector3).cross(t[2] - t[0]).dot(mid0 - _nearest_axis(hands, mid0)))
+	wound = signf(wound)
+	var half := deg_to_rad(cam.fov * 0.5 * 1.9)   # the corner of a 16:9 picture is about this far off the middle
+	var looks := [[-110.0, "head -110"], [-60.0, "head -60"], [0.0, "head 0"], [60.0, "head +60"], [110.0, "head +110"],
+			[-float(cfg["lookBackDeg"]), "look back right"], [float(cfg["lookBackDeg"]), "look back left"]]
+	for look: Array in looks:
+		var line := []
+		for pitch: float in [20.0, 0.0, -30.0, -60.0]:
+			var way := Basis(Vector3.UP, deg_to_rad(float(look[0]))) * Basis(Vector3.BACK, deg_to_rad(pitch)) * Vector3.RIGHT   # bike space: +X ahead, plus = left
+			var seen := 0
+			var inside_faces := 0
+			for t: Array in tris:
+				var mid: Vector3 = (t[0] + t[1] + t[2]) / 3.0
+				if way.angle_to(mid - eye) > half:
+					continue
+				seen += 1
+				# what faces the eyes from inside the cloth could only be seen through a hole: there is none but the cuff mouths
+				if minf(mid.distance_to(wrists[0]), mid.distance_to(wrists[1])) < 0.12:
+					continue
+				var outward: Vector3 = ((t[1] - t[0]) as Vector3).cross(t[2] - t[0]).normalized() * wound
+				if outward.dot((eye - mid).normalized()) < -0.05 and _hole_between(eye, mid, tris, t):   # not the ones seen edge-on
+					inside_faces += 1
+			line.append("%+.0f: %d in view, %d seen from inside" % [pitch, seen, inside_faces])
+			if inside_faces > 0:
+				return "%s, pitch %+.0f: %d faces of the sleeves are seen from inside" % [look[1], pitch, inside_faces]
+		print("%s, pitch %s" % [look[1], ", ".join(line)])
+	return ""
+
+# The point of an arm's middle line (shoulder end - shoulder - elbow - wrist) nearest to `p`.
+func _nearest_axis(hands: Node3D, p: Vector3) -> Vector3:
+	var best := Vector3.ZERO
+	var far := INF
+	for side in 2:
+		var a: Array = hands.call("arm", side)
+		var line := [a[3], a[0], a[1], a[2]]
+		for i in 3:
+			var q := Geometry3D.get_closest_point_to_segment(p, line[i], line[i + 1])
+			if q.distance_to(p) < far:
+				far = q.distance_to(p)
+				best = q
+	return best
+
+# Is nothing of the cloth between the eyes and this face (which looks away from them)? Then it is seen from inside.
+func _hole_between(eye: Vector3, mid: Vector3, tris: Array, but: Array) -> bool:
+	var way := mid - eye
+	for t: Array in tris:
+		if t == but:
+			continue
+		var hit: Variant = Geometry3D.segment_intersects_triangle(eye, eye + way * 0.999, t[0], t[1], t[2])
+		if hit != null:
+			return false
+	return true
+
 func _check() -> String:
+	var why_closed := ""
 	_world = Node3D.new()
 	root.add_child(_world)
 	current_scene = _world
@@ -152,6 +257,9 @@ func _check() -> String:
 			return "the %s elbow breaks only %.1f degrees seen from above" % [["right", "left"][i], seen_from_above]
 		if minf(upper.length(), fore.length()) < PART[0] or maxf(upper.length(), fore.length()) > PART[1]:
 			return "a part of the %s sleeve is %.2f / %.2f m long" % [["right", "left"][i], upper.length(), fore.length()]
+	why_closed = _closed(hands, cfg)
+	if why_closed != "":
+		return why_closed
 	# the lights look where the front wheel points, whatever the head does
 	_bike.set("head_yaw", deg_to_rad(90.0))
 	var lamp_light := model.get_node("Look/Lamp").get("light") as SpotLight3D

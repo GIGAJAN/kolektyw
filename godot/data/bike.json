@@ -170,7 +170,11 @@
     "energy": 1.7,
     "_energy": "The light at full speed (Godot light energy).",
     "rangeM": 11.0,
+    "_rangeM": "Metres the light reaches at all; it fades over that distance (the hand torch: 26).",
     "angleDeg": 32,
+    "_angleDeg": "Half the width of the cone, degrees (the hand torch: 28).",
+    "edgeSoftness": 1.4,
+    "_edgeSoftness": "How the cone fades towards its edge (Godot spot angle attenuation): higher = a smaller bright middle.",
     "dipDeg": 13,
     "_dipDeg": "The lamp looks this far down: the middle of its pool lies about 3 m ahead of it.",
     "easeSeconds": 0.15,
@@ -179,7 +183,42 @@
     "flickerDepth": 0.45,
     "flickerPerSecond": 9.0,
     "_flicker": "Slower than flickerBelowSpeed the light wavers unevenly: at most flickerDepth of it is lost, the slower the more; flickerPerSecond is how fast it wavers.",
+    "flickerShape": {
+      "_comment": "The slow wheel's uneven current, as shares of the light lost (0..1 before flickerDepth): a level, a slow wave and a faster one laid over it, and now and then a deeper dip.",
+      "level": 0.5,
+      "slowWave": 0.5,
+      "fastWave": 0.35,
+      "fastTimes": 2.7,
+      "_fastTimes": "The faster wave runs this many times as fast as the slow one.",
+      "dipTimes": 0.31,
+      "dipAbove": 0.35,
+      "dip": 0.5,
+      "_dip": "A third, very slow wave (dipTimes as fast as the slow one): while it is above dipAbove, `dip` more is lost."
+    },
     "glowSteps": 4,
     "_glowSteps": "The lit glass is a flat patch that fills in by this many dithered steps."
+  },
+  "HITCH": {
+    "_comment": "The look of the hitch between the bike and the cart (#1184, scripts/bike_hitch_link.gd). How the cart is towed is TOW.",
+    "maxSlantM": 0.45,
+    "_maxSlantM": "The link's holed end follows the nail when the bike leans. Further off than this (metres) the cart is being put somewhere else: the link is not drawn."
+  },
+  "HANDS": {
+    "_comment": "Both hands on the bar and the torch strapped to it (#1181, scripts/bike_hands.gd). Metres in the bike's space: x forward, y up, z to the rider's right. Test: test/bike_hands_test.gd.",
+    "shoulder": [0.08, -0.25, 0.20],
+    "_shoulder": "Where the right sleeve starts, from the eyes (BIKE.seatBackM, eyeHeight): ahead, down, to the side. The left one is its mirror.",
+    "elbowDown": 0.085,
+    "elbowOut": 0.055,
+    "_elbow": "The elbow hangs elbowDown below the line from the shoulder to the wrist and elbowOut outside it: that is the bend you see.",
+    "torso": [-0.14, -0.24, -0.05],
+    "_torso": "From the shoulder, where the jacket's shoulder runs to (back, down, in towards the body): the closed end of the arm, out of sight under and behind you.",
+    "torchAt": [0.275, 0.944, 0.055],
+    "_torchAt": "The middle of the torch lying across the bar, right of the stem. The strap in scripts/bike_hitch_art.gd (_strap) is built round this place: move both.",
+    "torchDipDeg": 5.0,
+    "_torchDipDeg": "The torch's lens looks this far down, so that its pool lies on the road ahead.",
+    "fillAt": [-0.05, 1.40, 0.0],
+    "fillEnergy": 0.16,
+    "fillRangeM": 1.1,
+    "_fill": "A weak warm light that touches only the arms and the torch (the walking hands have one too): where it hangs, how strong, how far."
   }
 }

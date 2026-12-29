@@ -85,7 +85,7 @@ func _beam() -> void:
 	light.light_energy = 0.0
 	light.spot_range = float(cfg["rangeM"])
 	light.spot_angle = float(cfg["angleDeg"])
-	light.spot_angle_attenuation = 1.4
+	light.spot_angle_attenuation = float(cfg["edgeSoftness"])
 	light.spot_attenuation = float(GameData.load_data("flashlight")["TORCH_DECAY"])
 	light.shadow_enabled = false   # as the hand torch: no shadow pass
 	light.light_specular = 0.0
@@ -109,9 +109,10 @@ func tick(delta: float, speed: float, ridden: bool) -> void:
 	# and a seed, so it never looks like a sine. Gone from flickerBelowSpeed up.
 	_t += delta * float(cfg["flickerPerSecond"])
 	var slow := 1.0 - clampf((speed - float(cfg["lampMinSpeed"])) / (float(cfg["flickerBelowSpeed"]) - float(cfg["lampMinSpeed"])), 0.0, 1.0)
-	var wave := 0.5 + 0.5 * _noise.get_noise_1d(_t) + 0.35 * _noise.get_noise_1d(_t * 2.7 + 40.0)
-	if _noise.get_noise_1d(_t * 0.31 + 90.0) > 0.35:
-		wave += 0.5
+	var shape: Dictionary = cfg["flickerShape"]
+	var wave := float(shape["level"]) + float(shape["slowWave"]) * _noise.get_noise_1d(_t) + float(shape["fastWave"]) * _noise.get_noise_1d(_t * float(shape["fastTimes"]) + 40.0)
+	if _noise.get_noise_1d(_t * float(shape["dipTimes"]) + 90.0) > float(shape["dipAbove"]):
+		wave += float(shape["dip"])
 	flicker = clampf(wave, 0.0, 1.0) * slow * float(cfg["flickerDepth"])
 	var now := level * (1.0 - flicker)
 	if ridden and light == null:
