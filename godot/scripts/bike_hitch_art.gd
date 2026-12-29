@@ -8,6 +8,8 @@
 #     to drop over the nail.
 #   the torch's strap, only while somebody rides (#1181, bike_hands.gd lays the torch across the bar): two turns of
 #     inner tube round the torch and the bar and a twist of wire. It is drawn with the bracket, as one mesh.
+#   the bottle dynamo by the front tyre (#1182, bike_lamp.gd): a dented ribbed bottle on a strip of tin, its twisted
+#     wire taped to the fork and run up to the lamp. Its own mesh, built where the front stands when it is not turned.
 # The bracket is built in the bike's space (+X forward, y 0 the ground), the link in the cart's (handle towards +Z).
 # The nail stands on the line the cart turns about (bike.json TOW.hitchBackM), so the holed end stays on it at any fold.
 # Geometry and picture pieces come from folding_bike.gd's own patch builder, so the pixels are as fat as the bike's.
@@ -26,7 +28,7 @@ const AXLE_L := Vector3(-0.50, 0.2559, -0.0743)
 const LIFT := Vector3(0.0, 0.55, 0.0)       # the hinge and the nail were first tried low on the U: this is how far up the upright they went
 const FOOT_BOLT := Vector2(-0.037, 0.207)   # z, y: the one bolt that holds the upright on the U
 
-enum { FLAT, UPRIGHT, ROD, LEAF, BARREL, NAIL, NUT, THREAD, PIPE, TAB, RUBBER, RUBBER_PATCHED, WIRE }
+enum { FLAT, UPRIGHT, ROD, LEAF, BARREL, NAIL, NUT, THREAD, PIPE, TAB, RUBBER, RUBBER_PATCHED, WIRE, BOTTLE, CABLE, TAPE }
 
 static var _cache := {}     # "bracket", "link", "strap", "bracket_strap": ArrayMesh; "patches": for the painter
 
@@ -72,7 +74,7 @@ static func strap(bike_model: Node3D, on: bool) -> void:
 		mi.mesh = _mesh("bracket_strap" if on else "bracket")
 
 static func triangles() -> Dictionary:
-	return {"bracket": _count(_mesh("bracket")), "link": _count(_mesh("link")), "strap": _count(_mesh("strap"))}
+	return {"bracket": _count(_mesh("bracket")), "link": _count(_mesh("link")), "strap": _count(_mesh("strap")), "dynamo": _count(_mesh("dynamo"))}
 
 static func _count(m: ArrayMesh) -> int:
 	return (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
@@ -108,6 +110,8 @@ static func _build() -> void:
 	_link(t)
 	var split2: int = t.patches.size()
 	_strap(t)
+	var split3: int = t.patches.size()
+	_dynamo(t)
 	t._pack()
 	var rows := 0
 	for q: Dictionary in t.patches:
@@ -116,9 +120,9 @@ static func _build() -> void:
 		push_error("bike hitch: the picture is too small (%d of %d rows)" % [rows, ROWS])
 	var all: Array = t.patches
 	for i in all.size():
-		all[i]["of"] = "bracket" if i < split else "link" if i < split2 else "strap"
+		all[i]["of"] = "bracket" if i < split else "link" if i < split2 else "strap" if i < split3 else "dynamo"
 	_cache["patches"] = all
-	for which: String in ["bracket", "link", "strap", "bracket_strap"]:
+	for which: String in ["bracket", "link", "strap", "bracket_strap", "dynamo"]:
 		t.patches = all.filter(func(q: Dictionary) -> bool: return q["of"] in which.split("_"))
 		# the bike's builder lays UVs out for a square picture; ours is a strip of its top rows
 		var arrays := (t.mesh() as ArrayMesh).surface_get_arrays(0)
@@ -212,6 +216,31 @@ static func _strap(t: RefCounted) -> void:
 	t._grid(WIRE, [turn.call(0.289, 0.004, 0.0008), turn.call(0.2945, 0.005, 0.0008)], true)
 	t._tube(WIRE, [Vector3(0.292, 0.963, 0.056), Vector3(0.298, 0.979, 0.064), Vector3(0.287, 0.992, 0.060)], [0.0022, 0.002, 0.0015], 3)
 
+# The dynamo on the right fork blade (the bike's own picture has a plain stub there: this stands round it). Bike space.
+static func _dynamo(t: RefCounted) -> void:
+	# cap, ribbed body knocked in on one side, the knurled wheel that rubs the tyre
+	t._tube(BOTTLE, [Vector3(0.3795, 0.4690, 0.048), Vector3(0.3793, 0.4685, 0.048), Vector3(0.376, 0.461, 0.048), Vector3(0.3665, 0.432, 0.0525), Vector3(0.352, 0.400, 0.050),
+			Vector3(0.3517, 0.3993, 0.050), Vector3(0.343, 0.377, 0.050), Vector3(0.3428, 0.3765, 0.050)], [0.0, 0.008, 0.017, 0.0145, 0.017, 0.0125, 0.0125, 0.0], 5)
+	# a strip of tin from the fork blade round the bottle
+	var plate := []
+	for q: Array in [[Vector3(0.409, 0.452, 0.0655), 8.0], [Vector3(0.383, 0.440, 0.0700), -6.0], [Vector3(0.357, 0.430, 0.0680), 14.0]]:
+		var c: Vector3 = q[0]
+		var up := Vector3(0.0, 0.0095, 0.0).rotated(Vector3.BACK, deg_to_rad(float(q[1])))
+		plate.append([c + up + Vector3(0, 0, 0.0012), c + up - Vector3(0, 0, 0.0012), c - up - Vector3(0, 0, 0.0012), c - up + Vector3(0, 0, 0.0012), c + up + Vector3(0, 0, 0.0012)])
+	t._grid(FLAT, plate, true)
+	# two wires twisted together, up the fork blade and the head tube to the back of the lamp
+	t._tube(CABLE, [Vector3(0.3795, 0.468, 0.048), Vector3(0.389, 0.492, 0.064), Vector3(0.377, 0.535, 0.067), Vector3(0.362, 0.640, 0.030), Vector3(0.364, 0.716, 0.004)], [0.0030], 3)
+	# insulating tape round the blade and the wire, its end come unstuck
+	var rings := []
+	for y: float in [0.494, 0.510]:
+		var ring := []
+		for q: Vector2 in [Vector2(0.3905, 0.050), Vector2(0.386, 0.070), Vector2(0.368, 0.0715), Vector2(0.359, 0.052), Vector2(0.372, 0.0355)]:
+			ring.append(Vector3(q.x + (0.502 - y) * 0.32, y + (q.y - 0.05) * 0.18, q.y))
+		ring.append(ring[0])
+		rings.append(ring)
+	t._grid(TAPE, rings, true)
+	t._grid(TAPE, [[Vector3(0.385, 0.497, 0.070), Vector3(0.383, 0.511, 0.071)], [Vector3(0.400, 0.490, 0.079), Vector3(0.402, 0.503, 0.082)]], false)
+
 # One turn round the handle's grip and the pipe beside it, at `x`; `slant` = how far it runs askew, `out` = how loose.
 static func _wrap(rng: RandomNumberGenerator, x: float, slant: float, out: float) -> Array:
 	var ring := []
@@ -300,6 +329,23 @@ func _colour(on_bike: bool, m: int, p: Vector3, n: Vector3, s: float, t: float) 
 			c = _pipe(m == TAB, p, s, t, big, mid, fine)
 		RUBBER, RUBBER_PATCHED:
 			c = _rubber(m == RUBBER_PATCHED, p, s, t, big, mid, fine)
+		BOTTLE:  # black cap, cast ribs gone dull, a scraped dent, the knurled wheel
+			if s < 0.009:
+				c = Palette.FELT_BLACK.lerp(Palette.FELT_GREY, clampf(0.3 + fine, 0.0, 0.7))
+			elif s > 0.076:
+				c = Palette.NEAR_BLACK if fposmod(t * 12.0, 1.0) < 0.5 else Palette.LEAD_GREY.lerp(Palette.RUST, clampf(0.2 + mid, 0.0, 0.6))
+			else:
+				c = Palette.LEAD_GREY.lerp(Palette.STEEL_DARK, 0.5) if fposmod(s, 0.0067) < 0.0030 else Palette.LEAD_GREY.lerp(Palette.PHONE_GREY, clampf(0.35 + fine, 0.0, 0.8))
+				if big + mid * 0.9 + fine * 0.4 > 0.22:
+					c = Palette.RUST.lerp(Palette.RUST_BRIGHT, clampf(0.2 + fine, 0.0, 0.6))
+				if Vector2(p.y - 0.432, p.x - 0.3665).length() < 0.012 and fine > -0.25:
+					c = Palette.SOOT.lerp(Palette.PHONE_GREY, 0.5 if fine > 0.25 else 0.0)
+		CABLE:  # one strand black, one that was red
+			c = Palette.FELT_BLACK if fposmod(s / 0.010 + t, 1.0) < 0.5 else Palette.OXIDE_RED.lerp(Palette.DIRT, clampf(0.3 + mid, 0.0, 0.7))
+		TAPE:
+			c = Palette.FELT_BLACK.lerp(Palette.FELT_GREY, clampf(0.25 + mid * 1.2 + fine * 0.5, 0.0, 0.8))
+			if fposmod(s, 0.0067) < 0.0012:
+				c = Palette.NEAR_BLACK
 		_:  # fence wire: galvanised once
 			c = Palette.PHONE_GREY if fposmod(s / 0.009 + t, 1.0) < 0.5 else Palette.LEAD_GREY
 			if mid + fine * 0.5 > 0.05:

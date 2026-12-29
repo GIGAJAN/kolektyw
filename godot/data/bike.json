@@ -87,5 +87,26 @@
       "noRoom": "Za rowerem nie ma miejsca na wózek.",
       "noRoomOff": "Nie ma jak odczepić: za wózkiem ciasno."
     }
+  },
+  "LAMP": {
+    "_comment": "The dynamo lamp on the front of the bike (#1182, scripts/bike_lamp.gd): lit only while somebody rides, by the speed. Test: test/bike_lamp_test.gd. The hand torch for comparison: energy 3.25, range 26 m, cone 28 degrees.",
+    "lampMinSpeed": 1.0,
+    "_lampMinSpeed": "m/s: slower than this the lamp is dark.",
+    "lampFullSpeed": 4.5,
+    "_lampFullSpeed": "m/s: from here on it is as bright as it gets; in between by the speed.",
+    "energy": 1.7,
+    "_energy": "The light at full speed (Godot light energy).",
+    "rangeM": 11.0,
+    "angleDeg": 32,
+    "dipDeg": 13,
+    "_dipDeg": "The lamp looks this far down: the middle of its pool lies about 3 m ahead of it.",
+    "easeSeconds": 0.15,
+    "_easeSeconds": "How long it takes to go dark when you stop (and to come up): no pop, but no afterglow either.",
+    "flickerBelowSpeed": 2.0,
+    "flickerDepth": 0.45,
+    "flickerPerSecond": 9.0,
+    "_flicker": "Slower than flickerBelowSpeed the light wavers unevenly: at most flickerDepth of it is lost, the slower the more; flickerPerSecond is how fast it wavers.",
+    "glowSteps": 4,
+    "_glowSteps": "The lit glass is a flat patch that fills in by this many dithered steps."
   }
 }
