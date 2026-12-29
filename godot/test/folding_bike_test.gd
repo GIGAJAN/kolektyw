@@ -44,6 +44,20 @@ func _check() -> String:
 		if not Rect2(0, 0, 1, 1).grow(0.0001).has_point(q):
 			return "a part lies outside the picture: %s" % q
 	bike.free()
+	# The bike you ride (ride_bike.gd, bike_front.gd): the same bicycle with the front straight, in two meshes, the
+	# front (wheel, fork, mudguard, bar, lamp) being the one that turns. Together they are the whole bike, no more.
+	var ridden := Bike.new(0.0)
+	var count := {}
+	for part: String in ["", "body", "front"]:
+		count[part] = (ridden.mesh(part).surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+	var front_box := ridden.mesh("front").get_aabb()
+	var body_box := ridden.mesh("body").get_aabb()
+	print("ridden: body %d + front %d = %d triangles; the front reaches from x %.2f to %.2f, the body from %.2f to %.2f" % [count["body"], count["front"], count[""],
+			front_box.position.x, front_box.end.x, body_box.position.x, body_box.end.x])
+	if count["body"] + count["front"] != count[""] or count[""] > MAX_TRIANGLES or count["front"] < 200 or count["body"] < 200:
+		return "the ridden bike's two meshes are %d + %d triangles, the whole %d (at most %d)" % [count["body"], count["front"], count[""], MAX_TRIANGLES]
+	if front_box.position.x < 0.05 or body_box.end.x > 0.42:
+		return "the split is wrong: the front starts at x %.2f, the body ends at %.2f" % [front_box.position.x, body_box.end.x]
 	var fresh := Art.paint()
 	var baked: Image = (load(Bike.PICTURE) as Texture2D).get_image()
 	baked.convert(Image.FORMAT_RGBA8)

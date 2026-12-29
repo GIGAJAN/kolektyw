@@ -2,8 +2,9 @@
 # allotments at night, the torch on, the HUD as in the game:
 #   python godot/tools/quiet.py --fixed-fps 60 --resolution 1280x720 -s res://tools/bike_hands_shot.gd -- <folder, full path>
 # Writes <folder>/bike_hands_straight.png (riding, the default view), bike_hands_down.png (looking 45 degrees down),
-# bike_hands_side.png (the head turned 90 degrees left), bike_hands_turn.png (in a leaning left turn) and
-# bike_hands_outside.png (a camera beside the bike: where the arms end). Needs a window. The person's save is not written.
+# bike_hands_side.png (the head turned 90 degrees left), bike_hands_turn.png (in a leaning left turn),
+# bike_hands_lock_left.png (walking pace, the bar hard left, the default view), bike_hands_lock_right.png (hard right,
+# looking 30 degrees down) and bike_hands_outside.png (a camera beside the bike, with a lamp of its own). Needs a window. The person's save is not written.
 extends SceneTree
 
 const START := Vector3(1.9, 0.02, 21.0)   # on the main path just inside the gate, looking north along it
@@ -65,6 +66,18 @@ func _run() -> void:
 	print("SHOT lean %.1f deg" % rad_to_deg(float(bike.get("lean"))))
 	Input.action_release("move_left")
 	Input.action_release("move_forward")
+	for lock: Array in [["move_left", 0.0, "left"], ["move_right", -30.0, "right"]]:
+		Input.action_press(lock[0])
+		bike.set("pitch", deg_to_rad(float(lock[1])))
+		for i in 150:
+			bike.set("speed", 1.2)
+			await process_frame
+		print("SHOT bar %.1f deg" % rad_to_deg(float(bike.get("steer"))))
+		await _save("%s/bike_hands_lock_%s.png" % [folder, lock[2]])
+		Input.action_release(lock[0])
+	bike.set("pitch", 0.0)
+	bike.set("speed", 0.0)
+	await _frames(60)
 	var cam := Camera3D.new()
 	cam.fov = 50.0
 	player.add_child(cam)
