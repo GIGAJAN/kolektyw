@@ -1,6 +1,7 @@
 # Headless test of riding the folding bike (#1178, scripts/ride_bike.gd), on its own flat floor with one wall:
 # speeds, the circle and the lean at cruise, the tight circle at walking pace, braking, the wall, getting off and on, the head;
-# and how it meets things (#1183, scripts/bike_ground.gd): squarely and at a glance, while leaning, low things and a kerb.
+# and how it meets things (#1183, scripts/bike_ground.gd): squarely and at a glance, while leaning, low things and a kerb;
+# ramps it rides and one too steep, and a slanted thing it must not come to rest on (#1185).
 #   godot --headless --path godot -s res://test/bike_ride_test.gd --fixed-fps 60
 # Prints the measured numbers and "BIKE RIDE OK" (exit 0) or "BIKE RIDE FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -44,9 +45,10 @@ func _keys_up() -> void:
 	for k in [KEY_W, KEY_S, KEY_A, KEY_D, KEY_SHIFT, KEY_E]:
 		_key(k, false)
 
-func _box(at: Vector3, size: Vector3, yaw := 0.0) -> void:
+func _box(at: Vector3, size: Vector3, yaw := 0.0, tip := 0.0) -> void:
 	var b := StaticBody3D.new()
 	b.rotation.y = yaw
+	b.rotation.x = tip   # about x: a ramp for a bike riding along z
 	var c := CollisionShape3D.new()
 	var s := BoxShape3D.new()
 	s.size = size
@@ -94,7 +96,7 @@ func _slanted_wall(at: Vector3, off_deg: float) -> Vector3:
 
 # Rides on with the keys as they are for `ticks`; what the body and the eyes did, tick by tick.
 func _watch(ticks: int) -> Dictionary:
-	var out := {"dy": 0.0, "top": -9.0, "air": 0, "side": 0.0, "side_after_hit": 0.0, "lean_step": 0.0, "eye_step": 0.0, "view_dy": 0.0, "fastest": 0.0, "slowest": 99.0, "hit_at": -1}
+	var out := {"dy": 0.0, "top": -9.0, "air": 0, "air_run": 0, "air_now": 0, "side": 0.0, "side_after_hit": 0.0, "lean_step": 0.0, "eye_step": 0.0, "view_dy": 0.0, "fastest": 0.0, "slowest": 99.0, "hit_at": -1}
 	var cam := _head.get_node("Camera3D") as Node3D
 	var body := _player.global_position
 	var eye := cam.global_position
@@ -106,6 +108,8 @@ func _watch(ticks: int) -> Dictionary:
 		out["dy"] = maxf(out["dy"], absf(p.y - body.y))
 		out["top"] = maxf(out["top"], p.y)
 		out["air"] += int(not _player.is_on_floor())
+		out["air_now"] = 0 if _player.is_on_floor() else int(out["air_now"]) + 1
+		out["air_run"] = maxi(out["air_run"], out["air_now"])
 		var side := absf(Vector3(p.x - body.x, 0.0, p.z - body.z).dot(_player.global_basis.x)) * 60.0
 		out["side"] = maxf(out["side"], side)
 		if int(out["hit_at"]) >= 0 and i > int(out["hit_at"]):
@@ -403,8 +407,8 @@ func _run() -> void:
 	g["side_after_hit"] = maxf(float(g["side_after_hit"]), float(more["side"]))
 	g["slowest"] = minf(float(g["slowest"]), float(more["slowest"]))
 	var off_now := rad_to_deg((-_player.global_basis.z).angle_to(along_wall))
-	if off_now > 5.0 or float(g["side_after_hit"]) > 0.05 or _speed() < 1.0 or float(g["dy"]) > 0.005:
-		return _fail("9. glancing: %.1f deg off the wall 1.5 s later, sideways up to %.3f m/s, speed %.2f, dy %.4f" % [off_now, g["side_after_hit"], _speed(), g["dy"]])
+	if off_now > 5.0 or float(g["side_after_hit"]) > 0.05 or float(g["slowest"]) < 3.5 or float(g["dy"]) > 0.005:
+		return _fail("9. glancing: %.1f deg off the wall 1.5 s later, sideways up to %.3f m/s, slowest %.2f m/s (at least 3.5), dy %.4f" % [off_now, g["side_after_hit"], g["slowest"], g["dy"]])
 	print("9. OK: a wall 30 deg off my way at 5.5 m/s: the bike turned along it (%.1f deg off), never moved sideways faster than %.3f m/s, slowest %.2f m/s, %.2f m/s after" % [off_now, g["side_after_hit"], g["slowest"], _speed()])
 
 	# 10. 60 degrees off: too square, it stops; nothing sideways.
@@ -455,6 +459,50 @@ func _run() -> void:
 					thing[0], thing[1], came, past, g["top"], g["air"], _speed(), came * keep, _ground().get("bumps"), g["view_dy"]])
 		print("%s. OK: a %s at %.2f m/s: ridden over, the body rose to %.3f m (up to %.3f m in a tick, the view %.3f m), %d ticks off the floor, %.2f m/s after (%.0f%% = %.2f)" % [
 				thing[0], thing[1], came, g["top"], g["dy"], g["view_dy"], g["air"], _speed(), keep * 100.0, came * keep])
+
+	# 15. Ramps (#1185): 6 m up, 2 m level, 6 m down, at cruise. 10 and 18 degrees are ridden; 30 is a wall.
+	for steep: float in [10.0, 18.0, 30.0]:
+		await _make()
+		var a := deg_to_rad(steep)
+		var foot := -12.0
+		var top_z := foot - 6.0 * cos(a)
+		var high := 6.0 * sin(a)
+		_box(Vector3(0, 3.0 * sin(a), foot - 3.0 * cos(a)) - Vector3(0, cos(a), sin(a)) * 0.5, Vector3(6, 1, 6), 0.0, a)
+		_box(Vector3(0, high - 0.5, top_z - 1.0), Vector3(6, 1, 2))
+		_box(Vector3(0, 3.0 * sin(a), top_z - 2.0 - 3.0 * cos(a)) - Vector3(0, cos(a), -sin(a)) * 0.5, Vector3(6, 1, 6), 0.0, -a)
+		_key(KEY_W, true)
+		await _ticks(222)   # at cruise, a metre before the ramp
+		g = await _watch(6 * 60)
+		if steep > float(_cfg["maxSlopeDeg"]):
+			var tyre_z := (_bike.get("look") as Node3D).to_global(Vector3(0.755, 0.255, 0)).z - foot
+			# (the drum that feels for walls hangs 0.14 m up, so it meets a 30 degree ramp 0.24 m past its foot)
+			if _speed() != 0.0 or float(g["top"]) > 0.02 or tyre_z < -0.3 or tyre_z > 0.5:
+				return _fail("16. a %.0f deg ramp: speed %.2f, rose to %.3f m, front tyre %.2f m from its foot" % [steep, _speed(), g["top"], tyre_z])
+			print("16. OK: a %.0f deg ramp is a wall: stopped with the front tyre %.2f m from its foot, rose %.3f m" % [steep, tyre_z, g["top"]])
+			continue
+		var beyond := _player.global_position.z < top_z - 2.0 - 6.0 * cos(a) - 1.0
+		if not beyond or float(g["slowest"]) < cruise * 0.95 or int(g["air_run"]) > 2 or absf(float(g["top"]) - high) > 0.05 or absf(_player.global_position.y) > 0.02 \
+				or int(_ground().get("wall_ticks")) > 0 or float(g["view_dy"]) > 0.04:
+			return _fail("15. a %.0f deg ramp: over it: %s, slowest %.2f m/s, %d ticks in a row off the floor, top %.3f m (ramp %.3f), ends at y %.3f, walls %d, view %.3f m a tick" % [
+					steep, beyond, g["slowest"], g["air_run"], g["top"], high, _player.global_position.y, _ground().get("wall_ticks"), g["view_dy"]])
+		print("15. OK: a %.0f deg ramp up, across and down at %.2f m/s: never slower than %.2f, at most %d ticks in a row off the floor (%d in all), top %.3f m (ramp %.3f), the view moved at most %.3f m a tick" % [
+				steep, cruise, g["slowest"], g["air_run"], g["air"], g["top"], high, g["view_dy"]])
+
+	# 17. A leaning board, too steep to be a slope (35 degrees, 0.6 m long): met fast and met at a crawl, the bike ends on the ground.
+	for crawl: bool in [false, true]:
+		await _make()
+		if crawl:
+			(_bike.get("cfg") as Dictionary)["cruiseSpeed"] = 0.5
+		var lean_a := deg_to_rad(35.0)
+		var at_z := -3.0 if crawl else -14.0
+		_box(Vector3(0, 0.3 * sin(lean_a), at_z - 0.3 * cos(lean_a)) - Vector3(0, cos(lean_a), sin(lean_a)) * 0.05, Vector3(6, 0.1, 0.6), 0.0, lean_a)
+		_key(KEY_W, true)
+		g = await _watch(9 * 60)
+		_key(KEY_W, false)
+		var rest: Dictionary = await _watch(90)
+		if _player.global_position.y > 0.012 or not _player.is_on_floor() or float(g["top"]) > float(_cfg["rollOverM"]) + 0.03 or _player.global_position.z < at_z:
+			return _fail("17. leaning board, %s: rests at y %.3f, on the floor: %s, rose to %.3f m, at z %.2f (board from %.1f)" % ["crawling" if crawl else "fast", _player.global_position.y, _player.is_on_floor(), g["top"], _player.global_position.z, at_z])
+		print("17. OK: a leaning board met %s: the bike rests on the ground (y %.4f), never higher than %.3f m, %.2f m short of it" % ["at a crawl" if crawl else "at cruise", _player.global_position.y, maxf(float(g["top"]), float(rest["top"])), _player.global_position.z - at_z])
 	_keys_up()
 	if not _failed:
 		print("BIKE RIDE OK")

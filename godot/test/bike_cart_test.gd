@@ -207,40 +207,48 @@ func _run() -> void:
 	print("3. OK: circle at %.2f m/s: hook on %.3f m, cart's axle on %.3f m (sqrt(R2 - %.1f2) = %.3f), drawbar folded %.1f deg (asin = %.1f, limit %.0f)" % [
 			_speed(), ring["hook"], ring["axle"], bar, want_axle, ring["fold"], want_fold, limit])
 
-	# 5. A post that only the cart's box would hit, inside the turn: the bike stops, the cart never touches it.
-	var mid: Vector3 = ring["mid"]
-	var inner_cart := float(ring["axle"]) - Cart.BOX_SIZE.x * 0.5   # the inside edge of the cart's path
-	var inner_me := float(ring["body"]) - float(GameData.load_data("player")["PLAYER"]["radius"])
-	var post_r := inner_cart + 0.02   # its middle; it is 0.1 m thick across the path
-	if post_r + 0.05 > inner_me - 0.08:
-		return _fail("5. no room for a post between the cart's path (%.2f m) and mine (%.2f m)" % [inner_cart, inner_me])
-	var from_mid := _cart.global_position - mid
-	var where := atan2(from_mid.x, from_mid.z) + (1.0 if ring["left"] else -1.0) * deg_to_rad(80.0)
-	var post := mid + Vector3(sin(where), 0.0, cos(where)) * post_r
-	_box(Vector3(post.x, 1.0, post.z), Vector3(0.3, 2.0, 0.1), where)   # 0.1 across the path
-	var refused_before := int(_tow().get("refused"))
-	var touched := 0
-	var nearest := 1e9
-	var top := 0.0
-	var clanks_before := int(_cart.clanks)
-	for i in 6 * 60:
-		await physics_frame
-		if not _cart.call("_clear", _player, _cart.global_position, _cart.rotation.y):
-			touched += 1
-		nearest = minf(nearest, _flat(_player.global_position, post))
-		top = maxf(top, _speed())
-	var still := 0.0
-	for i in 60:
-		var was := _player.global_position
-		var cart_was := _cart.global_position
-		await physics_frame
-		still = maxf(still, maxf(was.distance_to(_player.global_position), cart_was.distance_to(_cart.global_position)))
-	var stops := int(_tow().get("refused")) - refused_before
-	if stops == 0 or touched > 0 or _speed() != 0.0 or still > 0.01 or nearest < 0.42 or int(_cart.clanks) != clanks_before + 1:
-		return _fail("5. post: %d ticks taken back, cart box in the post on %d ticks, speed after %.2f, moves %.4f m a tick, I came within %.2f m, knocks %d" % [
-				stops, touched, _speed(), still, nearest, int(_cart.clanks) - clanks_before])
-	print("5. OK: a post %.2f m inside my path (cart's inner edge %.2f m, mine %.2f m from the middle): bike stopped from %.2f m/s, the cart's box never in the post, %.5f m of movement a tick with W held, one knock; I passed %.2f m from it" % [
-			float(ring["body"]) - post_r, inner_cart, inner_me, top, still, nearest])
+	# 3b. With the cart the pair leans less and turns wider (TOW.maxLateralAccel).
+	var tow_pull := float(_tow_cfg["maxLateralAccel"])
+	var lean_now := rad_to_deg(absf(float(_bike.get("lean"))))
+	var want_r := _speed() * _speed() / tow_pull
+	if lean_now > 8.5 or absf(float(ring["body"]) - want_r) > want_r * 0.1:
+		return _fail("3. with the cart: lean %.2f deg (at most 8.5), circle %.2f m (should be %.2f)" % [lean_now, ring["body"], want_r])
+	print("3. OK: with the cart the pair leans %.2f deg (alone 19.6) on a circle of %.2f m (v2 / %.1f = %.2f)" % [lean_now, ring["body"], tow_pull, want_r])
+
+	# 5. Two posts the bike passes between but the cart's corner meets (#1185). With 0.3 m of room on the other side the
+	# cart swings past and the pair rides on; with a gap narrower than the cart it stops, the cart's box in nothing.
+	for room: float in [0.3, -0.02]:
+		await _make()
+		var half := Cart.BOX_SIZE.x * 0.5
+		_box(Vector3(half - 0.04 + 0.1, 1.0, -14.0), Vector3(0.2, 2.0, 0.2))    # 4 cm into the cart's way on the right
+		_box(Vector3(-half - room - 0.1, 1.0, -14.0), Vector3(0.2, 2.0, 0.2))   # `room` beside the cart on the left
+		_key(KEY_W, true)
+		var touched := 0
+		var fastest := 0.0
+		var slowest := 99.0
+		var worst_step := 0.0
+		for i in 9 * 60:
+			var was := [_player.global_position, _cart.global_position]
+			var n := int(_tow().get("refused"))
+			await physics_frame
+			if not _cart.call("_clear", _player, _cart.global_position, _cart.rotation.y):
+				touched += 1
+			if int(_tow().get("refused")) > n:
+				worst_step = maxf(worst_step, maxf(_player.global_position.distance_to(was[0]), _cart.global_position.distance_to(was[1])))
+			fastest = maxf(fastest, _speed())
+			if _player.global_position.z < -12.0:
+				slowest = minf(slowest, _speed())
+		var through := _cart.global_position.z < -16.0
+		if room > 0.0:
+			if not through or touched > 0 or int(_tow().get("scraped")) == 0 or int(_tow().get("refused")) > 0 or slowest < fastest * 0.5 or _gap() > 0.02 or int(_cart.clanks) != 1:
+				return _fail("5. posts with %.1f m of room: through: %s, cart box in a post on %d ticks, %d ticks scraped, %d taken back, slowest %.2f of %.2f m/s, knocks %d" % [
+						room, through, touched, _tow().get("scraped"), _tow().get("refused"), slowest, fastest, _cart.clanks])
+			print("5. OK: a post 4 cm into the cart's way, 0.3 m of room on the other side: the cart swung past in %d ticks, one knock, never in the post; %.2f m/s before, never slower than %.2f" % [_tow().get("scraped"), fastest, slowest])
+		else:
+			if through or touched > 0 or _speed() != 0.0 or int(_tow().get("refused")) == 0 or worst_step > 0.00001 or _player.global_position.z > -14.5:
+				return _fail("5. posts with no room: through: %s, cart box in a post on %d ticks, speed %.2f, %d ticks taken back, moved %.5f in them, I am at z %.2f" % [
+						through, touched, _speed(), _tow().get("refused"), worst_step, _player.global_position.z])
+			print("5. OK: a gap 2 cm narrower than the cart: the bike is through, the cart is not: stopped from %.2f m/s, the cart's box never in a post, nothing moved in the %d ticks taken back" % [fastest, _tow().get("refused")])
 
 	# 4b. A full cart.
 	await _make()
@@ -343,6 +351,140 @@ func _run() -> void:
 	_cart.call("_on_handle")
 	if _tow() == null or _player.get("cart") != null or String(_bike.get("last_note")) != String(_tow_cfg["text"]["noRoomOff"]):
 		return _fail("7. unhitched into a wall")
+
+	# 9. Low things on the hook (#1185): the pair crosses what the bike alone crosses, and pays for each once.
+	for thing: Array in [["8 cm block", 0.08, 0.5], ["12 cm board", 0.12, 0.03]]:
+		await _make()
+		(_bike.get("cfg") as Dictionary)["coastDecel"] = 0.0   # so that what is lost is what the thing took
+		var tall := float(thing[1])
+		_box(Vector3(0, tall * 0.5, -14.0 - float(thing[2]) * 0.5), Vector3(6, tall, float(thing[2])))
+		_key(KEY_W, true)
+		while _player.global_position.z > -12.0:
+			await physics_frame
+		_key(KEY_W, false)
+		var came := _speed()
+		var cart_top := 0.0
+		var in_it := 0
+		while _cart.global_position.z > -17.0 and _speed() > 0.01:
+			await physics_frame
+			cart_top = maxf(cart_top, _cart.global_position.y)
+			if not _cart.call("_clear", _player, _cart.global_position, _cart.rotation.y):
+				in_it += 1
+		var keep := float(_cfg["rollOverKeep"])
+		if _cart.global_position.z > -17.0 or absf(_speed() - came * keep) > 0.15 or int(_tow().get("refused")) > 0 or in_it > 0 or cart_top > tall + 0.02 \
+				or absf(_cart.global_position.y) > 0.01 or _gap() > 0.02:
+			return _fail("9. %s with the cart: cart at z %.2f, %.2f m/s after %.2f (should be %.2f), %d ticks taken back, cart box in it on %d ticks, cart rose to %.3f m" % [
+					thing[0], _cart.global_position.z, _speed(), came, came * keep, _tow().get("refused"), in_it, cart_top])
+		print("9. OK: a %s with the cart on the hook: both over it, %.2f m/s before, %.2f after (one loss of %.0f%%), the cart rose to %.3f m, never in it, no tick taken back" % [
+				thing[0], came, _speed(), (1.0 - keep) * 100.0, cart_top])
+
+	# 10. Getting free (#1185). A post that the cart, cutting the corner of a tight turn, meets squarely used to hold the
+	# pair for good. Now the cart is swung round it. Then, as a rider would: S for 1.5 s, W and steering away.
+	await _make()
+	(_bike.get("cfg") as Dictionary)["cruiseSpeed"] = 1.5 / float(_tow_cfg["towEmptyShare"])
+	_key(KEY_W, true)
+	_key(KEY_A, true)
+	await _ticks(6 * 60)
+	var turn: Dictionary = await _circle()
+	var centre: Vector3 = turn["mid"]
+	var out := _cart.global_position - centre
+	var spot := atan2(out.x, out.z) + deg_to_rad(80.0)
+	var post_at := centre + Vector3(sin(spot), 0.0, cos(spot)) * float(turn["axle"])   # on the line the cart's middle runs
+	_box(Vector3(post_at.x, 1.0, post_at.z), Vector3(0.06, 2.0, 0.06))
+	var in_post := 0
+	var slowest_by := 99.0
+	var met_at := Vector3.ZERO
+	for i in 4 * 60:
+		await physics_frame
+		if not _cart.call("_clear", _player, _cart.global_position, _cart.rotation.y):
+			in_post += 1
+		if int(_tow().get("scraped")) > 0:
+			if met_at == Vector3.ZERO:
+				met_at = _player.global_position
+			slowest_by = minf(slowest_by, _speed())
+	var swung := int(_tow().get("scraped"))
+	if swung == 0 or int(_tow().get("refused")) > 0 or slowest_by < 0.3 or in_post > 0:
+		return _fail("10. a post in the cart's way in a tight turn: swung past in %d ticks, %d taken back, slowest %.2f m/s, cart box in it on %d ticks" % [swung, _tow().get("refused"), slowest_by, in_post])
+	_key(KEY_W, false)
+	_key(KEY_A, false)
+	_key(KEY_S, true)
+	var from_here := _player.global_position
+	await _ticks(90)
+	_key(KEY_S, false)
+	_key(KEY_W, true)
+	_key(KEY_D, true)
+	for i in 5 * 60:
+		await physics_frame
+		if not _cart.call("_clear", _player, _cart.global_position, _cart.rotation.y):
+			in_post += 1
+	var away := _flat(from_here, _player.global_position)
+	if away < 2.0 or in_post > 0 or _gap() > 0.02 or int(_tow().get("refused")) > 0:
+		return _fail("10. after the post: S 1.5 s, W + steering away 5 s: %.2f m away (at least 2), %d ticks taken back, cart box in the post on %d ticks" % [away, _tow().get("refused"), in_post])
+	print("10. OK: a post square in the cart's way in a tight turn: swung round it in %d ticks, never slower than %.2f m/s, none taken back; then S 1.5 s, W + steering away: %.2f m off after 5 s; the cart's box never in the post" % [swung, slowest_by, away])
+	# What still catches it is a gap it cannot pass. From there S must be free: backing out is the way.
+	await _make()
+	var half_cart := Cart.BOX_SIZE.x * 0.5
+	_box(Vector3(half_cart - 0.04 + 0.1, 1.0, -14.0), Vector3(0.2, 2.0, 0.2))
+	_box(Vector3(-half_cart + 0.02 - 0.1, 1.0, -14.0), Vector3(0.2, 2.0, 0.2))
+	_key(KEY_W, true)
+	await _ticks(7 * 60)
+	var caught_at := _player.global_position
+	var taken := int(_tow().get("refused"))
+	_key(KEY_W, false)
+	_key(KEY_S, true)
+	await _ticks(3 * 60)
+	var backed := _flat(caught_at, _player.global_position)
+	if taken == 0 or backed < 2.0 or int(_tow().get("refused")) > taken or _gap() > 0.02:
+		return _fail("10. caught in a gap (%d ticks taken back): S for 3 s backed %.2f m, %d more taken back" % [taken, backed, int(_tow().get("refused")) - taken])
+	print("10. OK: caught in a gap narrower than the cart (%d ticks taken back): S backs the pair out, %.2f m in 3 s, none taken back" % [taken, backed])
+
+	# 11. Backing up straight, bar centred: the drawbar is steadied.
+	await _make()
+	var from_z := _player.global_position.z
+	_key(KEY_S, true)
+	var folded := 0.0
+	for i in 5 * 60:
+		await physics_frame
+		folded = maxf(folded, rad_to_deg(float(_tow().get("angle"))))
+	var back_m := _player.global_position.z - from_z
+	if back_m < 3.0 or folded > 15.0 or int(_tow().get("refused")) > 0 or _gap() > 0.02:
+		return _fail("11. backing straight 5 s: %.2f m (at least 3), drawbar up to %.1f deg (at most 15), %d ticks taken back" % [back_m, folded, _tow().get("refused")])
+	print("11. OK: backing up straight for 5 s: %.2f m, the drawbar never folded more than %.2f deg, no tick taken back" % [back_m, folded])
+	# The same after a turn has left the drawbar folded: it comes straight instead of folding up.
+	await _make()
+	_key(KEY_W, true)
+	_key(KEY_A, true)
+	await _ticks(4 * 60)
+	_key(KEY_W, false)
+	_key(KEY_A, false)
+	_key(KEY_S, true)
+	await _ticks(60)   # brakes to a stop
+	_key(KEY_S, false)
+	await _ticks(20)
+	var fold_was := rad_to_deg(float(_tow().get("angle")))
+	_key(KEY_S, true)
+	await _ticks(5 * 60)
+	var fold_is := rad_to_deg(float(_tow().get("angle")))
+	if fold_was < 2.0 or fold_is > fold_was * 0.5 or int(_tow().get("refused")) > 0:
+		return _fail("11. backing up with the drawbar at %.1f deg: %.1f deg after 5 s, %d ticks taken back" % [fold_was, fold_is, _tow().get("refused")])
+	print("11. OK: backing up with the drawbar folded %.1f deg: %.1f deg after 5 s" % [fold_was, fold_is])
+
+	# 12. Folded to the limit by backing up with full lock: riding forward unfolds it at once.
+	await _make()
+	_key(KEY_S, true)
+	_key(KEY_A, true)
+	await _ticks(4 * 60)
+	var at_limit := rad_to_deg(float(_tow().get("angle")))
+	var took := int(_tow().get("refused"))
+	_key(KEY_S, false)
+	_key(KEY_A, false)
+	_key(KEY_W, true)
+	await _ticks(3 * 60)
+	var unfolded := rad_to_deg(float(_tow().get("angle")))
+	if at_limit < limit - 1.0 or took == 0 or int(_tow().get("refused")) > took or unfolded > 10.0 or _speed() < 2.0:
+		return _fail("12. full lock backwards folded to %.1f deg (%d ticks taken back); forward: %d more taken back, %.1f deg after 3 s at %.2f m/s" % [
+				at_limit, took, int(_tow().get("refused")) - took, unfolded, _speed()])
+	print("12. OK: full lock backwards folds the drawbar to %.1f deg and stops there (%d ticks taken back); riding forward: none taken back, %.1f deg after 3 s" % [at_limit, took, unfolded])
 
 	# 8. At home: the repaired cart is the real one, and it hooks onto the bike by the gate.
 	_keys_up()

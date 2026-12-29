@@ -16,7 +16,10 @@ const STEP_SPARE := 0.02
 const PRESS := 6.0          # m/s down while rounding an obstacle's edge: keeps the tyre on it, so Godot goes on calling it floor
 const LOOK := 0.75          # metres ahead that must be free above rollOverM for a thing to count as ridden over: a heap, a log
                             # or a tyre starts low and goes on up
+const SETTLE := 0.6         # m/s it rolls back off an edge it stopped on
 const EDGE_ANGLE := 55.0    # degrees: the rim of a rollOverM obstacle under the body's round foot is this steep and still floor    # tried this much higher than rollOverM, so that a thing exactly that high passes
+
+const Pitch := preload("res://scripts/bike_pitch.gd")
 
 var bike                    # ride_bike.gd, untyped on purpose: its speed, steer and numbers are read and set here
 var grounded := true        # the wheels are on something (Godot's is_on_floor is a tick late after a step)
@@ -25,6 +28,9 @@ var wall_ticks := 0         # ticks in which a wall was met (tests)
 var met: Object = null      # what the last of them was (debug rides)
 var _since_bump := 99.0     # metres rolled since the last one: one obstacle costs speed once
 var _lost := 0              # ticks since Godot last saw floor under the body
+var pitch := Pitch.new()    # the nose up or down with the ground (slopes), and the front wheel's drum with it
+var slope_dy := 0.0         # metres this tick's move rises or falls by the slope alone: the rest of a change in height is a step
+var _floor_known := true    # Godot's floor flags are from this tick (they are stale after a tick that did not use move_and_slide)
 var _base_y := 0.0          # the height of the real ground the bike last rolled on: it never gets more than rollOverM above that
 var _floor_angle_was := 0.0
 
@@ -34,6 +40,7 @@ func start(body: CharacterBody3D) -> void:
 	_floor_angle_was = body.floor_max_angle
 	body.floor_max_angle = deg_to_rad(EDGE_ANGLE)
 	_base_y = body.global_position.y
+	pitch.start(bike.front_ball() as CollisionShape3D)
 	body.set_meta("bike_snap_was", body.floor_snap_length)
 	body.floor_snap_length = 0.0
 
@@ -44,37 +51,60 @@ func stop(body: CharacterBody3D) -> void:
 
 func move(body: CharacterBody3D, delta: float, gravity: float) -> void:
 	var ahead := -body.global_basis.z
-	var motion: Vector3 = ahead * (float(bike.speed) * delta)
+	pitch.feel(self, body, ahead, delta)
+	# Stopped part of the way up the edge of something: back down onto the ground, as a wheel rolls back.
+	slope_dy = 0.0
+	if grounded and absf(float(bike.speed)) < 0.05 and _perched(body):
+		var asked: float = bike.speed
+		bike.speed = -SETTLE
+		_roll(body, ahead, ahead, delta, gravity)
+		bike.speed = asked
+		return
+	var along := _along(body, ahead)
+	var motion: Vector3 = along * (float(bike.speed) * delta)
+	slope_dy = motion.y
 	if grounded and motion.length() > 0.00001:
 		var low := body.global_transform
 		low.origin.y += LOW
 		var hit := KinematicCollision3D.new()
-		# What the front wheel's drum meets is always in the way (it hangs above all the bike rides over), however its
-		# round underside touches it; what the body's foot meets may be a slope.
-		# A touch whose face does not look back at the bike is not in the way (the body rests against something beside or behind it).
-		if body.test_move(low, motion, hit) and (_on_ball(hit, Vector3.UP * LOW)
-				or (hit.get_normal().angle_to(Vector3.UP) > deg_to_rad(float(bike.cfg["maxSlopeDeg"])) and _faces(hit, motion))):
+		if body.test_move(low, motion, hit) and _in_the_way(hit, motion):
 			if not _ride_over(body, motion, hit):
 				_meet_wall(body, motion, hit, delta)
 			return
-	_roll(body, ahead, delta, gravity)
+	_roll(body, ahead, along, delta, gravity)
 
-# Free rolling. The speed is read back from the ground really covered.
-func _roll(body: CharacterBody3D, ahead: Vector3, delta: float, gravity: float) -> void:
-	var along := ahead
+# Where the wheels roll: along a real slope (up to maxSlopeDeg), else level. An obstacle's edge is no slope, however
+# gently its top rounds off: following that one throws the bike into the air.
+func _along(body: CharacterBody3D, ahead: Vector3) -> Vector3:
+	if grounded and _floor_known and body.is_on_floor() and _since_bump >= float(bike.cfg["rollOverRearmM"]) and _is_slope(body.get_floor_normal()):
+		return ahead.slide(body.get_floor_normal()).normalized()
+	return ahead
+
+func _is_slope(n: Vector3) -> bool:
+	return n.angle_to(Vector3.UP) <= deg_to_rad(float(bike.cfg["maxSlopeDeg"]))
+
+# Is what the try met an obstacle? Not a slope, and not something beside or behind that the body only rests against.
+# What the front wheel's drum meets is higher than all the bike rides over; a slope under it is the bike's own to
+# follow (bike_pitch.gd lifts the drum with the ground).
+func _in_the_way(hit: KinematicCollision3D, motion: Vector3) -> bool:
+	return not _is_slope(hit.get_normal()) and (_on_ball(hit, Vector3.UP * LOW) or _faces(hit, motion))
+
+# Resting above the ground it rolled on, on something that is not ground.
+func _perched(body: CharacterBody3D) -> bool:
+	return body.global_position.y - _base_y > 0.012 and not (_floor_known and body.is_on_floor() and _is_slope(body.get_floor_normal()))
+
+# Free rolling (Godot's move_and_slide): nothing is in the way but the ground.
+func _roll(body: CharacterBody3D, ahead: Vector3, along: Vector3, delta: float, gravity: float) -> void:
+	var before := body.global_position
 	if grounded:
 		var n := body.get_floor_normal()
-		# Up and down a real slope at the same speed. An obstacle's edge is no slope, however gently its top rounds off:
-		# following that one throws the bike into the air.
-		if body.is_on_floor() and _since_bump >= float(bike.cfg["rollOverRearmM"]) and n.angle_to(Vector3.UP) <= deg_to_rad(float(bike.cfg["maxSlopeDeg"])):
-			along = ahead.slide(n).normalized()
 		body.velocity = along * float(bike.speed)
-		if _lost > 0 or (body.is_on_floor() and n.dot(ahead) * signf(bike.speed) > 0.05):
+		if _lost > 0 or (_floor_known and body.is_on_floor() and (near_bump() or not _is_slope(n)) and n.dot(ahead) * signf(bike.speed) > 0.05):
 			body.velocity += Vector3.DOWN * PRESS   # down the far side of an obstacle with the tyre on its edge
 	else:
 		body.velocity = Vector3(ahead.x * bike.speed, body.velocity.y - gravity * delta, ahead.z * bike.speed)
-	var before := body.global_position
 	body.move_and_slide()
+	_floor_known = true
 	if grounded:
 		# A wall it only brushes (too lightly for the try above) makes move_and_slide push the body off it sideways: not kept.
 		var side := body.global_basis.x
@@ -89,12 +119,19 @@ func _roll(body: CharacterBody3D, ahead: Vector3, delta: float, gravity: float) 
 		bike.speed = clampf(real, 0.0, bike.speed) if bike.speed >= 0.0 else clampf(real, bike.speed, 0.0)
 	_since_bump += Vector2(went.x, went.z).length() * delta
 	if body.is_on_floor():
-		if not grounded or body.get_floor_normal().angle_to(Vector3.UP) <= deg_to_rad(float(bike.cfg["maxSlopeDeg"])):
+		var rose := body.global_position.y - before.y
+		if not grounded or _is_slope(body.get_floor_normal()):
 			_base_y = body.global_position.y   # landed, or rolling on real ground
-		elif body.global_position.y - _base_y > float(bike.cfg["rollOverM"]) + STEP_SPARE:
-			# Creeping up the side of a heap: no further. (Slowly enough, the round foot finds no step to refuse.)
-			body.global_position = before
-			bike.speed = 0.0
+		elif rose > 0.001 and bike.speed > -SETTLE + 0.01:
+			# Up the edge of something without a step (slowly enough, the round foot finds none): only onto a thing
+			# to ride over, and never more than rollOverM above the ground.
+			var way := (along * signf(bike.speed)).normalized()
+			if body.global_position.y - _base_y > float(bike.cfg["rollOverM"]) + STEP_SPARE \
+					or (_since_bump >= float(bike.cfg["rollOverRearmM"]) and not _rollable(body, Transform3D(body.global_basis, before), way * LOOK)):
+				body.global_position = before
+				bike.speed = 0.0
+			else:
+				_bump()
 		grounded = true
 		_lost = 0
 	elif grounded:
@@ -103,18 +140,33 @@ func _roll(body: CharacterBody3D, ahead: Vector3, delta: float, gravity: float) 
 			grounded = false
 			body.velocity.y = 0.0
 
+func near_bump() -> bool:
+	return _since_bump < 1.0
+
+# One obstacle costs speed once, however many ticks its edge takes.
+func _bump() -> void:
+	if _since_bump >= float(bike.cfg["rollOverRearmM"]):
+		bike.speed *= float(bike.cfg["rollOverKeep"])
+		bumps += 1
+	_since_bump = 0.0
+
+# Room over it: headroom, and nothing higher than rollOverM for `reach` ahead (a heap, a log or a tyre starts low and goes on up).
+func _rollable(body: CharacterBody3D, from: Transform3D, reach: Vector3) -> bool:
+	var up := Vector3.UP * (float(bike.cfg["rollOverM"]) + STEP_SPARE)
+	if body.test_move(from, up):
+		return false
+	return not body.test_move(Transform3D(from.basis, from.origin + up), reach)
+
 # Something low is in the way: onto it (or over it), if the body fits there and it is no higher than rollOverM.
 func _ride_over(body: CharacterBody3D, motion: Vector3, hit: KinematicCollision3D) -> bool:
 	if _on_ball(hit, Vector3.UP * LOW):
 		return false   # the front wheel's drum met it: higher than a bike rides over
 	var most := float(bike.cfg["rollOverM"])
 	var from := body.global_transform
-	if body.test_move(from, Vector3.UP * (most + STEP_SPARE)):
-		return false
+	if not _rollable(body, from, motion.normalized() * maxf(LOOK, motion.length())):
+		return false   # no headroom, or it goes on up: not a thing to ride over
 	var high := from
 	high.origin.y += most + STEP_SPARE
-	if body.test_move(high, motion.normalized() * maxf(LOOK, motion.length())):
-		return false   # it goes on up: not a thing to ride over
 	high.origin += motion
 	var drop := KinematicCollision3D.new()
 	if not body.test_move(high, Vector3.DOWN * (most + STEP_SPARE + 0.05), drop) or _on_ball(drop, high.origin - from.origin):
@@ -123,10 +175,8 @@ func _ride_over(body: CharacterBody3D, motion: Vector3, hit: KinematicCollision3
 	if rise > most + 0.005 or from.origin.y + rise - _base_y > most + 0.005:
 		return false
 	body.global_position = Vector3(high.origin.x, from.origin.y + rise, high.origin.z)
-	if _since_bump >= float(bike.cfg["rollOverRearmM"]):
-		bike.speed *= float(bike.cfg["rollOverKeep"])
-		bumps += 1
-	_since_bump = 0.0
+	_floor_known = false   # placed by hand: Godot's floor flags are of the tick before
+	_bump()
 	return true
 
 # Does what was touched look back along the way the bike moves?
@@ -169,7 +219,7 @@ func _meet_wall(body: CharacterBody3D, motion: Vector3, hit: KinematicCollision3
 	# What scuffing costs, but never more than sliding along the wall would have.
 	bike.speed *= maxf(1.0 - float(bike.cfg["glanceScrub"]) * into, 1.0 - into * into)
 	# On, the new way: turning has swung the front wheel off the wall, so there is usually room.
-	ahead = -body.global_basis.z
+	ahead = _along(body, -body.global_basis.z)
 	var low := body.global_transform
 	low.origin.y += LOW
 	var again := KinematicCollision3D.new()

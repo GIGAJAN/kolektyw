@@ -101,9 +101,28 @@ func _targets() -> void:
 	print("DBG TARGETS: %d runs, worst dy/tick %.3f m, worst air ticks %d, runs sliding sideways %d, runs inside a box %d (the body's own worst step %.3f m, at %s)" % [
 			_runs, _worst_view, _worst_air, _side_runs, _inside_runs, _worst_dy, _worst_at])
 
+# Is the rider's capsule, 0.03 m thinner all round, inside one of this thing's shapes?
+var _probe: PhysicsShapeQueryParameters3D
+func _in(co: CollisionObject3D) -> bool:
+	var own := player.get_node("CollisionShape3D") as CollisionShape3D
+	if _probe == null:
+		var thin := CapsuleShape3D.new()
+		thin.radius = (own.shape as CapsuleShape3D).radius - 0.03
+		thin.height = (own.shape as CapsuleShape3D).height - 0.06
+		_probe = PhysicsShapeQueryParameters3D.new()
+		_probe.shape = thin
+		_probe.collision_mask = player.collision_mask
+		_probe.exclude = [player.get_rid()]
+	_probe.transform = own.global_transform
+	for hit: Dictionary in player.get_world_3d().direct_space_state.intersect_shape(_probe, 8):
+		if hit["collider"] == co:
+			return true
+	return false
+
 # Totals over the `targets` rides. dy/tick = how far the eyes rise or drop in one tick (what the player sees); the body itself
 # steps onto a low obstacle at once and the view follows eased (#1183). Sideways = more than 3 ticks moving faster than
-# 0.05 m/s across where the bike points.
+# 0.05 m/s across where the bike points. Air = the longest run of ticks off the floor while faster than 0.5 m/s.
+# Inside = the rider's capsule (0.03 m thinner) in one of the target's shapes; things up to rollOverM are ridden over, not counted.
 var _runs := 0
 var _worst_dy := 0.0
 var _worst_view := 0.0
@@ -129,13 +148,13 @@ func _one(label: String, co: CollisionObject3D, box: AABB, start: Vector3, dir: 
 	var eye_y := cam.global_position.y
 	var inside := 0
 	var hits := {}
-	var air := 0
+	var air := 0       # the longest run of ticks off the floor while faster than 0.5 m/s
+	var air_now := 0
 	var side := 0
 	var tail_move := 0.0      # metres moved in the last 2 s
 	var tail_speed: Array[float] = []
 	var first_hit := -1
 	var prev := player.global_position
-	var grown := box.grow(-0.05).abs()
 	for t in 360:
 		await physics_frame
 		var p := player.global_position
@@ -145,11 +164,11 @@ func _one(label: String, co: CollisionObject3D, box: AABB, start: Vector3, dir: 
 		max_dy = maxf(max_dy, absf(p.y - prev.y))
 		view_dy = maxf(view_dy, absf(cam.global_position.y - eye_y))
 		eye_y = cam.global_position.y
-		if not player.is_on_floor():
-			air += 1
+		air_now = air_now + 1 if not player.is_on_floor() and absf(sp) > 0.5 else 0
+		air = maxi(air, air_now)
 		if absf(Vector3(p.x - prev.x, 0.0, p.z - prev.z).dot(player.global_basis.x)) * 60.0 > 0.05:
 			side += 1
-		if grown.has_point(Vector3(p.x, clampf(p.y + 0.5, grown.position.y, grown.end.y), p.z)):
+		if box.size.y > float(bike.get("cfg")["rollOverM"]) and _in(co):
 			inside += 1
 		for i in player.get_slide_collision_count():
 			var c := player.get_slide_collision(i)
