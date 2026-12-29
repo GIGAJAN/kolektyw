@@ -21,6 +21,11 @@ const MenuKeys := preload("res://scripts/menu_keys.gd")
 const GROUP := "ride_bike"
 const G := 9.81                          # the real one: the lean is what a real rider needs, whatever the game's gravity
 const PITCH_LIMIT := deg_to_rad(89.0)    # as player.gd
+const STANDING_V2 := 0.0001 # (m/s) squared: slower than 1 cm/s the bar's limit is the plain one (no dividing by nothing)
+const SEAT_BOX_MID := 0.55  # the "look here and press E" box sits this share of the bike's height up (a little above its middle)
+const FLOOR_CLEAR := 0.05   # metres the "can I stand there" sweep is held above the floor, so that the floor is not in its way
+const RAY_FROM := 0.5       # metres above the feet the look for ground under a spot starts from
+const STEP_SLACK := 0.05    # metres past rollOverM a change of height still counts as a step (the view eases it), not as a fall
 const QUARTER := PI / 2.0                # the model points along +X, the player looks along -Z
 
 var cfg: Dictionary
@@ -99,7 +104,7 @@ func _ready() -> void:
 	seat.prompt_text = String(cfg["text"]["mount"])
 	seat.max_distance = float(cfg["mountReach"])
 	var grow: Array = cfg["seatBoxGrowM"]
-	seat.add_box(size + Vector3(grow[0], grow[1], grow[2]), Vector3.UP * size.y * 0.55)
+	seat.add_box(size + Vector3(grow[0], grow[1], grow[2]), Vector3.UP * size.y * SEAT_BOX_MID)
 	seat.set_meta(BikeTow.HITCH_META, true)   # the cart lets hands on its handle use this (scrap_cart.gd may_use)
 	add_child(seat)
 	seat.used.connect(_on_used)
@@ -278,11 +283,11 @@ func dismount(forced := false) -> bool:
 # Free air all the way to the spot, and ground under it.
 func _can_stand(body: CharacterBody3D, motion: Vector3) -> bool:
 	var from := body.global_transform
-	from.origin.y += 0.05
+	from.origin.y += FLOOR_CLEAR
 	if body.test_move(from, motion):
 		return false
 	var to := body.global_position + motion
-	var ray := PhysicsRayQueryParameters3D.create(to + Vector3.UP * 0.5, to - Vector3.UP * 0.6, body.collision_mask, [body.get_rid()])
+	var ray := PhysicsRayQueryParameters3D.create(to + Vector3.UP * RAY_FROM, to - Vector3.UP * float(cfg["dismountDropM"]), body.collision_mask, [body.get_rid()])
 	return not body.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
 
 func _solid_shape() -> CollisionShape3D:
@@ -308,7 +313,7 @@ func max_steer(at_speed: float) -> float:
 	var v2 := at_speed * at_speed
 	# (With the cart on the hook the limit is gentler: the pair leans less and turns wider, bike.json TOW.)
 	var pull := float(tow.cfg["maxLateralAccel"] if tow != null else cfg["maxLateralAccel"])
-	return limit if v2 < 0.0001 else minf(limit, atan(float(cfg["wheelbase"]) * pull / v2))
+	return limit if v2 < STANDING_V2 else minf(limit, atan(float(cfg["wheelbase"]) * pull / v2))
 
 # One physics tick in the saddle, called by player.gd instead of its own walking. True = pedalling hard (costs breath).
 func ride_tick(body: CharacterBody3D, delta: float, speed_factor: float, can_sprint: bool, gravity: float) -> bool:
@@ -360,7 +365,7 @@ func ride_tick(body: CharacterBody3D, delta: float, speed_factor: float, can_spr
 	# A step of the body onto an obstacle or off it: the view and the model follow it smoothly (pose_view).
 	# (What a slope alone raises it by is no step: the view goes up a ramp with the body.)
 	var stepped := body.global_position.y - stood.origin.y - float(ground.get("slope_dy"))
-	if was_grounded and bool(ground.get("grounded")) and absf(stepped) <= float(cfg["rollOverM"]) + 0.05:
+	if was_grounded and bool(ground.get("grounded")) and absf(stepped) <= float(cfg["rollOverM"]) + STEP_SLACK:
 		var most := float(cfg["ground"]["viewDropMaxM"])
 		view_drop = clampf(view_drop + stepped, -most, most)
 	_mark_tick()

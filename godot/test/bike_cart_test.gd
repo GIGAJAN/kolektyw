@@ -245,7 +245,7 @@ func _run() -> void:
 						room, through, touched, _tow().get("scraped"), _tow().get("refused"), slowest, fastest, _cart.clanks])
 			print("5. OK: a post 4 cm into the cart's way, 0.3 m of room on the other side: the cart swung past in %d ticks, one knock, never in the post; %.2f m/s before, never slower than %.2f" % [_tow().get("scraped"), fastest, slowest])
 		else:
-			if through or touched > 0 or _speed() != 0.0 or int(_tow().get("refused")) == 0 or worst_step > 0.00001 or _player.global_position.z > -14.5:
+			if through or touched > 0 or _speed() != 0.0 or int(_tow().get("refused")) == 0 or worst_step > 0.00001 or _player.global_position.z > -14.2:   # (the rider is between the posts: the space behind him must be free too)
 				return _fail("5. posts with no room: through: %s, cart box in a post on %d ticks, speed %.2f, %d ticks taken back, moved %.5f in them, I am at z %.2f" % [
 						through, touched, _speed(), _tow().get("refused"), worst_step, _player.global_position.z])
 			print("5. OK: a gap 2 cm narrower than the cart: the bike is through, the cart is not: stopped from %.2f m/s, the cart's box never in a post, nothing moved in the %d ticks taken back" % [fastest, _tow().get("refused")])
@@ -484,7 +484,42 @@ func _run() -> void:
 	if at_limit < limit - 1.0 or took == 0 or int(_tow().get("refused")) > took or unfolded > 10.0 or _speed() < 2.0:
 		return _fail("12. full lock backwards folded to %.1f deg (%d ticks taken back); forward: %d more taken back, %.1f deg after 3 s at %.2f m/s" % [
 				at_limit, took, int(_tow().get("refused")) - took, unfolded, _speed()])
-	print("12. OK: full lock backwards folds the drawbar to %.1f deg and stops there (%d ticks taken back); riding forward: none taken back, %.1f deg after 3 s" % [at_limit, took, unfolded])
+	print("12. OK: full lock backwards folds the drawbar to %.1f deg; there it is held, then dragged round at the limit (%d ticks taken back in 4 s); riding forward: none taken back, %.1f deg after 3 s" % [at_limit, took, unfolded])
+
+	# 16. A trap like the hut's door leaf (#1185 audit): stopped at a wall with the drawbar a little folded and a post
+	# close on each side of the cart's front corners. Easing the drawbar straight, or swinging the cart, would turn a
+	# corner into a post; the cart can only go back as it stands. S for 1.5 s must back the pair out.
+	await _make()
+	var hook_now: Vector3 = _tow().call("hitch_point")
+	var folded_bar := (_bike.call("ahead") as Vector3).rotated(Vector3.UP, deg_to_rad(2.0))
+	var as_left: Array = _tow().call("_pose", hook_now, folded_bar)
+	_cart.global_position = as_left[0]
+	_cart.rotation.y = as_left[1]
+	var tyre_z := _player.global_position.z - float(_cfg["seatBackM"]) - 0.755
+	_box(Vector3(0, 1.5, tyre_z - 0.02 - 0.5), Vector3(8, 3, 1))   # the wall, 2 cm ahead of the front tyre
+	for side: float in [-1.0, 1.0]:
+		var corner := _cart.global_transform * Vector3(side * (Cart.BOX_SIZE.x * 0.5 + 0.005 + 0.03), 1.0, Cart.BOX_AT.z + Cart.BOX_SIZE.z * 0.5 - 0.03)
+		_box(corner, Vector3(0.06, 2.0, 0.06), _cart.rotation.y)   # 5 mm from the cart's side
+	await _ticks(5)
+	if not _cart.call("_clear", _player, _cart.global_position, _cart.rotation.y):
+		return _fail("16. the trap was built into the cart")
+	_key(KEY_W, true)
+	await _ticks(60)
+	_key(KEY_W, false)
+	var trapped_at := _player.global_position
+	_key(KEY_S, true)
+	var in_trap := 0
+	var fold_most := 0.0
+	for i in 90:
+		await physics_frame
+		if not _cart.call("_clear", _player, _cart.global_position, _cart.rotation.y):
+			in_trap += 1
+		fold_most = maxf(fold_most, rad_to_deg(float(_tow().get("angle"))))
+	var out_by := _flat(trapped_at, _player.global_position)
+	if out_by < 0.3 or in_trap > 0 or fold_most > limit or _gap() > 0.02 or _flat(trapped_at, Vector3(0, 0, float(_cfg["seatBackM"]))) > 0.05:
+		return _fail("16. trapped at a wall with posts at the cart's corners: S for 1.5 s backed %.2f m (at least 0.3), cart box in a post on %d ticks, fold up to %.1f deg, W had moved it %.2f m" % [
+				out_by, in_trap, fold_most, _flat(trapped_at, Vector3(0, 0, float(_cfg["seatBackM"])))])
+	print("16. OK: at a wall, the drawbar folded 2 deg, posts 5 mm from the cart's front corners: S for 1.5 s backs the pair %.2f m, the cart's box never in a post, fold never over %.1f deg, %d ticks taken back" % [out_by, fold_most, _tow().get("refused")])
 
 	# 13. A look over the shoulder (#1185): a crouch key held turns the head round to the cart, the bike rides on.
 	await _make()

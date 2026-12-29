@@ -4,6 +4,8 @@
 # read meanwhile; the bike goes on where it pointed. Numbers: data/bike.json. Used by ride_bike.gd.
 extends RefCounted
 
+const DONE := 0.0005        # the easing back is over when this little of the look is left (it would never quite end)
+
 var share := 0.0            # 0 = looking where the mouse left the head, 1 = over the shoulder
 var side := 1.0             # +1 = over the left shoulder (the default), -1 = the right
 var held := false
@@ -17,7 +19,7 @@ func tick(cfg: Dictionary, delta: float, steering: float) -> void:
 	held = now
 	_prev = share
 	share = lerpf(share, 1.0 if held else 0.0, 1.0 - exp(-float(cfg["lookBackEase"]) * delta))
-	if share < 0.0005 and not held:
+	if share < DONE and not held:
 		share = 0.0
 
 # The mouse turned the head by `radians` (plus = left) while not looking back.
