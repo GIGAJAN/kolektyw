@@ -215,6 +215,7 @@ func dismount(forced := false) -> bool:
 	var body := rider
 	if tow != null:
 		tow.ride(body, false)   # beside the bike the cart is in the way like anything else
+		tow.view.clear()
 	_ball.disabled = true   # it is the rider who steps aside, not the wheel
 	var step: Variant = null
 	for side: float in [-1.0, 1.0]:
@@ -289,7 +290,9 @@ func _dress(ridden: bool) -> void:
 func max_steer(at_speed: float) -> float:
 	var limit := deg_to_rad(float(cfg["maxSteerDeg"]))
 	var v2 := at_speed * at_speed
-	return limit if v2 < 0.0001 else minf(limit, atan(float(cfg["wheelbase"]) * float(cfg["maxLateralAccel"]) / v2))
+	# (With the cart on the hook the limit is gentler: the pair leans less and turns wider, bike.json TOW.)
+	var pull := float(tow.cfg["maxLateralAccel"] if tow != null else cfg["maxLateralAccel"])
+	return limit if v2 < 0.0001 else minf(limit, atan(float(cfg["wheelbase"]) * pull / v2))
 
 # One physics tick in the saddle, called by player.gd instead of its own walking. True = pedalling hard (costs breath).
 func ride_tick(body: CharacterBody3D, delta: float, speed_factor: float, can_sprint: bool, gravity: float) -> bool:
@@ -400,6 +403,8 @@ func _process(_delta: float) -> void:
 	var lean_now := lerpf(_prev_lean, _now_lean, f)
 	_pivot.transform = Transform3D(Basis(Vector3.UP, yaw_back) * _tipped(lean_now), behind + Vector3.DOWN * lerpf(_prev_drop, _now_drop, f))
 	_head.basis = _head_basis(view_roll(lean_now), yaw_back)
+	if tow != null:
+		tow.view.show(f)   # the cart is drawn between its ticks as the bike is
 
 func _note(text: String) -> void:
 	last_note = text

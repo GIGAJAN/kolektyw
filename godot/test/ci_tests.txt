@@ -23,6 +23,7 @@ res://test/cart_test.gd --fixed-fps 60 | CART OK | script
 res://test/cart_rattle_test.gd --fixed-fps 60 | CART RATTLE OK | script
 res://test/bike_ride_test.gd --fixed-fps 60 | BIKE RIDE OK | all
 res://test/bike_cart_test.gd --fixed-fps 60 | BIKE CART OK | all
+res://test/bike_cart_blend_test.gd --fixed-fps 144 | BIKE CART BLEND OK | all
 res://test/bike_hitch_test.gd --fixed-fps 60 | BIKE HITCH OK | all
 res://test/bike_hands_test.gd --fixed-fps 60 | BIKE HANDS OK | all
 res://test/bike_lamp_test.gd --fixed-fps 60 | BIKE LAMP OK | all
