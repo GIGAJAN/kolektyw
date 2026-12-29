@@ -1,6 +1,9 @@
 # Debug rides of the bike WITH the scrap cart on the hook, on the allotments (#1179): does the pair stop, pass through, shake.
 #   godot --headless --path godot --fixed-fps 60 -s res://tools/bike_debug_cart.gd -- targets [full]   every solid thing, four sides
 #   godot --headless --path godot --fixed-fps 144 -s res://tools/bike_debug_cart.gd -- free <csv> [full] a free ride, logged every drawn frame
+#   godot --headless --path godot --fixed-fps 60 -s res://tools/bike_debug_cart.gd -- free_after_block [full] [only=<part of a name>]
+#       the `targets` rides again; after each one that ended blocked: S for 1.5 s, W + left 2 s, W + right 2 s. How many
+#       pairs never got 0.3 m away from where they blocked (#1185: there must be none).
 #   (window) ... --write-movie x.avi --fixed-fps 30 -s res://tools/bike_debug_cart.gd -- movie
 # The person's save is not written.
 extends SceneTree
@@ -95,8 +98,15 @@ func _run() -> void:
 	print("DBG hitched: load %.1f kg of %.0f, share of speed %.2f" % [cart.call("load_kg"), cart.call("capacity"), tow.call("speed_share")])
 	bike.set("head_yaw", 0.0)
 	await _ticks(10)
-	if args[0] == "targets":
+	if args[0] == "targets" or args[0] == "free_after_block":
+		_escape = args[0] == "free_after_block"
+		for a in args:
+			if a.begins_with("only="):
+				_only = a.substr(5)
 		await _targets()
+		if _escape:
+			print("DBG FREE AFTER BLOCK: %d rides ended blocked | stayed within 0.3 m of there after S 1.5 s, W + left 2 s, W + right 2 s: %d | S alone moved less than 0.3 m: %d | ticks with the cart's box not free: %d | worst fold %.1f deg" % [
+					_escapes["blocked"], _escapes["stuck"], _escapes["s_short"], _escapes["cart_in"], _escapes["fold"]])
 	elif args[0] == "reverse":
 		await _reverse()
 	elif args[0] == "free":
@@ -107,9 +117,38 @@ func _run() -> void:
 
 var _worst := {"gap": 0.0, "fold": 0.0, "dy": 0.0, "cart_in": 0, "shake": 0.0, "knocks": 0, "runs": 0, "stuck_runs": 0, "creep": 0.0}
 
+var _escape := false
+var _only := ""
+var _escapes := {"blocked": 0, "stuck": 0, "s_short": 0, "cart_in": 0, "fold": 0.0}
+
+# After a ride that ended blocked: what a rider would try. Returns [metres S alone moved it, the furthest it got].
+func _get_free(label: String) -> void:
+	var from := player.global_position
+	var far := 0.0
+	var by_s := 0.0
+	for step: Array in [[["move_back"], 90], [["move_forward", "move_left"], 120], [["move_forward", "move_right"], 120]]:
+		_keys_up()
+		for k: String in step[0]:
+			Input.action_press(k)
+		for t in int(step[1]):
+			await physics_frame
+			far = maxf(far, Vector2(player.global_position.x - from.x, player.global_position.z - from.z).length())
+			if not cart.call("_clear", player, cart.global_position, cart.rotation.y):
+				_escapes["cart_in"] += 1
+			_escapes["fold"] = maxf(_escapes["fold"], rad_to_deg(float(tow.get("angle"))))
+		if step[0] == ["move_back"]:
+			by_s = far
+	_keys_up()
+	_escapes["blocked"] += 1
+	_escapes["stuck"] += int(far < 0.3)
+	_escapes["s_short"] += int(by_s < 0.3)
+	print("FREE|%s|S 1.5 s moved it %.2f m|furthest after W + left, W + right %.2f m|%s" % [label, by_s, far, "STUCK" if far < 0.3 else ("S short" if by_s < 0.3 else "free")])
+
 func _targets() -> void:
 	for b in scene.find_children("*", "CollisionObject3D", true, false):
 		var co := b as CollisionObject3D
+		if _only != "" and not String(scene.get_path_to(co)).contains(_only):
+			continue
 		if co == player or co == cart or (co.collision_layer & player.collision_mask) == 0 or co is Area3D or cart.is_ancestor_of(co):
 			continue
 		var got: Variant = _box_of(co)
@@ -201,6 +240,8 @@ func _one(label: String, _box: AABB, start: Vector3, dir: Vector3, off: float) -
 	var went := Vector2(player.global_position.x - start.x, player.global_position.z - start.z).length()
 	print("RUN|%s|dir %d %d off %.2f|went %.2f|top %.2f|refused %d first@%d|knocks %d|gap %.4f|fold %.1f|dy %.3f|cart_in %d|tail bike %.3f cart %.3f|wall %s" % [
 		label, int(dir.x), int(dir.z), off, went, top, refused, first_block, knocks, gap, fold, dy, cart_in, tail, tail_cart, wall])
+	if _escape and blocked:
+		await _get_free("%s dir %d %d off %.2f" % [label, int(dir.x), int(dir.z), off])
 var _before := Vector3.ZERO
 var _walls_seen := 0
 var _only_cart := 0   # runs that ended blocked in which the bike itself met no wall: only the cart held the pair
