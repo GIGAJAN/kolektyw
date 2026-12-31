@@ -107,7 +107,7 @@ static func _wood_mesh(cfg: Dictionary, by_day: bool) -> ArrayMesh:
 					p = clear.stand(p, into)
 				if clear != null and r_at == 0:
 					if not _in_gap(cfg, p):
-						_near_tree(st, clear, clear.stand(p, into, float(near["stem_deep"]) + float(STEMS[NEAR_TREES[last]][4])), d, yaw, h, NEAR_TREES[last], c, mirror, day_rng, near)
+						_near_tree(st, clear, p, into, d, yaw, h, NEAR_TREES[last], c, mirror, day_rng, near)
 					t += float(row["step"]) * rng.randf_range(0.75, 1.25)
 					continue
 				if clear != null:
@@ -171,8 +171,14 @@ static func _day_brush(st: SurfaceTool, cfg: Dictionary, a: Vector2, b: Vector2,
 			t += float(row["step"]) * rng.randf_range(0.6, 1.4)
 
 # A tree of the first row, which you can stand before: a round stem with bark, and on it the finer picture from where the stem ends.
-static func _near_tree(st: SurfaceTool, clear: Clear, p: Vector2, d: Vector2, yaw: float, h: float, tile: int, c: Color, mirror: bool, rng: RandomNumberGenerator, near: Dictionary) -> void:
+static func _near_tree(st: SurfaceTool, clear: Clear, at: Vector2, into: Vector2, d: Vector2, yaw: float, h: float, tile: int, c: Color, mirror: bool, rng: RandomNumberGenerator, near: Dictionary) -> void:
 	var s: Array = STEMS[tile]
+	var deep := float(near["stem_deep"])
+	var p := clear.stand(at, into, deep + float(s[4]))
+	if clear.slack(p, deep) < -0.05:  # where the wood is only a thin tongue there may be no such depth
+		p = clear.stand(at, into, deep)
+		if clear.slack(p, deep) < -0.05:
+			return
 	var way := clear.turned(p, d.rotated(yaw), d, h * 0.5)
 	var side := -h if mirror else h
 	c.b = float(near["lift"][0])
@@ -197,6 +203,8 @@ static func _birches(st: SurfaceTool, clear: Clear, a: Vector2, b: Vector2, into
 	while t < a.distance_to(b):
 		for k in rng.randi_range(1, int(n["clump"])):
 			var p := clear.stand(a + d * (t + rng.randf_range(-0.8, 0.8)) + into * rng.randf() * float(n["d"]), into, float(near["stem_deep"]))
+			if clear.slack(p, float(near["stem_deep"])) < -0.05:
+				continue
 			var h := rng.randf_range(n["h"][0], n["h"][1])
 			var r := rng.randf_range(n["r"][0], n["r"][1])
 			var lean := (d * rng.randf_range(-1.0, 1.0) + into * rng.randf_range(-0.1, 0.9)) * float(n["lean"]) * h
