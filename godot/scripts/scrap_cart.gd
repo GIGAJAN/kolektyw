@@ -35,6 +35,7 @@ var last_ago := 0.0
 var net_loot: Node = null   # tests only, as in pickup_item.gd
 var gs_node: Node = null    # tests only: each side of a room has its own save
 var slow := false           # crouch key held while pushing (#925): half speed, quieter
+var hitch: Node = null      # the bike that tows me (#1179, ride_bike.gd / bike_tow.gd): my handle hangs on its hook
 var finished := false       # the raid is over: nothing is written to the save any more
 var _left_early := false    # host: I walked out while a friend is still on the raid; the cart stays in use until he is out too
 var _exit_at := Vector3.ZERO
@@ -99,6 +100,7 @@ func _ready() -> void:
 	add_child(shape)
 	_look = Art.build()
 	add_child(_look)
+	preload("res://scripts/cart_wheels.gd").attach(_look)   # the wheels turn when it rolls (#1178)
 	_load_view = Node3D.new()
 	_load_view.name = "Load"
 	add_child(_load_view)
@@ -276,6 +278,8 @@ func _pay_out(exit_at: Vector3, collect: bool) -> Array:
 func _on_handle() -> void:
 	if Engine.get_physics_frames() == _let_go_frame or pusher != null or finished:
 		return
+	if hitch != null and not hitch.call("unhitch", get_tree().get_first_node_in_group("player")):
+		return  # "Odczep wózek": no room to take it off the hook (the bike says so)
 	var loot := _link()
 	if loot != null:
 		if holder != 0 and holder != _my_id():
@@ -356,6 +360,11 @@ func _input(event: InputEvent) -> void:
 		release()
 		get_viewport().set_input_as_handled()  # Esc lets go; it does not open the pause as well
 
+# With the handle in your hands one thing can still be used: a bike's hitch (#1179). E on it hooks the cart on
+# (ride_bike.gd does it), so that press does not let go.
+func may_use(it: Variant) -> bool:
+	return it is Node and (it as Node).has_meta("cart_hitch")
+
 # The mouse (player.look): it only says where you want to go, the cart turns there at its own pace.
 func turn(radians: float) -> void:
 	_want_yaw += radians
@@ -363,7 +372,7 @@ func turn(radians: float) -> void:
 # One physics tick of pushing, called by player.gd instead of its own walking.
 func push_tick(body: CharacterBody3D, delta: float, speed_factor: float, gravity: float) -> void:
 	var e := Input.is_action_pressed("interact")
-	if e and not _was_e:
+	if e and not _was_e and not may_use(body.get("aimed")):
 		release()
 		return
 	_was_e = e

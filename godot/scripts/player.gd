@@ -89,6 +89,7 @@ var _fall_speed := 0.0   # m/s downwards in the last tick of a fall
 var ladder_active: bool:  # read by Ladder to hide its prompt while climbing
 	get: return _ladder != null and _ladder.active
 var cart: Node = null    # the scrap cart in my hands (#850, scrap_cart.gd): it drives, both hands are on it
+var bike: Node = null    # the bike I sit on (#1178, ride_bike.gd): it drives, both hands are on the bar
 var _slide_roll := 0.0   # eased camera tilt of the slide
 var _lean_want := Vector2.ZERO  # x: -1 left .. 1 right, y: 0..1 forward (Alt + A / D / W)
 var _stamina := 1.0
@@ -113,16 +114,18 @@ var aimed: InteractableScript:
 # Handcuffs (#241, scripts/cuffs.gd): cuffed hands can walk the body but use almost nothing.
 var cuffs: Node
 var hands_free: bool:
-	get: return cart == null and (cuffs == null or bool(cuffs.hands_free))
+	get: return cart == null and bike == null and (cuffs == null or bool(cuffs.hands_free))
 
 func may_use(it: InteractableScript) -> bool:
-	return cart == null and (cuffs == null or bool(cuffs.may_use(it)))
+	return (cart == null or cart.may_use(it)) and (bike == null or it == bike.seat) and (cuffs == null or bool(cuffs.may_use(it)))
 
 # A guard has grabbed you: off the ladder.
 func on_hands_bound() -> void:
 	_ladder.stop()
 	if cart != null:
 		cart.release()
+	if bike != null:
+		bike.dismount(true)
 
 # The arms rig (and the torch model in it) gives way to the cuffed hands, or comes back (cuffs.gd).
 func show_arms(on: bool) -> void:
@@ -445,6 +448,9 @@ func _room_to_stand() -> bool:
 # Turns the view by a mouse movement, at once (no smoothing). Separate from _input so a headless test can call it.
 func look(counts: Vector2) -> void:
 	var sens := _mouse_rad * _mouse_sens * float(Engine.get_meta("mouse_mult", 1.0))  # menu setting
+	if bike != null:
+		bike.turn_head(counts * sens)  # the head only: the bar steers the bike
+		return
 	if cart != null:
 		cart.turn(-counts.x * sens)
 	else:
@@ -513,6 +519,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if cart != null:
 		_cart_tick(delta)
+		return
+	if bike != null:
+		_bike_tick(delta)
 		return
 	_jump_buf = maxf(0.0, _jump_buf - delta)
 	if on_floor:
@@ -687,6 +696,37 @@ func _cart_tick(delta: float) -> void:
 	_was_on_floor = true
 	_footsteps(delta, true)
 	_update_camera(delta, true)
+	_update_arm_pullback(delta)
+	if _hands != null:
+		_hands.call("set_walk", _bob_amt * _bob_scale(), _bob_phase)
+
+# In the saddle: no walking, jumping, crouching or leaning; the bike moves me and sets the view (ride_bike.gd ride_tick).
+func _bike_tick(delta: float) -> void:
+	_stairs.stop()
+	_jump_buf = 0.0
+	_slide.stop()
+	_crouch_toggle = false
+	_running = false
+	_air_run = false
+	_load_factor = 1.0
+	_lean_want = Vector2.ZERO
+	if _crouched and _room_to_stand():
+		_apply_capsule(false)
+	if _winded and _stamina >= _sprint_again_at:
+		_winded = false
+	var ridden := bike
+	# Pedalling hard costs the same breath as running.
+	if ridden.ride_tick(self, delta, health.speed_factor(), not _winded and health.can_sprint(), _gravity):
+		_stamina = maxf(0.0, _stamina - delta / _sprint_seconds)
+		_winded = _stamina <= 0.0
+	else:
+		_stamina = minf(1.0, _stamina + delta / (_refill_walking * health.breath_time_factor()))
+	_peak_y = global_position.y
+	_was_on_floor = true
+	_eye = ridden.eye  # getting off, the view rises from the saddle's height
+	_update_camera(delta, bike == null)  # no head bob in the saddle
+	ridden.pose_view(delta)
+	_store_view()
 	_update_arm_pullback(delta)
 	if _hands != null:
 		_hands.call("set_walk", _bob_amt * _bob_scale(), _bob_phase)

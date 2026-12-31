@@ -21,6 +21,19 @@ res://test/depot6_levels_test.gd --fixed-fps 60 | DEPOT6 LEVELS OK | all
 res://test/throwing_test.gd --fixed-fps 60 | THROWING OK | all
 res://test/cart_test.gd --fixed-fps 60 | CART OK | script
 res://test/cart_rattle_test.gd --fixed-fps 60 | CART RATTLE OK | script
+res://test/bike_ride_test.gd --fixed-fps 60 -- part=a | BIKE RIDE OK | all
+res://test/bike_ride_test.gd --fixed-fps 60 -- part=b | BIKE RIDE OK | all
+res://test/bike_ride_test.gd --fixed-fps 60 -- part=c | BIKE RIDE OK | all
+res://test/bike_ride_test.gd --fixed-fps 60 -- part=d | BIKE RIDE OK | all
+res://test/bike_cart_test.gd --fixed-fps 60 | BIKE CART OK | all
+res://test/bike_cart_blend_test.gd --fixed-fps 144 | BIKE CART BLEND OK | all
+res://test/bike_view_smooth_test.gd --fixed-fps 144 | BIKE VIEW OK | all
+res://test/bike_view_smooth_test.gd --fixed-fps 240 | BIKE VIEW OK | all
+res://test/bike_hitch_test.gd --fixed-fps 60 | BIKE HITCH OK | all
+res://test/bike_hands_test.gd --fixed-fps 60 | BIKE HANDS OK | all
+res://test/bike_lamp_test.gd --fixed-fps 60 | BIKE LAMP OK | all
+res://test/wheel_spin_test.gd --fixed-fps 60 | WHEEL SPIN OK | all
+res://test/wheel_spin_test.gd --fixed-fps 144 | WHEEL SPIN OK | all
 res://test/sausage_test.gd --fixed-fps 60 | SAUSAGE OK | all
 res://test/throw_switch_test.gd --fixed-fps 60 | THROW SWITCH OK | all
 res://test/throw_hand_test.gd --fixed-fps 60 | THROW HAND OK | all
@@ -206,6 +219,7 @@ res://test/net_stash_test.gd | NET STASH OK | script | lock=net
 res://test/net_spend_test.gd | NET SPEND OK | script | lock=net
 res://test/net_car_test.gd | NET CAR OK | script | lock=net
 res://test/net_cart_test.gd | NET CART OK | script | lock=net
+res://test/net_bike_test.gd --fixed-fps 60 | NET BIKE OK | script | lock=net
 res://test/net_sleep_vote_test.gd | NET SLEEP VOTE OK | script | lock=net
 res://test/net_guest_bag_test.gd | NET GUEST BAG OK | script | lock=net
 res://test/net_host_drop_test.gd --fixed-fps 60 | NET HOST DROP OK | all | lock=net
