@@ -1,14 +1,14 @@
 # The rider's two lower arms on the folding bike's bar (#1181), for bike_hands.gd: the walking view's own arm (fp_arms.gd),
 # not a drawing of one: the pack's right hand and forearm (props/fp_arms/arms_rig.glb), its worn jacket sleeve
 # (fp_sleeve.gd) and the same picture on both. The left arm is the right one in a mirror.
-#   - One mesh, one skeleton of four bones: hand and forearm, right and left. The pack's own weights bend the skin at the
-#     wrist, so no cuff or ring has to hide a break there.
-#   - The hand closes round the bar's grip with the rubber lying slantwise under the roots of the fingers (data/bike.json HANDS.grip),
-#     as a hand lies on a bar that is swept back: straight across the palm the wrist would have to break.
-#   - The forearm points at a place that stays with the rider (HANDS.elbow). When the bar turns, the wrist takes the
-#     difference and the fist rolls round the grip to spare it (HANDS.rollDeg, rollLockDeg);
-#     the elbow of the arm that is folded back lifts (elbowLiftM).
-#   - The walking sleeve is 27 cm long; here the same cloth goes on up the arm with more folds and closes at its end.
+#   - One mesh, one skeleton of six bones: hand, forearm and upper arm, right and left. The pack's own weights bend the
+#     skin at the wrist, so no cuff or ring has to hide a break there.
+#   - The hand is the walking view's closed torch fist, joint for joint (data/player.json HANDS.torchHand); the rubber lies
+#     where the torch lies in it. The torch stands steeply in that fist (67 degrees from the forearm) and the grips point back
+#     at the rider, so with a straight wrist the forearm must come from below: knuckles up, fingers over the top of the grip.
+#   - The forearm points at a place that stays with the rider (HANDS.elbow); when the bar turns, the wrist takes the difference.
+#   - The walking sleeve is 27 cm long; here the same cloth goes on round the elbow and up the arm, past the eyes
+#     (HANDS.shoulder), with more folds, and closes at its end.
 # Built in the bike's space: +X forward, y up, +Z the rider's right. Test: test/bike_hands_test.gd.
 extends Skeleton3D
 
@@ -22,32 +22,36 @@ const GRIP_L := [Vector3(0.204648, 1.02145, -0.234412), Vector3(0.1214, 1.01375,
 # The cloth past the walking sleeve's end: [metres from the wrist, how far off the arm, how far the fold sags to one side].
 # It runs on past the eyes, so that its closed end is behind you however far you look down at your arms.
 const MORE := [[0.31, 0.014, 0.008], [0.345, 0.030, 0.011], [0.385, 0.010, 0.009], [0.44, 0.027, 0.012], [0.50, 0.009, 0.009],
-	[0.57, 0.024, 0.011], [0.64, 0.012, 0.009], [0.72, 0.024, 0.010], [0.87, 0.012, 0.007], [1.04, 0.018, 0.004], [1.08, -0.05, 0.0]]
+	[0.57, 0.024, 0.011], [0.67, 0.012, 0.009], [0.87, 0.022, 0.010], [1.17, 0.012, 0.007], [1.41, 0.018, 0.004], [1.45, -0.05, 0.0]]
+const ELBOW_M := 0.33             # from the wrist up the arm; the cloth bends over this much on either side of it:
+const ELBOW_SOFT_M := 0.07
 const TURN_M := 0.30             # the cloth's picture runs back and forth over its plain part, short of the patch and the cuff:
-const TURN_PX := 215.0           # so many pixels in so many metres (the turns lie on rings, at 0.57 and 0.87)
-const LOCK := deg_to_rad(35.0)    # the bar hard over (data/bike.json BIKE steering)
+const TURN_PX := 215.0           # so many pixels in so many metres (the turns lie on rings, at 0.57, 0.87 and 1.17)
 const SEED := 1181
+const FINGERS := ["f_index", "f_middle", "f_ring", "f_pinky"]
+const TIP_M := 0.004              # the skin this near the end of a finger is its tip
 
 static var _cache := {}
 
 var _elbows := []                # [right, left], bike space
+var _shoulders := []
 var _roll := 0.0
-var _more := 0.0
 var _slide := 0.0
-var _lift := 0.0
+var _seat := 0.0
 var _wrist := [0.0, 0.0]         # how far each wrist is bent now, radians
 
 func build(eye: Vector3, own: Dictionary, layers: int) -> void:
 	var e := _v3(own["elbow"])
 	_elbows = [eye + e, eye + e * Vector3(1, 1, -1)]
+	var sh := _v3(own["shoulder"])
+	_shoulders = [eye + sh, eye + sh * Vector3(1, 1, -1)]
 	_roll = deg_to_rad(float(own["rollDeg"]))
-	_more = deg_to_rad(float(own["rollLockDeg"]))
 	_slide = float(own["slideM"])
-	_lift = float(own["elbowLiftM"])
-	for bone: String in ["handR", "forearmR", "handL", "forearmL"]:
+	_seat = float(own["seatM"])
+	for bone: String in ["handR", "forearmR", "upperR", "handL", "forearmL", "upperL"]:
 		add_bone(bone)
 	var skin := Skin.new()
-	for i in 4:
+	for i in 6:
 		skin.add_bind(i, Transform3D.IDENTITY)
 	var mi := MeshInstance3D.new()
 	mi.name = "Skin"
@@ -63,28 +67,27 @@ func build(eye: Vector3, own: Dictionary, layers: int) -> void:
 ## `bar`: how the front of the bike is turned (bike_front.gd). Fists on the grips, forearms at the elbows.
 func pose(bar: Transform3D) -> void:
 	var arm := _arm()
-	var turned := atan2(-bar.basis.x.z, bar.basis.x.x)   # plus = left
 	for side in 2:
 		var sign := 1.0 if side == 0 else -1.0
 		var mirror := Basis.from_scale(Vector3(sign, 1.0, 1.0))
 		var ends := grip(side)
 		var out := (bar.basis * ((ends[1] as Vector3) - (ends[0] as Vector3))).normalized()
 		var middle: Vector3 = bar * (((ends[0] as Vector3) + (ends[1] as Vector3)) * 0.5) + out * _slide
-		var c: Vector3 = mirror * arm["c"]
+		var c: Vector3 = mirror * (arm["c"] - (arm["palm"] as Vector3).slide(arm["d"]).normalized() * _seat)
 		var fore: Vector3 = mirror * arm["fore"]
-		# The grip's line in the fist along the bar's grip, thumb towards the stem, the palm down on it ...
+		# The grip's line in the fist along the bar's grip, thumb towards the stem, the palm down on it, then rolled round it
 		var q := Quaternion(mirror * arm["d"], out)
 		q = Quaternion(out, (q * (mirror * arm["palm"])).slide(out).signed_angle_to(Vector3.DOWN.slide(out), out)) * q
-		# ... then rolled round it: more and more as this side of the bar comes back at the rider, where the wrist would break.
-		var back := clampf(-turned * sign / LOCK, 0.0, 1.0)
-		q = Quaternion(out, (_roll + _more * back) * sign) * q
+		q = Quaternion(out, _roll * sign) * q
 		var wrist: Vector3 = middle + q * (mirror * arm["wrist"] - c)
-		var elbow: Vector3 = _elbows[side] + Vector3(0.0, _lift * back, 0.0)   # an arm folded back lifts its elbow
-		var way := (elbow - wrist).normalized()
+		var way := ((_elbows[side] as Vector3) - wrist).normalized()
 		_wrist[side] = (q * fore).angle_to(way)
 		var bent := Quaternion((q * fore).normalized(), way) * q
-		_set_bone(side * 2, Transform3D(Basis(q), middle - q * c))
-		_set_bone(side * 2 + 1, Transform3D(Basis(bent), wrist - bent * (mirror * arm["wrist"])))
+		_set_bone(side * 3, Transform3D(Basis(q), middle - q * c))
+		_set_bone(side * 3 + 1, Transform3D(Basis(bent), wrist - bent * (mirror * arm["wrist"])))
+		var elbow := wrist + way * ELBOW_M
+		var up := Quaternion(way, ((_shoulders[side] as Vector3) - elbow).normalized()) * bent
+		_set_bone(side * 3 + 2, Transform3D(Basis(up), elbow - up * (mirror * (arm["wrist"] + arm["fore"] * ELBOW_M))))
 
 func _set_bone(i: int, t: Transform3D) -> void:
 	set_bone_pose_position(i, t.origin)
@@ -96,7 +99,7 @@ func wrist_deg(side: int) -> float:
 ## [wrist, the place its forearm points at], bike space.
 func forearm(side: int) -> Array:
 	var wrist: Vector3 = Basis.from_scale(Vector3(1.0 if side == 0 else -1.0, 1.0, 1.0)) * _arm()["wrist"]
-	return [get_bone_pose(side * 2 + 1) * wrist, _elbows[side]]
+	return [get_bone_pose(side * 3 + 1) * wrist, _elbows[side]]
 
 ## Metres across the four knuckles, skin to skin.
 static func fist_width() -> float:
@@ -110,18 +113,25 @@ func lying(side: int) -> Dictionary:
 	var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
 	var cloth_from: int = _cache["cloth_from"]
 	var half := v.size() / 2
-	var hand := get_bone_pose(side * 2)
-	var fore := get_bone_pose(side * 2 + 1)
+	var hand := get_bone_pose(side * 3)
+	var fore := get_bone_pose(side * 3 + 1)
+	var upper := get_bone_pose(side * 3 + 2)
 	var skin := PackedVector3Array()
 	var cloth := PackedVector3Array()
 	for i in half:
 		var at := side * half + i
-		var p := hand * v[at] * w[at * 4] + fore * v[at] * w[at * 4 + 1]
+		var p := hand * v[at] * w[at * 4] + fore * v[at] * w[at * 4 + 1] + upper * v[at] * w[at * 4 + 2]
 		if i < cloth_from:
 			skin.append(p)
 		else:
 			cloth.append(p)
 	return {"skin": skin, "cloth": cloth}
+
+## The four fingers as they lie now, bike space, index to little finger: [[knuckle, second joint, last joint], the skin at
+## the very end of the last bone, all the finger's skin]. For the test.
+func fingers(side: int) -> Array:
+	var to := get_bone_pose(side * 3) * Transform3D(Basis.from_scale(Vector3(1.0 if side == 0 else -1.0, 1.0, 1.0)), Vector3.ZERO)
+	return (_arm()["fingers"] as Array).map(func(f: Array) -> Array: return [to * (f[0] as PackedVector3Array), to * (f[1] as PackedVector3Array), to * (f[2] as PackedVector3Array)])
 
 static func grip(side: int) -> Array:
 	return GRIP_R if side == 0 else GRIP_L
@@ -161,8 +171,10 @@ static func _make() -> ArrayMesh:
 				n.append(mirror * arm["n"][i + k])
 				uv.append(arm["uv"][i + k])
 				var hand: float = arm["w"][i + k]
-				bones.append_array([side * 2, side * 2 + 1, 0, 0])
-				weights.append_array([hand, 1.0 - hand, 0.0, 0.0])
+				var x: float = ((arm["v"][i + k] as Vector3) - arm["wrist"]).dot(arm["fore"])
+				var upper := smoothstep(ELBOW_M - ELBOW_SOFT_M, ELBOW_M + ELBOW_SOFT_M, x)   # past the elbow
+				bones.append_array([side * 3, side * 3 + 1, side * 3 + 2, 0])
+				weights.append_array([hand, (1.0 - hand) * (1.0 - upper), (1.0 - hand) * upper, 0.0])
 	_cache["cloth_from"] = arm["cloth_from"]
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -175,7 +187,7 @@ static func _make() -> ArrayMesh:
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return m
 
-# The pack's right arm, straight, its fingers closed by HANDS.grip, skinned once: triangles (in the rig's space) of the
+# The pack's right arm, straight, its fingers closed as round the torch, skinned once: triangles (in the rig's space) of the
 # hand and forearm, then of the sleeve; "w" = how much each point goes with the hand and not with the forearm; the point
 # and line the held thing runs through, the way out of the palm, the wrist and the way to the elbow.
 static func _arm() -> Dictionary:
@@ -184,7 +196,7 @@ static func _arm() -> Dictionary:
 	var rig := (load(MODEL) as PackedScene).instantiate() as Node3D
 	var skel := rig.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var mi := rig.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	var closed: Dictionary = GameData.load_data("bike")["HANDS"]["grip"]
+	var closed: Dictionary = GameData.load_data("player")["HANDS"]["torchHand"]   # the very fist of the walking view
 	# every bone at rest (the pack's straight hand), the finger joints bent by the grip: as fp_arms.gd close_fist
 	var local := []
 	for b in skel.get_bone_count():
@@ -195,7 +207,7 @@ static func _arm() -> Dictionary:
 		local[b] = Transform3D(Basis(rest.basis.get_rotation_quaternion() * turn).scaled(rest.basis.get_scale()), rest.origin)
 	for j in 3:
 		for f in 4:
-			bend.call("f_%s.0%d.R" % [["index", "middle", "ring", "pinky"][f], j + 1], Quaternion(Vector3.RIGHT, deg_to_rad(closed["fingers"][f][j])) if j > 0 else Quaternion.from_euler(Vector3(closed["fingers"][f][0], 0.0, closed["spread"][f]) * PI / 180.0))
+			bend.call("f_%s.0%d.R" % [["index", "middle", "ring", "pinky"][f], j + 1], Quaternion(Vector3.RIGHT, deg_to_rad(closed["fingers"][f][j])))
 		bend.call("thumb.0%d.R" % (j + 1), Quaternion.from_euler(_v3(closed["thumb"][j]) * PI / 180.0))
 	var held := []   # parents come before their children in the pack's rig
 	for b in skel.get_bone_count():
@@ -219,12 +231,14 @@ static func _arm() -> Dictionary:
 	var mats: Array[Transform3D] = []
 	var right: Array[bool] = []
 	var with_hand: Array[bool] = []
+	var bone_of: Array[int] = []
 	for i in mi.skin.get_bind_count():
 		var bi := mi.skin.get_bind_bone(i)
 		if bi < 0:
 			bi = skel.find_bone(mi.skin.get_bind_name(i))
 		mats.append((held[bi] as Transform3D) * mi.skin.get_bind_pose(i))
 		var bone := skel.get_bone_name(bi)
+		bone_of.append(bi)
 		right.append(bone.ends_with(".R"))
 		with_hand.append(not (bone.begins_with("forearm") or bone.begins_with("upper_arm") or bone.begins_with("shoulder")))
 	var stride := bones.size() / verts.size()
@@ -234,13 +248,17 @@ static func _arm() -> Dictionary:
 	var hand := PackedFloat32Array()
 	var keep := PackedByteArray()
 	var of_right := PackedByteArray()
+	var of_bone := PackedInt32Array()   # the bone that moves a point most
 	for v in verts.size():
 		var at_v := Vector3.ZERO
 		var n_v := Vector3.ZERO
 		var ours := 0.0
 		var with := 0.0
+		var strongest := 0
 		for k in stride:
 			var w := weights[v * stride + k]
+			if w > weights[v * stride + strongest]:
+				strongest = k
 			if w <= 0.0:
 				continue
 			var m := mats[bones[v * stride + k]]
@@ -253,11 +271,31 @@ static func _arm() -> Dictionary:
 		p.append(at_v)
 		nn.append(n_v.normalized())
 		hand.append(clampf(with, 0.0, 1.0))
+		of_bone.append(bone_of[bones[v * stride + strongest]])
 		of_right.append(1 if ours >= 0.5 else 0)
 		keep.append(1 if ours >= 0.5 and (at_v - wrist).dot(fore) < cuff + 0.06 else 0)
 	var out := {"v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array(), "w": PackedFloat32Array(),
 			"wrist": wrist, "fore": fore, "palm": frame.basis.y, "c": frame * _v3(closed["at"]), "d": (frame.basis * _v3(closed["along"])).normalized(),
 			"across": 0.0}
+	out["fingers"] = []
+	for f: String in FINGERS:
+		var joints := PackedVector3Array()
+		for j in 3:
+			joints.append(at.call("%s.0%d.R" % [f, j + 1]))
+		var last := skel.find_bone("%s.03.R" % f)
+		var along := (held[last] as Transform3D).basis.y.normalized()   # a bone lies along its y
+		var far := -INF
+		for v in verts.size():
+			if of_bone[v] == last:
+				far = maxf(far, along.dot(p[v]))
+		var tip := PackedVector3Array()
+		var skin := PackedVector3Array()
+		for v in verts.size():
+			if skel.get_bone_name(of_bone[v]).begins_with(f) and of_right[v] == 1:
+				skin.append(p[v])
+			if of_bone[v] == last and along.dot(p[v]) > far - TIP_M:
+				tip.append(p[v])
+		out["fingers"].append([joints, tip, skin])
 	var most := -INF
 	var least := INF
 	for v in verts.size():   # the row of knuckles, from the side of the index finger to the side of the little one

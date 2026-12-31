@@ -2,7 +2,9 @@
 # bike_front.gd), on its own flat floor: in the saddle the walking arms are hidden, the bike is five meshes (the front
 # turns with the bar, the wheels and the cranks on their axles) and two fists are closed round the bar's grips (measured from the bike's own mesh) with the bar turned
 # 35 degrees either way: no point of a hand is inside the rubber, the nearest skin is at most 6 mm from it, the hand goes
-# at least half way round it, the wrist bends at most 20 degrees (40 with the bar hard over); in the default view both
+# at least half way round it, the wrist bends at most 20 degrees (40 with the bar hard over); each of the four fingers is
+# closed as far round the grip as the walking view's fist is round the torch, its tip on the other side of the grip from the
+# back of the hand, and the four sit in the middle of the rubber; in the default view both
 # forearms come in slantwise from below and end outside the picture, and their cloth is closed; the torch's and the dynamo lamp's light look where the
 # FRONT WHEEL points; the bar's turn is blended between ticks without a step; off the bike all of it is gone, the
 # bike stands in its parts with the front turned as on the kickstand, the walking arms are back and the light is back with the view. Also the triangle count.
@@ -20,6 +22,11 @@ const HitchArt := preload("res://scripts/bike_hitch_art.gd")
 const GAP := 0.006             # metres: the nearest skin may be this far from the rubber, and what counts as holding it
 const WRAP_DEG := 180.0        # the hand goes at least this far round the grip
 const WRIST_DEG := [20.0, 40.0]   # the bar straight, the bar hard over
+# How far a finger goes round what it holds, from its knuckle to the skin of its tip, index to little finger: the walking
+# view's fist round the torch measures 149, 161, 145 and 117 degrees (the finger is no longer), so less than this is an open hand.
+const CLOSED_DEG := [147.0, 159.0, 143.0, 115.0]
+const MIDDLE := 0.002          # metres: the four fingers may sit this far off the middle of the rubber
+const RUBBER := 0.010          # metres of rubber wanted on both sides of them: printed, the grips are too short for it
 const LOCK := 35.0
 const SLANT_DEG := 25.0        # the forearms on the screen, from upright
 const FIST := [0.085, 0.10]    # metres across the knuckles
@@ -87,6 +94,31 @@ func _hold(points: PackedVector3Array, rings: Array) -> Dictionary:
 	for i in range(1, round_it.size()):
 		hole = maxf(hole, float(round_it[i]) - float(round_it[i - 1]))
 	return {"inside": inside, "gap": nearest, "round": 360.0 - hole, "touching": round_it.size()}
+
+# How the four fingers lie round a grip (`fingers`: bike_arms.gd, in the grip's own space): {"wrap": degrees from each
+# knuckle, by way of the joints, to the skin of the tip that got least far, "far_side": every tip is on the other side of the
+# grip's middle line from the knuckles, "beyond": metres of rubber past the index and past the little finger}.
+func _closed_on(fingers: Array, rings: Array, sign: float) -> Dictionary:
+	var from: Vector3 = rings[0][0]
+	var axis := ((rings[2][0] as Vector3) - from).normalized()
+	var wrap := []
+	var far_side := true
+	var most := -INF
+	var least := INF
+	for f: Array in fingers:
+		var gone := INF
+		for tip: Vector3 in f[1]:
+			var way: Array = Array(f[0]) + [tip]
+			var sum := 0.0
+			for i in range(1, way.size()):
+				sum += ((way[i - 1] as Vector3) - from).slide(axis).signed_angle_to(((way[i] as Vector3) - from).slide(axis), axis)
+			gone = minf(gone, -rad_to_deg(sum) * sign)
+			far_side = far_side and (tip - from).slide(axis).dot(((f[0][0] as Vector3) - from).slide(axis)) < 0.0
+		wrap.append(gone)
+		for p: Vector3 in f[2]:
+			most = maxf(most, (p - from).dot(axis))
+			least = minf(least, (p - from).dot(axis))
+	return {"wrap": wrap, "far_side": far_side, "beyond": [least, from.distance_to(rings[2][0]) - most]}
 
 func _flat_angle(a: Vector3, b: Vector3) -> float:
 	return rad_to_deg(Vector2(a.x, a.z).angle_to(Vector2(b.x, b.z)))
@@ -163,6 +195,16 @@ func _check() -> String:
 	print("the fist is %.3f m across the knuckles" % across)
 	if across < FIST[0] or across > FIST[1]:
 		return "the fist is %.3f m across the knuckles" % across
+	# the fingers are bent as in the walking hand that is drawn: from the knuckle to the last joint and to the wrist it is as far
+	var pack := walking.get("_skel") as Skeleton3D
+	var worst_joint := 0.0
+	for f in 4:
+		var bones := [1, 2, 3].map(func(j: int) -> Vector3: return pack.get_bone_global_pose(pack.find_bone("%s.0%d.R" % [Arms.FINGERS[f], j])).origin)
+		var ours: PackedVector3Array = (arms.call("fingers", 0) as Array)[f][0]
+		var wrist_at: Vector3 = pack.get_bone_global_pose(pack.find_bone("hand.R")).origin
+		worst_joint = maxf(worst_joint, absf(ours[0].distance_to(ours[2]) - (bones[0] as Vector3).distance_to(bones[2])))
+		worst_joint = maxf(worst_joint, absf(ours[2].distance_to((arms.call("forearm", 0) as Array)[0]) - (bones[2] as Vector3).distance_to(wrist_at)))
+	print("the finger joints lie at most %.2f mm from where the walking torch hand has them" % (worst_joint * 1000.0))
 	bar.set_process(false)   # the bar is turned by hand here
 	bar.set_physics_process(false)
 	for steer_deg: float in [0.0, LOCK, -LOCK]:
@@ -179,10 +221,25 @@ func _check() -> String:
 			var who := "bar %+.0f, %s hand" % [steer_deg, ["right", "left"][i]]
 			print("%s: %d points inside the grip, nearest skin %.1f mm from it, %d points within %.0f mm going %.0f deg round it; the wrist bends %.1f deg (at most %.0f)" % [
 					who, hold["inside"], hold["gap"] * 1000.0, hold["touching"], GAP * 1000.0, hold["round"], wrist, most])
+			var closed := _closed_on((arms.call("fingers", i) as Array).map(func(f: Array) -> Array: return f.map(func(q: PackedVector3Array) -> PackedVector3Array: return at_rest * q)),
+					grips[i], 1.0 if i == 0 else -1.0)
+			var wrap: Array = closed["wrap"]
+			var beyond: Array = closed["beyond"]
+			var long: float = (grips[i][0][0] as Vector3).distance_to(grips[i][2][0])
+			print("%s: from the knuckle to the tip the fingers go %.0f, %.0f, %.0f, %.0f deg round the grip (at least %.0f, %.0f, %.0f, %.0f), the tips %s; the grip is %.1f mm long, the four fingers %.1f mm wide: rubber past the index finger %.1f mm, past the little finger %.1f mm (for %.0f mm each it would have to be %.0f mm long)" % (
+					[who] + wrap + CLOSED_DEG + ["on the far side" if closed["far_side"] else "NOT ON THE FAR SIDE", long * 1000.0, (long - beyond[0] - beyond[1]) * 1000.0,
+					beyond[0] * 1000.0, beyond[1] * 1000.0, RUBBER * 1000.0, (long - beyond[0] - beyond[1] + 2.0 * RUBBER) * 1000.0]))
+			for f in 4:
+				if wrap[f] < CLOSED_DEG[f] or not closed["far_side"]:
+					return "%s is open: finger %d goes %.0f degrees round the grip, the walking fist at least %.0f" % [who, f + 1, wrap[f], CLOSED_DEG[f]]
+			if absf(beyond[0] - beyond[1]) > MIDDLE * 2.0:
+				return "%s is not in the middle of the grip" % who
 			if hold["inside"] > 0 or hold["gap"] > GAP or hold["round"] < WRAP_DEG:
 				return "%s does not hold the grip" % who
 			if wrist > most:
 				return "%s: the wrist is bent %.1f degrees" % [who, wrist]
+	if worst_joint > 0.0005:
+		return "the fingers are not bent as in the walking torch hand"
 	# all the way over, a degree at a time: the wrist never breaks on the way, and the fists roll smoothly round the grips
 	var worst := 0.0
 	var jump := 0.0
@@ -190,7 +247,7 @@ func _check() -> String:
 	for deg in range(-int(LOCK), int(LOCK) + 1):
 		bar.call("turn", deg_to_rad(float(deg)))
 		hands.call("follow")
-		var now := [arms.get_bone_pose_rotation(0), arms.get_bone_pose_rotation(2)]
+		var now := [arms.get_bone_pose_rotation(arms.find_bone("handR")), arms.get_bone_pose_rotation(arms.find_bone("handL"))]
 		for i in 2:
 			worst = maxf(worst, arms.call("wrist_deg", i))
 			if not was.is_empty():
@@ -223,6 +280,20 @@ func _check() -> String:
 			return "the %s forearm stands %.0f degrees from upright on the screen" % [["right", "left"][i], slant]
 		if seen > 0 or open != Arms.Sleeve.SIDES:
 			return "the end of the %s sleeve shows, or it is open" % ["right", "left"][i]
+	# looking down at your arms, as far as the head goes: their closed ends stay out of the picture
+	for down: float in [30.0, 45.0, 60.0, 89.0]:
+		_bike.set("pitch", deg_to_rad(-down))
+		await _frames(2)
+		bar.call("turn", 0.0)
+		hands.call("follow")
+		for i in 2:
+			var cloth: PackedVector3Array = (arms.call("lying", i) as Dictionary)["cloth"]
+			for p in cloth.slice(cloth.size() - Arms.Sleeve.SIDES * 6):
+				if cam.is_position_in_frustum(model.global_transform * p):
+					return "looking %.0f degrees down the end of the %s sleeve shows" % [down, ["right", "left"][i]]
+	print("looking 30, 45, 60 and 89 deg down: no sleeve's end in the picture")
+	_bike.set("pitch", 0.0)
+	await _frames(2)
 	# leaning, the arms go with the bike: they are its children
 	if not model.is_ancestor_of(arms):
 		return "the arms do not lean with the bike"
