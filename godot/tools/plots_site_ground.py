@@ -356,22 +356,38 @@ def tile_box(cfg, i, k):
 
 
 def tile_mesh(cfg, box, cells=0):
-    """Bumpy ground of one tile, counted from its own middle. cells: twice as many under the road, or its ruts would be lost."""
-    m = cells or cfg["ground"]["cells"]
-    c = np.linspace(0, 1, m + 1)
-    X, Z = np.meshgrid(box[0] + c * box[2], box[1] + c * box[2])
+    """Bumpy ground of one tile, counted from its own middle. cells: twice as many under the road, or its ruts would be lost.
+    The lines of every mesh lie on one grid over the whole garden, also under a tile that begins between two of them (it gets that line and the next one
+    closer together), so neighbours have the same corners along their shared edge and no crack opens (#1189; test/plots_site_test.gd _seams)."""
+    g = cfg["ground"]
+    m, big = cells or g["cells"], g["tile"] / g["cells"]
+    fine = m // g["cells"]
+
+    def lines(a, zero):                                        # where the mesh is cut, and which of these every neighbour has too
+        n = np.arange(np.ceil((a - zero) / big - 1e-6), np.floor((a + box[2] - zero) / big + 1e-6) + 1)
+        c = zero + np.arange(n[0] * fine, n[-1] * fine + 1) * (big / fine)
+        own = np.concatenate([[a], c, [a + box[2]]])
+        shared = np.concatenate([[True], np.arange(len(c)) % fine == 0, [True]])
+        keep = np.concatenate([[True], (c > a + 1e-6) & (c < a + box[2] - 1e-6), [True]])
+        return own[keep], shared[keep]
+    (xs, sx), (zs, sz) = lines(box[0], g["corner"][0]), lines(box[1], g["corner"][1])
+    X, Z = np.meshgrid(xs, zs)
     e, h = 0.05, lambda x, z: shape(x, z, cfg)[0]
-    Y = h(X, Z)
-    if cells:                                                  # its sides follow the coarser neighbours, so no crack opens
-        for q in (Y[0], Y[-1], Y[:, 0], Y[:, -1]):
-            q[1::2] = (q[:-1:2] + q[2::2]) / 2
+    Y = np.where(rim_of(X, Z, g) < big - 1e-3, -0.012, h(X, Z))  # flat for one step where the fine tiles end: the flat pictures begin there
     nr = np.stack([(h(X - e, Z) - h(X + e, Z)) / (2 * e), np.ones_like(X), (h(X, Z - e) - h(X, Z + e)) / (2 * e)], -1)
     nr /= np.linalg.norm(nr, axis=-1)[..., None]
+    for i in (0, -1):                                          # a line only the fine mesh has does not reach the edge: its end is drawn back to the last shared one
+        for k in np.where(~sx)[0]:
+            X[i, k], Y[i, k], nr[i, k] = X[i, k - 1], Y[i, k - 1], nr[i, k - 1]
+        for k in np.where(~sz)[0]:
+            Z[k, i], Y[k, i], nr[k, i] = Z[k - 1, i], Y[k - 1, i], nr[k - 1, i]
     mx, mz = box[0] + box[2] / 2, box[1] + box[2] / 2
-    v = lambda i, k: (A(X[i, k] - mx, Y[i, k], Z[i, k] - mz), nr[i, k], (c[k], c[i]))
+    v = lambda i, k: (A(X[i, k] - mx, Y[i, k], Z[i, k] - mz), nr[i, k], ((X[i, k] - box[0]) / box[2], (Z[i, k] - box[1]) / box[2]))
     tri = []
-    for i in range(m):
-        for k in range(m):
+    for i in range(len(zs) - 1):
+        for k in range(len(xs) - 1):
             a, b, d, f = v(i, k), v(i, k + 1), v(i + 1, k + 1), v(i + 1, k)
-            tri += [a, b, d, a, d, f] if (i + k) % 2 else [a, b, f, b, d, f]
+            for t in ([a, b, d], [a, d, f]) if (i + k) % 2 else ([a, b, f], [b, d, f]):
+                if np.linalg.norm(np.cross(t[1][0] - t[0][0], t[2][0] - t[0][0])) > 1e-7:
+                    tri += t
     return tri

@@ -32,6 +32,7 @@ func _run() -> void:
 	var at := _player.position
 	_check(absf(at.x) < half.x and absf(at.z) < half.y and absf(at.y) < 0.1, "the player does not stand inside: %s" % at)
 	_look()
+	_seams()
 	await _undergrowth()
 	_walk()
 	_clear()
@@ -74,6 +75,54 @@ func _look() -> void:
 		if not _player.is_ancestor_of(l) and not ["Shelter", "Bed", "Stash", "ElevatorSite", "Sheds", "Stove", "ScrapStation", "StripBench", "Guardhouse", "Phone", "MapBoard", "Radio", "HeatSigns", "PoliceRaid"].has(String(_scene.get_path_to(l)).get_slice("/", 0)):
 			lights += 1
 	_check(lights == 1, "%d lamps, only the one by the gate should burn outside the lean-to (#830), the two sheds (#832), the anvil (#1049), the watchman's hut (#833), the elevator (#831) and the torches beyond the fence (#835)" % lights)
+
+# Neighbouring pieces of the ground meet at the same height all along their shared edge, whatever the density of their meshes, or the sky shines
+# through as a bright crack (#1189). Where a fine tile ends at the flat coarse pictures round it, it ends at their height.
+func _seams() -> void:
+	var tiles := []
+	for c in _scene.get_node("Look").get_children():
+		if String(c.name).begins_with("Ground"):
+			var mi := c as MeshInstance3D
+			var box := mi.global_transform * mi.get_aabb()
+			var sides := [{}, {}, {}, {}]  # north, south, west, east: way along the side -> height, in mm
+			for v in mi.mesh.get_faces():
+				var p := mi.global_transform * v
+				for s in 4:
+					var off: float = [p.z - box.position.z, p.z - box.end.z, p.x - box.position.x, p.x - box.end.x][s]
+					if absf(off) < 0.001:
+						sides[s][roundi((p.x if s < 2 else p.z) * 1000.0)] = p.y
+			tiles.append({"name": c.name, "box": box, "sides": sides})
+	var flat: float = ((_scene.get_node("Look/Skirt00") as MeshInstance3D).get_aabb()).position.y
+	var pairs := {}
+	var worst := 0.0
+	for t: Dictionary in tiles:
+		for s in 4:
+			var line: float = [t.box.position.z, t.box.end.z, t.box.position.x, t.box.end.x][s]
+			var others := tiles.filter(func(o: Dictionary) -> bool: return o != t and absf(line - [o.box.end.z, o.box.position.z, o.box.end.x, o.box.position.x][s]) < 0.01)
+			for at: int in t.sides[s]:
+				var met := false
+				for o: Dictionary in others:
+					var y := _along(o.sides[[1, 0, 3, 2][s]], at)
+					if is_nan(y):
+						continue
+					met = true
+					pairs["%s %s" % ([t.name, o.name] if String(t.name) < String(o.name) else [o.name, t.name])] = true
+					worst = maxf(worst, absf(y - t.sides[s][at]))
+					_check(absf(y - t.sides[s][at]) < 0.001, "a crack of %.1f mm between %s and %s, %.2f m along %s" % [absf(y - t.sides[s][at]) * 1000.0, t.name, o.name, at * 0.001, "zzxx"[s] + " = %.1f" % line])
+				_check(met or absf(t.sides[s][at] - flat) < 0.001, "%s ends %.1f mm off the ground round it, %.2f m along %s" % [t.name, (t.sides[s][at] - flat) * 1000.0, at * 0.001, "zzxx"[s] + " = %.1f" % line])
+	_check(pairs.size() > 30, "only %d pairs of ground tiles" % pairs.size())
+	print("PLOTS_SITE: %d ground tiles, %d pairs side by side, the widest gap %.2f mm" % [tiles.size(), pairs.size(), worst * 1000.0])
+
+# The height of a side at this mm: straight between its two corners there; NAN = the side does not reach that far.
+func _along(side: Dictionary, at: int) -> float:
+	var ways := side.keys()
+	ways.sort()
+	for i in ways.size():
+		if absi(int(ways[i]) - at) <= 1:
+			return side[ways[i]]
+		if i > 0 and int(ways[i]) > at and int(ways[i - 1]) < at:
+			return lerpf(side[ways[i - 1]], side[ways[i]], inverse_lerp(ways[i - 1], ways[i], at))
+	return NAN
 
 # By day the closed brush of the wood edge gives way to ragged plants (#996; since #1189 they stand there at night too, with the brush behind them), and at
 # night the wood of the night is back, triangle for triangle.

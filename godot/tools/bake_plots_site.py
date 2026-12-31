@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bakes the whole allotment garden (#828): everything the accepted sample (bake_plots_sample.py, #827) does not have yet.
 
-  python godot/tools/bake_plots_site.py [mesh] [gate] [tinshed] [ruin] [stead] [green] [trees] [wrecks] [heaps] [grown] [ground] [puddles] [layout] [roadside]     (Pillow + numpy; no name = all)
+  python godot/tools/bake_plots_site.py [mesh] [gate] [tinshed] [ruin] [stead] [green] [trees] [wrecks] [heaps] [grown] [ground] [groundmesh] [puddles] [layout] [roadside]     (Pillow + numpy; no name = all)
   godot --headless --path godot --import
   godot --headless --path godot -s res://tools/build_plots_site.gd
 
@@ -118,8 +118,17 @@ def bake_ground(cfg, pool):
         save_png(np.dstack([img, np.full(img.shape[:2], 255, np.uint8)]), os.path.join(MATS, "site_%s.png" % n))
     kit.NOT_USED = keep
     bake_puddles(cfg)
+    bake_ground_mesh(cfg)
+    print("PLOTS SITE OK: ground, %d pictures, %.0f s" % (len(names), time.time() - t0))
+
+
+def bake_ground_mesh(cfg):
+    """Only the shape of the fine tiles; the pictures stay as they are."""
+    t0, g = time.time(), cfg["ground"]
+    tiles = {"ground_%d%d" % (i, k): ground.tile_box(cfg, i, k) for i in range(g["count"][1]) for k in range(g["count"][0])}
+    tiles.update({"ground_m%d" % i: (x, z, g["tile"]) for i, (x, z, _) in enumerate(g["more"])})
     cells = {"ground_m%d" % i: q[2] for i, q in enumerate(g["more"])}
-    meshes = {(n, "solid"): ground.tile_mesh(cfg, b, cells.get(n, 0)) for n, b in zip(names[:tiles], boxes)}
+    meshes = {(n, "solid"): ground.tile_mesh(cfg, b, cells.get(n, 0)) for n, b in tiles.items()}
     info, size = save_meshes(meshes, os.path.join(DATA, "site_ground"), NOTE)
     print("PLOTS SITE OK: ground, %d tiles, %d triangles, bin %d B, %.0f s" % (len(info), sum(i["corners"] for i in info) // 3, size, time.time() - t0))
 
@@ -279,6 +288,8 @@ def main():
             bake_ground(cfg, pool)
         elif "puddles" in asked:
             bake_puddles(cfg)
+    if "groundmesh" in asked:
+        bake_ground_mesh(cfg)
     if "layout" in asked:
         layout(cfg)
     if "roadside" in asked or "layout" in asked:

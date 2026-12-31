@@ -250,6 +250,15 @@ func _skirt() -> void:
 		var title := "skirt_%d%d" % [i / 2, i % 2]
 		_flat_part(title, part, _tiles().values() + strips.values())
 	_ring("FarGround", near, far, far)
+	_underlay()
+
+# One flat sheet a little under all the ground: two meshes that share an edge can still leave a single pixel open between them, and the pale sky must not
+# show in it (#1189). Heights that differ are a fault of tile_mesh() in tools/plots_site_ground.py (test/plots_site_test.gd _seams), not covered here.
+func _underlay() -> void:
+	var g: Dictionary = _cfg["ground"]
+	var all := Rect2(g["skirt"][0], g["skirt"][1], g["skirt"][2], g["skirt"][2])
+	_flat("Underlay", [all.position, Vector2(all.end.x, all.position.y), all.end, all.position, all.end, Vector2(all.position.x, all.end.y)],
+		func(p: Vector2) -> Vector2: return (p - all.position) / all.size, "site_skirt_00", -0.3)
 
 func _flat_part(title: String, part: Rect2, finer: Array) -> void:
 	var pts := []
