@@ -37,6 +37,10 @@ var gs_node: Node = null    # tests only: each side of a room has its own save
 var slow := false           # crouch key held while pushing (#925): half speed, quieter
 var hitch: Node = null      # the bike that tows me (#1179, ride_bike.gd / bike_tow.gd): my handle hangs on its hook
 var finished := false       # the raid is over: nothing is written to the save any more
+var _linked: Node = null     # the room I have told about myself (null = offline): see _check_room
+var _was_host := false
+var _quiet_pose := 0.0      # seconds a pose has been waiting to go out
+var _unsent := false
 var _left_early := false    # host: I walked out while a friend is still on the raid; the cart stays in use until he is out too
 var _exit_at := Vector3.ZERO
 var cfg: Dictionary
@@ -133,15 +137,78 @@ func _ready() -> void:
 		rotation.y = deg_to_rad(float(spot["yawDeg"]))
 		_show_load()
 	if loot != null:
+		_join_room(loot)
+	# The room may open or close while I stand here (at home, from the menu): looked at every frame, paused or not.
+	get_tree().process_frame.connect(_check_room)
+
+func _exit_tree() -> void:
+	get_tree().process_frame.disconnect(_check_room)
+	# Leaving the allotments with the handle: the room must not think I still push.
+	var loot := _link()
+	if loot == null or place_id != NetLoot.HOME or pusher == null or finished:
+		return
+	if loot.is_host():
+		holder = 0
+		_keep_home(loot)
+		loot.cart_broadcast(entry())
+	else:
+		loot.cart_send("release", _pose())
+
+func _check_room() -> void:
+	var loot := _link()
+	if loot == _linked or not is_in_group(GROUP):
+		return
+	_linked = loot
+	if loot != null:
+		_join_room(loot)
+	elif place_id == NetLoot.HOME:
+		_leave_room()
+
+# I am in a room from now on. The host's cart is the room's; a guest lets go of his own and asks for that one.
+func _join_room(loot: Node) -> void:
+	_linked = loot
+	_was_host = loot.is_host()
+	if not loot.is_host():
+		release()
+		_wanted = false
 		loot.cart = self
-		if not loot.is_host():
-			loot.cart_send("hello", {})
+		loot.cart_send("hello", {})
+		return
+	loot.cart = self
+	if place_id == NetLoot.HOME and loot is NetLoot:
+		if holder == 0:
+			holder = int(loot.home["holder"])   # a friend may have it in his hands already
+		_keep_home(loot)
+
+# The room closed. A guest's cart is his own again, as his own save has it; the host's stays.
+func _leave_room() -> void:
+	_wanted = false
+	if _was_host:
+		if holder != 1:
+			holder = 0
+		return
+	release()
+	holder = 0
+	var mine: Dictionary = (_gs().state["cart"] as Dictionary).get(place_id, {})
+	if _valid(mine):
+		_apply(mine)
+	elif not _spot.is_empty():
+		var p: Array = _spot["pos"]
+		position = Vector3(p[0], p[1], p[2])
+		rotation.y = deg_to_rad(float(_spot["yawDeg"]))
+		load_ids = []
+		_show_load()
+	_close_up()
+
+func _keep_home(loot: Node) -> void:
+	if place_id == NetLoot.HOME and loot is NetLoot:
+		loot.home["holder"] = holder
 
 func _gs() -> Node:
 	return gs_node if gs_node != null else get_node("/root/GameState")
 
 func _link() -> Node:
-	return net_loot if net_loot != null else NetLoot.shared(self)
+	return NetLoot.for_cart(self, place_id)
 
 func _my_id() -> int:
 	var loot := _link()
@@ -572,6 +639,7 @@ func _changed() -> void:
 	_persist()
 	var loot := _link()
 	if loot != null and loot.is_host():
+		_keep_home(loot)
 		loot.cart_broadcast(entry())
 		_clank_news = false
 
@@ -579,14 +647,26 @@ func _send_pose(delta: float) -> void:
 	_persist()
 	var loot := _link()
 	_pose_left -= delta
+	_quiet_pose = 0.0
+	_unsent = loot != null
 	if loot == null or _pose_left > 0.0:
 		return
+	_ship_pose(loot)
+
+func _ship_pose(loot: Node) -> void:
 	_pose_left = 1.0 / float(cfg["netPosesPerSecond"])
+	_unsent = false
 	if loot.is_host():
 		loot.cart_broadcast(entry())
 	else:
 		loot.cart_send("pose", _pose())
 	_clank_news = false
+
+# The last move since the last message goes out now (the cart has stopped, or I am getting off the bike).
+func flush_pose() -> void:
+	var loot := _link()
+	if _unsent and loot != null:
+		_ship_pose(loot)
 
 # A friend pushes it and here is where to: the body goes there at once (guards, exit), the picture follows smoothly, and the
 # wheels are heard from here. A jump of over 2 m (a late joiner) is not rolled.
@@ -712,6 +792,10 @@ func _physics_process(delta: float) -> void:
 	if loot != null and loot.is_host() and holder > 1 and not loot.has_player(holder):
 		holder = 0  # he left the room with it
 		_changed()
+	if _unsent:
+		_quiet_pose += delta
+		if _quiet_pose > 1.0 / float(cfg["netPosesPerSecond"]):
+			flush_pose()
 
 # A thing the bag could not take landed here (pickup_item.gd, cable_run.gd): say where it went.
 func tell_loaded(id: String) -> void:
