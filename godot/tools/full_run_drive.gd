@@ -284,6 +284,13 @@ func jump_to(at: Vector3, why: String) -> void:
 	player.velocity = Vector3.ZERO
 	await tick(20)
 
+# On the allotments the walker finds every spot: a teleport there means the way is gone, so the step fails. In the
+# raids it misses on its own (crude grid path, random start point), so there it is only announced.
+func walk_failed(at: Vector3, why: String) -> void:
+	if place.scene_file_path.ends_with("plots.tscn"):
+		log.fail("nie da się dojść: " + why)
+	await jump_to(at, why)
+
 func middle(it: Area3D) -> Vector3:
 	for c in it.get_children():
 		if c is CollisionShape3D:
@@ -329,7 +336,7 @@ func approach(it: Area3D, dist: float = 1.3, near: float = 0.15) -> bool:
 		log.note("nowhere to stand in front of %s at %s" % [it.get("prompt_text"), target.snapped(Vector3.ONE * 0.1)])
 		return false
 	if not await go(at, near):
-		await jump_to(at, "could not walk to " + String(it.get("prompt_text")))
+		await walk_failed(at, "could not walk to " + String(it.get("prompt_text")))
 	await aim(target)
 	await tick(10)
 	if not is_instance_valid(it):

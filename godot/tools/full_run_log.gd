@@ -39,7 +39,7 @@ func _init(t: SceneTree) -> void:
 	t.process_frame.connect(_sample)
 
 func step_begin(id: String, title: String) -> void:
-	steps.append({"id": id, "title": title, "from": frame, "to": frame, "ok": true, "notes": []})
+	steps.append({"id": id, "title": title, "from": frame, "to": frame, "ok": true, "notes": [], "causes": [], "ended": false})
 	print("RUN step %s frame %d" % [id, Engine.get_process_frames()])
 	skip()
 
@@ -49,7 +49,18 @@ func step_end(ok: bool = true) -> void:
 	var s: Dictionary = steps.back()
 	s["to"] = frame
 	s["ok"] = bool(s["ok"]) and ok
+	s["ended"] = true
 	print("RUN done %s ok=%s frames=%d" % [s["id"], s["ok"], frame - int(s["from"])])
+
+# The step did not do what it is there for: it ends red, with the reason, even if the script goes on by a shortcut.
+func fail(cause: String) -> void:
+	if steps.is_empty():
+		return
+	var s: Dictionary = steps.back()
+	s["ok"] = false
+	if not (s["causes"] as Array).has(cause):
+		(s["causes"] as Array).append(cause)
+	print("RUN problem %s/%s: %s" % [segment, s["id"], cause])
 
 func note(text: String) -> void:
 	if not steps.is_empty():

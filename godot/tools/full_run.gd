@@ -60,9 +60,19 @@ func _run() -> void:
 	log.save(out_path)
 	_state("end of " + segment)
 	await process_frame
-	var failed := log.steps.filter(func(s: Dictionary) -> bool: return not s["ok"]).map(func(s: Dictionary) -> String: return s["id"])
-	if not failed.is_empty() or errors.count > 0 or log.steps.is_empty():
-		print("RUN FAIL %s: failed steps %s, script errors %d" % [segment, failed, errors.count])
+	var fails: Array = []
+	for s: Dictionary in log.steps:
+		if not s["ended"]:
+			fails.append("%s: the step did not finish" % s["id"])
+		elif not s["ok"]:
+			fails.append("%s: %s" % [s["id"], "; ".join(PackedStringArray(s["causes"]))])
+	if log.steps.is_empty():
+		fails.append("-: no step ran")
+	if fails.is_empty() and errors.count > 0:
+		fails.append("-: %d script errors" % errors.count)
+	if not fails.is_empty():
+		for line: String in fails:
+			print("RUN FAIL %s: %s" % [segment, line])
 		quit(1)
 		return
 	print("RUN OK " + segment)
@@ -79,12 +89,14 @@ func _force_place(id: String, scene: String) -> void:
 	change_scene_to_file("res://scenes/places/%s.tscn" % scene)
 	await d.attach(2.0)
 
-func _done(ok: bool = true) -> void:
+func _done(ok: bool = true, cause: String = "warunek kroku nie spełniony") -> void:
 	d.release_all()
+	if not ok:
+		log.fail(cause)
 	log.step_end(ok)
 
-func _mark(text: String) -> void:   # a problem, on the picture too
-	log.note(text)
+func _mark(text: String) -> void:   # a problem: the step fails, on the picture too
+	log.fail(text)
 	d.caption("!! " + text.left(110))
 	await d.wait(2.0)
 	d.caption(captions[log.steps.back()["id"]])
@@ -125,8 +137,15 @@ func _wardrobe(ids: Array) -> void:
 			await d.press(KEY_RIGHT)
 			await d.wait(0.1)
 		log.note("wardrobe: the light is on '%s'" % view.get("walk").get("focused"))
+		var there: bool = id == "bag" or (gs.state["inventory"] as Array).any(func(e: Dictionary) -> bool: return e["item"] == id)
+		if there and String(view.get("walk").get("focused")) != id:
+			await _mark("szafa: strzałki nie doszły do '%s'" % id)
+		var had: Array = (gs.state["bag"] as Array).duplicate()
 		await d.press(KEY_E)
 		await d.wait(2.0)
+		if there and not had.is_empty() if id == "bag" else there:
+			if had == gs.state["bag"]:
+				await _mark("szafa: [E] na '%s' nic nie przełożył" % id)
 	await _leave_screen("szafa")
 
 # Press Esc once; the screen should be gone and the game running again.
@@ -211,7 +230,7 @@ func _travel(id: String) -> bool:
 	var at: Vector3 = board.global_position + board.global_basis.z * 0.9
 	at.y = d.player.global_position.y
 	if not await d.go(at, 0.3):
-		await d.jump_to(at, "could not walk to the map")
+		await d.walk_failed(at, "could not walk to the map")
 	await d.aim(board.global_position)
 	await d.wait(0.5)
 	var eye: Vector3 = d.player.get_node("Head/Camera3D").global_position
@@ -320,7 +339,7 @@ func _wanted() -> int:
 func _seg_raid1() -> void:
 	_step("trip1")
 	var ok := await _travel("depot")
-	_done(ok)
+	_done(ok, "mapa nie zawiozła do zajezdni")
 	if not ok:
 		_step("depot_in")
 		await _mark("BLOCKED: nie da się dojechać mapą; przenoszę do zajezdni")
@@ -357,7 +376,7 @@ func _seg_raid1() -> void:
 	await d.wait(3.0)
 	await d.press(KEY_TAB)
 	await d.wait(0.5)
-	_done(got > 0)
+	_done(got > 0, "nie udało się nic podnieść")
 
 	_step("climb")
 	await _climb_tour()
@@ -508,7 +527,7 @@ func _guard_play() -> void:
 	var guards: Array = await _no_path_guards()
 	if guards.is_empty():
 		await _mark("brak strażników")
-		_done(false)
+		_done(false, "brak strażników")
 		return
 	var g := guards[0] as Node3D
 	var brain: Node = _n("Guards").get("brains")[0]
@@ -560,6 +579,8 @@ func _guard_play() -> void:
 		d.steer(ang2.x, ang2.y)
 		await physics_frame
 		t += 1
+	if String(brain.get("state")) != "chase":
+		await _mark("strażnik nie zauważył gracza stojącego przed nim z latarką (stan %s)" % brain.get("state"))
 	log.note("noticed: state %s after %.1f s standing in front with the torch, %s" % [brain.get("state"), t / 60.0, _bars()])
 	# run for it
 	await d.turn(d.player.rotation_degrees.y + 180, -5, 0.5)
@@ -583,7 +604,7 @@ func _guard_play() -> void:
 		cuffs.call("put_on")
 	await d.wait(7.0)
 	_state("cuffed")
-	_done(cuffs.get("cuffed"))
+	_done(cuffs.get("cuffed"), "gracz nie jest skuty")
 
 	_step("cuffs")
 	_guards_off(true)
@@ -631,7 +652,7 @@ func _guard_play() -> void:
 	log.note("after the cuffs: picked %d things again, %.1f kg" % [again, gs.bag_weight()])
 	_state("before the ride home")
 	await _go_home("cuffs")
-	_done(free and again > 0 and _at_home())
+	_done(free and again > 0 and _at_home(), "po kajdankach: wolny=%s, podniesione=%d, w domu=%s" % [free, again, _at_home()])
 
 func _at_home() -> bool:
 	return d.place.scene_file_path.ends_with("plots.tscn")
@@ -684,7 +705,7 @@ func _seg_home() -> void:
 		await d.wait(2.0)
 		await _leave_screen("szafa")
 	_state("unloaded")
-	_done((gs.state["bag"] as Array).is_empty())
+	_done((gs.state["bag"] as Array).is_empty(), "torba nie jest pusta po rozpakowaniu")
 
 	_step("process")
 	var had := var_to_str([gs.state["metals"], gs.state["inventory"]])
@@ -692,7 +713,7 @@ func _seg_home() -> void:
 	await _stove()
 	await _anvil()
 	_state("processed")
-	_done(had != var_to_str([gs.state["metals"], gs.state["inventory"]]))
+	_done(had != var_to_str([gs.state["metals"], gs.state["inventory"]]), "stół, piec i kowadło nic nie przerobiły")
 
 	_step("sleep")
 	var rested := false
@@ -709,13 +730,15 @@ func _seg_home() -> void:
 		if paused:
 			await _leave_screen("łóżko")
 	_state("slept")
-	_done(rested)
+	_done(rested, "nie dało się przespać (czas się nie przesunął)")
 
 func _strip() -> void:
 	if not await _open("StripBench"):
 		return
 	var bench := _n("StripBench")
 	await d.wait(2.0)
+	var had: bool = _proc().has_cables(gs)
+	var before := var_to_str(gs.state["inventory"])
 	var done := 0
 	for cable in 2:
 		var g: Node = bench.get("_game")
@@ -739,11 +762,14 @@ func _strip() -> void:
 	await d.wait(1.0)
 	if paused:
 		await _leave_screen("stół do izolacji")
+	if had and (done == 0 or before == var_to_str(gs.state["inventory"])):
+		await _mark("stół do izolacji: są kable, a nic nie odizolował")
 
 func _stove() -> void:
 	if not await _open("Stove"):
 		return
 	var stove := _n("Stove")
+	var had: bool = _proc().has_cables(gs)
 	var t := 0.0
 	await d.wait(2.0)
 	while stove.get("burning") and t < 60.0:
@@ -751,12 +777,18 @@ func _stove() -> void:
 		t += 1.0
 	log.note("stove: burned %.0f s, no screen, you stand and wait or walk off" % (t + 2.0))
 	await d.wait(2.0)
+	if had and _proc().has_cables(gs):
+		await _mark("piec: nie spalił kabli")
 
 func _anvil() -> void:
 	if not await _open("ScrapStation"):
 		return
 	var station := _n("ScrapStation")
 	await d.wait(1.5)
+	var scrap: int = _proc().scrap_options(gs).size()
+	var metals := var_to_str(gs.state["metals"])
+	if scrap > 0 and station.get("_game") == null:
+		await _mark("kowadło: jest złom, a [E] nie zaczęło roboty")
 	for round_n in 3:
 		var g: Node = station.get("_game")
 		if g == null or not is_instance_valid(g) or (g.options as Array).is_empty():
@@ -764,6 +796,7 @@ func _anvil() -> void:
 		var view: Control = g.get("_view")
 		var at := _option_point(view)
 		if at == Vector2.INF:
+			await _mark("kowadło: nie ma czego kliknąć na ekranie")
 			log.shortcut("anvil: first pile pressed by call, not found on screen")
 			g.press(0)
 		else:
@@ -776,6 +809,8 @@ func _anvil() -> void:
 				break
 		if at != Vector2.INF:
 			d.mouse(at, 0)
+		if is_instance_valid(g) and g.phase == "pick" and var_to_str(gs.state["metals"]) == metals:
+			await _mark("kowadło: kliknięcie w złom nic nie zrobiło")
 		if not is_instance_valid(g) or g.phase == "pick":
 			break
 		for i in 1800:
@@ -788,6 +823,11 @@ func _anvil() -> void:
 	elif station.get("_game") != null:
 		await _leave_screen("kowadło")
 	await d.wait(1.0)
+	if scrap > 0 and metals == var_to_str(gs.state["metals"]):
+		await _mark("kowadło: nic nie przerobiło")
+
+func _proc() -> GDScript:
+	return load("res://scripts/cellar_processing.gd")
 
 # Where on the screen the anvil's first choice lies, found by asking the view what is under each point.
 func _option_point(view: Control) -> Vector2:
@@ -842,8 +882,11 @@ func _seg_day() -> void:
 		calls += 1
 		var money2: int = gs.state["money"]
 		for e: Dictionary in load("res://scripts/lombard_logic.gd").valuables(gs):
+			var before_sale: int = gs.state["money"]
 			await d.click_bench(lomb.get("view"), String(e["item"]))
 			await d.wait(1.5)
+			if int(gs.state["money"]) == before_sale:
+				await _mark("lombard: klik w '%s' nie sprzedał" % e["item"])
 		log.note("pawnshop paid %d rub for valuables" % (int(gs.state["money"]) - money2))
 		await _leave_screen("lombard")
 	var shop: Node = await _phone(4, "shop")
@@ -851,8 +894,12 @@ func _seg_day() -> void:
 		calls += 1
 		for id: String in ["bandage", "sausage", "hacksaw"]:
 			var money3: int = gs.state["money"]
+			var kiosk: GDScript = load("res://scripts/shop_logic.gd")
+			var can_buy: bool = kiosk.stock(gs, id) > 0 and money3 >= kiosk.price(id)
 			await d.click_bench(shop.get("view"), id)
 			await d.wait(0.5)
+			if can_buy and int(gs.state["money"]) == money3:
+				await _mark("kiosk: klik w '%s' nie sprzedał, choć stać" % id)
 			log.note("kiosk: clicked %s, paid %d rub (had %d)" % [id, money3 - int(gs.state["money"]), money3])
 			await d.wait(2.0)
 		await _leave_screen("kiosk")
@@ -866,7 +913,7 @@ func _seg_day() -> void:
 		log.note("Kuźmicz: first offer taken for %d rub (money left %s)" % [money4 - int(gs.state["money"]), gs.state["money"]])
 		await _leave_screen("Kuźmicz")
 	_state("after the market")
-	_done(calls == 4)
+	_done(calls == 4, "nie wszystkie telefony otworzyły swój ekran (%d z 4)" % calls)
 
 	_step("shed")
 	var it := _it("Build")
@@ -880,7 +927,7 @@ func _seg_day() -> void:
 		if paused:
 			await _leave_screen("tablica szopy")
 		await d.wait(2.0)
-	_done(seen)
+	_done(seen, "szopa: brak podpowiedzi [E]")
 
 # ---- 5. the PGR ----
 
@@ -945,7 +992,7 @@ func _seg_raid2() -> void:
 	await d.press(KEY_H)
 	await d.wait(6.0)
 	await _go_home("pgr")
-	_done(_at_home())
+	_done(_at_home(), "nie wrócił do domu z PGR")
 
 # ---- 6. the car park ----
 
@@ -990,6 +1037,8 @@ func _seg_raid3() -> void:
 			d.key(KEY_E, false)
 			await d.wait(2.0)
 			cuts += 1 if car.get("cut_done") else 0
+			if not car.get("cut_done"):
+				await _mark("auto %d: nie udało się odciąć katalizatora" % (n + 1))
 			log.note("cut done: %s after %.0f s of holding E, state %s, bag %.1f kg" % [car.get("cut_done"), t, car.get("state"), gs.bag_weight()])
 			if String(car.get("state")) != "idle":
 				await d.esc()
@@ -1005,7 +1054,7 @@ func _seg_raid3() -> void:
 			await _mark("auto: brak podpowiedzi")
 	_state("after the cut")
 	await _go_home("carpark")
-	_done(cuts > 0 and _at_home())
+	_done(cuts > 0 and _at_home(), "parking: wycięte %d, w domu=%s" % [cuts, _at_home()])
 
 # ---- after: the anvil, the pawnshop ----
 
@@ -1023,11 +1072,13 @@ func _seg_after() -> void:
 		if gs.count_item("catalytic_converter") >= 2:
 			await d.click_bench(lomb.get("view"), "catalytic_converter")
 			await d.wait(2.0)
+			if int(gs.state["money"]) == money:
+				await _mark("lombard: klik w katalizator nie sprzedał")
 		log.note("pawnshop: a converter for %d rub" % (int(gs.state["money"]) - money))
 		await _leave_screen("lombard")
 	await _anvil()
 	_state("after anvil")
-	_done(lomb != null)
+	_done(lomb != null, "lombard się nie otworzył")
 
 # ---- 7. the elevator and the ending ----
 
@@ -1052,7 +1103,7 @@ func _seg_finale() -> void:
 			await _leave_screen("tablica windy")
 		await d.sweep(40.0, 6.0, 0.2)
 	_state("stage 1 given")
-	_done(float(gs.state["metals"].get("steel", 0.0)) < steel0)
+	_done(float(gs.state["metals"].get("steel", 0.0)) < steel0, "tablica windy nie przyjęła stali")
 
 	_step("ending")
 	log.shortcut("prepared save: stages 1-5 marked done, everything for the last stage put in, the tower set to it by call")
@@ -1083,7 +1134,7 @@ func _seg_finale() -> void:
 			lever = n
 	if lever == null:
 		await _mark("nie ma dźwigni po ukończeniu wieży")
-		_done(false)
+		_done(false, "nie ma dźwigni po ukończeniu wieży")
 		return
 	var over := false
 	if await d.use(lever, 1.5, 3.0):
@@ -1101,4 +1152,4 @@ func _seg_finale() -> void:
 		_state("after the ending")
 		await d.attach(2.0)
 		await d.sweep(120.0, 6.0)
-	_done(over)
+	_done(over, "po dźwigni film końcowy nie przyszedł albo się nie skończył")
