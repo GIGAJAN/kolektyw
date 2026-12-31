@@ -14,17 +14,19 @@ var _prev := 0.0            # the share a tick ago, for the frames drawn between
 # One tick. `steering`: A / D now, plus = left.
 func tick(cfg: Dictionary, delta: float, steering: float) -> void:
 	var now := Input.is_action_pressed("crouch_hold") or Input.is_action_pressed("crouch_toggle")
-	if not now and steering != 0.0:
-		side = signf(steering)   # the side is chosen before the look, not swapped in the middle of it
+	# The side is chosen before the look, not swapped in the middle of it: while any of the look is left, a new side
+	# would throw the view across from one shoulder to the other in one tick.
+	if not now and share == 0.0 and steering != 0.0:
+		side = signf(steering)
 	held = now
 	_prev = share
 	share = lerpf(share, 1.0 if held else 0.0, 1.0 - exp(-float(cfg["lookBackEase"]) * delta))
 	if share < DONE and not held:
 		share = 0.0
 
-# The mouse turned the head by `radians` (plus = left) while not looking back.
+# The mouse turned the head by `radians` (plus = left) while not looking back. The side is kept until the head is back.
 func turned(radians: float) -> void:
-	if radians != 0.0:
+	if share == 0.0 and radians != 0.0:
 		side = signf(radians)
 
 # Where the head really looks, `f` of the way from the last tick to this one (1 = now).
