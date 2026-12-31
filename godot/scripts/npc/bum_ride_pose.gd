@@ -10,7 +10,7 @@ const G := preload("res://scripts/npc/guard_gfx.gd")
 const Bike := preload("res://scripts/folding_bike.gd")
 const GameData := preload("res://scripts/game_data.gd")
 
-const HIP := Vector3(-0.33, 0.97, 0.115)     # the right hip joint: half a thigh above the leather
+const HIP := Vector3(-0.355, 0.975, 0.122)     # the right hip joint: half a thigh above the leather
 const THIGH := 0.40
 const SHIN := 0.39
 const THIGH_R := 0.082

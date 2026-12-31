@@ -183,3 +183,4 @@ func _place(at: Vector3, way: float, back: float) -> void:
 			* Transform3D(Basis(Vector3.UP, QUARTER), Vector3(0.0, 0.0, -back)))
 	_yaw = way + QUARTER
 	_figure.figure.transform = Transform3D(tipped, Vector3.ZERO)
+	_figure.figure.ride_pose((_front().get("spins") as Dictionary)["cranks"].angle)

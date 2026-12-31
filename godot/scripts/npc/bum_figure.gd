@@ -99,6 +99,12 @@ func set_riding(on: bool) -> void:
 func is_riding() -> bool:
 	return _riding
 
+## Every drawn frame of a ride (bike_remote.gd, once it has turned the bike's own parts): how far the cranks have turned.
+func ride_pose(crank: float) -> void:
+	if _riding:
+		_ride.crank = crank
+		_apply_riding()
+
 ## Jumps to the goal crouch weight now (no easing): for a figure that has just appeared, and for tests.
 func snap() -> void:
 	_crouch = _crouch_goal
@@ -111,6 +117,8 @@ func head_height() -> float:
 func _process(delta: float) -> void:
 	if parts.is_empty():
 		return
+	if _riding:
+		return   # posed by the bike, ride_pose()
 	_t += delta
 	_crouch = move_toward(_crouch, _crouch_goal, CROUCH_EASE * delta)
 	_phase += delta * (4.0 + _speed * 2.2)
