@@ -6,8 +6,8 @@
 #
 # WHAT EACH STEP CHECKS. "CHECKED" = a game broken there gives RUN FAIL. Everything else is played but not verified.
 # "(if X)" = checked only when the run has X; with none, the check is silently skipped.
-# Every step: a script error or push_error fails it, so does not finishing.
-# start  title    CHECKED: the menu closes on a new game.
+# Every step fails on a script error, a push_error or not finishing.
+# start  title    NOT: headless has no title screen; the new game is started by call.
 #        wake     CHECKED: Tab opens and shuts the bag; F switches the torch, twice.
 #        tour     CHECKED: the [E] line at Stash, Bed, Radio, Stove, ScrapStation, StripBench, Phone, CartWreck, Build,
 #                 ElevatorSite (walked there, a teleport fails); the map's line. NOT: E is not pressed; ChalkBoard.
@@ -17,7 +17,8 @@
 #        climb    CHECKED: up to 2 stairs from the ground climbed up and down; a ladder: [E], W up and off, [E], S down;
 #                 the doors tried show [E] and their line changes (at least one); the fuse box opens, Esc closes it.
 #                 NOT: the wagon (Space and walking only logged), getting through a door, the switches.
-#        guard    CHECKED: the guard starts a chase on seeing you with the torch, then cuffs you. NOT: sneaking, moon, running.
+#        guard    CHECKED: a guard cuffs you within 40 s of chasing (or catches you while you sneak up).
+#                 NOT: sneaking, moon patch, running; the torch being what gives you away.
 #        cuffs    CHECKED: E on the edge starts rubbing, A/D strokes free you; a thing can be picked up after; the bike
 #                 takes you home.
 # home   unload   CHECKED: E on the sack moves every piece from the bag to the shelves.
@@ -749,24 +750,28 @@ func _guard_play() -> void:
 		log.note("in a moon patch, crouched: %s" % _bars())
 	await d.press(KEY_C)
 	await d.wait(0.3)
-	# let him notice: stand up, torch on, in front of him
-	await d.jump_to(_in_sight(g) + Vector3.UP * 0.05, "in front of the guard, to be noticed")
-	await d.press(KEY_F)
-	var t := 0
-	while String(brain.get("state")) != "chase" and t < 600:
-		var ang2 := d._angles_to(g.global_position + Vector3.UP * 1.3)
-		d.steer(ang2.x, ang2.y)
-		await physics_frame
-		t += 1
-	if String(brain.get("state")) != "chase":
-		await _mark("strażnik nie zauważył gracza stojącego przed nim z latarką (stan %s)" % brain.get("state"))
-	log.note("noticed: state %s after %.1f s standing in front with the torch (on: %s), %s" % [brain.get("state"), t / 60.0, (d.player.get_node("Head/Camera3D/Flashlight") as Node3D).visible, _bars()])
-	# run for it
-	await d.turn(d.player.rotation_degrees.y + 180, -5, 0.5)
-	var p0 := d.player.global_position
-	await d.hold([KEY_W, KEY_SHIFT], 3.0)
-	log.note("ran 3 s: %.1f m, guard %.1f m behind, %s" % [p0.distance_to(d.player.global_position), g.global_position.distance_to(d.player.global_position), _bars()])
+	# he may have caught you already, during the sneak or in the moon patch: then there is nothing left to show him
 	var cuffs: Node = d.player.get_node("Cuffs")
+	if cuffs.get("cuffed") or cuffs.get("grabbed"):
+		log.note("he caught me while sneaking")
+	else:
+		# let him notice: stand up, torch on, in front of him
+		await d.jump_to(_in_sight(g) + Vector3.UP * 0.05, "in front of the guard, to be noticed")
+		await d.press(KEY_F)
+		var t := 0
+		while String(brain.get("state")) != "chase" and t < 600:
+			var ang2 := d._angles_to(g.global_position + Vector3.UP * 1.3)
+			d.steer(ang2.x, ang2.y)
+			await physics_frame
+			t += 1
+		if String(brain.get("state")) != "chase":
+			await _mark("strażnik nie zauważył gracza stojącego przed nim z latarką (stan %s)" % brain.get("state"))
+		log.note("noticed: state %s after %.1f s standing in front with the torch (on: %s), %s" % [brain.get("state"), t / 60.0, (d.player.get_node("Head/Camera3D/Flashlight") as Node3D).visible, _bars()])
+		# run for it
+		await d.turn(d.player.rotation_degrees.y + 180, -5, 0.5)
+		var p0 := d.player.global_position
+		await d.hold([KEY_W, KEY_SHIFT], 3.0)
+		log.note("ran 3 s: %.1f m, guard %.1f m behind, %s" % [p0.distance_to(d.player.global_position), g.global_position.distance_to(d.player.global_position), _bars()])
 	for i in 2400:
 		if cuffs.get("cuffed"):
 			break
