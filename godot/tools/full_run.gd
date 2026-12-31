@@ -446,14 +446,16 @@ func _seg_raid1() -> void:
 func _climb_tour() -> void:
 	var here := d.player.global_position
 	var stairs: Array = d.place.get("levels")["stairs"]
-	var list := stairs.filter(func(s: Dictionary) -> bool: return (s["lo"] as Vector3).y > -0.1 and (s["hi"] as Vector3).y > 0.5)
+	var list := stairs.filter(func(s: Dictionary) -> bool: return absf((s["lo"] as Vector3).y) < 0.1 and (s["hi"] as Vector3).y > 0.5)   # from the ground: the walker cannot get onto a roof
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["lo"] as Vector3).distance_to(here) < (b["lo"] as Vector3).distance_to(here))
 	for st: Dictionary in list.slice(0, 2):
 		var lo: Vector3 = st["lo"]
 		var hi: Vector3 = st["hi"]
 		var u := Vector3(hi.x - lo.x, 0, hi.z - lo.z).normalized()
 		var from := lo - u * 0.7
-		if not await d.go(from, 0.25):
+		# go() only counts metres on the ground and may stop a metre short: it can arrive under the spot, in the cellar, or
+		# beside the flight, and the straight walk up then runs into its side
+		if not await d.go(from, 0.25) or d.player.global_position.distance_to(from) > 0.4:
 			await d.jump_to(from + Vector3.UP * 0.05, "could not walk to stairs " + str(st["id"]))
 		for leg: Array in [[lo - u * 0.7, hi + u * 0.5, "up"], [hi + u * 0.5, lo - u * 0.7, "down"]]:
 			var to: Vector3 = leg[1]
@@ -476,7 +478,7 @@ func _climb_tour() -> void:
 	else:
 		if await d.use(spots[0], 1.0):
 			var y0 := d.player.global_position.y
-			await d.hold([KEY_W], 8.0)
+			await _on_ladder(KEY_W)
 			await d.wait(1.0)
 			log.note("ladder: climbed %.1f m, still on it: %s" % [d.player.global_position.y - y0, d.player.get("ladder_active")])
 			if d.player.global_position.y - y0 < 1.0:
@@ -484,18 +486,22 @@ func _climb_tour() -> void:
 			await d.turn(d.player.rotation_degrees.y + 90, -20, 1.0)
 			await d.turn(d.player.rotation_degrees.y - 90, -20, 1.0)
 			if d.player.get("ladder_active"):
-				await d.hold([KEY_S], 8.0)
+				await _mark("drabina: W nie wyniosło na górę, gracz dalej wisi na drabinie")
+				await _on_ladder(KEY_S)
 			else:
 				var back: Area3D = spots[0]
 				# the ladder's rails stand a little above the floor you came out on: look at them
-				var rails := Vector3(back.global_position.x, d.player.global_position.y + 0.5, back.global_position.z)
-				await d.aim(rails)
-				await d.wait(0.3)
+				# Looking round for the line, as a player would: by some ladders the walkway's edge covers the lower rails.
+				for up: float in [0.5, 0.9, 0.0, -0.4]:
+					await d.aim(Vector3(back.global_position.x, d.player.global_position.y + up, back.global_position.z))
+					await d.wait(0.3)
+					if d.player.aimed == back:
+						break
 				log.note("at the top, looking down at the ladder: [E] = %s" % ("nothing" if d.player.aimed == null else String(d.player.aimed.prompt_text)))
 				if d.player.aimed == back:
 					await d.press(KEY_E)
 					await d.wait(0.5)
-					await d.hold([KEY_S], 8.0)
+					await _on_ladder(KEY_S)
 				else:
 					await _mark("na górze drabiny nie ma [E] żeby zejść")
 					await d.jump_to(Vector3(back.global_position.x, 0.05, back.global_position.z), "down from the ladder")
@@ -548,6 +554,15 @@ func _climb_tour() -> void:
 			await _leave_screen("skrzynka")
 		else:
 			await _mark("skrzynka z bezpiecznikami: brak podpowiedzi")
+
+# Hold W or S only while on the ladder: held longer, the walk carries on over the top and away from the way down.
+func _on_ladder(key: Key) -> void:
+	d.key(key, true)
+	for i in 1800:
+		await physics_frame
+		if not d.player.get("ladder_active"):
+			break
+	d.key(key, false)
 
 func _stairs_report(what: String, first: int) -> void:
 	var rows: Array = log.trace.slice(first)
