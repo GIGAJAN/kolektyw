@@ -154,6 +154,10 @@ func _fence(half: Vector2) -> void:
 			var long := half.y if side.x != 0.0 else half.x
 			var t := -long + 0.8
 			while t < long - 0.7:
+				var gate: Array = _cfg["fence"]["gate"]
+				if side == Vector3.BACK and absf(t - float(gate[0])) < float(gate[1]) * 0.5 + 0.4:  # the gate stands open (#1189, plots_road_test.gd)
+					t += 0.5
+					continue
 				var from := side * (out - 1.2) + across * t + Vector3(0, y, 0)
 				var hit := KinematicCollision3D.new()
 				_check(_player.test_move(Transform3D(Basis.IDENTITY, from), side * 4.0, hit) and hit.get_travel().length() < 1.3, "a way out at %s" % (from + side * 1.2))
