@@ -34,6 +34,7 @@ var _own_cfg: Dictionary    # the cart's numbers off the hook (on it, its step l
 var _scraping := false      # the last tick was a scrape: one contact knocks once
 var _stuck := 0             # ticks taken back in a row
 var _wide := false          # held: wider swings are tried, and the fold limit drags instead of refusing (_seat)
+var _free_m := 0.0          # metres rolled without a swing since it was held: `_wide` ends after wideOffM of them
 var _since_cost := 99.0     # metres since a low thing last cost the pair speed
 var _bumps_seen := 0
 
@@ -46,10 +47,17 @@ static func hitch(to_bike: Node3D, the_cart: CharacterBody3D, player: CharacterB
 	tow.cfg = data()
 	tow.bike = to_bike
 	tow.cart = the_cart
+	# Its place behind the bike is judged by the step it takes on the hook, so that a cart left standing on a low
+	# thing, which the hands cannot move, can always be fetched with the bike.
+	tow._own_cfg = the_cart.get("cfg")
+	var towed: Dictionary = tow._own_cfg.duplicate()   # never into the GameData cache
+	towed["maxStepM"] = float(to_bike.get("cfg")["rollOverM"])
+	the_cart.set("cfg", towed)
 	var ahead: Vector3 = to_bike.call("ahead")
 	var pose: Array = tow._pose(tow.hitch_point(), ahead)
 	var at: Variant = tow._valid(player, pose[0], pose[1])
 	if at == null:
+		the_cart.set("cfg", tow._own_cfg)
 		to_bike.call("_note", String(tow.cfg["text"]["noRoom"]))
 		return null
 	the_cart.call("release")
@@ -82,10 +90,11 @@ static func adopt(to_bike: Node3D, the_cart: CharacterBody3D) -> void:
 func _bind() -> void:
 	cart.set("hitch", bike)
 	cart.set("hitched", true)
-	_own_cfg = cart.get("cfg")
-	var towed: Dictionary = _own_cfg.duplicate()   # never into the GameData cache
-	towed["maxStepM"] = float(bike.get("cfg")["rollOverM"])
-	cart.set("cfg", towed)
+	if _own_cfg.is_empty():   # hitch() has already put the cart on the hook's step; a friend's hitch (bind) has not
+		_own_cfg = cart.get("cfg")
+		var towed: Dictionary = _own_cfg.duplicate()   # never into the GameData cache
+		towed["maxStepM"] = float(bike.get("cfg")["rollOverM"])
+		cart.set("cfg", towed)
 	view.start(cart, float(bike.get("cfg")["ground"]["viewDropMaxM"]))
 	link = HitchArt.link(bike.get("look") as Node3D, cart)
 	(cart.get_node("Handle") as Node).set("prompt_text", String(cfg["text"]["unhitch"]))
@@ -99,6 +108,9 @@ func release(player: CharacterBody3D) -> bool:
 	var back := -cart.global_basis.z * float(cfg["unhitchBackM"])
 	var at: Variant = _valid(player, cart.global_position + back, cart.rotation.y)
 	var stand: Vector3 = cart.call("handle_spot") + back
+	if at != null and _stuck_by_hand(player, at, cart.rotation.y):
+		bike.call("_note", String(cfg["text"]["stuckOff"]))
+		return false
 	if at == null or not _fits(player, stand, [cart.get_rid()]):
 		bike.call("_note", String(cfg["text"]["noRoomOff"]))
 		return false
@@ -107,6 +119,18 @@ func release(player: CharacterBody3D) -> bool:
 	drop()
 	cart.call("_changed")   # it rolled back: saved (and told to friends) where it stands now, not where it hung
 	return true
+
+# Would the hands, with their lower step, be unable to move the cart from `at`: astraddle something too high for them,
+# or up on a thing above where the one unhitching stands?
+func _stuck_by_hand(player: CharacterBody3D, at: Vector3, yaw: float) -> bool:
+	var towed: Dictionary = cart.get("cfg")
+	var was := cart.global_position
+	cart.set("cfg", _own_cfg)
+	cart.global_position = at   # _ground also measures from where the cart is: only the place itself is asked about
+	var floor_y: Variant = cart.call("_ground", player, at, yaw)
+	cart.global_position = was
+	cart.set("cfg", towed)
+	return floor_y == null or float(floor_y) - player.global_position.y > float(_own_cfg["maxStepM"])
 
 # The link is gone; the cart stays where it is.
 func drop() -> void:
@@ -200,13 +224,24 @@ func follow(body: CharacterBody3D, delta: float) -> bool:
 	cart.global_position = seat[0]
 	cart.rotation.y = seat[1]
 	angle = ahead.angle_to(Vector3(sin(float(seat[1])), 0.0, cos(float(seat[1]))))
-	var swung: bool = seat[2] != 0.0
+	# Dragged round at the fold limit (seat[2] is STILL): the tyres scrub sideways, so the pair only creeps, but it is
+	# no scrape past a thing: losing scrapeKeep every tick would stop it for good (#1185 audit).
+	var dragged: bool = seat[2] == STILL
+	var swung: bool = seat[2] != 0.0 and not dragged
 	_stuck = 0
-	if swung:
+	if dragged:
+		var creep := float(cfg["dragSpeed"])
+		bike.set("speed", clampf(float(bike.get("speed")), -creep, creep))
+	elif swung:
 		scraped += 1
+		_free_m = 0.0
 		bike.set("speed", float(bike.get("speed")) * float(cfg["scrapeKeep"]))
-	else:
-		_wide = false   # free again
+	elif _wide:
+		# Free again only after some way rolled freely: one free tick between two held ones used to end the wide
+		# search, and the cart was then refused wideAfterTicks more ticks, over and over (#1185 audit).
+		_free_m += went
+		if _free_m >= float(cfg["wideOffM"]):
+			_wide = false
 	_low_thing(stepped, went)
 	_heard(body, delta, went, swung and not _scraping)
 	_scraping = swung
@@ -218,7 +253,7 @@ func follow(body: CharacterBody3D, delta: float) -> bool:
 
 # Where the cart can stand with its handle on the hook: along one of `bars` (the wanted line first), else swung a little
 # about the hook past what is in its way. [place, yaw, degrees swung], or empty when no line and no swing is free.
-# A bar folded past the limit is no place. While the pair is held (`_wide`: refused for wideAfterTicks, either way)
+# A bar folded past the limit is no place; backing up, the cart is dragged round at the limit instead. While the pair is held (`_wide`: refused for wideAfterTicks, either way)
 # more is tried: wider swings, and at the fold limit the cart is dragged round at the limit rather than refused, so
 # that the way out is never refused as well.
 # `backing`: the last of `bars` is the cart held as it stands; before any real swing it is tried nudged by fineDeg,
@@ -228,9 +263,9 @@ func _seat(body: CharacterBody3D, hitch_at: Vector3, bars: Array[Vector3], ahead
 	var from := bars[0]
 	var dragged := false
 	if ahead.angle_to(from) > most:
-		if not _wide:
+		if not _wide and not backing:
 			return []   # folded to the limit: swinging the cart back by force is no way out, riding the other way is
-		dragged = true
+		dragged = true   # backing up it is pushed round at the limit at once: full lock backwards creeps on
 		from = ahead.rotated(Vector3.UP, signf(ahead.signed_angle_to(from, Vector3.UP)) * (most - deg_to_rad(float(cfg["limitBackDeg"]))))
 		bars = [from]
 	for b: Vector3 in bars:
@@ -277,6 +312,7 @@ func blocked(body: CharacterBody3D, delta: float, speed_was: float) -> void:
 	_stuck += 1
 	if _stuck >= int(cfg["wideAfterTicks"]):
 		_wide = true
+		_free_m = 0.0
 	_scraping = false
 	view.still()
 	_heard(body, delta, 0.0, absf(speed_was) >= float((cart.get("_noise") as Dictionary)["hitSpeed"]))
