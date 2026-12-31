@@ -78,7 +78,9 @@ def hook(data, now):
     note = None
     if event == "PreToolUse":
         issues, branches = names(str(inp.get("description") or ""), str(inp.get("prompt") or ""))
-        note = duplicate_note(entries, issues, branches, now)
+        # An audit names the same issue and branch as the work it checks, on purpose: never a duplicate.
+        audit = inp.get("subagent_type") == "zlomiarz-audit"
+        note = None if audit else duplicate_note([e for e in entries if e["agent"] != "zlomiarz-audit"], issues, branches, now)
         entries.append({"use": use, "id": None, "agent": inp.get("subagent_type") or "general-purpose",
                         "issues": issues, "branches": branches, "start": now, "end": None, "dup": bool(note)})
     else:
