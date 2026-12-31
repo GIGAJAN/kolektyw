@@ -237,11 +237,11 @@
   },
   "HANDS": {
     "_comment": "Both hands on the bar and the torch strapped to it (#1181, scripts/bike_hands.gd). Metres in the bike's space: x forward, y up, z to the rider's right. Test: test/bike_hands_test.gd.",
-    "elbow": [0.0, -0.43, 0.17],
+    "elbow": [-0.1, -0.385, 0.28],
     "_elbow": "Where the right forearm points, from the eyes (BIKE.seatBackM, eyeHeight): ahead, up, to the side. It stays with the rider when the bar turns. The left one is its mirror.",
-    "rollDeg": -20.0,
-    "rollSlackDeg": 55.0,
-    "_roll": "How far the fists are rolled outwards round the grips from palm straight down (minus = the back of the hand looks up and out), and how far that may change to spare the wrist as the bar turns.",
+    "rollDeg": 10.0,
+    "rollLockDeg": -95.0,
+    "_roll": "How the fists are turned round the grips, from palm straight down (plus = the back of the hand looks in at you, minus = outwards), and how much further one has rolled when its side of the bar has come all the way back at you: it spares the wrist.",
     "grip": {
       "at": [0.0, 0.047, -0.02],
       "along": [-0.616, 0.04, -0.788],

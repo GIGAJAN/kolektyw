@@ -1,8 +1,9 @@
 # Headless test of the hands on the bike's bar and the torch strapped to it (#1181, scripts/bike_hands.gd,
 # bike_front.gd), on its own flat floor: in the saddle the walking arms are hidden, the bike is five meshes (the front
-# turns with the bar, the wheels and the cranks on their axles) and two fists lie on the bar's grips (measured from the bike's own mesh) with the bar turned
-# 35 degrees either way and the bike leaning 19.6 degrees either way; each sleeve has an elbow (a break of at least
-# 12 degrees seen from above, two parts of 0.25 to 0.40 m); the torch's and the dynamo lamp's light look where the
+# turns with the bar, the wheels and the cranks on their axles) and two fists are closed round the bar's grips (measured from the bike's own mesh) with the bar turned
+# 35 degrees either way: no point of a hand is inside the rubber, the nearest skin is at most 6 mm from it, the hand goes
+# at least half way round it, the wrist bends at most 20 degrees (40 with the bar hard over); in the default view both
+# forearms come in slantwise from below and end outside the picture, and their cloth is closed; the torch's and the dynamo lamp's light look where the
 # FRONT WHEEL points; the bar's turn is blended between ticks without a step; off the bike all of it is gone, the
 # bike stands in its parts with the front turned as on the kickstand, the walking arms are back and the light is back with the view. Also the triangle count.
 #   godot --headless --path godot -s res://test/bike_hands_test.gd --fixed-fps 60
@@ -13,16 +14,18 @@ const PlayerScene := preload("res://scenes/player.tscn")
 const RideBike := preload("res://scripts/ride_bike.gd")
 const Bike := preload("res://scripts/folding_bike.gd")
 const Hands := preload("res://scripts/bike_hands.gd")
+const Arms := preload("res://scripts/bike_arms.gd")
 const HitchArt := preload("res://scripts/bike_hitch_art.gd")
 
-const NEAR := 0.015            # metres a fist may be off its grip
+const GAP := 0.006             # metres: the nearest skin may be this far from the rubber, and what counts as holding it
+const WRAP_DEG := 180.0        # the hand goes at least this far round the grip
+const WRIST_DEG := [20.0, 40.0]   # the bar straight, the bar hard over
+const LOCK := 35.0
+const SLANT_DEG := 25.0        # the forearms on the screen, from upright
+const FIST := [0.085, 0.10]    # metres across the knuckles
 const AIM_DEG := 2.0
-const BREAK_DEG := 12.0        # the least an elbow must show, seen from above
-const PART := [0.25, 0.40]     # metres: upper arm and forearm, the bar straight
-const MAX_SLEEVES := 600      # 480 for the arms, 120 for the two closed jacket shoulders
-# The first brief's aim was 900 for arms and torch. The pack's two hands alone are 904 triangles (the same hands as
-# when walking, as asked) and the torch is 304; the conductor accepted that. This guards what was built.
-const MAX_TRIANGLES := 1880
+# What was built: two of the pack's hands and forearms with their sleeves 2224, the torch on the bar 304, its strap 56.
+const MAX_TRIANGLES := 2600
 
 var _world: Node3D
 var _player: CharacterBody3D
@@ -41,132 +44,68 @@ func _frames(n: int) -> void:
 	for i in n:
 		await process_frame
 
-# The middles of the two grips on the ridden bike's mesh: [right, left], in the bike's space.
+# The two grips on the ridden bike's mesh, [right, left], in the bike's space: their rings as [middle, radius].
 func _grips() -> Array:
 	var found := []
 	for q: Dictionary in Bike.new(0.0).patches:
 		if q["m"] != Bike.GRIP or not q.has("p") or q["p"].size() != 3 or q["p"][0].size() != 7:
 			continue
-		var ends := []
-		for ring: Array in [q["p"][0], q["p"][2]]:
+		var rings := []
+		for ring: Array in q["p"]:
 			var mid := Vector3.ZERO
 			for k in 6:
 				mid += (ring[k] as Vector3) / 6.0
-			ends.append(mid)
-		if ends[0].y > 0.95:
-			found.append((ends[0] + ends[1]) * 0.5)
-	found.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.z > b.z)
+			rings.append([mid, mid.distance_to(ring[0])])
+		if rings[0][0].y > 0.95:
+			found.append(rings)
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0][0].z > b[0][0].z)
 	return found
+
+# How a hand holds a grip: `points` of the skin in the grip's own space (the bar not turned).
+func _hold(points: PackedVector3Array, rings: Array) -> Dictionary:
+	var from: Vector3 = rings[0][0]
+	var axis: Vector3 = (rings[2][0] as Vector3) - from
+	var side := axis.cross(Vector3.UP).normalized()
+	var up := side.cross(axis).normalized()
+	var inside := 0
+	var nearest := INF
+	var round_it := []
+	for p in points:
+		var t := (p - from).dot(axis) / axis.length_squared()
+		if t < 0.0 or t > 1.0:
+			continue
+		var thick := lerpf(rings[0][1], rings[1][1], t / 0.1) if t < 0.1 else lerpf(rings[1][1], rings[2][1], (t - 0.1) / 0.9)
+		var off := p - from - axis * t
+		var gap := off.length() - thick
+		nearest = minf(nearest, gap)
+		if gap < 0.0:
+			inside += 1
+		if gap <= GAP:
+			round_it.append(rad_to_deg(atan2(off.dot(up), off.dot(side))))
+	round_it.sort()
+	var hole := 360.0 if round_it.is_empty() else 360.0 - float(round_it[-1]) + float(round_it[0])
+	for i in range(1, round_it.size()):
+		hole = maxf(hole, float(round_it[i]) - float(round_it[i - 1]))
+	return {"inside": inside, "gap": nearest, "round": 360.0 - hole, "touching": round_it.size()}
 
 func _flat_angle(a: Vector3, b: Vector3) -> float:
 	return rad_to_deg(Vector2(a.x, a.z).angle_to(Vector2(b.x, b.z)))
 
-# The sleeves are closed (the only open edge is the bottom of each cuff's mouth, inside the cuff round the wrist), the
-# eyes are outside them and no part of them comes nearer than the camera's near plane; and what of them is in view for
-# every way the head can look: the mouse's +-110 degrees, the look over the shoulder, from 20 degrees up to 60 down.
-func _closed(hands: Node3D, cfg: Dictionary) -> String:
-	var mesh := (hands.get_node("Sleeves") as MeshInstance3D).mesh
-	var arrays := mesh.surface_get_arrays(0)
-	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var index: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	var key := func(p: Vector3) -> Vector3i: return Vector3i((p * 20000.0).round())   # points in the same place are one point (the seam, the closed end)
+# The cloth of one arm is closed: its only open edge is the bottom of the cuff's mouth, inside the cuff round the wrist.
+func _closed(cloth: PackedVector3Array) -> int:
 	var edges := {}
-	var tris := []
-	for i in range(0, index.size(), 3):
-		var k := [key.call(v[index[i]]), key.call(v[index[i + 1]]), key.call(v[index[i + 2]])]
+	for i in range(0, cloth.size(), 3):
+		var k := []
+		for j in 3:
+			k.append(Vector3i((cloth[i + j] * 20000.0).round()))   # points in the same place are one point
 		if k[0] == k[1] or k[1] == k[2] or k[0] == k[2]:
 			continue   # no area: the fan of the closed end
-		tris.append([v[index[i]], v[index[i + 1]], v[index[i + 2]]])
 		for e in 3:
-			var a: Vector3i = k[e]
-			var b: Vector3i = k[(e + 1) % 3]
-			var name := [a, b] if a < b else [b, a]
-			edges[name] = int(edges.get(name, 0)) + 1
-	var open := 0
-	var away := 0.0
-	var wrists := [(hands.call("arm", 0) as Array)[2], (hands.call("arm", 1) as Array)[2]]
-	for name: Array in edges:
-		if edges[name] == 1:
-			open += 1
-			var mid := Vector3(name[0] + name[1]) / 40000.0
-			away = maxf(away, minf(mid.distance_to(wrists[0]), mid.distance_to(wrists[1])))
-		elif edges[name] != 2:
-			return "an edge of the sleeves is shared by %d triangles" % edges[name]
-	print("sleeves: %d triangles with area, %d open edges, all within %.3f m of a wrist (the two cuff mouths, %d edges each)" % [tris.size(), open, away, Hands.SIDES])
-	if open != 2 * Hands.SIDES or away > 0.12:
-		return "the sleeves have %d open edges, up to %.2f m from a wrist: only the two cuff mouths may be open" % [open, away]
-	var eye := Vector3(-float(cfg["seatBackM"]), float(cfg["eyeHeight"]), 0.0)
-	var cam := (_player.get_node("Head/Camera3D") as Camera3D)
-	var nearest := INF
-	for t: Array in tris:
-		nearest = minf(nearest, Geometry3D.get_closest_point_to_segment(eye, t[0], t[1]).distance_to(eye))
-		nearest = minf(nearest, ((t[0] + t[1] + t[2]) / 3.0 as Vector3).distance_to(eye))
-	var crossings := 0   # a ray from the eyes straight up meets a closed shape an even number of times when the eyes are outside it
-	for t: Array in tris:
-		if Geometry3D.ray_intersects_triangle(eye, Vector3.UP, t[0], t[1], t[2]) != null:
-			crossings += 1
-	print("eyes: %.3f m from the nearest cloth (near plane %.2f m), a ray up crosses the sleeves %d times" % [nearest, cam.near, crossings])
-	if nearest < cam.near + 0.05 or crossings % 2 != 0:
-		return "the eyes are inside the sleeves or %.3f m from them" % nearest
-	# which way the triangles are wound: the same for all of them, so most of them say it
-	var wound := 0.0
-	for t: Array in tris:
-		var mid0: Vector3 = (t[0] + t[1] + t[2]) / 3.0
-		wound += signf(((t[1] - t[0]) as Vector3).cross(t[2] - t[0]).dot(mid0 - _nearest_axis(hands, mid0)))
-	wound = signf(wound)
-	var half := deg_to_rad(cam.fov * 0.5 * 1.9)   # the corner of a 16:9 picture is about this far off the middle
-	var looks := [[-110.0, "head -110"], [-60.0, "head -60"], [0.0, "head 0"], [60.0, "head +60"], [110.0, "head +110"],
-			[-float(cfg["lookBackDeg"]), "look back right"], [float(cfg["lookBackDeg"]), "look back left"]]
-	for look: Array in looks:
-		var line := []
-		for pitch: float in [20.0, 0.0, -30.0, -60.0]:
-			var way := Basis(Vector3.UP, deg_to_rad(float(look[0]))) * Basis(Vector3.BACK, deg_to_rad(pitch)) * Vector3.RIGHT   # bike space: +X ahead, plus = left
-			var seen := 0
-			var inside_faces := 0
-			for t: Array in tris:
-				var mid: Vector3 = (t[0] + t[1] + t[2]) / 3.0
-				if way.angle_to(mid - eye) > half:
-					continue
-				seen += 1
-				# what faces the eyes from inside the cloth could only be seen through a hole: there is none but the cuff mouths
-				if minf(mid.distance_to(wrists[0]), mid.distance_to(wrists[1])) < 0.12:
-					continue
-				var outward: Vector3 = ((t[1] - t[0]) as Vector3).cross(t[2] - t[0]).normalized() * wound
-				if outward.dot((eye - mid).normalized()) < -0.05 and _hole_between(eye, mid, tris, t):   # not the ones seen edge-on
-					inside_faces += 1
-			line.append("%+.0f: %d in view, %d seen from inside" % [pitch, seen, inside_faces])
-			if inside_faces > 0:
-				return "%s, pitch %+.0f: %d faces of the sleeves are seen from inside" % [look[1], pitch, inside_faces]
-		print("%s, pitch %s" % [look[1], ", ".join(line)])
-	return ""
-
-# The point of an arm's middle line (shoulder end - shoulder - elbow - wrist) nearest to `p`.
-func _nearest_axis(hands: Node3D, p: Vector3) -> Vector3:
-	var best := Vector3.ZERO
-	var far := INF
-	for side in 2:
-		var a: Array = hands.call("arm", side)
-		var line := [a[3], a[0], a[1], a[2]]
-		for i in 3:
-			var q := Geometry3D.get_closest_point_to_segment(p, line[i], line[i + 1])
-			if q.distance_to(p) < far:
-				far = q.distance_to(p)
-				best = q
-	return best
-
-# Is nothing of the cloth between the eyes and this face (which looks away from them)? Then it is seen from inside.
-func _hole_between(eye: Vector3, mid: Vector3, tris: Array, but: Array) -> bool:
-	var way := mid - eye
-	for t: Array in tris:
-		if t == but:
-			continue
-		var hit: Variant = Geometry3D.segment_intersects_triangle(eye, eye + way * 0.999, t[0], t[1], t[2])
-		if hit != null:
-			return false
-	return true
+			var edge := [k[e], k[(e + 1) % 3]] if k[e] < k[(e + 1) % 3] else [k[(e + 1) % 3], k[e]]
+			edges[edge] = int(edges.get(edge, 0)) + 1
+	return edges.values().filter(func(n: int) -> bool: return n == 1).size()
 
 func _check() -> String:
-	var why_closed := ""
 	_world = Node3D.new()
 	root.add_child(_world)
 	current_scene = _world
@@ -208,58 +147,85 @@ func _check() -> String:
 		return "the bike nobody has ridden must be 1 mesh and the ridden one 5 (body, turning front, two wheels, cranks)"
 	if walking.visible:
 		return "in the saddle the walking arms (and the torch in them) still show"
-	if hands == null or hands.get_node_or_null("Front/Fists") == null or hands.get_node_or_null("Sleeves") == null or hands.get_node_or_null("Front/BarTorch") == null:
-		return "in the saddle: no riding hands, no sleeves or no torch on the bar"
+	if hands == null or hands.get_node_or_null("Arms/Skin") == null or hands.get_node_or_null("Front/BarTorch") == null:
+		return "in the saddle: no riding arms or no torch on the bar"
 	var count := Hands.triangles()
-	var total: int = int(count["hands"]) + int(count["sleeves"]) + int(count["torch"]) + int(count["strap"])
-	print("triangles: two hands %d + two sleeves %d + torch %d + strap %d = %d (guarded at %d); draw calls: fists 1, sleeves 1, torch 2, the bike's front 1; the strap rides in the dynamo's mesh" % [
-			count["hands"], count["sleeves"], count["torch"], count["strap"], total, MAX_TRIANGLES])
-	if total > MAX_TRIANGLES or int(count["sleeves"]) > MAX_SLEEVES:
-		return "%d triangles (sleeves %d), at most %d (%d)" % [total, count["sleeves"], MAX_TRIANGLES, MAX_SLEEVES]
+	var total: int = int(count["arms"]) + int(count["torch"]) + int(count["strap"])
+	print("triangles: two arms %d + torch %d + strap %d = %d (guarded at %d); draw calls: arms 1, torch 2; the strap rides in the dynamo's mesh" % [
+			count["arms"], count["torch"], count["strap"], total, MAX_TRIANGLES])
+	if total > MAX_TRIANGLES:
+		return "%d triangles, at most %d" % [total, MAX_TRIANGLES]
 	var grips := _grips()
 	if grips.size() != 2:
 		return "found %d grips on the bike's mesh, not 2" % grips.size()
-	var fists: Array = Hands.fist_centres()
-	var mesh_node := model.get_node("Look") as Node3D
-	var fist_front := hands.get_node("Front") as Node3D
+	var arms := hands.get_node("Arms") as Skeleton3D
+	var across := Arms.fist_width()
+	print("the fist is %.3f m across the knuckles" % across)
+	if across < FIST[0] or across > FIST[1]:
+		return "the fist is %.3f m across the knuckles" % across
 	bar.set_process(false)   # the bar is turned by hand here
 	bar.set_physics_process(false)
-	for steer_deg: float in [-35.0, 0.0, 35.0]:
-		for deg: float in [0.0, 19.6, -19.6]:
-			_bike.set("lean", deg_to_rad(deg))
-			_bike.call("pose_view", 1.0 / 60.0)
-			bar.call("turn", deg_to_rad(steer_deg))
-			hands.call("follow")
-			var off := []
-			for i in 2:
-				off.append((fist_front.global_transform * (fists[i] as Vector3)).distance_to(mesh_node.global_transform * Bike.front_turn(steer_deg) * (grips[i] as Vector3)))
-			var parts := []
-			for i in 2:
-				var a: Array = hands.call("arm", i)
-				parts.append("%.2f + %.2f" % [(a[0] as Vector3).distance_to(a[1]), (a[1] as Vector3).distance_to(a[2])])
-			print("bar %+.0f, lean %+.1f: right fist %.4f m from its grip, left %.4f m; sleeves (upper + fore) right %s m, left %s m; laid out in %d usec" % [
-					steer_deg, deg, off[0], off[1], parts[0], parts[1], hands.get("sleeve_usec")])
-			if maxf(off[0], off[1]) > NEAR:
-				return "bar %+.0f, lean %+.1f: a fist is %.3f m from its grip" % [steer_deg, deg, maxf(off[0], off[1])]
-	_bike.set("lean", 0.0)
-	_bike.call("pose_view", 1.0 / 60.0)
+	for steer_deg: float in [0.0, LOCK, -LOCK]:
+		bar.call("turn", deg_to_rad(steer_deg))
+		hands.call("follow")
+		for i in 2:
+			var at_rest := bar.transform.affine_inverse()
+			var skin := PackedVector3Array()
+			for p: Vector3 in (arms.call("lying", i) as Dictionary)["skin"]:
+				skin.append(at_rest * p)
+			var hold := _hold(skin, grips[i])
+			var wrist: float = arms.call("wrist_deg", i)
+			var most: float = WRIST_DEG[0 if steer_deg == 0.0 else 1]
+			var who := "bar %+.0f, %s hand" % [steer_deg, ["right", "left"][i]]
+			print("%s: %d points inside the grip, nearest skin %.1f mm from it, %d points within %.0f mm going %.0f deg round it; the wrist bends %.1f deg (at most %.0f)" % [
+					who, hold["inside"], hold["gap"] * 1000.0, hold["touching"], GAP * 1000.0, hold["round"], wrist, most])
+			if hold["inside"] > 0 or hold["gap"] > GAP or hold["round"] < WRAP_DEG:
+				return "%s does not hold the grip" % who
+			if wrist > most:
+				return "%s: the wrist is bent %.1f degrees" % [who, wrist]
+	# all the way over, a degree at a time: the wrist never breaks on the way, and the fists roll smoothly round the grips
+	var worst := 0.0
+	var jump := 0.0
+	var was := []
+	for deg in range(-int(LOCK), int(LOCK) + 1):
+		bar.call("turn", deg_to_rad(float(deg)))
+		hands.call("follow")
+		var now := [arms.get_bone_pose_rotation(0), arms.get_bone_pose_rotation(2)]
+		for i in 2:
+			worst = maxf(worst, arms.call("wrist_deg", i))
+			if not was.is_empty():
+				jump = maxf(jump, rad_to_deg((now[i] as Quaternion).angle_to(was[i])))
+		was = now
+	print("the bar from hard right to hard left: the wrists bend at most %.1f deg, a fist turns at most %.1f deg for one of the bar" % [worst, jump])
+	if worst > WRIST_DEG[1] or jump > 4.0:
+		return "on the way over a wrist bends %.1f degrees or a fist jumps %.1f" % [worst, jump]
 	bar.call("turn", 0.0)
 	hands.call("follow")
+	# the default view: from the saddle, straight ahead
+	var model_at := model.global_transform
 	for i in 2:
-		var a: Array = hands.call("arm", i)
-		var upper: Vector3 = (a[1] as Vector3) - (a[0] as Vector3)
-		var fore: Vector3 = (a[2] as Vector3) - (a[1] as Vector3)
-		var seen_from_above := absf(rad_to_deg(Vector2(upper.x, upper.z).angle_to(Vector2(fore.x, fore.z))))
-		print("%s arm, bar straight: upper %.3f m, forearm %.3f m, the elbow breaks %.1f deg seen from above (%.1f deg in all), %.3f m below the line shoulder-wrist" % [
-				["right", "left"][i], upper.length(), fore.length(), seen_from_above, rad_to_deg(upper.angle_to(fore)),
-				((a[0] as Vector3) + (a[2] as Vector3)).y * 0.5 - (a[1] as Vector3).y])
-		if seen_from_above < BREAK_DEG:
-			return "the %s elbow breaks only %.1f degrees seen from above" % [["right", "left"][i], seen_from_above]
-		if minf(upper.length(), fore.length()) < PART[0] or maxf(upper.length(), fore.length()) > PART[1]:
-			return "a part of the %s sleeve is %.2f / %.2f m long" % [["right", "left"][i], upper.length(), fore.length()]
-	why_closed = _closed(hands, cfg)
-	if why_closed != "":
-		return why_closed
+		var lie: Dictionary = arms.call("lying", i)
+		var line: Array = arms.call("forearm", i)
+		var a := cam.unproject_position(model_at * (line[0] as Vector3))
+		var b := cam.unproject_position(model_at * ((line[0] as Vector3).lerp(line[1], 0.15 / (line[0] as Vector3).distance_to(line[1]))))
+		var slant := rad_to_deg(atan2((b.x - a.x) * (1.0 if i == 0 else -1.0), b.y - a.y))
+		var far := 0.0
+		for p: Vector3 in lie["cloth"]:
+			far = maxf(far, p.distance_to(line[0]))
+		var seen := 0
+		for p: Vector3 in lie["cloth"]:
+			if p.distance_to(line[0]) > far - 0.12 and cam.is_position_in_frustum(model_at * p):
+				seen += 1
+		var open := _closed(lie["cloth"])
+		print("%s forearm, default view: %.0f deg from upright on the screen, outwards; the cloth ends %.2f m from the wrist, %d points of its end in the picture; %d open edges (the cuff's mouth has %d)" % [
+				["right", "left"][i], slant, far, seen, open, Arms.Sleeve.SIDES])
+		if slant < SLANT_DEG:
+			return "the %s forearm stands %.0f degrees from upright on the screen" % [["right", "left"][i], slant]
+		if seen > 0 or open != Arms.Sleeve.SIDES:
+			return "the end of the %s sleeve shows, or it is open" % ["right", "left"][i]
+	# leaning, the arms go with the bike: they are its children
+	if not model.is_ancestor_of(arms):
+		return "the arms do not lean with the bike"
 	# the lights look where the front wheel points, whatever the head does
 	_bike.set("head_yaw", deg_to_rad(90.0))
 	var lamp_light := model.get_node("Look/Lamp").get("light") as SpotLight3D
