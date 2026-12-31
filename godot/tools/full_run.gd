@@ -3,6 +3,47 @@
 # full_run_log.gd, walked by full_run_drive.gd. Headless it measures; with --write-movie it records.
 #   REEL_HOME=<empty dir> XDG_DATA_HOME=<same> godot --headless --fixed-fps 60 --path godot -s res://tools/full_run.gd -- <segment> <out.json>
 # Segments: start raid1 home day raid2 raid3 after finale (in that order). Never touches a real save (REEL_HOME).
+#
+# WHAT EACH STEP CHECKS. "CHECKED" = a game broken there gives RUN FAIL. Everything else is played but not verified.
+# "(if X)" = checked only when the run has X; with none, the check is silently skipped.
+# Every step: a script error or push_error fails it, so does not finishing.
+# start  title    CHECKED: the menu closes on a new game.
+#        wake     CHECKED: Tab opens and shuts the bag; F switches the torch, twice.
+#        tour     CHECKED: the [E] line at Stash, Bed, Radio, Stove, ScrapStation, StripBench, Phone, CartWreck, Build,
+#                 ElevatorSite (walked there, a teleport fails); the map's line. NOT: E is not pressed; ChalkBoard.
+# raid1  trip1    CHECKED: E opens the map, a click on the depot takes you to the depot.
+#        depot_in CHECKED: F torch; C crouches and stands; W or S moves you; Alt+A or Alt+D leans the view. NOT: X, V.
+#        loot     CHECKED: at least one thing picked up, the bag gets heavier. NOT: which, how many.
+#        climb    CHECKED: up to 2 stairs from the ground climbed up and down; a ladder: [E], W up and off, [E], S down;
+#                 the doors tried show [E] and their line changes (at least one); the fuse box opens, Esc closes it.
+#                 NOT: the wagon (Space and walking only logged), getting through a door, the switches.
+#        guard    CHECKED: the guard starts a chase on seeing you with the torch, then cuffs you. NOT: sneaking, moon, running.
+#        cuffs    CHECKED: E on the edge starts rubbing, A/D strokes free you; a thing can be picked up after; the bike
+#                 takes you home.
+# home   unload   CHECKED: E on the sack moves every piece from the bag to the shelves.
+#        process  CHECKED: stash or metals change; strip bench (if cables) and stove (if cables left) use them.
+#                 NOT: the anvil (works only if scrap: a normal run has none, here and in "after").
+#        sleep    CHECKED: the clock moves all the way to the morning hour.
+# day    market   CHECKED: scrapyard, pawnshop, kiosk screens open; the scrapyard pays exactly what its price list quoted
+#                 (more than 0) and the metals are gone; kiosk takes the price (if in stock and affordable).
+#                 NOT: Kuzmicz's offer; selling valuables (checked if any: a normal run has none); what the kiosk hands over.
+#        shed     CHECKED: the [E] line. NOT: nothing is bought or built.
+# raid2  pgr      CHECKED: E at the wardrobe takes bandage and sausage (if in stash); the map takes you there; G uses up one
+#                 thrown thing; H raises your health and uses a bandage; the bike takes you home.
+#                 NOT: dog bite, the throw's noise or anyone's reaction, the buildings, pickups.
+# raid3  carpark  CHECKED: E on the sack empties the bag (if not empty); map; [E] at 2 cars, holding E cuts each converter
+#                 and it is in the bag; the bike. NOT: the watchman and dog, crawling under a car.
+# after  after    CHECKED: bag to the shelves (if not empty); pawnshop opens; 2 converters at home; selling one pays.
+#                 NOT: the exact price; the anvil.
+# finale elevator CHECKED: the board takes steel. NOT: the stage advancing.
+#        ending   CHECKED: after the last delivery a lever is there, E on it starts the film and the film ends.
+#                 NOT: what the film shows, where you end up.
+# NEVER CHECKED: recording mode (--write-movie), sound, pictures; RUN event lines (camera jumps, stuck, lens in a wall,
+# flickering [E]) are only written down. In the raids a teleport for "could not walk there" does NOT fail the step.
+# PREPARED STATE (each prints RUN shortcut): new game and menu by call; view turned by player.look() / rotation.y; guards
+# and dogs frozen or woken; 2 teleports set up the guard scene; strip-bench knife fed by call; a hacksaw given if none
+# (raid3); a leg wound by call if not bitten (raid2); steel raised to 50 kg; stages 1-5 marked done, the last stage's
+# needs put in and the tower set by call (finale); F6 captions hidden; the save written by the script after each segment.
 extends SceneTree
 
 const Log := preload("res://tools/full_run_log.gd")
@@ -864,10 +905,12 @@ func _seg_home() -> void:
 		var view2: Node = bed.get("_view")
 		var day0: int = gs.state["day"]
 		var min0: float = gs.state["minutes"]
+		# the clock also ticks by itself: a sleep must cover all the way to the morning hour
+		var want: float = load("res://scripts/bed_station.gd").plan_minutes(gs, "morning", bed.get("_cfg"))
 		await d.click_control(view2.get("screen"), "morning")
 		await d.wait(6.0)
 		log.note("slept: day %d %.0f -> day %d %.0f min" % [day0, min0, gs.state["day"], gs.state["minutes"]])
-		rested = int(gs.state["day"]) * 1440.0 + float(gs.state["minutes"]) > day0 * 1440.0 + min0
+		rested = int(gs.state["day"]) * 1440.0 + float(gs.state["minutes"]) - (day0 * 1440.0 + min0) >= want - 1.0
 		if paused:
 			await _leave_screen("łóżko")
 	_state("slept")
