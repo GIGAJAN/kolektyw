@@ -1,0 +1,323 @@
+# The rider's two lower arms on the folding bike's bar (#1181), for bike_hands.gd: the walking view's own arm (fp_arms.gd),
+# not a drawing of one: the pack's right hand and forearm (props/fp_arms/arms_rig.glb), its worn jacket sleeve
+# (fp_sleeve.gd) and the same picture on both. The left arm is the right one in a mirror.
+#   - One mesh, one skeleton of four bones: hand and forearm, right and left. The pack's own weights bend the skin at the
+#     wrist, so no cuff or ring has to hide a break there.
+#   - The hand closes round the bar's grip with the rubber lying slantwise across the palm (data/bike.json HANDS.grip),
+#     as a hand lies on a bar that is swept back: straight across the palm the wrist would have to break.
+#   - The forearm points at a place that stays with the rider (HANDS.elbow). When the bar turns, the wrist takes the
+#     difference and the fist rolls a little round the grip to spare it (HANDS.rollDeg, rollSlackDeg).
+#   - The walking sleeve is 27 cm long; here the same cloth goes on up the arm with more folds and closes at its end.
+# Built in the bike's space: +X forward, y up, +Z the rider's right. Test: test/bike_hands_test.gd.
+extends Skeleton3D
+
+const Sleeve := preload("res://scripts/fp_sleeve.gd")
+const GameData := preload("res://scripts/game_data.gd")
+const MODEL := "res://props/fp_arms/arms_rig.glb"
+const TEXTURE := "res://props/fp_arms/arms_grimy.png"
+# The grips of the bar as folding_bike.gd _bar builds them: [inner end, outer end]. The left one has slid half off.
+const GRIP_R := [Vector3(0.216, 1.0225, 0.229), Vector3(0.13, 1.02, 0.27)]
+const GRIP_L := [Vector3(0.204648, 1.02145, -0.234412), Vector3(0.1214, 1.01375, -0.2741)]
+const BARE := 0.13               # metres of the pack's forearm kept, from the wrist: the rest would be inside the sleeve
+# The cloth past the walking sleeve's end: [metres from the wrist, how far off the arm, how far the fold sags to one side].
+# It runs on past the eyes, so that its closed end is behind you however far you look down at your arms.
+const MORE := [[0.31, 0.017, 0.004], [0.345, 0.027, 0.006], [0.385, 0.013, 0.005], [0.44, 0.023, 0.007], [0.50, 0.012, 0.005],
+	[0.57, 0.020, 0.006], [0.64, 0.014, 0.005], [0.72, 0.022, 0.006], [0.87, 0.014, 0.004], [1.04, 0.018, 0.004], [1.08, -0.05, 0.0]]
+const TURN_M := 0.30             # the cloth's picture runs back and forth over its plain part, short of the patch and the cuff:
+const TURN_PX := 215.0           # so many pixels in so many metres (the turns lie on rings, at 0.57 and 0.87)
+const SEED := 1181
+
+static var _cache := {}
+
+var _elbows := []                # [right, left], bike space
+var _roll := 0.0
+var _slack := 0.0
+var _wrist := [0.0, 0.0]         # how far each wrist is bent now, radians
+
+func build(eye: Vector3, own: Dictionary, layers: int) -> void:
+	var e := _v3(own["elbow"])
+	_elbows = [eye + e, eye + e * Vector3(1, 1, -1)]
+	_roll = deg_to_rad(float(own["rollDeg"]))
+	_slack = deg_to_rad(float(own["rollSlackDeg"]))
+	for bone: String in ["handR", "forearmR", "handL", "forearmL"]:
+		add_bone(bone)
+	var skin := Skin.new()
+	for i in 4:
+		skin.add_bind(i, Transform3D.IDENTITY)
+	var mi := MeshInstance3D.new()
+	mi.name = "Skin"
+	mi.mesh = mesh()
+	mi.skin = skin
+	mi.material_override = _material()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.layers |= layers
+	mi.custom_aabb = AABB(Vector3(-1.4, 0.5, -0.7), Vector3(2.0, 1.1, 1.4))   # every pose is inside it
+	add_child(mi)
+	mi.skeleton = NodePath("..")
+
+## `bar`: how the front of the bike is turned (bike_front.gd). Fists on the grips, forearms at the elbows.
+func pose(bar: Transform3D) -> void:
+	var arm := _arm()
+	for side in 2:
+		var sign := 1.0 if side == 0 else -1.0
+		var mirror := Basis.from_scale(Vector3(sign, 1.0, 1.0))
+		var ends := grip(side)
+		var out := (bar.basis * ((ends[1] as Vector3) - (ends[0] as Vector3))).normalized()
+		var middle: Vector3 = bar * (((ends[0] as Vector3) + (ends[1] as Vector3)) * 0.5)
+		var c: Vector3 = mirror * arm["c"]
+		var fore: Vector3 = mirror * arm["fore"]
+		# The grip's line in the fist along the bar's grip, thumb towards the stem, the palm down on it ...
+		var q := Quaternion(mirror * arm["d"], out)
+		q = Quaternion(out, (q * (mirror * arm["palm"])).slide(out).signed_angle_to(Vector3.DOWN.slide(out), out)) * q
+		# ... then rolled outwards, as far as spares the wrist, but never far from how it lies with the bar straight.
+		var wrist: Vector3 = middle + q * (mirror * arm["wrist"] - c)
+		var spare := (q * fore).slide(out).signed_angle_to(((_elbows[side] as Vector3) - wrist).slide(out), out) * sign
+		q = Quaternion(out, clampf(spare, _roll - _slack, _roll + _slack) * sign) * q
+		wrist = middle + q * (mirror * arm["wrist"] - c)
+		var way: Vector3 = (_elbows[side] - wrist).normalized()
+		_wrist[side] = (q * fore).angle_to(way)
+		var bent := Quaternion((q * fore).normalized(), way) * q
+		_set_bone(side * 2, Transform3D(Basis(q), middle - q * c))
+		_set_bone(side * 2 + 1, Transform3D(Basis(bent), wrist - bent * (mirror * arm["wrist"])))
+
+func _set_bone(i: int, t: Transform3D) -> void:
+	set_bone_pose_position(i, t.origin)
+	set_bone_pose_rotation(i, t.basis.get_rotation_quaternion())
+
+func wrist_deg(side: int) -> float:
+	return rad_to_deg(_wrist[side])
+
+## One arm's skin and cloth as it lies now, bike space: {"skin": points of the hand and wrist, "tris": the hand's
+## triangles (three points each), "cloth": points of the sleeve}.
+func lying(side: int) -> Dictionary:
+	var a := mesh().surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+	var b: PackedInt32Array = a[Mesh.ARRAY_BONES]
+	var cloth_from: int = _cache["cloth_from"]
+	var half := v.size() / 2
+	var hand := get_bone_pose(side * 2)
+	var fore := get_bone_pose(side * 2 + 1)
+	var skin := PackedVector3Array()
+	var cloth := PackedVector3Array()
+	for i in half:
+		var at := side * half + i
+		var p := hand * v[at] * w[at * 4] + fore * v[at] * w[at * 4 + 1]
+		assert(b[at * 4] == side * 2)
+		if i < cloth_from:
+			skin.append(p)
+		else:
+			cloth.append(p)
+	return {"skin": skin, "cloth": cloth}
+
+static func grip(side: int) -> Array:
+	return GRIP_R if side == 0 else GRIP_L
+
+static func _v3(a: Array) -> Vector3:
+	return Vector3(a[0], a[1], a[2])
+
+static func _material() -> StandardMaterial3D:
+	if not _cache.has("skin"):
+		var mat := StandardMaterial3D.new()   # as fp_arms.gd: our picture on the pack's UVs
+		mat.albedo_texture = load(TEXTURE) as Texture2D
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+		mat.roughness = 1.0
+		mat.metallic_specular = 0.0
+		_cache["skin"] = mat
+	return _cache["skin"]
+
+# ---- the mesh: both arms as the pack holds them out, the poses above bring them to the bar ----
+
+static func mesh() -> ArrayMesh:
+	if not _cache.has("mesh"):
+		_cache["mesh"] = _make()
+	return _cache["mesh"]
+
+static func _make() -> ArrayMesh:
+	var arm := _arm()
+	var v := PackedVector3Array()
+	var n := PackedVector3Array()
+	var uv := PackedVector2Array()
+	var bones := PackedInt32Array()
+	var weights := PackedFloat32Array()
+	for side in 2:
+		var mirror := Basis.from_scale(Vector3(1.0 if side == 0 else -1.0, 1.0, 1.0))
+		for i in range(0, (arm["v"] as PackedVector3Array).size(), 3):
+			for k: int in ([0, 1, 2] if side == 0 else [0, 2, 1]):   # a mirror turns the faces inside out: turn them back
+				v.append(mirror * arm["v"][i + k])
+				n.append(mirror * arm["n"][i + k])
+				uv.append(arm["uv"][i + k])
+				var hand: float = arm["w"][i + k]
+				bones.append_array([side * 2, side * 2 + 1, 0, 0])
+				weights.append_array([hand, 1.0 - hand, 0.0, 0.0])
+	_cache["cloth_from"] = arm["cloth_from"]
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	arrays[Mesh.ARRAY_NORMAL] = n
+	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_BONES] = bones
+	arrays[Mesh.ARRAY_WEIGHTS] = weights
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return m
+
+# The pack's right arm, straight, its fingers closed by HANDS.grip, skinned once: triangles (in the rig's space) of the
+# hand and forearm, then of the sleeve; "w" = how much each point goes with the hand and not with the forearm; the point
+# and line the held thing runs through, the way out of the palm, the wrist and the way to the elbow.
+static func _arm() -> Dictionary:
+	if _cache.has("arm"):
+		return _cache["arm"]
+	var rig := (load(MODEL) as PackedScene).instantiate() as Node3D
+	var skel := rig.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var mi := rig.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var closed: Dictionary = GameData.load_data("bike")["HANDS"]["grip"]
+	# every bone at rest (the pack's straight hand), the finger joints bent by the grip: as fp_arms.gd close_fist
+	var local := []
+	for b in skel.get_bone_count():
+		local.append(skel.get_bone_rest(b))
+	var bend := func(bone: String, turn: Quaternion) -> void:
+		var b := skel.find_bone(bone)
+		var rest := skel.get_bone_rest(b)
+		local[b] = Transform3D(Basis(rest.basis.get_rotation_quaternion() * turn).scaled(rest.basis.get_scale()), rest.origin)
+	for j in 3:
+		for f in 4:
+			bend.call("f_%s.0%d.R" % [["index", "middle", "ring", "pinky"][f], j + 1], Quaternion(Vector3.RIGHT, deg_to_rad(closed["fingers"][f][j])))
+		bend.call("thumb.0%d.R" % (j + 1), Quaternion.from_euler(_v3(closed["thumb"][j]) * PI / 180.0))
+	var held := []   # parents come before their children in the pack's rig
+	for b in skel.get_bone_count():
+		var parent := skel.get_bone_parent(b)
+		held.append(local[b] if parent < 0 else held[parent] * local[b])
+	var at := func(bone: String) -> Vector3: return (held[skel.find_bone(bone)] as Transform3D).origin
+	var knuckle: Vector3 = at.call("f_middle.01.R")
+	var wrist: Vector3 = at.call("hand.R")
+	var ahead := (knuckle - wrist).normalized()
+	var thumb: Vector3 = ((at.call("f_index.01.R") - at.call("f_pinky.01.R")) as Vector3).slide(ahead).normalized()
+	var frame := Transform3D(Basis(thumb, thumb.cross(ahead), ahead), knuckle)   # fp_arms.gd right_frame
+	var fore: Vector3 = ((at.call("forearm.R") as Vector3) - wrist).normalized()
+	# CPU skinning with the mesh's own bind poses
+	var arr := mi.mesh.surface_get_arrays(0)
+	var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+	var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV]
+	var index: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var bones: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var weights: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var mats: Array[Transform3D] = []
+	var right: Array[bool] = []
+	var with_hand: Array[bool] = []
+	for i in mi.skin.get_bind_count():
+		var bi := mi.skin.get_bind_bone(i)
+		if bi < 0:
+			bi = skel.find_bone(mi.skin.get_bind_name(i))
+		mats.append((held[bi] as Transform3D) * mi.skin.get_bind_pose(i))
+		var bone := skel.get_bone_name(bi)
+		right.append(bone.ends_with(".R"))
+		with_hand.append(not (bone.begins_with("forearm") or bone.begins_with("upper_arm") or bone.begins_with("shoulder")))
+	var stride := bones.size() / verts.size()
+	var p := PackedVector3Array()
+	var nn := PackedVector3Array()
+	var hand := PackedFloat32Array()
+	var keep := PackedByteArray()
+	var of_right := PackedByteArray()
+	for v in verts.size():
+		var at_v := Vector3.ZERO
+		var n_v := Vector3.ZERO
+		var ours := 0.0
+		var with := 0.0
+		for k in stride:
+			var w := weights[v * stride + k]
+			if w <= 0.0:
+				continue
+			var m := mats[bones[v * stride + k]]
+			at_v += (m * verts[v]) * w
+			n_v += (m.basis * normals[v]) * w
+			if right[bones[v * stride + k]]:
+				ours += w
+			if with_hand[bones[v * stride + k]]:
+				with += w
+		p.append(at_v)
+		nn.append(n_v.normalized())
+		hand.append(clampf(with, 0.0, 1.0))
+		of_right.append(1 if ours >= 0.5 else 0)
+		keep.append(1 if ours >= 0.5 and (at_v - wrist).dot(fore) < BARE else 0)
+	var out := {"v": PackedVector3Array(), "n": PackedVector3Array(), "uv": PackedVector2Array(), "w": PackedFloat32Array(),
+			"wrist": wrist, "fore": fore, "palm": frame.basis.y, "c": frame * _v3(closed["at"]), "d": (frame.basis * _v3(closed["along"])).normalized(),
+			"knuckles": (at.call("f_index.01.R") as Vector3).distance_to(at.call("f_pinky.01.R"))}
+	for i in range(0, index.size(), 3):
+		if keep[index[i]] + keep[index[i + 1]] + keep[index[i + 2]] == 0 or of_right[index[i]] + of_right[index[i + 1]] + of_right[index[i + 2]] < 3:
+			continue
+		for k in 3:
+			var at_v := p[index[i + k]]
+			var x := (at_v - wrist).dot(fore)
+			var axis := wrist + fore * x
+			out["v"].append(axis + (at_v - axis) * lerpf(1.0, 0.75, smoothstep(0.075, 0.13, x)))   # under the cloth: never through it
+			out["n"].append(nn[index[i + k]])
+			out["uv"].append(uvs[index[i + k]])
+			out["w"].append(hand[index[i + k]])
+	out["cloth_from"] = (out["v"] as PackedVector3Array).size()
+	_sleeve(skel, wrist, fore, out)
+	rig.free()
+	_cache["arm"] = out
+	return out
+
+# The walking sleeve as it is, then the same cloth on up the arm, closed at its end.
+static func _sleeve(skel: Skeleton3D, wrist: Vector3, up: Vector3, out: Dictionary) -> void:
+	var bone := skel.get_bone_global_rest(skel.find_bone("forearm.R"))
+	var arrays := (Sleeve._mesh(skel, "R") as ArrayMesh).surface_get_arrays(0)
+	var e1 := Vector3.BACK.slide(up).normalized()   # as fp_sleeve.gd lays it round the arm
+	var e2 := up.cross(e1)
+	var last := []        # the walking sleeve's last ring: the cloth goes on from it
+	last.resize(Sleeve.SIDES)
+	var far: float = Sleeve.RINGS[-1][0]
+	var turned := {}      # and its normals, so that no edge shows there
+	var own: Dictionary = GameData.load_data("bike")["HANDS"]
+	var fit := func(p: Vector3) -> Vector3:   # pulled back from the wrist and drawn in round the arm
+		var x := (p - wrist).dot(up)
+		var axis := wrist + up * x
+		return axis + (p - axis) * lerpf(1.0, float(own["sleeveSlim"]), smoothstep(0.08, 0.2, x)) + up * float(own["sleeveBackM"])
+	for i in (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+		var at: Vector3 = bone * (arrays[Mesh.ARRAY_VERTEX][i] as Vector3)
+		var normal: Vector3 = (bone.basis * (arrays[Mesh.ARRAY_NORMAL][i] as Vector3)).normalized()
+		out["v"].append(fit.call(at))
+		out["n"].append(normal)
+		out["uv"].append(arrays[Mesh.ARRAY_TEX_UV][i])
+		out["w"].append(0.0)
+		var off := at - wrist
+		if off.dot(up) > far - Sleeve.RAGGED * 1.5:
+			last[posmod(roundi(atan2(off.dot(e2), off.dot(e1)) / TAU * Sleeve.SIDES), Sleeve.SIDES)] = at
+			turned[(at * 10000.0).round()] = normal
+	var rng := RandomNumberGenerator.new()
+	rng.seed = SEED
+	var rows := [last]
+	for q: Array in MORE:
+		var row := []
+		var sag := rng.randf() * TAU
+		for j in Sleeve.SIDES:
+			var a := TAU * j / Sleeve.SIDES
+			var off := float(q[1]) + float(q[2]) * cos(a - sag) + (rng.randf_range(-0.0025, 0.0025) if q[1] > 0.0 else 0.0)
+			row.append(wrist + up * (float(q[0]) + float(q[2]) * sin(a - sag)) + e1 * cos(a) * maxf(0.051 + off, 0.0) + e2 * sin(a) * maxf(0.049 + off, 0.0))
+		rows.append(row)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(0)
+	for i in MORE.size():
+		for j in Sleeve.SIDES:
+			var way := e1 * cos(TAU * (j + 0.5) / Sleeve.SIDES) + e2 * sin(TAU * (j + 0.5) / Sleeve.SIDES)
+			var q := []
+			for k: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(1, 1), Vector2i(0, 0), Vector2i(1, 1), Vector2i(0, 1)]:
+				var along := 0.0 if i + k.y == 0 else pingpong((float(MORE[i + k.y - 1][0]) - far) / TURN_M, 1.0)
+				q.append([rows[i + k.y][(j + k.x) % Sleeve.SIDES], (Sleeve.CLOTH.position + Vector2(TURN_PX * along, Sleeve.CLOTH.size.y * (j + k.x) / float(Sleeve.SIDES))) / Sleeve.SHEET])
+			if ((q[1][0] - q[0][0]) as Vector3).cross(q[2][0] - q[0][0]).dot(way) > 0.0:   # Godot: the front face runs clockwise
+				q = [q[0], q[2], q[1], q[3], q[5], q[4]]
+			for corner: Array in q:
+				st.set_uv(corner[1])
+				st.add_vertex(corner[0])
+	st.generate_normals()
+	var more := st.commit().surface_get_arrays(0)
+	for i in (more[Mesh.ARRAY_VERTEX] as PackedVector3Array).size():
+		var at: Vector3 = more[Mesh.ARRAY_VERTEX][i]
+		out["v"].append(fit.call(at))
+		out["n"].append(turned.get((at * 10000.0).round(), more[Mesh.ARRAY_NORMAL][i]))
+		out["uv"].append(more[Mesh.ARRAY_TEX_UV][i])
+		out["w"].append(0.0)
