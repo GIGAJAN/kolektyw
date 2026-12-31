@@ -143,7 +143,8 @@ func _wardrobe(ids: Array) -> void:
 		var had: Array = (gs.state["bag"] as Array).duplicate()
 		await d.press(KEY_E)
 		await d.wait(2.0)
-		if there and not had.is_empty() if id == "bag" else there:
+		var should: bool = not had.is_empty() if id == "bag" else there
+		if should:
 			if had == gs.state["bag"]:
 				await _mark("szafa: [E] na '%s' nic nie przełożył" % id)
 	await _leave_screen("szafa")
@@ -190,23 +191,30 @@ func _seg_start() -> void:
 	_step("wake")
 	_state("wake")
 	await d.sweep(120.0, 6.0, -0.15)
+	var bag_window: Node = d.player.get_node("BagWindow")
 	await d.press(KEY_TAB)
 	await d.wait(2.0)
+	if not bag_window.get("is_open"):
+		await _mark("Tab nie otworzył torby")
 	await d.press(KEY_TAB)
 	await d.wait(0.5)
-	await d.press(KEY_F)
-	await d.wait(1.0)
-	await d.press(KEY_F)
+	if bag_window.get("is_open"):
+		await _mark("Tab nie zamknął torby")
+		await d.esc()
+	await _torch_twice()
 	await d.hold([KEY_V], 2.0)
 	_done()
 
 	_step("tour")
-	for row: Array in [["Stash", 1.6], ["Bed", 1.4], ["Radio", 1.3], ["ChalkBoard", 1.6], ["Stove", 1.4], ["ScrapStation", 1.4], ["StripBench", 1.4], ["Phone", 1.4], ["CartWreck", 1.8], ["Build", 2.2], ["ElevatorSite", 3.0]]:
+	for row: Array in [["Stash", 1.6], ["Bed", 1.4], ["Radio", 1.3], ["ChalkBoard", 0.0], ["Stove", 1.4], ["ScrapStation", 1.4], ["StripBench", 1.4], ["Phone", 1.4], ["CartWreck", 1.8], ["Build", 2.2], ["ElevatorSite", 3.0]]:
 		var path: String = row[0]
 		var it := _it(path)
 		if it == null:
-			log.note("tour: %s has no [E]" % path)
 			var node := _n(path) as Node3D
+			if node == null or row[1] > 0.0:
+				await _mark("obchód: nie ma czego użyć przy " + path)
+			else:
+				log.note("tour: %s has no [E] (only to look at)" % path)
 			if node != null:
 				await d.go(node.global_position, 2.0)
 				await d.aim(node.global_position + Vector3.UP)
@@ -219,7 +227,19 @@ func _seg_start() -> void:
 	await d.go(board.global_position + board.global_basis.z * 1.0, 0.4)
 	await d.aim(board.global_position)
 	await d.wait(1.5)
+	if not board.call("can_use"):
+		await _mark("obchód: przy mapie nie ma [E] Mapa")
 	_done()
+
+# F on and F off again: the torch must follow both.
+func _torch_twice() -> void:
+	var torch := d.player.get_node("Head/Camera3D/Flashlight") as Node3D
+	for i in 2:
+		var was := torch.visible
+		await d.press(KEY_F)
+		await d.wait(1.2)
+		if torch.visible == was:
+			await _mark("F nie przełączył latarki")
 
 # ---- 2. the depot ----
 
@@ -351,18 +371,36 @@ func _seg_raid1() -> void:
 	_step("depot_in")
 	await d.wait(1.0)
 	await d.sweep(100.0, 4.0)
-	await d.press(KEY_F)
-	await d.wait(1.5)
-	await d.press(KEY_F)
-	await d.wait(0.8)
+	await _torch_twice()
 	await d.press(KEY_C)
 	await d.wait(0.6)
+	if not d.player.get("_crouched"):
+		await _mark("C nie kucnął")
+	# the start point is random: with a wall ahead, back is as good a proof
+	var p0 := d.player.global_position
 	await d.hold([KEY_W], 1.5)
+	if d.player.global_position.distance_to(p0) < 0.3:
+		p0 = d.player.global_position
+		await d.hold([KEY_S], 1.5)
+		if d.player.global_position.distance_to(p0) < 0.3:
+			await _mark("W ani S nie ruszyły kucającego gracza")
 	await d.press(KEY_C)
-	await d.hold([KEY_ALT, KEY_A], 1.2)
-	await d.wait(0.4)
-	await d.hold([KEY_ALT, KEY_D], 1.2)
-	await d.wait(0.4)
+	await d.wait(0.6)
+	if d.player.get("_crouched"):
+		await _mark("C nie wstał")
+	var leaned := 0.0
+	for side: Key in [KEY_A, KEY_D]:
+		var cam: Camera3D = d.player.get_node("Head/Camera3D")
+		var x0 := d.player.to_local(cam.global_position).x
+		d.key(KEY_ALT, true)
+		d.key(side, true)
+		await d.wait(1.2)
+		leaned = maxf(leaned, absf(d.player.to_local(cam.global_position).x - x0))
+		d.key(side, false)
+		d.key(KEY_ALT, false)
+		await d.wait(0.4)
+	if leaned < 0.1:   # both ways: one side may have a wall
+		await _mark("Alt+A / Alt+D nie wychylił (%.2f m)" % leaned)
 	await d.hold([KEY_ALT, KEY_W], 1.0)
 	await d.hold([KEY_X], 1.5)
 	await d.hold([KEY_V], 2.0)
@@ -405,17 +443,24 @@ func _climb_tour() -> void:
 			await d.walk_to(to, 0.35, 10.0)
 			log.tracing = false
 			_stairs_report(str(st["id"]) + " " + str(leg[2]), first)
+			var climbed := (d.player.global_position.y - lo.y) if leg[2] == "up" else (hi.y - d.player.global_position.y)
+			if climbed < (hi.y - lo.y) * 0.7:
+				await _mark("schody %s (%s): tylko %.2f m z %.2f m" % [st["id"], leg[2], climbed, hi.y - lo.y])
 			await d.wait(0.5)
 	# a ladder
 	var spots := d.place.find_children("ClimbSpot", "Area3D", true, false)
 	spots = spots.filter(func(s: Node3D) -> bool: return s.global_position.y < 0.5)
 	spots.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(d.player.global_position) < b.global_position.distance_to(d.player.global_position))
-	if not spots.is_empty():
+	if spots.is_empty():
+		await _mark("nie ma drabiny")
+	else:
 		if await d.use(spots[0], 1.0):
 			var y0 := d.player.global_position.y
 			await d.hold([KEY_W], 8.0)
 			await d.wait(1.0)
 			log.note("ladder: climbed %.1f m, still on it: %s" % [d.player.global_position.y - y0, d.player.get("ladder_active")])
+			if d.player.global_position.y - y0 < 1.0:
+				await _mark("drabina: W nie wciągnęło na górę (%.1f m)" % (d.player.global_position.y - y0))
 			await d.turn(d.player.rotation_degrees.y + 90, -20, 1.0)
 			await d.turn(d.player.rotation_degrees.y - 90, -20, 1.0)
 			if d.player.get("ladder_active"):
@@ -435,6 +480,8 @@ func _climb_tour() -> void:
 					await _mark("na górze drabiny nie ma [E] żeby zejść")
 					await d.jump_to(Vector3(back.global_position.x, 0.05, back.global_position.z), "down from the ladder")
 			await d.wait(1.0)
+			if d.player.get("ladder_active") or d.player.global_position.y - y0 > 0.5:
+				await _mark("drabina: S nie sprowadziło na dół (%.1f m nad startem)" % (d.player.global_position.y - y0))
 		else:
 			await _mark("drabina: brak podpowiedzi")
 	# a wagon: walk to the nearest rolling stock and try to get on
@@ -444,6 +491,8 @@ func _climb_tour() -> void:
 		return String(n.get_parent().get_path()).contains("Doors") and n.global_position.y < 2.0)
 	doors.sort_custom(func(a: Node3D, b: Node3D) -> bool: return a.global_position.distance_to(d.player.global_position) < b.global_position.distance_to(d.player.global_position))
 	var opened := 0
+	if doors.is_empty():
+		await _mark("nie ma drzwi")
 	for door: Area3D in doors.slice(0, 4):
 		if opened >= 2:
 			break
@@ -451,6 +500,9 @@ func _climb_tour() -> void:
 		if await d.use(door, 1.2):
 			await d.wait(1.5)
 			log.note("door '%s' -> '%s'" % [text, door.get("prompt_text")])
+			# a bolted door says something else and rightly stays; one that says "open" must change
+			if text.begins_with("Otwórz") and String(door.get("prompt_text")) == text:
+				await _mark("drzwi: [E] ich nie otworzył")
 			opened += 1
 			var through: Vector3 = door.global_position * 2.0 - d.player.global_position
 			await d.walk_to(Vector3(through.x, d.player.global_position.y, through.z), 0.3, 2.5)
@@ -458,7 +510,9 @@ func _climb_tour() -> void:
 	# a fuse box
 	var boxes := d.place.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("FuseBox"))
 	boxes.sort_custom(func(a: Node3D, b: Node3D) -> bool: return d.find_it(a).global_position.distance_to(d.player.global_position) < d.find_it(b).global_position.distance_to(d.player.global_position))
-	if not boxes.is_empty():
+	if boxes.is_empty():
+		await _mark("nie ma skrzynki z bezpiecznikami")
+	else:
 		var box := boxes[0] as Node3D
 		var it := d.find_it(box)
 		# A box hangs on a wall: stand in front of its door, not at whatever side is nearest.
@@ -468,7 +522,9 @@ func _climb_tour() -> void:
 		log.note("fuse box at %s, from %s: [E] = %s" % [box.global_position.snapped(Vector3.ONE * 0.1), d.player.global_position.snapped(Vector3.ONE * 0.1), "nothing" if d.player.aimed == null else String(d.player.aimed.prompt_text)])
 		if await d.use(it, 1.1, 1.6):
 			await d.wait(3.0)
-			log.note("fuse box: paused=%s camera=%s" % [paused, root.get_camera_3d().name])
+			log.note("fuse box: paused=%s camera=%s, open=%s" % [paused, root.get_camera_3d().name, box.call("is_open")])
+			if not box.call("is_open"):
+				await _mark("skrzynka z bezpiecznikami: [E] jej nie otworzył")
 			await _leave_screen("skrzynka")
 		else:
 			await _mark("skrzynka z bezpiecznikami: brak podpowiedzi")
@@ -494,7 +550,7 @@ func _wagon() -> void:
 		if n is MeshInstance3D and String(n.name).begins_with("BoxWagon") and (wagon == null or (n as Node3D).global_position.distance_to(d.player.global_position) < wagon.global_position.distance_to(d.player.global_position)):
 			wagon = n
 	if wagon == null:
-		log.note("wagon: none found")
+		await _mark("nie ma wagonu")
 		return
 	var box := wagon.global_transform * wagon.get_aabb()
 	var c := box.get_center()
