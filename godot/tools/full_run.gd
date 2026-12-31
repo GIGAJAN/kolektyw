@@ -14,13 +14,19 @@ var gs: Node
 var captions: Dictionary
 var out_path := ""
 var errors: Errors
+var _errors_seen := 0   # how many of them a step has already answered for
 
-# A script error only drops the coroutine it is in and the run goes on: count them, so that it cannot end in RUN OK.
+# A script error only drops the coroutine it is in and the run goes on, and a push_error from the game changes nothing at
+# all: keep both (everything but warnings), so that neither can end in RUN OK. May be called from any thread.
 class Errors extends Logger:
-	var count := 0
-	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
-		if error_type == ERROR_TYPE_SCRIPT:
-			count += 1
+	var list: Array[String] = []
+	var _lock := Mutex.new()
+	func _log_error(_function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_WARNING:
+			return
+		_lock.lock()
+		list.append("%s (%s:%d)" % [rationale if rationale != "" else code, file, line])
+		_lock.unlock()
 
 func _initialize() -> void:
 	var home := OS.get_environment("REEL_HOME")
@@ -68,8 +74,9 @@ func _run() -> void:
 			fails.append("%s: %s" % [s["id"], "; ".join(PackedStringArray(s["causes"]))])
 	if log.steps.is_empty():
 		fails.append("-: no step ran")
-	if fails.is_empty() and errors.count > 0:
-		fails.append("-: %d script errors" % errors.count)
+	# the ones no step answered for: while loading, between steps, at the save
+	if errors.list.size() > _errors_seen:
+		fails.append("-: %s" % _error_cause())
 	if not fails.is_empty():
 		for line: String in fails:
 			print("RUN FAIL %s: %s" % [segment, line])
@@ -78,7 +85,18 @@ func _run() -> void:
 	print("RUN OK " + segment)
 	quit(0)
 
+# The errors since the last look, as a cause: the first of them and how many there were.
+func _error_cause() -> String:
+	var fresh := errors.list.slice(_errors_seen)
+	_errors_seen = errors.list.size()
+	return "game error x%d: %s" % [fresh.size(), fresh[0]]
+
 func _step(id: String) -> void:
+	if errors.list.size() > _errors_seen:   # between the steps: the step about to start was not there yet
+		var stray := _error_cause()
+		log.step_begin("before " + id, stray)
+		log.fail(stray)
+		log.step_end(false)
 	log.step_begin(id, captions[id])
 	d.caption(captions[id])
 
@@ -93,6 +111,8 @@ func _done(ok: bool = true, cause: String = "warunek kroku nie spełniony") -> v
 	d.release_all()
 	if not ok:
 		log.fail(cause)
+	if errors.list.size() > _errors_seen:
+		log.fail(_error_cause())
 	log.step_end(ok)
 
 func _mark(text: String) -> void:   # a problem: the step fails, on the picture too
