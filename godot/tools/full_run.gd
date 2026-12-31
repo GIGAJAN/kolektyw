@@ -127,6 +127,18 @@ func _state(when: String) -> void:
 	print("RUN state %s: day=%d min=%.0f money=%s bag=%s kg=%.1f metals=%s tools=%s stash=%s place=%s" % [when, int(s["day"]), float(s["minutes"]),
 		s["money"], s["bag"], gs.bag_weight(), s["metals"], s["tools"], s["inventory"], s["place"]])
 
+# Pieces on the wardrobe's shelves, all kinds together.
+func _pieces() -> int:
+	var n := 0
+	for e: Dictionary in gs.state["inventory"]:
+		n += int(e["count"])
+	return n
+
+# Legs and arms together, as the game counts them.
+func _hp() -> float:
+	var h: Object = d.player.get("health")
+	return float(h.call("hp", "legs")) + float(h.call("hp", "arms"))
+
 func _n(path: String) -> Node:
 	return d.place.get_node_or_null(path)
 
@@ -522,17 +534,27 @@ func _climb_tour() -> void:
 	for door: Area3D in doors.slice(0, 4):
 		if opened >= 2:
 			break
+		var leaf := door.get_parent().get_parent() as SwingDoor
+		if leaf == null or (leaf.only_from != 0 and leaf.is_open()):
+			continue   # a bolted door once opened has no [E] any more
 		var text := String(door.get("prompt_text"))
-		if await d.use(door, 1.2):
+		if not await d.use(door, 1.2):
+			await _mark("drzwi: brak podpowiedzi [E] (%s)" % door.get_parent().get_parent().name)
+		else:
 			await d.wait(1.5)
 			log.note("door '%s' -> '%s'" % [text, door.get("prompt_text")])
-			# a bolted door says something else and rightly stays; one that says "open" must change
-			if text.begins_with("Otwórz") and String(door.get("prompt_text")) == text:
-				await _mark("drzwi: [E] ich nie otworzył")
+			# bolted from the other side: it rightly stays; every other one must change
+			if leaf.bolted_for(d.player.global_position):
+				continue
+			if String(door.get("prompt_text")) == text:
+				await _mark("drzwi: [E] ich nie przestawił ('%s')" % text)
+				continue
 			opened += 1
 			var through: Vector3 = door.global_position * 2.0 - d.player.global_position
 			await d.walk_to(Vector3(through.x, d.player.global_position.y, through.z), 0.3, 2.5)
 			await d.sweep(80.0, 2.0)
+	if opened == 0:
+		await _mark("żadne drzwi się nie przestawiły")
 	# a fuse box
 	var boxes := d.place.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("FuseBox"))
 	boxes.sort_custom(func(a: Node3D, b: Node3D) -> bool: return d.find_it(a).global_position.distance_to(d.player.global_position) < d.find_it(b).global_position.distance_to(d.player.global_position))
@@ -612,6 +634,21 @@ func _wagon() -> void:
 func _bars() -> String:
 	return "widoczność %.2f, hałas %.2f, światło %.2f" % [d.player.get("stealth_visibility"), d.player.get("stealth_noise"), d.player.get("stealth_light")]
 
+# A spot he can see: 7 m straight ahead may be behind a wall or inside one (the start point is random).
+func _in_sight(g: Node3D) -> Vector3:
+	var space := d.player.get_world_3d().direct_space_state
+	for dist: float in [7.0, 5.0, 3.5]:
+		for side: float in [0.0, 0.4, -0.4, 0.8, -0.8]:
+			var p := g.global_position + (-g.global_basis.z).rotated(Vector3.UP, side) * dist
+			var y := d._floor(p.x, p.z, g.global_position.y)
+			if y == INF or not d._fits(Vector3(p.x, y, p.z)):
+				continue
+			var ray := PhysicsRayQueryParameters3D.create(g.global_position + Vector3.UP * 1.6, Vector3(p.x, y + 1.4, p.z), 1, [d.player.get_rid()])
+			if space.intersect_ray(ray).is_empty():
+				return Vector3(p.x, y, p.z)
+	log.note("no clear spot in front of the guard")
+	return g.global_position - g.global_basis.z * 3.5
+
 func _guard_play() -> void:
 	_step("guard")
 	_guards_off(false)
@@ -660,9 +697,7 @@ func _guard_play() -> void:
 	await d.press(KEY_C)
 	await d.wait(0.3)
 	# let him notice: stand up, torch on, in front of him
-	way = -g.global_basis.z
-	var front := g.global_position + way * 7.0
-	await d.jump_to(front + Vector3.UP * 0.05, "in front of the guard, to be noticed")
+	await d.jump_to(_in_sight(g) + Vector3.UP * 0.05, "in front of the guard, to be noticed")
 	await d.press(KEY_F)
 	var t := 0
 	while String(brain.get("state")) != "chase" and t < 600:
@@ -672,7 +707,7 @@ func _guard_play() -> void:
 		t += 1
 	if String(brain.get("state")) != "chase":
 		await _mark("strażnik nie zauważył gracza stojącego przed nim z latarką (stan %s)" % brain.get("state"))
-	log.note("noticed: state %s after %.1f s standing in front with the torch, %s" % [brain.get("state"), t / 60.0, _bars()])
+	log.note("noticed: state %s after %.1f s standing in front with the torch (on: %s), %s" % [brain.get("state"), t / 60.0, (d.player.get_node("Head/Camera3D/Flashlight") as Node3D).visible, _bars()])
 	# run for it
 	await d.turn(d.player.rotation_degrees.y + 180, -5, 0.5)
 	var p0 := d.player.global_position
@@ -960,6 +995,11 @@ func _seg_day() -> void:
 	if yard != null:
 		calls += 1
 		var money: int = gs.state["money"]
+		# What the game's own price list offers for the lot, asked before the click: the money must rise by exactly that.
+		var market: GDScript = load("res://scripts/market_logic.gd")
+		var expected := 0
+		for id: String in (gs.state["metals"] as Dictionary):
+			expected += int(market.value_of(gs, id, float(gs.state["metals"][id])))
 		await d.click_bench(yard.get("view"), "all")
 		await d.wait(3.0)
 		if int(gs.state["money"]) == money and not (gs.state["metals"] as Dictionary).is_empty():
@@ -967,6 +1007,8 @@ func _seg_day() -> void:
 			log.shortcut("scrapyard: sold by call")
 			yard.call("sell_everything")
 		log.note("scrapyard paid %d rub" % (int(gs.state["money"]) - money))
+		if expected <= 0 or int(gs.state["money"]) - money != expected or not (gs.state["metals"] as Dictionary).is_empty():
+			await _mark("skup: zapłacił %d rub, cennik dawał %d, zostało metali: %s" % [int(gs.state["money"]) - money, expected, gs.state["metals"]])
 		await _leave_screen("skup")
 	var lomb: Node = await _phone(1, "lombard")
 	if lomb != null:
@@ -974,9 +1016,10 @@ func _seg_day() -> void:
 		var money2: int = gs.state["money"]
 		for e: Dictionary in load("res://scripts/lombard_logic.gd").valuables(gs):
 			var before_sale: int = gs.state["money"]
+			var held: int = gs.count_item(String(e["item"]))
 			await d.click_bench(lomb.get("view"), String(e["item"]))
 			await d.wait(1.5)
-			if int(gs.state["money"]) == before_sale:
+			if int(gs.state["money"]) <= before_sale or gs.count_item(String(e["item"])) != held - 1:
 				await _mark("lombard: klik w '%s' nie sprzedał" % e["item"])
 		log.note("pawnshop paid %d rub for valuables" % (int(gs.state["money"]) - money2))
 		await _leave_screen("lombard")
@@ -989,7 +1032,7 @@ func _seg_day() -> void:
 			var can_buy: bool = kiosk.stock(gs, id) > 0 and money3 >= kiosk.price(id)
 			await d.click_bench(shop.get("view"), id)
 			await d.wait(0.5)
-			if can_buy and int(gs.state["money"]) == money3:
+			if can_buy and money3 - int(gs.state["money"]) != int(kiosk.price(id)):
 				await _mark("kiosk: klik w '%s' nie sprzedał, choć stać" % id)
 			log.note("kiosk: clicked %s, paid %d rub (had %d)" % [id, money3 - int(gs.state["money"]), money3])
 			await d.wait(2.0)
@@ -1080,8 +1123,13 @@ func _seg_raid2() -> void:
 		d.player.get("health").call("hurt", "legs", 40.0) if d.player.get("health").has_method("hurt") else null
 	if not (gs.state["bag"] as Array).has("bandage"):
 		log.note("no bandage in the bag (bought ones lie in the stash, not in the bag)")
+	var hp0 := _hp()
+	var rolls: int = (gs.state["bag"] as Array).count("bandage")
 	await d.press(KEY_H)
 	await d.wait(6.0)
+	log.note("bandage: hp %.0f -> %.0f, bandages in the bag %d -> %d" % [hp0, _hp(), rolls, (gs.state["bag"] as Array).count("bandage")])
+	if _hp() <= hp0 or (gs.state["bag"] as Array).count("bandage") != rolls - 1:
+		await _mark("H nie opatrzył: zdrowie %.0f -> %.0f, bandaży w torbie %d" % [hp0, _hp(), rolls])
 	await _go_home("pgr")
 	_done(_at_home(), "nie wrócił do domu z PGR")
 
@@ -1117,6 +1165,7 @@ func _seg_raid3() -> void:
 		var it := d.find_it(car)
 		if await d.approach(it, 1.0):
 			log.note("car %d says '%s'" % [n + 1, it.get("prompt_text")])
+			var held: int = (gs.state["bag"] as Array).count("catalytic_converter")
 			await d.press(KEY_E)
 			await d.wait(2.5)
 			log.note("under the car: state %s" % car.get("state"))
@@ -1130,6 +1179,8 @@ func _seg_raid3() -> void:
 			cuts += 1 if car.get("cut_done") else 0
 			if not car.get("cut_done"):
 				await _mark("auto %d: nie udało się odciąć katalizatora" % (n + 1))
+			if (gs.state["bag"] as Array).count("catalytic_converter") != held + 1:
+				await _mark("auto %d: katalizator nie trafił do torby" % (n + 1))
 			log.note("cut done: %s after %.0f s of holding E, state %s, bag %.1f kg" % [car.get("cut_done"), t, car.get("state"), gs.bag_weight()])
 			if String(car.get("state")) != "idle":
 				await d.esc()
@@ -1154,16 +1205,23 @@ func _seg_after() -> void:
 	if (gs.state["bag"] as Array).size() > 0:
 		if await _open("Stash", 1.6):
 			await d.wait(2.0)
+			var pieces := _pieces()
+			var carried: int = (gs.state["bag"] as Array).size()
 			await _stash_bag(_n("Stash").get("view"))
+			if not (gs.state["bag"] as Array).is_empty() or _pieces() != pieces + carried:
+				await _mark("szafa: torba (%d szt.) nie trafiła na półki (%d -> %d)" % [carried, pieces, _pieces()])
 			await _leave_screen("szafa")
 	_state("converter at home")
 	var lomb: Node = await _phone(1, "lombard")
 	if lomb != null:
 		var money: int = gs.state["money"]
-		if gs.count_item("catalytic_converter") >= 2:
+		var cats: int = gs.count_item("catalytic_converter")
+		if cats < 2:   # the two cut at the car park
+			await _mark("w domu jest %d katalizatorów zamiast 2" % cats)
+		if cats > 0:
 			await d.click_bench(lomb.get("view"), "catalytic_converter")
 			await d.wait(2.0)
-			if int(gs.state["money"]) == money:
+			if int(gs.state["money"]) <= money or gs.count_item("catalytic_converter") != cats - 1:
 				await _mark("lombard: klik w katalizator nie sprzedał")
 		log.note("pawnshop: a converter for %d rub" % (int(gs.state["money"]) - money))
 		await _leave_screen("lombard")
