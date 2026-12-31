@@ -863,7 +863,7 @@ func _run() -> void:
 	print("19. OK: stopped past a 5, 8 or 12 cm thing: W (and W with a turn) goes on and S goes back from every place")
 
 	# 20. Starting close to a lying paling (12 and 13 cm, 0.5 m), the front wheel already over or past it: W takes the
-	# bike over from every place, and so does an approach at any speed from 0.5 m/s up.
+	# bike over from every place, and so does an approach at any speed from 0.15 m/s up.
 	var short := 0
 	for high: float in [0.12, 0.13]:
 		var stayed: Array[String] = []
@@ -876,16 +876,31 @@ func _run() -> void:
 			if _player.global_position.z > FAR_Z:
 				stayed.append("%.2f" % before)
 		var slow: Array[String] = []
+		# (A crawl too: there the bike hangs on the paling's edge for many ticks, and only that shows a lost start.)
+		for v: float in [0.15, 0.3]:
+			for i in 2:
+				if not await _ride_at(high, 0.5, v, 1.6 + 0.137 * i):
+					slow.append("%.2f m/s from %.2f" % [v, 1.6 + 0.137 * i])
 		for v: float in [0.5, 1.0, 2.0, 3.0, 4.0, 5.5]:
 			for i in 5:
 				if not await _ride_at(high, 0.5, v, 2.0 + 0.137 * i):
 					slow.append("%.1f m/s from %.2f" % [v, 2.0 + 0.137 * i])
-		short += stayed.size() + slow.size()
-		print("20. a %.0f cm paling: from rest 0.05..0.95 m before it, did not get over: %d/30 [%s]; approaches at 0.5..5.5 m/s that stopped: %d/30 [%s]" % [
+		# And with the body's round foot on the far edge, the thing just left behind: there the start is lost if the
+		# tyre is pressed down harder than the speed allows.
+		var hung: Array[String] = []
+		for i in 11:
+			var past := 0.2 + 0.01 * i
+			await _stop_past(high, past, "hand")
+			if await _go([KEY_W]) < 0.5:
+				hung.append("%.2f" % past)
+		if not hung.is_empty():
+			print("20. a %.0f cm paling: W did not go on from %s m past it" % [high * 100.0, ", ".join(hung)])
+		short += stayed.size() + slow.size() + hung.size()
+		print("20. a %.0f cm paling: from rest 0.05..0.95 m before it, did not get over: %d/30 [%s]; approaches at 0.15..5.5 m/s that stopped: %d/34 [%s]" % [
 				high * 100.0, stayed.size(), ", ".join(stayed), slow.size(), ", ".join(slow)])
 	if short > 0:
 		return _fail("20. stopped by a 12 or 13 cm paling %d times" % short)
-	print("20. OK: a 12 or 13 cm paling is ridden over from rest close to it and at 0.5 m/s and up")
+	print("20. OK: a 12 or 13 cm paling is ridden over from rest close to it and at 0.15 m/s and up")
 
 	# 21. The limit: a thing of rollOverM (13 cm) is ridden over, one a centimetre higher stops the front wheel at it,
 	# with no hop and no climbing onto it bit by bit, W held on. Backing up, the same goes for the rider's end.
