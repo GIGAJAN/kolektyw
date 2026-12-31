@@ -3,8 +3,8 @@
 #   python godot/tools/quiet.py --fixed-fps 60 --resolution 1280x720 -s res://tools/bike_hands_shot.gd -- <folder, full path> [straight]
 # Writes <folder>/bike_hands_walk_ref.png (on foot at the same spot: the walking torch hand, to compare with),
 # bike_hands_straight.png (riding, the mouse left level: the gaze rests BIKE.restPitchDeg lower by itself, as in all of
-# these), bike_hands_glance.png (the mouse 10 degrees down), bike_hands_down.png (the view 45 degrees down), bike_hands_side.png
-# (the head turned 90 degrees left, 20 down), bike_hands_turn.png (in a leaning left turn), bike_hands_lock_left.png and
+# these), bike_hands_glance.png (the mouse 10 degrees down), bike_hands_down.png (the view 45 degrees down), bike_hands_side_left.png
+# and bike_hands_side_right.png (the head turned 80 degrees each way, the mouse 25 down), bike_hands_lookback.png (a crouch key held), bike_hands_turn.png (in a leaning left turn), bike_hands_lock_left.png and
 # bike_hands_lock_right.png (walking pace, the bar hard over, the default view). With `straight` only the first two.
 # Also prints how bright the skin of the hand is in the first two (mean luminance 0-255 of the pixels where a hand is
 # drawn and not cloth: the picture is taken again with the skin painted flat, then black: where the two differ is skin).
@@ -119,10 +119,18 @@ func _rest_of_the_ride(folder: String, bike: Node) -> void:
 	bike.set("pitch", deg_to_rad(-36.0))
 	await _frames(4)
 	await _save(folder + "/bike_hands_down.png")
-	bike.set("pitch", deg_to_rad(-20.0))
-	bike.set("head_yaw", deg_to_rad(90.0))
-	await _frames(4)
-	await _save(folder + "/bike_hands_side.png")
+	bike.set("pitch", deg_to_rad(-25.0))
+	for side: String in ["left", "right"]:
+		bike.set("head_yaw", deg_to_rad(80.0 if side == "left" else -80.0))
+		await _frames(4)
+		await _save("%s/bike_hands_side_%s.png" % [folder, side])
+	bike.set("pitch", 0.0)
+	bike.set("head_yaw", 0.0)
+	Input.action_press("crouch_hold")
+	await _frames(90)
+	await _save(folder + "/bike_hands_lookback.png")
+	Input.action_release("crouch_hold")
+	await _frames(90)
 	bike.set("pitch", 0.0)
 	bike.set("head_yaw", 0.0)
 	Input.action_press("move_left")

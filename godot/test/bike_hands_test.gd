@@ -38,7 +38,7 @@ const SLANT_DEG := 25.0        # the forearms on the screen, from upright
 const FIST := [0.085, 0.10]    # metres across the knuckles
 const AIM_DEG := 2.0
 # What was built: two of the pack's hands and forearms with their sleeves 2224, the torch on the bar 304, its strap 56.
-const MAX_TRIANGLES := 2600
+const MAX_TRIANGLES := 2850
 
 var _world: Node3D
 var _player: CharacterBody3D
@@ -166,6 +166,21 @@ func _closed(cloth: PackedVector3Array) -> int:
 			var edge := [k[e], k[(e + 1) % 3]] if k[e] < k[(e + 1) % 3] else [k[(e + 1) % 3], k[e]]
 			edges[edge] = int(edges.get(edge, 0)) + 1
 	return edges.values().filter(func(n: int) -> bool: return n == 1).size()
+
+# How thick the cloth is round the line through `at` along `along`, within `near` metres of there: [mean radius, narrowest / widest].
+func _thick(cloth: PackedVector3Array, at: Vector3, along: Vector3, near: float) -> Array:
+	var sum := 0.0
+	var n := 0
+	var least := INF
+	var most := 0.0
+	for p in cloth:
+		if absf((p - at).dot(along)) < near and p.distance_to(at) < 0.12:   # not the rest of the arm
+			var r := (p - at).slide(along).length()
+			sum += r
+			n += 1
+			least = minf(least, r)
+			most = maxf(most, r)
+	return [sum / maxi(n, 1), least / maxf(most, 0.0001)]
 
 func _check() -> String:
 	_world = Node3D.new()
@@ -346,18 +361,36 @@ func _check() -> String:
 			return "the %s forearm stands %.0f degrees from upright on the screen" % [["right", "left"][i], slant]
 		if seen > 0 or open != Arms.Sleeve.SIDES:
 			return "the end of the %s sleeve shows, or it is open" % ["right", "left"][i]
-	# looking down at your arms, as far as the head goes: their closed ends stay out of the picture
-	for down: float in [30.0, 45.0, 60.0, 89.0]:
-		_bike.set("pitch", deg_to_rad(-down))
-		await _frames(2)
-		bar.call("turn", 0.0)
+	# the upper arm, up to the shoulder: a grown man's, thicker at the shoulder, closed; whatever the bar does
+	var eye := Vector3(-float(_bike.cfg["seatBackM"]), float(_bike.cfg["eyeHeight"]), 0.0)
+	for turn_deg: float in [0.0, LOCK, -LOCK]:
+		bar.call("turn", deg_to_rad(turn_deg))
 		hands.call("follow")
 		for i in 2:
+			var ends: Array = arms.call("upper_arm", i)
+			var long: float = (ends[0] as Vector3).distance_to(ends[1])
 			var cloth: PackedVector3Array = (arms.call("lying", i) as Dictionary)["cloth"]
-			for p in cloth.slice(cloth.size() - Arms.Sleeve.SIDES * 6):
-				if cam.is_position_in_frustum(model.global_transform * p):
-					return "looking %.0f degrees down the end of the %s sleeve shows" % [down, ["right", "left"][i]]
-	print("looking 30, 45, 60 and 89 deg down: no sleeve's end in the picture")
+			var up: Vector3 = ((ends[1] as Vector3) - (ends[0] as Vector3)).normalized()
+			var line: Array = arms.call("forearm", i)
+			var at_shoulder := _thick(cloth, ends[1], up, 0.02)
+			var at_elbow := _thick(cloth, (ends[0] as Vector3) + up * 0.12, up, 0.02)
+			var fore: Vector3 = ((line[1] as Vector3) - (line[0] as Vector3)).normalized()
+			var forearm := _thick(cloth, (line[0] as Vector3) + fore * 0.20, fore, 0.03)
+			var nearest := INF
+			for p in cloth:
+				nearest = minf(nearest, p.distance_to(eye))
+			print("bar %+.0f, %s upper arm: %.3f m long; radius %.3f m at the shoulder, %.3f above the elbow, forearm sleeve %.3f; %d open edges (the cuff's mouth has %d); no cloth nearer than %.2f m to the eyes" % [
+					turn_deg, ["right", "left"][i], long, at_shoulder[0], at_elbow[0], forearm[0], _closed(cloth), Arms.Sleeve.SIDES, nearest])
+			if long < 0.27 or long > 0.33:
+				return "the upper arm is %.3f m long" % long
+			if at_shoulder[0] <= forearm[0] or at_shoulder[0] < 0.055 or at_shoulder[0] > 0.065 or at_shoulder[1] < 0.9:
+				return "the shoulder is %.3f m in radius (forearm %.3f), %.2f as flat as wide" % [at_shoulder[0], forearm[0], at_shoulder[1]]
+			if _closed(cloth) != Arms.Sleeve.SIDES:
+				return "the shoulder is open"
+			if nearest < 0.15:
+				return "the cloth is %.2f m from the eyes" % nearest
+	bar.call("turn", 0.0)
+	hands.call("follow")
 	_bike.set("pitch", 0.0)
 	await _frames(2)
 	# leaning, the arms go with the bike: they are its children
