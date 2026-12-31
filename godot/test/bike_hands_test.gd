@@ -26,7 +26,7 @@ const WRIST_DEG := [20.0, 40.0]   # the bar straight, the bar hard over
 # view's fist round the torch measures 149, 161, 145 and 117 degrees (the finger is no longer), so less than this is an open hand.
 const CLOSED_DEG := [147.0, 159.0, 143.0, 115.0]
 const MIDDLE := 0.002          # metres: the four fingers may sit this far off the middle of the rubber
-const RUBBER := 0.010          # metres of rubber wanted on both sides of them: printed, the grips are too short for it
+const RUBBER := 0.008          # metres of rubber that show on both sides of them, at least
 const LOCK := 35.0
 const SLANT_DEG := 25.0        # the forearms on the screen, from upright
 const FIST := [0.085, 0.10]    # metres across the knuckles
@@ -226,14 +226,16 @@ func _check() -> String:
 			var wrap: Array = closed["wrap"]
 			var beyond: Array = closed["beyond"]
 			var long: float = (grips[i][0][0] as Vector3).distance_to(grips[i][2][0])
-			print("%s: from the knuckle to the tip the fingers go %.0f, %.0f, %.0f, %.0f deg round the grip (at least %.0f, %.0f, %.0f, %.0f), the tips %s; the grip is %.1f mm long, the four fingers %.1f mm wide: rubber past the index finger %.1f mm, past the little finger %.1f mm (for %.0f mm each it would have to be %.0f mm long)" % (
+			print("%s: from the knuckle to the tip the fingers go %.0f, %.0f, %.0f, %.0f deg round the grip (at least %.0f, %.0f, %.0f, %.0f), the tips %s; the grip is %.1f mm long, the four fingers %.1f mm wide: rubber past the index finger %.1f mm, past the little finger %.1f mm (at least %.0f)" % (
 					[who] + wrap + CLOSED_DEG + ["on the far side" if closed["far_side"] else "NOT ON THE FAR SIDE", long * 1000.0, (long - beyond[0] - beyond[1]) * 1000.0,
-					beyond[0] * 1000.0, beyond[1] * 1000.0, RUBBER * 1000.0, (long - beyond[0] - beyond[1] + 2.0 * RUBBER) * 1000.0]))
+					beyond[0] * 1000.0, beyond[1] * 1000.0, RUBBER * 1000.0]))
 			for f in 4:
 				if wrap[f] < CLOSED_DEG[f] or not closed["far_side"]:
 					return "%s is open: finger %d goes %.0f degrees round the grip, the walking fist at least %.0f" % [who, f + 1, wrap[f], CLOSED_DEG[f]]
 			if absf(beyond[0] - beyond[1]) > MIDDLE * 2.0:
 				return "%s is not in the middle of the grip" % who
+			if minf(beyond[0], beyond[1]) < RUBBER:
+				return "%s covers the end of the grip: %.1f mm of rubber left" % [who, minf(beyond[0], beyond[1]) * 1000.0]
 			if hold["inside"] > 0 or hold["gap"] > GAP or hold["round"] < WRAP_DEG:
 				return "%s does not hold the grip" % who
 			if wrist > most:

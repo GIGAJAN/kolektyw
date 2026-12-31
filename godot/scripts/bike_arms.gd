@@ -14,11 +14,9 @@ extends Skeleton3D
 
 const Sleeve := preload("res://scripts/fp_sleeve.gd")
 const GameData := preload("res://scripts/game_data.gd")
+const Bike := preload("res://scripts/folding_bike.gd")
 const MODEL := "res://props/fp_arms/arms_rig.glb"
 const TEXTURE := "res://props/fp_arms/arms_grimy.png"
-# The grips of the bar as folding_bike.gd _bar builds them: [inner end, outer end]. The left one has slid half off.
-const GRIP_R := [Vector3(0.216, 1.0225, 0.229), Vector3(0.13, 1.02, 0.27)]
-const GRIP_L := [Vector3(0.204648, 1.02145, -0.234412), Vector3(0.1214, 1.01375, -0.2741)]
 # The cloth past the walking sleeve's end: [metres from the wrist, how far off the arm, how far the fold sags to one side].
 # It runs on past the eyes, so that its closed end is behind you however far you look down at your arms.
 const MORE := [[0.31, 0.014, 0.008], [0.345, 0.030, 0.011], [0.385, 0.010, 0.009], [0.44, 0.027, 0.012], [0.50, 0.009, 0.009],
@@ -134,7 +132,7 @@ func fingers(side: int) -> Array:
 	return (_arm()["fingers"] as Array).map(func(f: Array) -> Array: return [to * (f[0] as PackedVector3Array), to * (f[1] as PackedVector3Array), to * (f[2] as PackedVector3Array)])
 
 static func grip(side: int) -> Array:
-	return GRIP_R if side == 0 else GRIP_L
+	return Bike.GRIP_R if side == 0 else Bike.GRIP_L
 
 static func _v3(a: Array) -> Vector3:
 	return Vector3(a[0], a[1], a[2])
