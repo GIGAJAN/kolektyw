@@ -161,7 +161,7 @@
     "swingsDeg": [0.0, 2.0, -2.0, 4.0, -4.0, 6.0, -6.0, 8.0, -8.0],
     "_swingsDeg": "A cart pose that is not free is tried swung about the hook by these, the nearest first (#1185).",
     "widerDeg": [10.0, -10.0, 12.0, -12.0, 14.0, -14.0, 16.0, -16.0],
-    "_widerDeg": "... and by these too when riding the other way was refused just before: for getting free of what it is caught on.",
+    "_widerDeg": "... and by these too once the cart could not follow wideAfterTicks ticks in a row, until it rolls freely again: for getting free of what it is caught on.",
     "fineDeg": [0.3, -0.3, 0.6, -0.6, 1.0, -1.0],
     "_fineDeg": "Backing up, where the cart cannot go back as it stands (a post at a corner), it is first tried nudged about the hook by these: the hand on the drawbar. No knock and no speed lost, unlike a swing.",
     "wideAfterTicks": 10,
@@ -170,8 +170,6 @@
     "_handleBox": "On the hook the space between the cart's box and the rider must be free as well as the box itself: metres, in the cart's own frame (x across, y up, z towards the hook). As wide as the box, from just above what is ridden over (0.15) up to the handle (0.95), from the box's front (0.5) to the rider's back (0.85). Else a post or a stump could come to stand between the rider and the cart, and then neither way is free: the box meets it going forward, the rider's back going backward.",
     "limitBackDeg": 0.5,
     "_limitBackDeg": "Dragged round at the fold limit (only while getting free), the drawbar is held this far inside the limit.",
-    "freeStepM": 0.02,
-    "_freeStepM": "After a tick is taken back, a step this long the other way is tried: if that is not free either, the wider search is switched on for that way.",
     "pairM": 3.0,
     "_pairM": "Metres: a low thing the bike has just paid for (rollOverKeep) is the same thing when the cart reaches it within this distance.",
     "rolledM": 0.001,
@@ -190,7 +188,8 @@
       "hitch": "Podczep wózek",
       "unhitch": "Odczep wózek",
       "noRoom": "Za rowerem nie ma miejsca na wózek.",
-      "noRoomOff": "Nie ma jak odczepić: za wózkiem ciasno."
+      "noRoomOff": "Nie ma jak odczepić: za wózkiem ciasno.",
+      "stuckOff": "Tu wózek utknie. Zjedź niżej."
     }
   },
   "LAMP": {

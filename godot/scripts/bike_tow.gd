@@ -44,20 +44,23 @@ static func hitch(to_bike: Node3D, the_cart: CharacterBody3D, player: CharacterB
 	tow.cfg = data()
 	tow.bike = to_bike
 	tow.cart = the_cart
+	# Its place behind the bike is judged by the step it takes on the hook, so that a cart left standing on a low
+	# thing, which the hands cannot move, can always be fetched with the bike.
+	tow._own_cfg = the_cart.get("cfg")
+	var towed: Dictionary = tow._own_cfg.duplicate()   # never into the GameData cache
+	towed["maxStepM"] = float(to_bike.get("cfg")["rollOverM"])
+	the_cart.set("cfg", towed)
 	var ahead: Vector3 = to_bike.call("ahead")
 	var pose: Array = tow._pose(tow.hitch_point(), ahead)
 	var at: Variant = tow._valid(player, pose[0], pose[1])
 	if at == null:
+		the_cart.set("cfg", tow._own_cfg)
 		to_bike.call("_note", String(tow.cfg["text"]["noRoom"]))
 		return null
 	the_cart.call("release")
 	the_cart.global_position = at
 	the_cart.rotation.y = pose[1]
 	the_cart.set("hitch", to_bike)
-	tow._own_cfg = the_cart.get("cfg")
-	var towed: Dictionary = tow._own_cfg.duplicate()   # never into the GameData cache
-	towed["maxStepM"] = float(to_bike.get("cfg")["rollOverM"])
-	the_cart.set("cfg", towed)
 	tow.view.start(the_cart, float(to_bike.get("cfg")["ground"]["viewDropMaxM"]))
 	tow.link = HitchArt.link(to_bike.get("look") as Node3D, the_cart)
 	(the_cart.get_node("Handle") as Node).set("prompt_text", String(tow.cfg["text"]["unhitch"]))
@@ -77,6 +80,9 @@ func release(player: CharacterBody3D) -> bool:
 	var back := -cart.global_basis.z * float(cfg["unhitchBackM"])
 	var at: Variant = _valid(player, cart.global_position + back, cart.rotation.y)
 	var stand: Vector3 = cart.call("handle_spot") + back
+	if at != null and _stuck_by_hand(player, at, cart.rotation.y):
+		bike.call("_note", String(cfg["text"]["stuckOff"]))
+		return false
 	if at == null or not _fits(player, stand, [cart.get_rid()]):
 		bike.call("_note", String(cfg["text"]["noRoomOff"]))
 		return false
@@ -85,6 +91,18 @@ func release(player: CharacterBody3D) -> bool:
 	drop()
 	cart.call("_changed")   # it rolled back: saved (and told to friends) where it stands now, not where it hung
 	return true
+
+# Would the hands, with their lower step, be unable to move the cart from `at`: astraddle something too high for them,
+# or up on a thing above where the one unhitching stands?
+func _stuck_by_hand(player: CharacterBody3D, at: Vector3, yaw: float) -> bool:
+	var towed: Dictionary = cart.get("cfg")
+	var was := cart.global_position
+	cart.set("cfg", _own_cfg)
+	cart.global_position = at   # _ground also measures from where the cart is: only the place itself is asked about
+	var floor_y: Variant = cart.call("_ground", player, at, yaw)
+	cart.global_position = was
+	cart.set("cfg", towed)
+	return floor_y == null or float(floor_y) - player.global_position.y > float(_own_cfg["maxStepM"])
 
 # The link is gone; the cart stays where it is.
 func drop() -> void:
