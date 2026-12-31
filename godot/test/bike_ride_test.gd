@@ -2,8 +2,8 @@
 # speeds, the circle and the lean at cruise, the tight circle at walking pace, braking, the wall, getting off and on, the head;
 # and how it meets things (#1183, scripts/bike_ground.gd): squarely and at a glance, while leaning, low things and a kerb;
 # ramps it rides and one too steep, and a slanted thing it must not come to rest on (#1185).
-#   godot --headless --path godot -s res://test/bike_ride_test.gd --fixed-fps 60 [-- part=a | part=b]
-# The check on GitHub runs it as two halves side by side (part=a: checks 1-18, part=b: 19-23): in one piece it ran
+#   godot --headless --path godot -s res://test/bike_ride_test.gd --fixed-fps 60 [-- part=a | b | c | d]
+# The check on GitHub runs it in four parts side by side (part=a: checks 1-18, b: 19-21, c: 22, d: 23): in one piece it ran
 # past the runner's time limit there. Without `part` all checks run.
 # Prints the measured numbers and "BIKE RIDE OK" (exit 0) or "BIKE RIDE FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -22,7 +22,7 @@ var _head: Node3D
 var _bike: Node3D
 var _cfg: Dictionary
 var _failed := false
-var _part := ""   # "a" = checks 1-18, "b" = checks 19-23, "" = all of them
+var _part := ""   # "a" = checks 1-18, "b" = 19-21, "c" = 22, "d" = 23, "" = all of them
 
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://save.json")
@@ -427,6 +427,12 @@ func _run() -> void:
 	_cfg = GameData.load_data("bike")["BIKE"]
 	if _part == "b":
 		await _low_things()
+		return _done()
+	if _part == "c":
+		await _check_after_low()
+		return _done()
+	if _part == "d":
+		await _check_between_palings()
 		return _done()
 	var cruise := float(_cfg["cruiseSpeed"])
 	var sprint := float(_cfg["sprintSpeed"])
@@ -846,6 +852,10 @@ func _run() -> void:
 
 	if _part != "a":
 		await _low_things()
+		if not _failed:
+			await _check_after_low()
+		if not _failed:
+			await _check_between_palings()
 	_done()
 
 func _done() -> void:
@@ -854,7 +864,7 @@ func _done() -> void:
 		print("BIKE RIDE OK")
 		quit(0)
 
-# Checks 19-23: low things, one and two in a row (hundreds of rides: the slow half, `part=b`).
+# Checks 19-21: one low thing (hundreds of rides; 22 and 23, two things in a row, are parts c and d).
 func _low_things() -> void:
 	# 19. Stopped just past a lying thing (the body 3-25 cm beyond its far edge, resting on it or on the floor): W goes on,
 	# with A or D too, and S goes back. (It froze there: only S moved it.)
@@ -946,6 +956,3 @@ func _low_things() -> void:
 	if wrong.size() > 0:
 		return _fail("21. the %.0f cm limit: %d wrong: %s" % [limit_h * 100.0, wrong.size(), "; ".join(wrong)])
 	print("21. OK: %.0f cm is ridden over at 1, 3.8 and 5.5 m/s, %.0f cm stops the front wheel there (rose at most 2 cm), and the rider backing into it stays on the ground" % [limit_h * 100.0, (limit_h + 0.01) * 100.0])
-	await _check_after_low()
-	if not _failed:
-		await _check_between_palings()

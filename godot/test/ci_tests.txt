@@ -23,6 +23,8 @@ res://test/cart_test.gd --fixed-fps 60 | CART OK | script
 res://test/cart_rattle_test.gd --fixed-fps 60 | CART RATTLE OK | script
 res://test/bike_ride_test.gd --fixed-fps 60 -- part=a | BIKE RIDE OK | all
 res://test/bike_ride_test.gd --fixed-fps 60 -- part=b | BIKE RIDE OK | all
+res://test/bike_ride_test.gd --fixed-fps 60 -- part=c | BIKE RIDE OK | all
+res://test/bike_ride_test.gd --fixed-fps 60 -- part=d | BIKE RIDE OK | all
 res://test/bike_cart_test.gd --fixed-fps 60 | BIKE CART OK | all
 res://test/bike_cart_blend_test.gd --fixed-fps 144 | BIKE CART BLEND OK | all
 res://test/bike_view_smooth_test.gd --fixed-fps 144 | BIKE VIEW OK | all
