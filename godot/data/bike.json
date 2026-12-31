@@ -260,7 +260,11 @@
     "stillSpeed": 0.3,
     "_stillSpeed": "m/s: slower than this the friend's bike stands upright and its cranks are still.",
     "settleS": 0.4,
-    "_settleS": "Seconds after he gets on in which the figure is still gliding into the saddle: no lean, no wheels."
+    "_settleS": "Seconds after he gets on in which the figure is still gliding into the saddle: no lean, no wheels.",
+    "cartCorrectM": 0.4,
+    "_cartCorrectM": "A cart towed by a friend is drawn from the bike seen (scripts/bike_tow_remote.gd). When its drawbar and the one the friend's game reports put the axle this many metres apart (it rounded a wall differently) ...",
+    "cartCorrectS": 0.5,
+    "_cartCorrectS": "... for longer than these seconds, the drawn cart is eased over to the reported one."
   },
   "WHEELS": {
     "_comment": "What turns on the bike you ride (#1178, scripts/bike_front.gd, wheel_spin.gd). The wheels turn by the ground that passes under them over their radius (0.255 m, from the model). Test: test/wheel_spin_test.gd.",

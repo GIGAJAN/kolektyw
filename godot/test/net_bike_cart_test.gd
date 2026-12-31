@@ -392,7 +392,7 @@ func _seated(rider: Dictionary, watcher: Dictionary) -> bool:
 		var figure := watcher["net"].get_node("NetView").avatars.get(id) as NetAvatar
 		return int(_bike(watcher).get("remote").get("rider")) == id and figure != null and figure.riding)
 
-# f (d, e): hitched, a 5 s slalom, a stop, getting off, unhitching.
+# f, d, e: hitched, a 5 s slalom, a stop, getting off, unhitching.
 func _part_ride(rider: Dictionary, watcher: Dictionary) -> void:
 	var h: Dictionary = _sides[0]
 	var who := "host rides" if rider == h else "guest rides"
@@ -404,42 +404,106 @@ func _part_ride(rider: Dictionary, watcher: Dictionary) -> void:
 	await _ticks(20)
 	_check(_bike(rider).call("mount", player), "f: %s: cannot get on: %s" % [who, _bike(rider).get("last_note")])
 	_check(await _seated(rider, watcher), "f: %s: the other never saw him on the bike" % who)
+	await _ticks(2)
 	var from := _cart(rider).global_position
-	var worst := 0.0
+	var worst := 0.0          # f: the other's cart body from the rider's
 	var total := 0.0
+	var seen_worst := 0.0     # d: the other's drawn cart from the rider's true one
+	var seen_total := 0.0
+	var hook_worst := 0.0     # d: the drawn handle from the hook of the drawn bike
+	var eye_worst := 0.0      # d: the link's eye from the pin on the drawn bike's bracket
+	var bar_gone := 0
 	var top := 0.0
 	var frames := 0
-	for t in 300 + 120:
+	var look := _cart(watcher).get("_look") as Node3D
+	var wheels := look.get_node("Wheels")
+	var turned := {"L": 0.0, "R": 0.0}
+	var covered := {"L": 0.0, "R": 0.0}
+	var angle := {"L": wheels.get("spins")["L"].angle, "R": wheels.get("spins")["R"].angle}
+	var spot := {"L": wheels.call("_spot", look, "L"), "R": wheels.call("_spot", look, "R")}
+	var stopped_at := -1   # e: the frame the rider came to a stand, and the frame the two agreed from then on
+	var agreed_at := -1
+	for t in 300 + 150:
 		if t < 300:
 			_keys(["move_forward", "move_left" if ((t + 37) / 75) % 2 == 0 else "move_right"])
 		else:
 			_keys(["move_back"] if float(_bike(rider).get("speed")) > 0.05 else [])
 		await process_frame
+		frames += 1
+		top = maxf(top, float(_bike(rider).get("speed")))
 		var apart := _cart(watcher).global_position.distance_to(_cart(rider).global_position)
 		worst = maxf(worst, apart)
 		total += apart
-		frames += 1
-		top = maxf(top, float(_bike(rider).get("speed")))
+		if t >= 300 and stopped_at < 0 and absf(float(_bike(rider).get("speed"))) <= 0.05:
+			stopped_at = t
+		if stopped_at >= 0:
+			var d := _apart(rider, watcher)
+			if d[0] >= 0.02 or d[1] >= 1.0:
+				agreed_at = -1
+			elif agreed_at < 0:
+				agreed_at = t
+		var seen := look.global_position.distance_to(_cart(rider).global_position)
+		seen_worst = maxf(seen_worst, seen)
+		seen_total += seen
+		var tow: RefCounted = _bike(watcher).get("tow")
+		var moving := float(_bike(watcher).get("remote").get("speed")) > 0.5
+		if moving:
+			var handle: Vector3 = look.global_transform * Vector3(0.0, 0.0, 1.1)
+			var hook: Vector3 = tow.call("hitch_point")
+			hook_worst = maxf(hook_worst, Vector2(handle.x - hook.x, handle.z - hook.z).length())
+			var pin := (_bike(watcher).get("look") as Node3D).get_node("Look/Hitch/Pin") as Node3D
+			var ends: Array = tow.get("link").call("ends")
+			eye_worst = maxf(eye_worst, (ends[0] as Vector3).distance_to(pin.global_position))
+			if not _bar(watcher):
+				bar_gone += 1
+		for side: String in ["L", "R"]:
+			var now: float = wheels.get("spins")[side].angle
+			var at: Vector3 = wheels.call("_spot", look, side)
+			turned[side] += absf(now - angle[side])
+			covered[side] += at.distance_to(spot[side])
+			angle[side] = now
+			spot[side] = at
 	_keys([])
 	var went := _cart(rider).global_position.distance_to(from)
 	_check(worst < 0.6 and top > 2.5 and went > 5.0, "f: %s: up to %.2f m/s, %.1f m from the start, the other's cart body up to %.3f m off" % [who, top, went, worst])
 	print("OK: f: %s: %.2f m/s, the other's own cart body is at most %.3f m (mean %.3f) from the rider's" % [who, top, worst, total / frames])
+	_check(hook_worst < 0.05 and eye_worst < 0.05 and bar_gone == 0 and seen_worst < 0.6,
+			"d: %s: handle %.3f m from the hook, eye %.3f m from the pin, bar gone %d frames, drawn cart up to %.3f m from the true one" % [who, hook_worst, eye_worst, bar_gone, seen_worst])
+	print("OK: d: %s: drawn handle at most %.4f m from the drawn bike's hook, link eye %.4f m from the pin, bar seen every moving frame; drawn cart at most %.3f m (mean %.3f) from the rider's" % [
+			who, hook_worst, eye_worst, seen_worst, seen_total / frames])
+	for side: String in ["L", "R"]:
+		var due: float = covered[side] / float(load("res://scripts/scrap_cart_art.gd").WHEEL_R)
+		_check(covered[side] > 5.0 and absf(turned[side] - due) <= due * 0.1, "d: %s: wheel %s turned %.2f rad for %.2f m (%.2f due)" % [who, side, turned[side], covered[side], due])
+		print("OK: d: %s: wheel %s covered %.2f m, turned %.2f rad = %.2f due (%.1f %% off)" % [who, side, covered[side], turned[side], due, absf(turned[side] - due) / due * 100.0])
 	_check(_hooked(h) and _hooked(watcher), "f: %s: not hitched any more after the ride" % who)
-	await _ticks(90)
-	_same(rider, watcher, "f: %s, stopped" % who)
+	_check(stopped_at >= 0 and agreed_at >= 0 and agreed_at - stopped_at <= 90, "e: %s: stood at frame %d, agreed at %d" % [who, stopped_at, agreed_at])
+	print("OK: e: %s: both screens agree %.2f s after the rider stands" % [who, (agreed_at - stopped_at) / 60.0])
+	_same(rider, watcher, "e: %s, stopped" % who)
 	_check(_bike(rider).call("dismount"), "f: %s: cannot get off: %s" % [who, _bike(rider).get("last_note")])
 	await _until(func(): return int(_bike(watcher).get("remote").get("rider")) == 0)
-	await _ticks(60)
-	_same(rider, watcher, "f: %s, got off" % who)
+	await _within(rider, watcher, "%s, got off" % who)
 	_check(_bar(rider) and _bar(watcher), "f: %s: the bar on the standing bike: %s / %s" % [who, _bar(rider), _bar(watcher)])
 	_stand_at(rider, 0.9)
 	await _ticks(3)
 	_cart(rider).call("_on_handle")
 	await _until(func(): return _off_hook(h) and _off_hook(watcher) and _cart(rider).get("pusher") == player)
 	_cart(rider).call("release")
-	await _ticks(90)
 	_check(_off_hook(rider) and _off_hook(watcher), "f: %s: still hitched" % who)
-	_same(rider, watcher, "f: %s, unhitched" % who)
+	await _within(rider, watcher, "%s, unhitched" % who)
+
+# e: the same cart on both screens, bodies and pictures, within 1.5 s (and the time it took).
+func _within(a: Dictionary, b: Dictionary, what: String) -> void:
+	var took := -1
+	for t in 90:
+		await process_frame
+		var d := _apart(a, b)
+		if d[0] < 0.02 and d[1] < 1.0:
+			took = t + 1
+			break
+	await _ticks(10)
+	var d := _apart(a, b)
+	_check(took >= 0 and d[0] < 0.02 and d[1] < 1.0, "e: %s: still %.3f m and %.2f deg apart after 1.5 s" % [what, d[0], d[1]])
+	print("OK: e: %s: the same on both after %.2f s: %.4f m, %.3f deg" % [what, took / 60.0, d[0], d[1]])
 
 # Ride forward `metres` (or for `limit` frames); the top speed reached.
 func _go(s: Dictionary, metres: float, limit := 600) -> float:

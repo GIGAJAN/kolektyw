@@ -727,6 +727,8 @@ func _close_up() -> void:
 	_show_lag()
 
 func _show_lag() -> void:
+	if _look.top_level:
+		return  # bike_tow_remote.gd is placing the picture: it has my _lag from there
 	_look.transform = _lag
 	_load_view.transform = _lag
 

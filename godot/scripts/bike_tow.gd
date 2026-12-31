@@ -15,6 +15,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const Cart := preload("res://scripts/scrap_cart.gd")
 const HitchArt := preload("res://scripts/bike_hitch_art.gd")
 const View := preload("res://scripts/bike_tow_view.gd")
+const Watched := preload("res://scripts/bike_tow_remote.gd")
 const STILL := 0.00001      # metres or radians: less than this the cart has not moved
 const NO_BAR := 0.0001      # metres: with the axle this near under the hook the drawbar has no direction of its own
 const FLOOR_CLEAR := 0.06   # metres the standing-room test is held above the floor, so that the floor is not "in it"
@@ -28,6 +29,7 @@ var angle := 0.0            # radians between where the bike points and the draw
 var refused := 0            # ticks taken back so far (tests)
 var scraped := 0            # ticks in which the cart had to swing past something (tests)
 var view := View.new()      # the cart as drawn between ticks
+var watched: Node           # the cart as drawn while a friend rides (#1186)
 var _own_cfg: Dictionary    # the cart's numbers off the hook (on it, its step limit is the bike's rollOverM)
 var _scraping := false      # the last tick was a scrape: one contact knocks once
 var _stuck := 0             # ticks taken back in a row
@@ -87,6 +89,10 @@ func _bind() -> void:
 	view.start(cart, float(bike.get("cfg")["ground"]["viewDropMaxM"]))
 	link = HitchArt.link(bike.get("look") as Node3D, cart)
 	(cart.get_node("Handle") as Node).set("prompt_text", String(cfg["text"]["unhitch"]))
+	watched = Watched.new()
+	watched.name = "Watched"
+	watched.set("tow", self)
+	cart.add_child(watched)
 
 # Off the hook, into the player's hands: the cart rolls back a little so that he can stand between it and the bike.
 func release(player: CharacterBody3D) -> bool:
@@ -105,6 +111,9 @@ func release(player: CharacterBody3D) -> bool:
 # The link is gone; the cart stays where it is.
 func drop() -> void:
 	ride(bike.get("rider") as CharacterBody3D, false)
+	if is_instance_valid(watched):
+		watched.call("end")
+		watched.free()
 	view.clear()
 	cart.set("cfg", _own_cfg)
 	cart.set("hitch", null)

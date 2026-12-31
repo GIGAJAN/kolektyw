@@ -9,6 +9,10 @@ const GameData := preload("res://scripts/game_data.gd")
 
 var pin: Node3D             # "Pin" on the bike's bracket
 
+func _ready() -> void:
+	process_priority = 3   # after whoever places the bike and the cart this frame (ride_bike.gd, bike_remote.gd, bike_tow_remote.gd)
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
 func _process(_delta: float) -> void:
 	pose()
 
