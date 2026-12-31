@@ -15,6 +15,7 @@ var LOW := 0.0              # metres above the ground the way ahead is tried at
 var GAP := 0.0              # left between the front wheel and a wall it scuffs
 var STEP_SPARE := 0.0
 var PRESS := 0.0            # m/s down while rounding an obstacle's edge: keeps the tyre on it, so Godot goes on calling it floor
+var PRESS_PER_SPEED := 0.0  # ... but no more than this many times the speed
 var LOOK := 0.0             # metres ahead that must be free above rollOverM for a thing to count as ridden over
 var SETTLE := 0.0           # m/s it rolls back off an edge it stopped on
 var EDGE_ANGLE := 0.0       # degrees: the rim of a rollOverM obstacle under the body's round foot is this steep and still floor
@@ -52,6 +53,7 @@ func start(body: CharacterBody3D) -> void:
 	GAP = float(_fine["gapM"])
 	STEP_SPARE = float(_fine["stepSpareM"])
 	PRESS = float(_fine["pressSpeed"])
+	PRESS_PER_SPEED = float(_fine["pressPerSpeed"])
 	LOOK = float(_fine["lookAheadM"])
 	SETTLE = float(_fine["settleSpeed"])
 	EDGE_ANGLE = float(_fine["edgeAngleDeg"])
@@ -119,7 +121,10 @@ func _roll(body: CharacterBody3D, ahead: Vector3, along: Vector3, delta: float, 
 		var n := body.get_floor_normal()
 		body.velocity = along * float(bike.speed)
 		if _lost > 0 or (_floor_known and body.is_on_floor() and (near_bump() or not _is_slope(n)) and n.dot(ahead) * signf(bike.speed) > float(_fine["farSideLean"])):
-			body.velocity += Vector3.DOWN * PRESS   # down the far side of an obstacle with the tyre on its edge
+			# Down the far side of an obstacle with the tyre on its edge. No steeper than pressPerSpeed against the way rolled:
+			# pressed near enough straight down, Godot holds the body still on a floor, and a bike starting from rest on the
+			# edge had its speed taken back every tick.
+			body.velocity += Vector3.DOWN * minf(PRESS, absf(bike.speed) * PRESS_PER_SPEED)
 	else:
 		body.velocity = Vector3(ahead.x * bike.speed, body.velocity.y - gravity * delta, ahead.z * bike.speed)
 	body.move_and_slide()
@@ -133,12 +138,15 @@ func _roll(body: CharacterBody3D, ahead: Vector3, along: Vector3, delta: float, 
 		went.y = 0.0
 	# Walls were dealt with before the move, so on the ground the speed stands unless something this small still held the
 	# body up (the last of an obstacle's edge slows the body a little, not the bike). In the air a wall takes it as before.
+	# Rounding up the edge of a thing, the round foot covers less ground than the wheel: that is not being held up.
+	# (It was: from rest, or slowly, against a paling the speed was taken back every tick and the bike never got over.)
+	var rose := body.global_position.y - before.y
+	var climbing := grounded and body.is_on_floor() and rose > NO_MOVE and not _is_slope(body.get_floor_normal())
 	var real := went.dot(along)
-	if not grounded or absf(real) < absf(bike.speed) * float(_fine["heldUpShare"]):
+	if not grounded or (not climbing and absf(real) < absf(bike.speed) * float(_fine["heldUpShare"])):
 		bike.speed = clampf(real, 0.0, bike.speed) if bike.speed >= 0.0 else clampf(real, bike.speed, 0.0)
 	_since_bump += Vector2(went.x, went.z).length() * delta
 	if body.is_on_floor():
-		var rose := body.global_position.y - before.y
 		if not grounded or _is_slope(body.get_floor_normal()):
 			_base_y = body.global_position.y   # landed, or rolling on real ground
 		elif rose > RISE_SEEN and bike.speed > -SETTLE + SPEED_SEEN:
@@ -172,7 +180,9 @@ func _bump() -> void:
 # Room over it: headroom, and nothing higher than rollOverM for `reach` ahead (a heap, a log or a tyre starts low and goes on up).
 func _rollable(body: CharacterBody3D, from: Transform3D, reach: Vector3) -> bool:
 	var up := Vector3.UP * (float(bike.cfg["rollOverM"]) + STEP_SPARE)
-	if body.test_move(from, up):
+	var over := KinematicCollision3D.new()
+	# Only what faces down is in the way upwards: resting against the thing's rim, Godot reports that rim here too.
+	if body.test_move(from, up, over) and over.get_normal().y < 0.0:
 		return false
 	return not body.test_move(Transform3D(from.basis, from.origin + up), reach)
 

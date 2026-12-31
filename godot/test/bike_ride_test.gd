@@ -12,6 +12,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
 
 const WALL_Z := -30.0   # the wall's face
+const FAR_Z := -2.5     # the far edge of the lying thing of check 19
 
 var _world: Node3D
 var _player: CharacterBody3D
@@ -151,6 +152,52 @@ func _circle() -> Dictionary:
 	for p in pts:
 		radius += p.distance_to(mid) / pts.size()
 	return {"radius": radius, "pull": pull, "seconds": pts.size() / 60.0, "whole": absf(turned) >= TAU}
+
+# A thing lying across the way, its top `high` over the floor, `deep` along the ride, its far edge at `far`.
+func _lying(high: float, far: float, deep := 0.5) -> void:
+	_box(Vector3(0, high * 0.5, far + deep * 0.5), Vector3(6, high, deep))
+
+# Stops the rider's body `past` metres beyond the far edge of a thing `high`: ridden there over it at 1 m/s (braking or
+# coasting to a stand), or set down there by hand, lowered until it touches. Returns where it really stands.
+func _stop_past(high: float, past: float, how: String) -> float:
+	await _make()
+	_lying(high, FAR_Z)
+	await _ticks(2)
+	if how == "hand":
+		_player.global_position = Vector3(0, high + 0.05, FAR_Z - past)
+		var down := KinematicCollision3D.new()
+		if _player.test_move(_player.global_transform, Vector3.DOWN * (high + 0.1), down):
+			_player.global_position += down.get_travel()
+	else:
+		var cfg: Dictionary = _bike.get("cfg")
+		cfg["cruiseSpeed"] = 1.0
+		cfg["coastDecel"] = 1.5
+		var slowing := float(cfg["brakeDecel"] if how == "brake" else cfg["coastDecel"])
+		var aim := 0.03 + (past - 0.03) * 0.33   # (off the thing the bike drops further on than it was braked for)
+		_key(KEY_W, true)
+		for i in 600:
+			await physics_frame
+			if _player.global_position.z <= FAR_Z - aim + _speed() * _speed() / (2.0 * slowing):
+				break
+		_key(KEY_W, false)
+		_key(KEY_S, how == "brake")
+		for i in 180:
+			await physics_frame
+			if _speed() <= 0.0:
+				break
+		_key(KEY_S, false)
+		cfg.merge(_cfg, true)   # the real speeds again for what follows
+	await _ticks(30)
+	return FAR_Z - _player.global_position.z
+
+# Holds the keys for 2 s; how far the body went forward (the way of -z) in them.
+func _go(keys: Array) -> float:
+	var from := _player.global_position.z
+	for k: Key in keys:
+		_key(k, true)
+	await _ticks(120)
+	_keys_up()
+	return from - _player.global_position.z
 
 func _run() -> void:
 	root.get_node("Places").autostart = false
@@ -571,6 +618,33 @@ func _run() -> void:
 		return _fail("18. pocket: stopped at z %.2f, S backed %.2f m (the stump is 0.25 m behind), W + bar away for 5 s: %.2f m away (at least 2), %d ticks turning on the spot, the rider inside something on %d ticks" % [
 				nose_at.z, went_back, got_away, turned_on_spot, in_thing])
 	print("18. OK: a pocket (wall ahead, a stump 0.25 m behind, a wall on the right): S backs %.2f m and no further; W with the bar turned away: the bike turns on the spot for %d ticks and rides off, %.2f m away after 5 s, the rider never inside anything" % [went_back, turned_on_spot, got_away])
+
+	# 19. Stopped just past a lying thing (the body 3-25 cm beyond its far edge, resting on it or on the floor): W goes on,
+	# with A or D too, and S goes back. (It froze there: only S moved it.)
+	var all_stuck := 0
+	var short_of := 0
+	for high: float in [0.05, 0.08, 0.12]:
+		var ways := [[KEY_W]] + ([[KEY_W, KEY_A], [KEY_W, KEY_D]] if high == 0.08 else []) + [[KEY_S]]
+		var stuck: Array[int] = []
+		var at_min := 9.0
+		var at_max := -9.0
+		for keys: Array in ways:
+			var n := 0
+			for i in 30:
+				var how: String = ["brake", "coast", "hand"][i % 3]
+				var at := await _stop_past(high, 0.03 + 0.22 * i / 29.0, how)
+				short_of += int(at < 0.0)
+				at_min = minf(at_min, at)
+				at_max = maxf(at_max, at)
+				var went := await _go(keys)
+				n += int(went > -0.3 if keys == [KEY_S] else went < 0.5)
+			stuck.append(n)
+			all_stuck += n
+		print("19. a %.0f cm thing, stopped %.3f..%.3f m past it, 30 places each: stuck with %s" % [
+				high * 100.0, at_min, at_max, "W %d, W+A %d, W+D %d, S %d" % stuck if stuck.size() == 4 else "W %d, S %d" % stuck])
+	if all_stuck > 0 or short_of > 0:
+		return _fail("19. stuck past a lying thing %d times; %d places never got past it" % [all_stuck, short_of])
+	print("19. OK: stopped past a 5, 8 or 12 cm thing: W (and W with a turn) goes on and S goes back from every place")
 	_keys_up()
 	if not _failed:
 		print("BIKE RIDE OK")

@@ -79,6 +79,8 @@
       "_stepSpareM": "A thing to ride over is tried this much higher than rollOverM, so that one exactly that high passes; also how far above rollOverM a slow climb may get before it is refused.",
       "pressSpeed": 6.0,
       "_pressSpeed": "m/s down while rounding the far edge of an obstacle: keeps the tyre on it, so the bike is not 'in the air' there.",
+      "pressPerSpeed": 10.0,
+      "_pressPerSpeed": "The press is also no more than this many times the speed (10 = at most 84 degrees down, the whole pressSpeed from 0.6 m/s on), so that a bike starting from rest on an edge is not held there.",
       "lookAheadM": 0.75,
       "_lookAheadM": "Metres ahead that must be free above rollOverM for a thing to count as ridden over: a heap, a log or a tyre starts low and goes on up.",
       "settleSpeed": 0.6,
