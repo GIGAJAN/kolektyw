@@ -172,6 +172,8 @@
     "_dragSpeed": "m/s: backing up with the drawbar folded to its limit, the cart is pushed round sideways at the limit and the pair goes no faster than this (reverseSpeed is 0.8). Also while getting free.",
     "wideOffM": 0.5,
     "_wideOffM": "Metres the cart must roll without a swing before the wider search (wideAfterTicks) is switched off again.",
+    "stuckReachM": 3.0,
+    "_stuckReachM": "Unhitching is refused (text.stuckOff) where the cart stands up on something the hands cannot roll it off: no way out of 16 on which the ground runs on this many metres without a step above the hands' own (cart.json maxStepM). Longer than a pallet (2.5).",
     "limitBackDeg": 0.5,
     "_limitBackDeg": "Dragged round at the fold limit (backing up, or while getting free), the drawbar is held this far inside the limit.",
     "pairM": 3.0,

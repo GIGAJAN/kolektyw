@@ -18,6 +18,7 @@ const View := preload("res://scripts/bike_tow_view.gd")
 const STILL := 0.00001      # metres or radians: less than this the cart has not moved
 const NO_BAR := 0.0001      # metres: with the axle this near under the hook the drawbar has no direction of its own
 const FLOOR_CLEAR := 0.06   # metres the standing-room test is held above the floor, so that the floor is not "in it"
+const STUCK_STEP := 0.25   # metres between two looks at the ground in _stuck_by_hand
 const HITCH_META := "cart_hitch"   # on the bike's Interactable: the one thing hands on the cart may still use
 
 var cfg: Dictionary
@@ -94,7 +95,10 @@ func release(player: CharacterBody3D) -> bool:
 	return true
 
 # Would the hands, with their lower step, be unable to move the cart from `at`: astraddle something too high for them,
-# or up on a thing above where the one unhitching stands?
+# or up on a thing (a pallet) that it cannot be rolled off? Asked of the ground around the cart and not of where the
+# one unhitching stands: he may be up on the pallet too, or lower down on a slope (#1185 audit). It is not stuck when,
+# some way out of 16, the ground runs on for stuckReachM without a step higher than the hands take (the cart's own
+# slope allowed between two samples); walls are not asked about, they are no trap for the hands.
 func _stuck_by_hand(player: CharacterBody3D, at: Vector3, yaw: float) -> bool:
 	var towed: Dictionary = cart.get("cfg")
 	var was := cart.global_position
@@ -103,7 +107,25 @@ func _stuck_by_hand(player: CharacterBody3D, at: Vector3, yaw: float) -> bool:
 	var floor_y: Variant = cart.call("_ground", player, at, yaw)
 	cart.global_position = was
 	cart.set("cfg", towed)
-	return floor_y == null or float(floor_y) - player.global_position.y > float(_own_cfg["maxStepM"])
+	if floor_y == null:
+		return true
+	var space := cart.get_world_3d().direct_space_state
+	var but: Array[RID] = [cart.get_rid(), player.get_rid()]
+	var rise := float(_own_cfg["maxStepM"]) + tan(deg_to_rad(float(_own_cfg["maxSlopeDeg"]))) * STUCK_STEP
+	for i in 16:
+		var way := Vector3(STUCK_STEP, 0.0, 0.0).rotated(Vector3.UP, TAU * i / 16.0)
+		var p := Vector3(at.x, float(floor_y), at.z)
+		var open := true
+		for n in int(float(cfg["stuckReachM"]) / STUCK_STEP):
+			var next := p + way
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(next + Vector3.UP * 0.8, next + Vector3.DOWN * 0.8, 1, but))
+			if hit.is_empty() or absf((hit["position"] as Vector3).y - p.y) > rise:
+				open = false
+				break
+			p = hit["position"]
+		if open:
+			return false
+	return true
 
 # The link is gone; the cart stays where it is.
 func drop() -> void:

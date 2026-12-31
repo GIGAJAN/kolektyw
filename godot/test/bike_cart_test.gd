@@ -592,7 +592,8 @@ func _run() -> void:
 	print("13. OK: a crouch key held, riding at %.2f m/s: %s; the bike's heading did not change while looking, the mouse was not read" % [_speed(), "; ".join(looks)])
 
 	# 18. Let go of the look back, then at once steer and turn the mouse the other way: the head comes back the way it
-	# went, it does not jump over to the other shoulder. The side changes only once the head is back.
+	# went, it does not jump over to the other shoulder. The side changes only once the head is back, to the side
+	# steered and looked to meanwhile (#1185 audit: it used to be forgotten).
 	await _make()
 	_key(KEY_W, true)
 	await _ticks(2 * 60)
@@ -618,9 +619,7 @@ func _run() -> void:
 		was = now_at
 	_key(KEY_D, false)
 	var left_share := float((_bike.get("look_back") as RefCounted).get("share"))
-	_key(KEY_D, true)
-	await _ticks(3)
-	_key(KEY_D, false)
+	await _ticks(60)   # nothing more is pressed: the side steered and looked to DURING the way back must count
 	_key(KEY_CTRL, true)
 	await _ticks(36)
 	var other := rad_to_deg(float(_bike.call("looking_yaw")))
@@ -628,7 +627,7 @@ func _run() -> void:
 	if ticks_held >= 120 or jump > step_most or flipped or left_share != 0.0 or absf(other + float(_cfg["lookBackDeg"])) > 2.0:
 		return _fail("18. released over the left shoulder, then D and the mouse to the right: the view moved up to %.1f deg in one tick (at most %.1f), jumped shoulders: %s, share left %.3f; D again once back and the key held: %.1f deg (should be -%.0f)" % [
 				jump, step_most, flipped, left_share, other, float(_cfg["lookBackDeg"])])
-	print("18. OK: released over the left shoulder, D and the mouse to the right at once: at most %.1f deg in one tick (the easing itself: under %.1f), no jump to the other shoulder; once back, D then the key: %.1f deg, over the right shoulder" % [jump, step_most, other])
+	print("18. OK: released over the left shoulder, D and the mouse to the right at once: at most %.1f deg in one tick (the easing itself: under %.1f), no jump to the other shoulder; once back, the key alone: %.1f deg, over the right shoulder" % [jump, step_most, other])
 
 	# 19. Unhitching where the hands could not move the cart again is refused: up on a pallet (12 cm; on the hook it
 	# rides over 13, by hand over 5). Off it, on flat ground, it comes off the hook and can be pushed every way.
@@ -654,6 +653,14 @@ func _run() -> void:
 		if up < 0.11 or _tow() == null or _cart.get("hitch") == null or note != stuck_text:
 			return _fail("19. %s: cart at %.3f m, I stand at %.3f: unhitched: %s, the bike says '%s' (should be '%s')" % [pallet[0], up, stands, _tow() == null, note, stuck_text])
 		on_pallet.append("%s (cart %.2f m up, I at %.2f): refused" % [pallet[0], up, stands])
+		if pallet[0] == "across":   # and standing up on the pallet beside it: the same answer (#1185 audit)
+			_player.global_position = Vector3(1.0, 0.14, _cart.global_position.z)
+			await _ticks(20)
+			_bike.set("last_note", "")
+			_cart.call("_on_handle")
+			if _player.global_position.y < 0.11 or _tow() == null or String(_bike.get("last_note")) != stuck_text:
+				return _fail("19. standing on the pallet too (at %.3f m): unhitched: %s, the bike says '%s'" % [_player.global_position.y, _tow() == null, _bike.get("last_note")])
+			on_pallet.append("standing on it too (I at %.2f): refused" % _player.global_position.y)
 	# Back on the saddle and off the pallet: now it comes off, and by hand goes 1 m back, forth, left and right.
 	_player.global_position = _bike.global_position + Vector3(1.0, 0.05, 0.9)
 	await _ticks(10)
@@ -679,6 +686,29 @@ func _run() -> void:
 	if ways.min() < 1.0:
 		return _fail("19. unhitched on flat ground: by hand forward %.2f, back %.2f, one side %.2f, the other %.2f m (each at least 1)" % ways)
 	print("19. OK: on a 12 cm pallet E on the handle says '%s' and the cart stays on the hook: %s; ridden off, unhitched and pushed by hand %.2f m forward, %.2f back, %.2f and %.2f to the sides" % ([stuck_text, "; ".join(on_pallet)] + ways))
+
+	# 23. On a slope, with the one unhitching lower than the cart, it comes off the hook as on the flat (#1185 audit:
+	# the cart's floor used to be compared with his feet, so a slope the cart may stand on read as "stuck").
+	var slopes := []
+	for deg: float in [2.5, 6.0]:
+		await _make()
+		var floor_body := _world.get_child(0) as StaticBody3D
+		_bike.call("dismount")
+		await _ticks(20)
+		var pivot := Vector3(_cart.global_position.x, 0.0, _cart.global_position.z)
+		var tilt := Basis(Vector3.RIGHT, -deg_to_rad(deg))   # the ground falls away towards the bike
+		floor_body.global_transform = Transform3D(tilt, pivot + tilt * (Vector3(0, -0.5, 0) - pivot))
+		await _ticks(5)
+		var hook_at: Vector3 = _tow().call("hitch_point")
+		_player.global_position = Vector3(hook_at.x + 0.9, (hook_at.z - pivot.z) * tan(deg_to_rad(deg)) + 0.03, hook_at.z)
+		await _ticks(30)
+		var lower := _cart.global_position.y - _player.global_position.y
+		_bike.set("last_note", "")
+		_cart.call("_on_handle")
+		if lower < 0.03 or String(_bike.get("last_note")) == stuck_text:
+			return _fail("23. slope of %.1f deg, I stand %.3f m below the cart: the bike says '%s'" % [deg, lower, _bike.get("last_note")])
+		slopes.append("%.1f deg, I %.2f m below the cart: %s" % [deg, lower, "unhitched" if _tow() == null else "kept, '%s'" % _bike.get("last_note")])
+	print("23. OK: on a slope the cart is not called stuck: " + "; ".join(slopes))
 
 	# 20. A cart left half up on an 8 cm block (too high for the hands) is fetched by the bike.
 	await _make(false, false)
