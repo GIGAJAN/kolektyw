@@ -117,6 +117,35 @@ func _fill_cart() -> void:
 	while _cart.add_item("medal"):
 		pass
 
+# Ride forward until the cart's axle is at `z`, then stop.
+func _ride_cart_to(z: float) -> bool:
+	_key(KEY_W, true)
+	for i in 1800:
+		await physics_frame
+		if _cart.global_position.z <= z:
+			break
+	_key(KEY_W, false)
+	_key(KEY_S, true)
+	for i in 180:
+		await physics_frame
+		if _speed() <= 0.05:
+			break
+	_key(KEY_S, false)
+	await _ticks(30)
+	return _cart.global_position.z <= z + 0.05
+
+# Push the cart by hand with `key` until it has gone `metres` (or 3 s are up): how far it went.
+func _push(key: Key, metres: float) -> float:
+	var from := _cart.global_position
+	_key(key, true)
+	for i in 180:
+		await physics_frame
+		if _flat(from, _cart.global_position) >= metres:
+			break
+	_key(key, false)
+	await _ticks(30)
+	return _flat(from, _cart.global_position)
+
 # One full turn with the keys as they are: where the body, the hook and the cart's axle ran.
 func _circle() -> Dictionary:
 	var body: Array[Vector3] = []
@@ -302,9 +331,9 @@ func _run() -> void:
 				bad = "not a number at tick %d of phase %d" % [i, phase]
 		if phase == 0 and (fold > limit or _speed() < 1.4):
 			return _fail("6. tight circle forward: drawbar up to %.1f deg at %.2f m/s" % [fold, _speed()])
-	if bad != "" or fold > limit + 0.01 or taken_back == 0 or moved_when_refused > 0.00001 or _gap() > 0.02:
+	if bad != "" or fold > limit + 0.01 or fold < limit - 1.0 or moved_when_refused > 0.00001 or _gap() > 0.02:
 		return _fail("6. %s; drawbar up to %.2f deg (limit %.0f), %d ticks taken back, moved %.6f in them, handle %.3f m off the hook" % [bad, fold, limit, taken_back, moved_when_refused, _gap()])
-	print("6. OK: 1.5 m/s, full bar 10 s, then backing up 3 s: drawbar never past %.2f deg (limit %.0f); backing up folded it to the limit and %d ticks were taken back, nothing moved in them (%.6f)" % [fold, limit, taken_back, moved_when_refused])
+	print("6. OK: 1.5 m/s, full bar 10 s, then backing up 3 s: drawbar never past %.2f deg (limit %.0f); backing up folded it to the limit, where it is pushed round (%d ticks taken back, nothing moved in them: %.6f)" % [fold, limit, taken_back, moved_when_refused])
 	# Forward again straightens it out.
 	_key(KEY_S, false)
 	_key(KEY_W, true)
@@ -488,10 +517,10 @@ func _run() -> void:
 	_key(KEY_W, true)
 	await _ticks(3 * 60)
 	var unfolded := rad_to_deg(float(_tow().get("angle")))
-	if at_limit < limit - 1.0 or took == 0 or int(_tow().get("refused")) > took or unfolded > 10.0 or _speed() < 2.0:
+	if at_limit < limit - 1.0 or took > 0 or int(_tow().get("refused")) > took or unfolded > 10.0 or _speed() < 2.0:
 		return _fail("12. full lock backwards folded to %.1f deg (%d ticks taken back); forward: %d more taken back, %.1f deg after 3 s at %.2f m/s" % [
 				at_limit, took, int(_tow().get("refused")) - took, unfolded, _speed()])
-	print("12. OK: full lock backwards folds the drawbar to %.1f deg; there it is held, then dragged round at the limit (%d ticks taken back in 4 s); riding forward: none taken back, %.1f deg after 3 s" % [at_limit, took, unfolded])
+	print("12. OK: full lock backwards folds the drawbar to %.1f deg; there it is pushed round at the limit (%d ticks taken back in 4 s); riding forward: none taken back, %.1f deg after 3 s" % [at_limit, took, unfolded])
 
 	# 16. A trap like the hut's door leaf (#1185 audit): stopped at a wall with the drawbar a little folded and a post
 	# close on each side of the cart's front corners. Easing the drawbar straight, or swinging the cart, would turn a
@@ -537,6 +566,7 @@ func _run() -> void:
 	var heading := _player.rotation.y
 	var looks := []
 	for side: Array in [["left", -120.0], ["right", 300.0]]:
+		await _ticks(30)   # the side is taken anew only once the head is all the way back (about 1 s after letting go)
 		_player.call("look", Vector2(side[1], 40))   # the head a little to that side and down, as the mouse leaves it
 		await _ticks(5)
 		var head_was := rad_to_deg(float(_bike.get("head_yaw")))
@@ -560,6 +590,230 @@ func _run() -> void:
 	if absf(rad_to_deg(angle_difference(heading, _player.rotation.y))) > 1.0 or _speed() < 4.0:
 		return _fail("13. looking back the bike turned %.2f deg or slowed to %.2f m/s" % [rad_to_deg(angle_difference(heading, _player.rotation.y)), _speed()])
 	print("13. OK: a crouch key held, riding at %.2f m/s: %s; the bike's heading did not change while looking, the mouse was not read" % [_speed(), "; ".join(looks)])
+
+	# 18. Let go of the look back, then at once steer and turn the mouse the other way: the head comes back the way it
+	# went, it does not jump over to the other shoulder. The side changes only once the head is back, to the side
+	# steered and looked to meanwhile (#1185 audit: it used to be forgotten).
+	await _make()
+	_key(KEY_W, true)
+	await _ticks(2 * 60)
+	_key(KEY_CTRL, true)
+	var ticks_held := 0
+	while float((_bike.get("look_back") as RefCounted).get("share")) <= 0.95 and ticks_held < 120:
+		await physics_frame
+		ticks_held += 1
+	var was := rad_to_deg(float(_bike.call("looking_yaw")))
+	_key(KEY_CTRL, false)
+	_key(KEY_D, true)
+	var jump := 0.0
+	var flipped := false
+	# The easing itself moves at most this far in one tick (the first after letting go), plus the mouse's few degrees.
+	var step_most := float(_cfg["lookBackDeg"]) * (1.0 - exp(-float(_cfg["lookBackEase"]) / 60.0)) + 2.0
+	for i in 90:
+		if i < 20:
+			_player.call("look", Vector2(20, 0))   # to the right
+		await physics_frame
+		var now_at := rad_to_deg(float(_bike.call("looking_yaw")))
+		jump = maxf(jump, absf(now_at - was))
+		flipped = flipped or (absf(was) > 90.0 and absf(now_at) > 90.0 and signf(was) != signf(now_at))
+		was = now_at
+	_key(KEY_D, false)
+	var left_share := float((_bike.get("look_back") as RefCounted).get("share"))
+	await _ticks(60)   # nothing more is pressed: the side steered and looked to DURING the way back must count
+	_key(KEY_CTRL, true)
+	await _ticks(36)
+	var other := rad_to_deg(float(_bike.call("looking_yaw")))
+	_key(KEY_CTRL, false)
+	if ticks_held >= 120 or jump > step_most or flipped or left_share != 0.0 or absf(other + float(_cfg["lookBackDeg"])) > 2.0:
+		return _fail("18. released over the left shoulder, then D and the mouse to the right: the view moved up to %.1f deg in one tick (at most %.1f), jumped shoulders: %s, share left %.3f; D again once back and the key held: %.1f deg (should be -%.0f)" % [
+				jump, step_most, flipped, left_share, other, float(_cfg["lookBackDeg"])])
+	print("18. OK: released over the left shoulder, D and the mouse to the right at once: at most %.1f deg in one tick (the easing itself: under %.1f), no jump to the other shoulder; once back, the key alone: %.1f deg, over the right shoulder" % [jump, step_most, other])
+
+	# 19. Unhitching where the hands could not move the cart again is refused: up on a pallet (12 cm; on the hook it
+	# rides over 13, by hand over 5). Off it, on flat ground, it comes off the hook and can be pushed every way.
+	var stuck_text := String(_tow_cfg["text"]["stuckOff"])
+	var on_pallet := []
+	# Across the way (the cart fits on it, the place to stand is past its far edge) and along it: unhitching from the ground.
+	for pallet: Array in [["across", Vector3(2.5, 0.12, 1.3), -0.55, 1.7], ["along", Vector3(1.3, 0.12, 2.5), 0.1, 1.1]]:
+		await _make()
+		_bike.get("cfg")["cruiseSpeed"] = 1.2
+		var at_z := -6.0
+		_box(Vector3(0, 0.06, at_z), pallet[1])
+		if not await _ride_cart_to(at_z + float(pallet[2])):
+			return _fail("19. %s: could not ride the cart onto the pallet (cart at z %.2f)" % [pallet[0], _cart.global_position.z])
+		var up := _cart.global_position.y
+		if not _bike.call("dismount"):
+			return _fail("19. %s: could not get off" % pallet[0])
+		await _ticks(20)
+		_player.global_position = Vector3(float(pallet[3]), 0.02, _cart.handle_spot().z)   # on the ground beside it
+		await _ticks(20)
+		var stands := _player.global_position.y
+		_cart.call("_on_handle")
+		var note := String(_bike.get("last_note"))
+		if up < 0.11 or _tow() == null or _cart.get("hitch") == null or note != stuck_text:
+			return _fail("19. %s: cart at %.3f m, I stand at %.3f: unhitched: %s, the bike says '%s' (should be '%s')" % [pallet[0], up, stands, _tow() == null, note, stuck_text])
+		on_pallet.append("%s (cart %.2f m up, I at %.2f): refused" % [pallet[0], up, stands])
+		if pallet[0] == "across":   # and standing up on the pallet beside it: the same answer (#1185 audit)
+			_player.global_position = Vector3(1.0, 0.14, _cart.global_position.z)
+			await _ticks(20)
+			_bike.set("last_note", "")
+			_cart.call("_on_handle")
+			if _player.global_position.y < 0.11 or _tow() == null or String(_bike.get("last_note")) != stuck_text:
+				return _fail("19. standing on the pallet too (at %.3f m): unhitched: %s, the bike says '%s'" % [_player.global_position.y, _tow() == null, _bike.get("last_note")])
+			on_pallet.append("standing on it too (I at %.2f): refused" % _player.global_position.y)
+	# Back on the saddle and off the pallet: now it comes off, and by hand goes 1 m back, forth, left and right.
+	_player.global_position = _bike.global_position + Vector3(1.0, 0.05, 0.9)
+	await _ticks(10)
+	if not _bike.call("mount", _player):
+		return _fail("19. could not get back on")
+	if not await _ride_cart_to(-14.0):
+		return _fail("19. could not ride the pair off the pallet (cart at z %.2f)" % _cart.global_position.z)
+	_bike.call("dismount")
+	await _ticks(20)
+	_cart.call("_on_handle")
+	if _tow() != null or _player.get("cart") != _cart:
+		return _fail("19. on flat ground: could not unhitch (%s)" % _bike.get("last_note"))
+	var ways := []
+	var hand_fwd := await _push(KEY_W, 2.0)   # away from the bike, which stands just behind the one pushing
+	var hand_back := await _push(KEY_S, 1.0)
+	ways = [hand_fwd, hand_back]
+	for by_deg: float in [90.0, 180.0]:
+		_cart.call("turn", deg_to_rad(by_deg))
+		for i in 240:
+			await physics_frame
+		ways.append(await _push(KEY_W, 1.0))
+		await _push(KEY_S, 1.0)
+	if ways.min() < 1.0:
+		return _fail("19. unhitched on flat ground: by hand forward %.2f, back %.2f, one side %.2f, the other %.2f m (each at least 1)" % ways)
+	print("19. OK: on a 12 cm pallet E on the handle says '%s' and the cart stays on the hook: %s; ridden off, unhitched and pushed by hand %.2f m forward, %.2f back, %.2f and %.2f to the sides" % ([stuck_text, "; ".join(on_pallet)] + ways))
+
+	# 23. On a slope, with the one unhitching lower than the cart, it comes off the hook as on the flat (#1185 audit:
+	# the cart's floor used to be compared with his feet, so a slope the cart may stand on read as "stuck").
+	var slopes := []
+	for deg: float in [2.5, 6.0]:
+		await _make()
+		var floor_body := _world.get_child(0) as StaticBody3D
+		_bike.call("dismount")
+		await _ticks(20)
+		var pivot := Vector3(_cart.global_position.x, 0.0, _cart.global_position.z)
+		var tilt := Basis(Vector3.RIGHT, -deg_to_rad(deg))   # the ground falls away towards the bike
+		floor_body.global_transform = Transform3D(tilt, pivot + tilt * (Vector3(0, -0.5, 0) - pivot))
+		await _ticks(5)
+		var hook_at: Vector3 = _tow().call("hitch_point")
+		_player.global_position = Vector3(hook_at.x + 0.9, (hook_at.z - pivot.z) * tan(deg_to_rad(deg)) + 0.03, hook_at.z)
+		await _ticks(30)
+		var lower := _cart.global_position.y - _player.global_position.y
+		_bike.set("last_note", "")
+		_cart.call("_on_handle")
+		if lower < 0.03 or String(_bike.get("last_note")) == stuck_text:
+			return _fail("23. slope of %.1f deg, I stand %.3f m below the cart: the bike says '%s'" % [deg, lower, _bike.get("last_note")])
+		slopes.append("%.1f deg, I %.2f m below the cart: %s" % [deg, lower, "unhitched" if _tow() == null else "kept, '%s'" % _bike.get("last_note")])
+	print("23. OK: on a slope the cart is not called stuck: " + "; ".join(slopes))
+
+	# 20. A cart left half up on an 8 cm block (too high for the hands) is fetched by the bike.
+	await _make(false, false)
+	_cart.release()
+	_cart.global_position = Vector3(1.6, 0.08, 1.9)
+	_cart.rotation.y = 0.0
+	_box(Vector3(1.83, 0.04, 1.9), Vector3(0.5, 0.08, 0.04))   # under the axle and the right-hand side
+	_player.global_position = Vector3(1.6, 0.02, 3.6)
+	await _ticks(10)
+	if not _cart.grab(_player):
+		return _fail("20. could not take the cart by its handle: %s" % _cart.get("last_note"))
+	var held_at := _cart.global_position
+	var stuck_m := maxf(await _push(KEY_S, 0.5), await _push(KEY_W, 0.5))
+	if stuck_m > 0.05:
+		return _fail("20. the cart was to be stuck for the hands, it moved %.2f m from %s" % [stuck_m, held_at])
+	if not _bike.call("hitch", _cart, _player) or _cart.global_position.y > 0.01 or _gap() > 0.02:
+		return _fail("20. could not hitch it: '%s', cart at %.3f m, hooked: %s" % [_bike.get("last_note"), _cart.global_position.y, _tow() != null])
+	print("20. OK: a cart half on an 8 cm block, which the hands move %.2f m, hooks onto the bike and comes down (%.3f m), handle %.4f m off the hook" % [stuck_m, _cart.global_position.y, _gap()])
+	# A hook-on that is refused (a wall behind the bike) leaves the cart its own step.
+	await _make(false, false)
+	_cart.release()
+	_box(Vector3(0, 0.5, 1.4), Vector3(2, 1, 0.1))
+	_cart.global_position = Vector3(1.6, 0.0, 1.9)
+	await _ticks(10)
+	var hooked: bool = _bike.call("hitch", _cart, _player)
+	if hooked or absf(float((_cart.get("cfg") as Dictionary)["maxStepM"]) - float(GameData.load_data("cart")["CART"]["maxStepM"])) > 0.0001:
+		return _fail("20. a refused hook-on: hooked %s, the cart's step left at %.2f m" % [hooked, (_cart.get("cfg") as Dictionary)["maxStepM"]])
+
+	# 21. Wedged, then free (#1185 audit): a gap the bike passes and the cart does not, for good (30 ticks refused in a row,
+	# the bike still). The bike is through the gap, so it must back out of it whole before it can turn away: S for 3 s
+	# (1 s or 2 s leave its front wheel between the posts and W wedges it again), then W and steering away: 3 m off after 5 s.
+	var half_w := Cart.BOX_SIZE.x * 0.5
+	var free_runs := []
+	var free_ok := true
+	for loaded: bool in [false, true]:
+		for side: float in [-1.0, 1.0]:
+			await _make()
+			if loaded:
+				_fill_cart()
+			_box(Vector3(side * (half_w - 0.04 + 0.1), 1.0, -14.0), Vector3(0.2, 2.0, 0.2))
+			_box(Vector3(-side * (half_w - 0.02 + 0.1), 1.0, -14.0), Vector3(0.2, 2.0, 0.2))
+			_key(KEY_W, true)
+			var in_row := 0
+			var ran: Array[Vector3] = []
+			for i in 9 * 60:
+				var n := int(_tow().get("refused"))
+				await physics_frame
+				in_row = in_row + 1 if int(_tow().get("refused")) > n else 0
+				ran.append(_player.global_position)
+			var stirred := 0.0
+			for i in range(ran.size() - 60, ran.size()):
+				stirred = maxf(stirred, _flat(ran[-61], ran[i]))
+			var wedged_at := _player.global_position
+			if in_row < 30 or stirred >= 0.05:
+				return _fail("21. no true wedge: %d ticks refused in a row, moved %.3f m in the last second" % [in_row, stirred])
+			_key(KEY_W, false)
+			_key(KEY_S, true)
+			await _ticks(3 * 60)
+			_key(KEY_S, false)
+			_key(KEY_W, true)
+			_key(KEY_A if side > 0.0 else KEY_D, true)
+			var gap_most := 0.0
+			for i in 5 * 60:
+				await physics_frame
+				gap_most = maxf(gap_most, _gap())
+			var got := _flat(wedged_at, _player.global_position)
+			free_ok = free_ok and got >= 3.0 and gap_most <= 0.02
+			free_runs.append("%.1f kg, post on the %s: %.2f m" % [_cart.load_kg(), "right" if side > 0.0 else "left", got])
+	if not free_ok:
+		return _fail("21. wedged in a gap, S 3 s, then W + steering away 5 s (at least 3 m): " + "; ".join(free_runs))
+	print("21. OK: wedged in a gap, S 3 s, then W + steering away 5 s: " + "; ".join(free_runs))
+
+	# 22. Full lock backwards goes on (#1185 audit): from rest S with A or D for 6 s, the drawbar never past its limit
+	# and the bike still moving in the last 2 s; then W for 3 s straightens it (under 10 deg; a full cart needs 2.3 s), no tick refused.
+	var lock_runs := []
+	var lock_ok := true
+	for loaded: bool in [false, true]:
+		for key: Key in [KEY_A, KEY_D]:
+			await _make()
+			if loaded:
+				_fill_cart()
+			_key(KEY_S, true)
+			_key(key, true)
+			var most_fold := 0.0
+			var marks: Array[Vector3] = [_player.global_position]
+			for i in 6 * 60:
+				await physics_frame
+				most_fold = maxf(most_fold, rad_to_deg(float(_tow().get("angle"))))
+				if i % 120 == 119:
+					marks.append(_player.global_position)
+			var taken_6s := int(_tow().get("refused"))
+			_key(KEY_S, false)
+			_key(key, false)
+			_key(KEY_W, true)
+			await _ticks(3 * 60)
+			var after := rad_to_deg(float(_tow().get("angle")))
+			var more := int(_tow().get("refused")) - taken_6s
+			var first_m := _flat(marks[0], marks[1])
+			var last_m := _flat(marks[2], marks[3])
+			lock_ok = lock_ok and most_fold <= limit + 0.01 and last_m >= 0.3 and after < 10.0 and more == 0
+			lock_runs.append("%.1f kg %s: fold up to %.2f deg, %.2f m in 0-2 s, %.2f m in 4-6 s, %d refused; W 3 s: %.1f deg, %d refused" % [
+					_cart.load_kg(), "S+A" if key == KEY_A else "S+D", most_fold, first_m, last_m, taken_6s, after, more])
+	if not lock_ok:
+		return _fail("22. full lock backwards: " + "; ".join(lock_runs))
+	print("22. OK: full lock backwards: " + "; ".join(lock_runs))
 
 	# 8. At home: the repaired cart is the real one, and it hooks onto the bike by the gate.
 	_keys_up()
