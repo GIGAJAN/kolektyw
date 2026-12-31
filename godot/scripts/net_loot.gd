@@ -558,7 +558,7 @@ func _cart_let_go(id: int) -> void:
 	if bike_rider() == id:   # he was towing: the cart comes off the hook and stands just behind the bike
 		var was := bool(home["hitched"])
 		home["hitched"] = false
-		if is_instance_valid(cart):
+		if is_instance_valid(cart) and cart.place_id == HOME:   # not a raid's cart: that one is not on the bike
 			cart.rider_lost.call_deferred()
 		elif was:
 			_away_roll_back()
