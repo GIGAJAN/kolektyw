@@ -196,7 +196,16 @@ func _bump() -> void:
 	_since_bump = 0.0
 
 # Room over it: headroom, and nothing higher than rollOverM for `reach` ahead (a heap, a log or a tyre starts low and goes on up).
+# Asked of the rider's body alone: it is what met the thing, the front wheel is past it already, and what the wheel
+# would find that far on is a wall it has yet to reach (with that counted, the body rocked before a low thing for good).
 func _rollable(body: CharacterBody3D, from: Transform3D, reach: Vector3) -> bool:
+	var ball := bike.front_ball() as CollisionShape3D
+	ball.disabled = true
+	var free := _body_rollable(body, from, reach)
+	ball.disabled = false
+	return free
+
+func _body_rollable(body: CharacterBody3D, from: Transform3D, reach: Vector3) -> bool:
 	var up := Vector3.UP * (float(bike.cfg["rollOverM"]) + STEP_SPARE)
 	var over := KinematicCollision3D.new()
 	# Only what faces down is in the way upwards: resting against the thing's rim, Godot reports that rim here too.

@@ -345,6 +345,76 @@ func _check_after_low() -> void:
 		return _fail("22. %d of %d wrong: %s" % [wrong.size(), tried, "; ".join(wrong.slice(0, 8))])
 	print("22. OK: behind an 8 or 12 cm thing, a 14, 16 or 20 cm one still stops the front wheel; two 12 cm things are both ridden over")
 
+# 23. Ridden over two palings, braked just past: S backs away from every place (the nose dipped on a paling's rounded
+# edge and the drum caught the other one). And the same after a low thing in front of a wall.
+func _back_out(high: float, gap: float, past: float) -> float:
+	await _make()
+	var cfg: Dictionary = _bike.get("cfg")
+	var deep := 0.3
+	var far := -3.0 - deep
+	_lying(high, far, deep)
+	_lying(high, far - gap - deep, deep)
+	cfg["cruiseSpeed"] = 1.0
+	cfg["coastDecel"] = 1.5
+	var aim := 0.03 + (past - 0.03) * 0.33
+	_key(KEY_W, true)
+	for i in 900:
+		await physics_frame
+		if _player.global_position.z <= far - aim + _speed() * _speed() / (2.0 * float(cfg["brakeDecel"])):
+			break
+	_key(KEY_W, false)
+	_key(KEY_S, true)
+	for i in 180:
+		await physics_frame
+		if _speed() <= 0.0:
+			break
+	_key(KEY_S, false)
+	cfg.merge(_cfg, true)
+	await _ticks(30)
+	var from := _player.global_position.z
+	_key(KEY_S, true)
+	await _ticks(180)
+	_keys_up()
+	return _player.global_position.z - from
+
+func _check_between_palings() -> void:
+	var stuck: Array[String] = []
+	var tried := 0
+	for high: float in [0.12, 0.13]:
+		for gap: float in [0.5, 0.8, 1.2]:
+			for past: float in [0.03, 0.06, 0.09, 0.12, 0.16, 0.2, 0.25, 0.32, 0.4, 0.5]:
+				var back := await _back_out(high, gap, past)
+				tried += 1
+				if back < 0.5:
+					stuck.append("%.0f cm, gap %.1f, %.2f past: %.2f m" % [high * 100.0, gap, past, back])
+	# (The auditor's find: a 13 cm thing 1.45 m before a wall, met at 0.5 m/s.)
+	var walls := 0
+	for gap: float in [1.35, 1.45, 1.6]:
+		for v: float in [0.5, 2.0]:
+			await _make()
+			var cfg: Dictionary = _bike.get("cfg")
+			_lying(0.13, -4.5, 0.5)
+			_box(Vector3(0, 1.0, -4.5 - gap - 0.5), Vector3(12, 2, 1))
+			cfg["cruiseSpeed"] = v
+			cfg["coastDecel"] = 0.0
+			_bike.set("speed", v)
+			_key(KEY_W, true)
+			await _ticks(int((6.0 / v + 2.0) * 60))
+			_keys_up()
+			cfg.merge(_cfg, true)
+			await _ticks(30)
+			var from := _player.global_position.z
+			_key(KEY_S, true)
+			await _ticks(240)
+			_keys_up()
+			walls += 1
+			if _player.global_position.z - from < 1.0:
+				stuck.append("wall %.2f behind a 13 cm thing, %.1f m/s: %.2f m" % [gap, v, _player.global_position.z - from])
+	print("23. between two palings and before a wall: S backs away %d of %d" % [tried + walls - stuck.size(), tried + walls])
+	if stuck.size() > 0:
+		return _fail("23. S held, stuck %d times: %s" % [stuck.size(), "; ".join(stuck.slice(0, 8))])
+	print("23. OK: stopped past two 12 or 13 cm palings, or at a wall behind one, S backs away from every place")
+
 func _run() -> void:
 	root.get_node("Places").autostart = false
 	root.get_node("GameState").reset_state()
@@ -841,6 +911,8 @@ func _run() -> void:
 		return _fail("21. the %.0f cm limit: %d wrong: %s" % [limit_h * 100.0, wrong.size(), "; ".join(wrong)])
 	print("21. OK: %.0f cm is ridden over at 1, 3.8 and 5.5 m/s, %.0f cm stops the front wheel there (rose at most 2 cm), and the rider backing into it stays on the ground" % [limit_h * 100.0, (limit_h + 0.01) * 100.0])
 	await _check_after_low()
+	if not _failed:
+		await _check_between_palings()
 	_keys_up()
 	if not _failed:
 		print("BIKE RIDE OK")
