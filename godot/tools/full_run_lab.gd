@@ -53,7 +53,6 @@ func _speed() -> float:
 
 func _run() -> void:
 	Input.use_accumulated_input = false
-	Engine.set_meta("move_profile", "classic")
 	await process_frame
 	root.get_node("Places").set("autostart", false)
 	root.get_node("GameState").reset_state()

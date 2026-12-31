@@ -440,7 +440,13 @@ func _climb_tour() -> void:
 	var boxes := d.place.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("FuseBox"))
 	boxes.sort_custom(func(a: Node3D, b: Node3D) -> bool: return d.find_it(a).global_position.distance_to(d.player.global_position) < d.find_it(b).global_position.distance_to(d.player.global_position))
 	if not boxes.is_empty():
-		var it := d.find_it(boxes[0])
+		var box := boxes[0] as Node3D
+		var it := d.find_it(box)
+		# A box hangs on a wall: stand in front of its door, not at whatever side is nearest.
+		var front := box.global_position + box.global_basis.z * 1.0
+		await d.go(Vector3(front.x, d.player.global_position.y, front.z), 0.2)
+		await d.aim(d.middle(it))
+		log.note("fuse box at %s, from %s: [E] = %s" % [box.global_position.snapped(Vector3.ONE * 0.1), d.player.global_position.snapped(Vector3.ONE * 0.1), "nothing" if d.player.aimed == null else String(d.player.aimed.prompt_text)])
 		if await d.use(it, 1.1, 1.6):
 			await d.wait(3.0)
 			log.note("fuse box: paused=%s camera=%s" % [paused, root.get_camera_3d().name])
