@@ -381,29 +381,11 @@ func push_tick(body: CharacterBody3D, delta: float, speed_factor: float, gravity
 	_was_e = e
 	# Crouching is off while pushing, so either crouch key is free: held, it means "gently".
 	slow = Input.is_action_pressed("crouch_hold") or Input.is_action_pressed("crouch_toggle")
-	var drive := Input.get_axis("move_back", "move_forward")
-	var rate := deg_to_rad(float(cfg["turnRateDeg"]))
-	var lead_max := deg_to_rad(float(cfg["maxTurnLeadDeg"]))
-	var lead := clampf(wrapf(_want_yaw + Input.get_axis("move_right", "move_left") * rate * delta - rotation.y, -PI, PI), -lead_max, lead_max)
-	_want_yaw = rotation.y + lead
-	var yaw_step := clampf(lead, -rate * delta, rate * delta)
-	_speed = move_toward(_speed, drive * top_speed() * speed_factor, float(cfg["accel"]) * delta)
 	var before := global_position
-	var motion := Vector3.ZERO
-	var moved := false
-	var stopped := false  # could not roll on: a wall, a step, a door frame
-	var speed_was := absf(_speed)
-	for attempt: Array in [[_speed, yaw_step], [_speed, 0.0], [0.0, yaw_step]]:
-		var found: Variant = _try(body, float(attempt[0]) * delta, float(attempt[1]))
-		if found != null:
-			motion = found
-			moved = true
-			stopped = float(attempt[0]) == 0.0
-			break
-	if not moved:
-		stopped = true
-		_speed = 0.0
-		_want_yaw = rotation.y
+	var step := _advance(body, delta, Input.get_axis("move_back", "move_forward"), Input.get_axis("move_right", "move_left"), speed_factor)
+	var motion: Vector3 = step[0]
+	var stopped: bool = step[1]  # could not roll on: a wall, a step, a door frame
+	var speed_was: float = step[2]
 	body.rotation.y = rotation.y
 	body.velocity = Vector3(motion.x / delta, 0.0 if body.is_on_floor() else body.velocity.y - gravity * delta, motion.z / delta)
 	# What _try let me walk over (the ledge the cart came down) is higher than the round feet roll onto: step up.
@@ -417,8 +399,28 @@ func push_tick(body: CharacterBody3D, delta: float, speed_factor: float, gravity
 		rolled.emit(went, load_kg())
 	_send_pose(delta)
 
+# One tick of the cart itself for this drive (+1 nose first) and turn (+1 left): as much of both as is free. Returns
+# [the walk the one who pushes has to make, whether it could not roll on, the speed it tried]. `dry`: only tried out,
+# for the bike before it lets the cart go (bike_tow.gd), which puts the cart back.
+func _advance(body: CharacterBody3D, delta: float, drive: float, turn_in: float, speed_factor: float, dry := false) -> Array:
+	var rate := deg_to_rad(float(cfg["turnRateDeg"]))
+	var lead_max := deg_to_rad(float(cfg["maxTurnLeadDeg"]))
+	var lead := clampf(wrapf(_want_yaw + turn_in * rate * delta - rotation.y, -PI, PI), -lead_max, lead_max)
+	_want_yaw = rotation.y + lead
+	var yaw_step := clampf(lead, -rate * delta, rate * delta)
+	_speed = move_toward(_speed, drive * top_speed() * speed_factor, float(cfg["accel"]) * delta)
+	var speed_was := absf(_speed)
+	for attempt: Array in [[_speed, yaw_step], [_speed, 0.0], [0.0, yaw_step]]:
+		var found: Variant = _try(body, float(attempt[0]) * delta, float(attempt[1]), dry)
+		if found != null:
+			return [found, float(attempt[0]) == 0.0, speed_was]
+	_speed = 0.0
+	_want_yaw = rotation.y
+	return [Vector3.ZERO, true, speed_was]
+
 # Moves the cart if it can go there and returns the walk the player has to make; null = blocked (nothing changes).
-func _try(body: CharacterBody3D, dist: float, dyaw: float) -> Variant:
+# `dry`: nobody is at the handle yet, so the walk is asked of the place he would stand, not of where he is now.
+func _try(body: CharacterBody3D, dist: float, dyaw: float, dry := false) -> Variant:
 	var yaw := rotation.y + dyaw
 	var back := Basis(Vector3.UP, yaw).z
 	var to := global_position - back * dist
@@ -435,11 +437,15 @@ func _try(body: CharacterBody3D, dist: float, dyaw: float) -> Variant:
 	if ground == null:
 		return null
 	to.y = ground
-	var walk := to + back * HANDLE_Z - body.global_position
+	var stands := body.global_transform
+	if dry:
+		stands.origin = handle_spot()
+		stands.origin.y = maxf(global_position.y, _stand_y(body, stands.origin))
+	var walk := to + back * HANDLE_Z - stands.origin
 	walk.y = 0.0
 	# The one who pushes walks over what the cart came down from (maxDropM), so he is never the reason it stays
 	# half way down; he does not climb on: the floor at the handle is at most a ledge and a step above the wheels.
-	var from := body.global_transform
+	var from := stands
 	from.origin.y += float(cfg["maxDropM"]) + 0.03
 	if walk.length() > 0.0005 and (body.test_move(from, walk) or _stand_y(body, to + back * HANDLE_Z) > to.y + float(cfg["maxDropM"]) + float(cfg["maxStepM"]) + Descent.TOL):
 		return null

@@ -4,8 +4,9 @@
 # 14 / 16 cm, no room below, and never up.
 #   godot --headless --path godot -s res://test/cart_ledge_test.gd --fixed-fps 60
 #   ... -- old    only the checks that must also hold without the way down (run on the code before #1234)
-#   ... -- wedge  only checks 14 and 15 (never wedged; while working on them)
-#   ... -- full   check 15 on its whole grid of 250 poses (the ordinary run takes every fifth and the known bad ones)
+#   ... -- wedge  only checks 14 to 16 (never wedged; while working on them)
+#   ... -- full   checks 14 and 15 on their whole grids (the ordinary run takes a part of each)
+#   ... -- part=main / part=pockets   all but check 12 / check 12 alone: two lines of ci_tests.txt, each under a minute
 # Prints "CART LEDGE OK" (exit 0) or "CART LEDGE FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -14,10 +15,12 @@ const Cart := preload("res://scripts/scrap_cart.gd")
 const NOSE := 0.66   # the cart's front floor points are this far ahead of the axle
 const TAIL := 0.45   # and its rear ones this far behind
 const TICK := 0.05   # metres: a bit more than one tick's roll at full speed
-# [deg, aside, along] of check 15 that could not be moved before the third try: always in the ordinary run.
-const BAD_POSES := [[20, -0.3, 0.4], [20, 0.3, -0.4], [25, -0.3, 0.4], [30, -0.3, 0.4], [30, 0.3, -0.4], [35, -0.3, 0.4],
-	[35, 0.0, -0.4], [35, 0.3, -0.4], [35, 0.3, 0.0], [40, -0.3, 0.4], [40, 0.0, -0.4], [40, 0.15, -0.2], [40, 0.3, -0.4],
-	[45, -0.3, 0.4], [45, 0.0, -0.4], [45, 0.3, -0.4]]
+const Descent := preload("res://scripts/cart_descent.gd")
+const BikeTow := preload("res://scripts/bike_tow.gd")
+# The ordinary run takes some of checks 14 and 15, `-- full` all of them: these angles of 14, and of 15 every 25th of
+# the grid, every 6th of the starts over the edge, and these [deg, aside, along] that hands could not move before.
+const CI_DEGS := [0, 15, 35]
+const CI_POSES := [[20, 0.3, -0.4], [35, 0.0, -0.4], [35, 0.3, 0.0], [40, 0.15, -0.2]]
 
 var _world: Node3D
 var _player: CharacterBody3D
@@ -26,8 +29,13 @@ var _old := false
 var _low := 0.0      # the lowest and the highest the axle was during the last _drive
 var _high := 0.0
 var _worst_ms := 0.0
+var _probes := 0
+var _probe_ms := 0.0
+var _probe_worst_ms := 0.0
+var _moved_by_probe := 0
 const FREE_M := 1.0   # "not wedged": some key, or a turn and then a key, still rolls the axle this far ...
 const FREE_S := 4.0   # ... within this many seconds
+const HELD_TICKS := 60   # a cart that has not stirred for this long never will with the same keys: stop waiting
 
 func _initialize() -> void:
 	_old = OS.get_cmdline_user_args().has("old")
@@ -88,6 +96,14 @@ func _make(boxes: Array, at: Vector3, me_y: float, yaw := 0.0) -> bool:
 	await _ticks(20)
 	return _cart.grab(_player)
 
+var _last := Transform3D.IDENTITY
+var _still := 0
+
+func _held() -> bool:
+	_still = _still + 1 if _cart.transform == _last else 0
+	_last = _cart.transform
+	return _still >= HELD_TICKS
+
 # `keys` held for `seconds`: how far the axle went on the ground plan. _low / _high: the axle's heights on the way.
 func _drive(keys: Array, seconds: float) -> float:
 	var from := _cart.global_position
@@ -95,12 +111,15 @@ func _drive(keys: Array, seconds: float) -> float:
 	_high = from.y
 	for k: int in keys:
 		_key(k as Key, true)
+	_still = 0
 	for i in int(seconds * 60.0):
 		var t0 := Time.get_ticks_usec()
 		await physics_frame
 		_worst_ms = maxf(_worst_ms, (Time.get_ticks_usec() - t0) / 1000.0)
 		_low = minf(_low, _cart.global_position.y)
 		_high = maxf(_high, _cart.global_position.y)
+		if _held():
+			break
 	for k: int in keys:
 		_key(k as Key, false)
 	await _ticks(15)
@@ -140,50 +159,86 @@ func _me_at(at: Vector3, yaw: float) -> Vector3:
 	var hit := _world.get_world_3d().direct_space_state.intersect_ray(q)
 	return Vector3(p.x, (0.0 if hit.is_empty() else (hit["position"] as Vector3).y) + 0.02, p.z)
 
-# `turn_key` held for `turn_s`, then `key` until the axle is FREE_M from where it was, FREE_S in all.
-func _gets_away(turn_key: int, turn_s: float, key: int) -> bool:
+# `turn_key` held for `turn_ticks`, then `key` until the axle is FREE_M from where it was, FREE_S in all.
+func _gets_away(turn_key: int, turn_ticks: int, key: int) -> bool:
 	var from := _cart.global_position
 	var went := false
 	for i in int(FREE_S * 60.0):
-		if i == 0 and turn_s > 0.0:
+		if i == 0 and turn_ticks > 0:
 			_key(turn_key as Key, true)
-		if i == int(turn_s * 60.0):
-			if turn_s > 0.0:
+		if i == turn_ticks:
+			if turn_ticks > 0:
 				_key(turn_key as Key, false)
 			_key(key as Key, true)
 		await physics_frame
 		if Vector2(_cart.global_position.x - from.x, _cart.global_position.z - from.z).length() >= FREE_M:
 			went = true
 			break
+		if i == turn_ticks:
+			_still = 0
+		if _held() and i >= turn_ticks + HELD_TICKS:
+			break
 	for k: int in [KEY_W, KEY_S, KEY_A, KEY_D]:
 		_key(k as Key, false)
 	return went
 
-# Is there any way left to move the cart from where it is now? Everything is put back after each try.
+# Is there any way left to move the cart from where it is now, by my own keys? Everything is put back after each try,
+# and the way down found last is forgotten, as after a load.
 func _can_leave() -> bool:
 	var at := _cart.global_position
 	var yaw := _cart.rotation.y
 	var me := _player.global_position
-	var tries := [[0, 0.0, KEY_W], [0, 0.0, KEY_S]]
-	for turn_s: float in [0.57, 0.3]:   # about 45 and 20 degrees
+	var tries := [[0, 0, KEY_W], [0, 0, KEY_S]]
+	for turn_ticks: int in [34, 12, 23]:   # about 45, 16 and 31 degrees
 		for turn_key: int in [KEY_A, KEY_D]:
 			for key: int in [KEY_W, KEY_S]:
-				tries.append([turn_key, turn_s, key])
+				tries.append([turn_key, turn_ticks, key])
 	var went := false
 	for t: Array in tries:
 		await _put(at, yaw, me)
+		Descent._known = {}
+		Descent._memo = {}
 		if await _gets_away(t[0], t[1], t[2]):
 			went = true
 			break
 	await _put(at, yaw, me)
 	return went
 
-# 14 and 15 (#1234, third try): never wedged. Returns false after _fail.
+# The bike's question before it lets the cart go here (bike_tow.gd): would the hands get it away? Asked as it is in
+# the game, and nothing may have moved for it.
+func _lets_go() -> bool:
+	var tow: RefCounted = BikeTow.new()
+	tow.set("cfg", BikeTow.data())
+	tow.set("cart", _cart)
+	tow.set("_own_cfg", _cart.get("cfg"))
+	var was := [_cart.transform, _player.global_transform, _cart.get("_speed"), _cart.get("_want_yaw")]
+	Descent._known = {}
+	Descent._memo = {}
+	var t0 := Time.get_ticks_usec()
+	var found: bool = tow.call("_hands_can_move", _player, _cart.global_position, _cart.rotation.y)
+	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	_probes += 1
+	_probe_ms += ms
+	_probe_worst_ms = maxf(_probe_worst_ms, ms)
+	if was != [_cart.transform, _player.global_transform, _cart.get("_speed"), _cart.get("_want_yaw")]:
+		_moved_by_probe += 1
+	return found
+
+# Both wheels and the axle between them over a pallet `size` in the middle, the axle `off` aside, the cart turned `yaw`.
+func _wheels_on(size: Vector2, off: float, yaw: float) -> bool:
+	for x: float in [-0.38, 0.0, 0.38]:
+		var p := Vector3(off, 0, 0) + Basis(Vector3.UP, yaw) * Vector3(x, 0, 0)
+		if absf(p.x) > size.x * 0.5 + 0.001 or absf(p.z) > size.y * 0.5 + 0.001:
+			return false
+	return true
+
+# 14 to 16 (#1234, third try): never wedged. Returns false after _fail.
 func _wedges(full: bool) -> bool:
 	# 14. Off a 0.8 x 1.2 m pallet (lying along the way, or across it) of 12 and 13 cm, met at any angle, off to a
-	# side, pushed and pulled.
+	# side, pushed and pulled: every start with both wheels up on it. The others only the bike can leave: check 15.
 	var cases := 0
 	var wedged: Array = []
+	var astride: Array = []   # [pallet size, height, deg, off] with a wheel or the axle's middle off the pallet
 	for size: Vector2 in [Vector2(0.8, 1.2), Vector2(1.2, 0.8)]:
 		for h: float in [0.12, 0.13]:
 			if not await _make([[0.0, 0.0, Vector3(size.x, h, size.y)]], Vector3(0, h, 0), 0.0):
@@ -191,44 +246,134 @@ func _wedges(full: bool) -> bool:
 				return false
 			for deg: int in [0, 5, 10, 15, 18, 25, 35]:
 				for off: float in [0.0, 0.15, 0.3]:
+					var yaw := deg_to_rad(float(deg))
+					if not _wheels_on(size, off, yaw):
+						astride.append([size, h, deg, off])
+						continue
 					for key: int in [KEY_W, KEY_S]:
+						if not full and not (deg in CI_DEGS):
+							continue
 						var at := Vector3(off, h, 0)
-						var yaw := deg_to_rad(float(deg))
 						await _put(at, yaw, _me_at(at, yaw))
 						await _drive([key], 3.0)
 						cases += 1
 						if not await _can_leave():
 							wedged.append("%d cm %s, %d deg, %.2f aside, %s: axle (%.2f, %.3f, %.2f) yaw %.1f" % [roundi(h * 100), "along" if size.y > size.x else "across", deg, off, "pushed" if key == KEY_W else "pulled",
 									_cart.global_position.x, _cart.global_position.y, _cart.global_position.z, rad_to_deg(_cart.rotation.y)])
-	print("14. %s: off a 0.8 x 1.2 m pallet of 12 / 13 cm at 0 to 35 deg, 0 to 0.3 m aside, pushed and pulled: %d of %d wedged" % ["OK" if wedged.is_empty() else "WEDGED", wedged.size(), cases])
+	print("14. %s: off a 0.8 x 1.2 m pallet of 12 / 13 cm with both wheels on it, 0 to 35 deg, pushed and pulled: %d of %d wedged" % ["OK" if wedged.is_empty() else "WEDGED", wedged.size(), cases])
 	for w: String in wedged:
 		print("    ", w)
 
-	# 15. Left astride as the bike may leave it: the axle on a 12 cm pallet, any way round, off to a side.
-	if not await _make([[0.0, 0.0, Vector3(0.8, 0.12, 1.2)]], Vector3(0, 0.12, 0), 0.0):
-		_fail("15. handle")
-		return false
-	var poses := 0
-	var stuck: Array = []
+	# 15. Left astride as only the bike can leave it: the axle on a 12 cm pallet, any way round, off to a side
+	# (250 poses), and check 14's starts with a wheel over the edge (42 more, 12 and 13 cm). Each is either moved by
+	# hand, or the bike does not let it go there. Never let go and stuck.
+	var sets: Array = []   # [pallet size, height, [[deg, aside, along], ...]]
+	var grid: Array = []
 	var n := 0
 	for deg: int in range(0, 50, 5):
 		for x: float in [-0.3, -0.15, 0.0, 0.15, 0.3]:
 			for z: float in [-0.4, -0.2, 0.0, 0.2, 0.4]:
 				n += 1
-				if not full and n % 5 != 1 and not [deg, x, z] in BAD_POSES:
-					continue
-				var at := Vector3(x, 0.12, z)
-				var yaw := deg_to_rad(float(deg))
-				await _put(at, yaw, _me_at(at, yaw))
-				poses += 1
-				if not await _can_leave():
-					stuck.append([deg, x, z])
-	print("15. %s: left on a 12 cm pallet at 0 to 45 deg, up to 0.3 m aside and 0.4 m along: %d of %d poses cannot be moved 1 m" % ["OK" if stuck.is_empty() else "STUCK", stuck.size(), poses])
+				if full or n % 25 == 1 or [deg, x, z] in CI_POSES:
+					grid.append([deg, x, z])
+	sets.append([Vector2(0.8, 1.2), 0.12, grid])
+	for i in astride.size():
+		if full or i % 6 == 0:
+			var a: Array = astride[i]
+			sets.append([a[0], a[1], [[a[2], a[3], 0.0]]])
+	var poses := 0
+	var free := 0
+	var refused: Array = []
+	var could := 0   # refused although some key of mine would have moved it
+	var stuck: Array = []
+	var standing := Vector3.ZERO   # the pallet now in the world: (x, height, z)
+	for one: Array in sets:
+		var size: Vector2 = one[0]
+		var h: float = one[1]
+		if standing != Vector3(size.x, h, size.y):
+			standing = Vector3(size.x, h, size.y)
+			if not await _make([[0.0, 0.0, Vector3(size.x, h, size.y)]], Vector3(0, h, 0), 0.0):
+				_fail("15. handle")
+				return false
+		for p: Array in one[2]:
+			var at := Vector3(p[1], h, p[2])
+			var yaw := deg_to_rad(float(p[0]))
+			await _put(at, yaw, _me_at(at, yaw))
+			poses += 1
+			var lets := _lets_go()
+			var moves := await _can_leave()
+			if not lets:
+				refused.append(p)
+				could += 1 if moves else 0
+			elif moves:
+				free += 1
+			else:
+				stuck.append([roundi(h * 100), size, p])
+	print("15. %s: left astride a pallet: %d poses, %d free, %d refused by the bike (%d of them a key would have moved), %d let go and stuck" % ["OK" if stuck.is_empty() else "STUCK", poses, free, refused.size(), could, stuck.size()])
+	print("    refused [deg, aside, along]: ", refused)
 	if not stuck.is_empty():
-		print("    [deg, aside, along]: ", stuck)
-	if not wedged.is_empty() or not stuck.is_empty():
-		_fail("14/15. %d wedged, %d stuck" % [wedged.size(), stuck.size()])
+		print("    let go and stuck [cm, pallet, [deg, aside, along]]: ", stuck)
+
+	# 16. The bike's question says yes in the open: on flat ground, on a big pallet, and square on a small one.
+	var no: Array = []
+	var asked := 0
+	for open: Array in [["flat ground", Vector2.ZERO, 0.0], ["2.5 x 2.5 m, 12 cm", Vector2(2.5, 2.5), 0.12], ["2.5 x 2.5 m, 13 cm", Vector2(2.5, 2.5), 0.13],
+			["square on 0.8 x 1.2 m, 12 cm", Vector2(0.8, 1.2), 0.12], ["square on 0.8 x 1.2 m, 13 cm", Vector2(0.8, 1.2), 0.13]]:
+		var size: Vector2 = open[1]
+		var h: float = open[2]
+		if not await _make([] if size == Vector2.ZERO else [[0.0, 0.0, Vector3(size.x, h, size.y)]], Vector3(0, h, 0), 0.0):
+			_fail("16. handle")
+			return false
+		for deg: int in ([0] if size == Vector2(0.8, 1.2) else [0, 30, 90]):
+			var at := Vector3(0, h, 0)
+			await _put(at, deg_to_rad(float(deg)), _me_at(at, deg_to_rad(float(deg))))
+			asked += 1
+			if not _lets_go():
+				no.append("%s at %d deg" % [open[0], deg])
+	print("16. %s: the bike lets the cart go on flat ground, on a 2.5 x 2.5 m pallet and square on a 0.8 x 1.2 one (12 and 13 cm): %d of %d refused %s" % ["OK" if no.is_empty() else "REFUSED", no.size(), asked, no])
+	print("    the question took %.1f ms on average, %.1f ms at worst (%d asked); it moved something %d times" % [_probe_ms / maxi(_probes, 1), _probe_worst_ms, _probes, _moved_by_probe])
+	if not wedged.is_empty() or not stuck.is_empty() or not no.is_empty() or _moved_by_probe > 0:
+		_fail("14-16: %d wedged, %d let go and stuck, %d refused in the open, the question moved something %d times" % [wedged.size(), stuck.size(), no.size(), _moved_by_probe])
 		return false
+	return true
+
+# Check 12, a function of its own so that the check list can run it apart (part=pockets). False after _fail.
+func _pockets() -> bool:
+	# 12. No pocket (#1234 audit): the cart would fit below, but could not roll on from there. A wall, a 12 cm kerb, a
+	# rod or a 30 cm drop a little more than a cart's length past the edge, pushed and pulled, ledges of 12 and 13 cm:
+	# it stays up, or if it does go down it is free there (a metre on or back).
+	var pockets := 0
+	for h: float in [0.12, 0.13]:
+		for gap: float in [1.14, 1.2, 1.3, 1.5, 1.7, 2.0, 2.4]:
+			for what: String in ["wall", "kerb", "rod", "drop"]:
+				for key: Key in [KEY_W, KEY_S]:
+					var dir := -1.0 if key == KEY_W else 1.0
+					var far := 2.5 + gap   # from the cart's start to the thing below, the top's edge being at 2.5
+					var boxes: Array = [[0.0, 0.0, Vector3(6, h + 0.3, 5.0), -0.3]]   # the top: h above the floor at 0
+					match what:
+						"wall": boxes.append([0.0, dir * (far + 0.1), Vector3(6, 2.0, 0.2)])
+						"kerb": boxes.append([0.0, dir * (far + 0.15), Vector3(6, 0.12, 0.3)])
+						"rod": boxes.append([0.0, dir * (far + 0.01), Vector3(6, 0.10, 0.02)])
+					if not await _make(boxes, Vector3(0, h, 0), h):
+						_fail("12. handle")
+						return false
+					if what == "drop":   # the big floor is taken away past the pocket: a strip of it stays, 30 cm above nothing
+						var ground := _world.get_child(0) as StaticBody3D
+						(ground.get_child(0) as CollisionShape3D).shape.size = Vector3(200, 1, 2.0 * far)
+						_box(0, 0, Vector3(200, 1, 400), -1.3)
+						await _ticks(5)
+					await _drive([key], 3.5)
+					var low := _low
+					var on := await _drive([key], 1.0)
+					var back := await _drive([KEY_S if key == KEY_W else KEY_W], 1.5)
+					if low < h - 0.005 and maxf(on, back) < 1.0:
+						_fail("12. a %s %.2f m past a %d cm edge (%s): the cart went down and is held there: %.2f m on, %.2f m back" % [what, gap, roundi(h * 100), "pushed" if key == KEY_W else "pulled", on, back])
+						return false
+					if low >= h - 0.005 and back < 1.0:
+						_fail("12. a %s %.2f m past a %d cm edge: stayed up but is stuck there (%.2f m back)" % [what, gap, roundi(h * 100), back])
+						return false
+					pockets += 1
+	print("12. OK: %d pockets (wall, kerb, rod, drop 1.14 to 2.4 m past an edge of 12 or 13 cm; pushed and pulled): never held below" % pockets)
 	return true
 
 func _run() -> void:
@@ -236,9 +381,17 @@ func _run() -> void:
 	root.get_node("GameState").reset_state()
 	var pallet_sizes := {"across": Vector3(1.2, 0.0, 0.8), "along": Vector3(0.8, 0.0, 1.2), "big": Vector3(1.6, 0.0, 3.4)}
 	var full := OS.get_cmdline_user_args().has("full")
+	var part := ""
+	for a: String in OS.get_cmdline_user_args():
+		part = a.trim_prefix("part=") if a.begins_with("part=") else part
+	if part == "pockets":
+		if await _pockets():
+			print("CART LEDGE OK (part: check 12)")
+			quit(0)
+		return
 	if OS.get_cmdline_user_args().has("wedge"):
 		if await _wedges(full):
-			print("CART LEDGE OK (wedge: checks 14 and 15 only)")
+			print("CART LEDGE OK (wedge: checks 14 to 16 only)")
 			quit(0)
 		return
 
@@ -379,38 +532,8 @@ func _run() -> void:
 			return _fail("8. no room below: stuck at the edge")
 	print("8. OK: with a wall 0.8 m past the edge, or only 0.6 m of floor before the next pallet, the cart stays up")
 
-	# 12. No pocket (#1234 audit): the cart would fit below, but could not roll on from there. A wall, a 12 cm kerb, a
-	# rod or a 30 cm drop a little more than a cart's length past the edge, pushed and pulled, ledges of 12 and 13 cm:
-	# it stays up, or if it does go down it is free there (a metre on or back).
-	var pockets := 0
-	for h: float in [0.12, 0.13]:
-		for gap: float in [1.14, 1.2, 1.3, 1.5, 1.7, 2.0, 2.4]:
-			for what: String in ["wall", "kerb", "rod", "drop"]:
-				for key: Key in [KEY_W, KEY_S]:
-					var dir := -1.0 if key == KEY_W else 1.0
-					var far := 2.5 + gap   # from the cart's start to the thing below, the top's edge being at 2.5
-					var boxes: Array = [[0.0, 0.0, Vector3(6, h + 0.3, 5.0), -0.3]]   # the top: h above the floor at 0
-					match what:
-						"wall": boxes.append([0.0, dir * (far + 0.1), Vector3(6, 2.0, 0.2)])
-						"kerb": boxes.append([0.0, dir * (far + 0.15), Vector3(6, 0.12, 0.3)])
-						"rod": boxes.append([0.0, dir * (far + 0.01), Vector3(6, 0.10, 0.02)])
-					if not await _make(boxes, Vector3(0, h, 0), h):
-						return _fail("12. handle")
-					if what == "drop":   # the big floor is taken away past the pocket: a strip of it stays, 30 cm above nothing
-						var ground := _world.get_child(0) as StaticBody3D
-						(ground.get_child(0) as CollisionShape3D).shape.size = Vector3(200, 1, 2.0 * far)
-						_box(0, 0, Vector3(200, 1, 400), -1.3)
-						await _ticks(5)
-					await _drive([key], 3.5)
-					var low := _low
-					var on := await _drive([key], 1.0)
-					var back := await _drive([KEY_S if key == KEY_W else KEY_W], 1.5)
-					if low < h - 0.005 and maxf(on, back) < 1.0:
-						return _fail("12. a %s %.2f m past a %d cm edge (%s): the cart went down and is held there: %.2f m on, %.2f m back" % [what, gap, roundi(h * 100), "pushed" if key == KEY_W else "pulled", on, back])
-					if low >= h - 0.005 and back < 1.0:
-						return _fail("12. a %s %.2f m past a %d cm edge: stayed up but is stuck there (%.2f m back)" % [what, gap, roundi(h * 100), back])
-					pockets += 1
-	print("12. OK: %d pockets (wall, kerb, rod, drop 1.14 to 2.4 m past an edge of 12 or 13 cm; pushed and pulled): never held below" % pockets)
+	if part != "main" and not await _pockets():
+		return
 
 	# 13. A thing of exactly 13 cm standing between the floor points (8 cm wide, off to one side) stops the box on
 	# flat ground as it always did (#1234 audit).
