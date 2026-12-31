@@ -184,18 +184,23 @@
     "thicket": {"d": [11.5, 14.0], "w": 11.0, "step": 7.5, "h": [11, 17], "share": 0.4},
     "brush": {"d": -0.8, "w": 7.0, "step": 3.6, "h": [1.6, 4.0], "share": 0.3},
     "day": {
-      "_comment": "Between these hours the brush above is swapped for single plants with ragged ends and feet (#996); trees, thicket and the night stay as they are. rows: d = metres into the wood, tiles 0-1 = shrubs, 2-3 = tufts of dead grass (DAY_TILES in dark_edge.gd), w and h = metres from-to. haze = how much of the pale sky lies in them, so that the shaded side is not pure black.",
+      "_comment": "Between these hours the brush above is swapped for single plants with ragged ends and feet (#996); trees, thicket and the night stay as they are. rows: d = metres into the wood, tiles 0-1 = shrubs, 2-3 = tufts of dead grass (DAY_TILES in dark_edge.gd); with near (= share of the haze taken off) from the fine sheet: 0-2 bare bushes, 3 and 7 tangle, 4-5 dead grass, 6 dock (PLANTS in tools/bake_forest_sheet.py); w and h = metres from-to. haze = how much of the pale sky lies in them, so that the shaded side is not pure black.",
       "hours": [5.3, 20.5], "haze": 0.25,
       "close": {
         "_comment": "You can walk and ride right up to this wood (#1189, scripts/outdoor/dark_edge_clear.gd). It lies in 'day' because the title screen leaves that out and keeps its own wood. wall = woodWall.inside; over = how far a card may reach past that line; road = paths[1] and the metres kept free beside it; spots = x, z, radius (where the bike turns). At night the plants of 'rows' stand here too: lift = how little the foot of the first trees and of the plants is darkened (0-0.5), brush_d = how deep the closed black brush stands behind them, brush_deep and thicket_deep = the metres of wood that must lie between those black cards and the open ground.",
         "wall": 1.0, "over": 0.3, "road": {"line": [[2.0, 21.8], [2.4, 28], [4.5, 38], [8.5, 50]], "by": 2.7}, "spots": [[7.7, 47.3, 5.1]],
-        "lift": [0.5, 0.32], "brush_d": 5.5, "brush_deep": 2.5, "thicket_deep": 5.0
+        "lift": [0.5, 0.32, 0.1], "brush_d": 5.5, "brush_deep": 2.5, "thicket_deep": 5.0,
+        "_near": "What stands within a few steps of you: clear = share of the haze taken off it, stem_deep = metres from the wall to the first stems, haze = haze of its own that lies on the trees and brush behind and on the closed thicket at night, so that the first trunks stand black before it; birch = thin birches: a clump every step metres, up to d deep, h and r in metres, lean = share of the height. lift[2] = the plants by day.",
+        "clear": 0.7, "stem_deep": 0.7, "haze": [0.15, 0.32],
+        "birch": {"step": 6.5, "clump": 3, "d": 2.2, "h": [4.5, 8.0], "r": [0.05, 0.095], "lean": 0.16}
       },
       "rows": [
         {"d": 10.8, "step": 3.2, "jitter": 0.5, "w": [5.0, 7.5], "h": [2.0, 3.6], "turn": 0.2, "tiles": [0, 1]},
-        {"d": 1.2, "step": 2.6, "jitter": 1.0, "w": [3.4, 5.6], "h": [1.7, 3.4], "turn": 0.45, "tiles": [0, 1]},
-        {"d": -0.8, "step": 3.0, "jitter": 0.7, "w": [2.6, 4.6], "h": [1.1, 2.6], "turn": 0.45, "tiles": [0, 1]},
-        {"d": -1.6, "step": 1.0, "jitter": 0.9, "w": [0.9, 1.9], "h": [0.35, 0.95], "turn": 0.6, "tiles": [2, 3]}
+        {"d": 6.5, "step": 2.0, "jitter": 1.0, "w": [3.0, 4.6], "h": [2.1, 3.6], "turn": 0.45, "tiles": [0, 1]},
+        {"d": 3.8, "step": 2.2, "jitter": 0.8, "w": [2.4, 3.6], "h": [1.3, 2.6], "turn": 0.45, "tiles": [0, 1]},
+        {"near": 0.45, "d": 1.4, "step": 0.75, "jitter": 1.0, "w": [1.5, 2.5], "h": [1.4, 2.5], "turn": 0.6, "tiles": [0, 1, 2, 1, 2, 3]},
+        {"near": 0.6, "d": -0.5, "step": 0.8, "jitter": 0.6, "w": [1.1, 1.9], "h": [0.8, 1.7], "turn": 0.7, "tiles": [0, 1, 2, 3, 7, 6]},
+        {"near": 0.7, "d": -1.1, "step": 0.55, "jitter": 0.6, "w": [0.6, 1.2], "h": [0.35, 0.95], "turn": 0.8, "tiles": [4, 5, 4, 5, 6, 3]}
       ]
     },
     "shader": {"near_light": 1.6, "cut": 0.4, "fog_most": 0.9, "tone_spread": 0.6, "patch_m": 19.0, "dry_most": 0.5, "foot_m": 5.0, "foot_dark": 0.4, "fallback_light": 0.8},
