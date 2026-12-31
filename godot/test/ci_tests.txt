@@ -21,6 +21,7 @@ res://test/depot6_levels_test.gd --fixed-fps 60 | DEPOT6 LEVELS OK | all
 res://test/throwing_test.gd --fixed-fps 60 | THROWING OK | all
 res://test/cart_test.gd --fixed-fps 60 | CART OK | script
 res://test/cart_rattle_test.gd --fixed-fps 60 | CART RATTLE OK | script
+res://test/cart_ledge_test.gd --fixed-fps 60 | CART LEDGE OK | all
 res://test/bike_ride_test.gd --fixed-fps 60 | BIKE RIDE OK | all
 res://test/bike_cart_test.gd --fixed-fps 60 | BIKE CART OK | all
 res://test/bike_cart_blend_test.gd --fixed-fps 144 | BIKE CART BLEND OK | all

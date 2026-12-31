@@ -1,0 +1,294 @@
+# Headless test of the pushed scrap cart on low ledges (#1234, scripts/cart_descent.gd), on its own floor: it rolls
+# DOWN off a thing up to 13 cm high (pallets 8 / 12 / 13 cm, across and along, me on the ground or up on it, pushing
+# and pulling), and everything else stays as it was: stairs, a thin rod, kerbs, a block under one wheel, a drop of
+# 14 / 16 cm, no room below, and never up.
+#   godot --headless --path godot -s res://test/cart_ledge_test.gd --fixed-fps 60
+#   ... -- old    only the checks that must also hold without the way down (run on the code before #1234)
+# Prints "CART LEDGE OK" (exit 0) or "CART LEDGE FAIL: <reason>" (exit 1).
+extends SceneTree
+
+const PlayerScene := preload("res://scenes/player.tscn")
+const Cart := preload("res://scripts/scrap_cart.gd")
+const NOSE := 0.66   # the cart's front floor points are this far ahead of the axle
+const TAIL := 0.45   # and its rear ones this far behind
+const TICK := 0.05   # metres: a bit more than one tick's roll at full speed
+
+var _world: Node3D
+var _player: CharacterBody3D
+var _cart: CharacterBody3D
+var _old := false
+var _low := 0.0      # the lowest and the highest the axle was during the last _drive
+var _high := 0.0
+var _worst_ms := 0.0
+
+func _initialize() -> void:
+	_old = OS.get_cmdline_user_args().has("old")
+	DirAccess.remove_absolute("user://save.json")
+	Input.use_accumulated_input = false
+	_run.call_deferred()
+
+func _fail(why: String) -> void:
+	print("CART LEDGE FAIL: ", why)
+	quit(1)
+
+func _ticks(n: int) -> void:
+	for i in n:
+		await physics_frame
+
+func _key(code: Key, pressed: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = code
+	ev.keycode = code
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+
+# A box given by its middle on the ground plan, its size, and the height of its underside.
+func _box(x: float, z: float, size: Vector3, bottom := 0.0, yaw := 0.0) -> void:
+	var b := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	var s := BoxShape3D.new()
+	s.size = size
+	c.shape = s
+	b.add_child(c)
+	b.position = Vector3(x, bottom + size.y * 0.5, z)
+	b.rotation.y = yaw
+	_world.add_child(b)
+
+# A fresh world: a big floor (top at 0), the given boxes ([x, z, size] or [x, z, size, bottom, yaw]), the cart with its
+# axle at `at` (nose to -z turned by `yaw`), and me at its handle, standing at the height `me_y`, holding it.
+func _make(boxes: Array, at: Vector3, me_y: float, yaw := 0.0) -> bool:
+	root.get_node("GameState").state["cart"] = {}
+	for k in [KEY_W, KEY_S, KEY_A, KEY_D]:
+		_key(k, false)
+	if is_instance_valid(_world):
+		root.remove_child(_world)
+		_world.free()
+	_world = Node3D.new()
+	root.add_child(_world)
+	current_scene = _world
+	_box(0, 0, Vector3(200, 1, 200), -1.0)
+	for b: Array in boxes:
+		_box(b[0], b[1], b[2], b[3] if b.size() > 3 else 0.0, b[4] if b.size() > 4 else 0.0)
+	_cart = Cart.placed("ledge_test")
+	_world.add_child(_cart)
+	_cart.global_position = at
+	_cart.rotation.y = yaw
+	_player = PlayerScene.instantiate() as CharacterBody3D
+	_world.add_child(_player)
+	var stand: Vector3 = at + Basis(Vector3.UP, yaw).z * Cart.HANDLE_Z
+	_player.global_position = Vector3(stand.x, me_y + 0.02, stand.z)
+	await _ticks(20)
+	return _cart.grab(_player)
+
+# `keys` held for `seconds`: how far the axle went on the ground plan. _low / _high: the axle's heights on the way.
+func _drive(keys: Array, seconds: float) -> float:
+	var from := _cart.global_position
+	_low = from.y
+	_high = from.y
+	for k: int in keys:
+		_key(k as Key, true)
+	for i in int(seconds * 60.0):
+		var t0 := Time.get_ticks_usec()
+		await physics_frame
+		_worst_ms = maxf(_worst_ms, (Time.get_ticks_usec() - t0) / 1000.0)
+		_low = minf(_low, _cart.global_position.y)
+		_high = maxf(_high, _cart.global_position.y)
+	for k: int in keys:
+		_key(k as Key, false)
+	await _ticks(15)
+	return Vector2(_cart.global_position.x - from.x, _cart.global_position.z - from.z).length()
+
+func _at_handle() -> bool:
+	var off: Vector3 = _player.global_position - _cart.handle_spot()
+	return Vector2(off.x, off.z).length() < 0.1
+
+# After a way down: the cart stands on the floor, I am at its handle on the floor too, and it rolls on a metre both ways.
+func _down_and_free(what: String) -> String:
+	if absf(_cart.global_position.y) > 0.005:
+		return "%s: the cart is at %.3f m, not on the ground" % [what, _cart.global_position.y]
+	var on := await _drive([KEY_W], 1.5)
+	var back := await _drive([KEY_S], 1.0)
+	if on < 1.0 or back < 0.5 or not _at_handle() or _player.global_position.y > 0.03:
+		return "%s: down, then %.2f m on and %.2f m back; me %.2f m off the handle at height %.3f" % [what, on, back, (_player.global_position - _cart.handle_spot()).length(), _player.global_position.y]
+	return ""
+
+func _run() -> void:
+	root.get_node("Places").autostart = false
+	root.get_node("GameState").reset_state()
+	var pallet_sizes := {"across": Vector3(1.2, 0.0, 0.8), "along": Vector3(0.8, 0.0, 1.2), "big": Vector3(1.6, 0.0, 3.4)}
+
+	# 1. Off a pallet: 8, 12 and exactly 13 cm; across, along, and a big one I stand on too; pushing and pulling.
+	if not _old:
+		var done: Array = []
+		for h: float in [0.08, 0.12, 0.13]:
+			for kind: String in pallet_sizes:
+				var size: Vector3 = pallet_sizes[kind] + Vector3(0, h, 0)
+				for key: Key in [KEY_W, KEY_S]:
+					var what := "1. pallet %d cm %s, %s" % [roundi(h * 100), kind, "pushed" if key == KEY_W else "pulled"]
+					# The big one reaches from z -0.9 to 2.5: the cart and I both stand on it.
+					if not await _make([[0.0, 0.8 if kind == "big" else 0.0, size]], Vector3(0, h, 0), h if kind == "big" else 0.0):
+						return _fail(what + ": could not take the handle")
+					var went := await _drive([key], 3.5)
+					if went < 1.5 or absf(_low) > 0.005 or _high > h + 0.005:
+						return _fail("%s: went %.2f m, axle between %.3f and %.3f m" % [what, went, _low, _high])
+					var why := await _down_and_free(what)
+					if why != "":
+						return _fail(why)
+			done.append("%d cm" % roundi(h * 100))
+		print("1. OK: off pallets of %s (across, along, and with me on it; pushed and pulled) the cart rolls down and on" % ", ".join(done))
+
+	# 2. Up nothing changes: a kerb or a pallet higher than a step stops the nose (and pulled, the tail) where it did.
+	for h: float in [0.08, 0.10, 0.12, 0.13]:
+		for key: Key in [KEY_W, KEY_S]:
+			var edge := -2.0 if key == KEY_W else 3.5   # pulled, I walk into the kerb first where I cannot step on it
+			if not await _make([[0.0, edge + (-0.5 if key == KEY_W else 0.5), Vector3(8, h, 1.0)]], Vector3.ZERO, 0.0):
+				return _fail("2. handle")
+			await _drive([key], 3.0)
+			var z := _cart.global_position.z
+			# 8 cm is under the rule's own slack between two floor points (8.1 cm): the nose goes on until the axle meets it.
+			var most := NOSE if h > 0.085 else 0.0
+			var bad := z < edge + most - TICK if key == KEY_W else z > edge - (TAIL if h > 0.085 else 0.0) + TICK
+			if bad or _high > 0.005:
+				return _fail("2. up a %d cm kerb at z %.2f (%s): the axle went to z %.3f, as high as %.3f m" % [roundi(h * 100), edge, "pushed" if key == KEY_W else "pulled", z, _high])
+			var away := await _drive([KEY_S if key == KEY_W else KEY_W], 1.5)
+			if away < 1.0:
+				return _fail("2. %d cm kerb: stuck against it (%.2f m back)" % [roundi(h * 100), away])
+	print("2. OK: up a kerb of 8, 10, 12, 13 cm the cart stops where it did, pushed and pulled, and rolls away again")
+
+	# 3. Stairs down (steps of 8, 10, 12 cm, treads 30 cm, and wide treads of 1 m): never onto a tread; back off freely.
+	for tread: float in [0.3, 1.0]:
+		for h: float in [0.08, 0.10, 0.12]:
+			for key: Key in [KEY_W, KEY_S]:
+				var dir := -1.0 if key == KEY_W else 1.0
+				# The top (3 steps up) is 8 m long around the cart; the stairs go down ahead of the nose (or behind me).
+				var boxes: Array = [[0.0, 0.0, Vector3(6, h * 3.0, 5.0)]]
+				for n in 2:
+					boxes.append([0.0, dir * (2.5 + tread * (n + 0.5)), Vector3(6, h * (2 - n), tread)])
+				if not await _make(boxes, Vector3(0, h * 3.0, 0), h * 3.0):
+					return _fail("3. handle")
+				await _drive([key], 3.0)
+				var z := _cart.global_position.z
+				var past := (-2.5 - z) if key == KEY_W else (z - 2.5)   # metres the axle is beyond the top edge
+				if _low < h * 3.0 - 0.005 or past > TICK:
+					return _fail("3. stairs of %d cm, tread %.1f m (%s): the axle is %.2f m past the top edge, as low as %.3f (top %.3f)" % [roundi(h * 100), tread, "pushed" if key == KEY_W else "pulled", past, _low, h * 3.0])
+				if h > 0.085 and past > -(NOSE if key == KEY_W else TAIL) + TICK:
+					return _fail("3. stairs of %d cm, tread %.1f m: the cart hangs out over the steps (axle %.2f m from the edge)" % [roundi(h * 100), tread, -past])
+				var away := await _drive([KEY_S if key == KEY_W else KEY_W], 1.5)
+				# Before #1234, pulled to stairs I walked down them and could not get back up to push (my step with the cart was 8 cm).
+				if (away < 1.0 or not _at_handle()) and not (_old and key == KEY_S):
+					return _fail("3. stairs of %d cm: stuck at the top (%.2f m back)" % [roundi(h * 100), away])
+	# ... and up them from below.
+	if not await _make([[0.0, -3.0, Vector3(6, 0.12, 0.3)], [0.0, -3.3, Vector3(6, 0.24, 0.3)], [0.0, -5.0, Vector3(6, 0.36, 3.1)]], Vector3.ZERO, 0.0):
+		return _fail("3. handle")
+	await _drive([KEY_W], 3.0)
+	if _high > 0.005 or _cart.global_position.z < -2.85 + NOSE - TICK:
+		return _fail("3. up stairs: axle at z %.2f, as high as %.3f" % [_cart.global_position.z, _high])
+	print("3. OK: at stairs of 8, 10, 12 cm (treads 0.3 and 1 m) the cart stays on top, pushed and pulled, and backs off")
+
+	# 4. A thin rod (2 cm wide, 10 cm high) across the way, five starts a centimetre apart: the wheels never cross it.
+	var stops: Array = []
+	for n in 5:
+		if not await _make([[0.0, -2.0, Vector3(6, 0.10, 0.02)]], Vector3(0, 0, n * 0.011), 0.0):
+			return _fail("4. handle")
+		await _drive([KEY_W], 3.0)
+		if _cart.global_position.z < -1.99 or _high > 0.005:
+			return _fail("4. rod, start %d: the axle went to z %.3f (rod at -2), as high as %.3f" % [n, _cart.global_position.z, _high])
+		stops.append("%.2f" % _cart.global_position.z)
+		# Before #1234 the rod could slip between two floor points and hold the cart astride it for good.
+		if await _drive([KEY_S], 1.5) < 1.0 and not _old:
+			return _fail("4. rod, start %d: stuck on it" % n)
+	print("4. OK: a 2 x 10 cm rod across the way at z -2: the axle stopped at z %s, never over it" % ", ".join(stops))
+
+	# 5. A block (12 cm, and 10 cm) in the way of one wheel only: not driven over.
+	for h: float in [0.10, 0.12]:
+		if not await _make([[0.38, -2.0, Vector3(0.3, h, 0.3)]], Vector3.ZERO, 0.0):
+			return _fail("5. handle")
+		await _drive([KEY_W], 3.0)
+		if _cart.global_position.z < -1.85 + NOSE - TICK or _high > 0.005:
+			return _fail("5. %d cm block under one wheel: the axle went to z %.3f (block from -1.85), as high as %.3f" % [roundi(h * 100), _cart.global_position.z, _high])
+	print("5. OK: a block of 10 or 12 cm in one wheel's way stops the nose")
+
+	# 6. A drop of 14 and 16 cm: the cart stays up and does not hang out over it.
+	for h: float in [0.14, 0.16]:
+		for key: Key in [KEY_W, KEY_S]:
+			if not await _make([[0.0, 0.0, Vector3(6, h, 5.0)]], Vector3(0, h, 0), h):
+				return _fail("6. handle")
+			await _drive([key], 3.0)
+			var z := _cart.global_position.z
+			var past := (-2.5 - z) if key == KEY_W else (z - 2.5)
+			if _low < h - 0.005 or past > -(NOSE if key == KEY_W else TAIL) + TICK:
+				return _fail("6. drop of %d cm (%s): the axle is %.2f m from the edge, as low as %.3f" % [roundi(h * 100), "pushed" if key == KEY_W else "pulled", -past, _low])
+	print("6. OK: at a drop of 14 or 16 cm the cart stops with its nose (pulled: its tail) at the edge")
+
+	if _old:
+		print("CART LEDGE OK (old: checks 2-6 only)")
+		quit(0)
+		return
+
+	# 7. A kerb down (12 and 13 cm, a wide platform edge): down it goes, pushed and pulled; and not back up.
+	for h: float in [0.12, 0.13]:
+		for key: Key in [KEY_W, KEY_S]:
+			var what := "7. edge of %d cm, %s" % [roundi(h * 100), "pushed" if key == KEY_W else "pulled"]
+			if not await _make([[0.0, 0.0, Vector3(6, h, 5.0)]], Vector3(0, h, 0), h):
+				return _fail("7. handle")
+			var went := await _drive([key], 4.0)
+			if went < 3.5 or absf(_cart.global_position.y) > 0.005:
+				return _fail("%s: went %.2f m, the axle is at %.3f m" % [what, went, _cart.global_position.y])
+			await _drive([KEY_S if key == KEY_W else KEY_W], 4.0)
+			var z := _cart.global_position.z
+			var near := (-2.5 - z) if key == KEY_W else (z - 2.5)   # metres from the edge, on the low side
+			if _high > 0.005 or near < (TAIL if key == KEY_W else NOSE) - TICK:
+				return _fail("%s: and back up it: the axle is %.2f m from the edge, as high as %.3f" % [what, near, _high])
+	print("7. OK: down an edge of 12 or 13 cm, pushed and pulled; not back up it")
+
+	# 8. No room below: a wall 0.8 m past the pallet's edge, and a gap of 0.6 m between two pallets. The cart stays up
+	# with its nose at the edge and backs off.
+	for boxes: Array in [[[0.0, -0.9, Vector3(3, 0.12, 5.0)], [0.0, -4.3, Vector3(3, 2.0, 0.2)]],
+			[[0.0, -0.9, Vector3(3, 0.12, 5.0)], [0.0, -5.5, Vector3(3, 0.12, 3.0)]]]:
+		if not await _make(boxes, Vector3(0, 0.12, 0), 0.12):
+			return _fail("8. handle")
+		await _drive([KEY_W], 3.0)
+		if _low < 0.115 or _cart.global_position.z < -3.4 + NOSE - TICK:
+			return _fail("8. no room below: the axle went to z %.2f (edge at -3.4), as low as %.3f" % [_cart.global_position.z, _low])
+		if await _drive([KEY_S], 1.5) < 1.0:
+			return _fail("8. no room below: stuck at the edge")
+	print("8. OK: with a wall 0.8 m past the edge, or only 0.6 m of floor before the next pallet, the cart stays up")
+
+	# 9. Left astride an edge (as the bike may leave it): it goes on the way down, not the way up.
+	for tail_up: bool in [true, false]:
+		# The pallet's edge at z 0.1 (tail on it) or -0.1 (nose on it); the axle on the ground.
+		var boxes: Array = [[0.0, 1.6 if tail_up else -1.6, Vector3(3, 0.12, 3.0)]]
+		if not await _make(boxes, Vector3.ZERO, 0.12 if tail_up else 0.0):
+			return _fail("9. handle")
+		var up := await _drive([KEY_S if tail_up else KEY_W], 1.5)
+		var down := await _drive([KEY_W if tail_up else KEY_S], 2.0)
+		if up > 0.02 or down < 1.5 or _high > 0.005:
+			return _fail("9. astride, %s on a 12 cm pallet: %.2f m towards it (should be 0), %.2f m off it, as high as %.3f" % ["tail" if tail_up else "nose", up, down, _high])
+	print("9. OK: astride an edge with the axle on the ground, the cart rolls off the pallet and not onto it")
+
+	# 10. A rod in the way just below the pallet (0.5 m past its edge), five starts: wherever it stops, it is not
+	# stuck and the wheels are never over the rod.
+	for n in 5:
+		if not await _make([[0.0, 0.0, Vector3(3, 0.12, 3.0)], [0.0, -2.0, Vector3(6, 0.10, 0.02)]], Vector3(0, 0.12, n * 0.011), 0.12):
+			return _fail("10. handle")
+		await _drive([KEY_W], 3.0)
+		var z := _cart.global_position.z
+		var back := await _drive([KEY_S], 1.5)
+		var on := await _drive([KEY_W], 1.0)
+		if z < -1.99 or maxf(back, on) < 0.3:
+			return _fail("10. rod below a pallet, start %d: the axle stopped at z %.3f; from there %.2f m back, %.2f m on" % [n, z, back, on])
+	print("10. OK: a rod 0.5 m below a pallet's edge: the cart is never left where it cannot move")
+
+	# 11. Steering on the way down, and an edge met at an angle: down, and free.
+	for turn: Array in [[KEY_A, 0.0], [KEY_D, 0.0], [KEY_W, 0.5], [KEY_W, -0.9]]:
+		if not await _make([[0.0, 0.0, Vector3(4, 0.12, 2.4)]], Vector3(0, 0.12, 0), 0.12 if absf(turn[1]) < 0.1 else 0.0, turn[1]):
+			return _fail("11. handle")
+		await _drive([KEY_W, turn[0]], 0.6)   # a short pull on the handle, then straight on over the edge at that angle
+		await _drive([KEY_W], 3.5)
+		var why := await _down_and_free("11. steering %s from yaw %.1f" % [OS.get_keycode_string(turn[0]), turn[1]])
+		if why != "":
+			return _fail(why)
+	print("11. OK: steering on the way down and edges met at an angle")
+	print("worst tick while driving: %.2f ms" % _worst_ms)
+	print("CART LEDGE OK")
+	quit(0)

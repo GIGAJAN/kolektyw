@@ -12,6 +12,8 @@
     "turnRateDeg": 80,
     "maxTurnLeadDeg": 45,
     "maxStepM": 0.05,
+    "maxDropM": 0.13,
+    "_maxDropM": "Pushed by hand the cart rolls DOWN a ledge up to this high, where all of it fits on the lower ground straight on (scripts/cart_descent.gd, #1234); up it still takes only maxStepM. 0.13 = bike.json rollOverM: what the hook took up, the hands take down. The one who pushes walks over a thing this high.",
     "maxSlopeDeg": 8,
     "exitRadiusM": 6,
     "netPosesPerSecond": 10,
