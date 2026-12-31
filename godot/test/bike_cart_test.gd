@@ -537,6 +537,7 @@ func _run() -> void:
 	var heading := _player.rotation.y
 	var looks := []
 	for side: Array in [["left", -120.0], ["right", 300.0]]:
+		await _ticks(30)   # the side is taken anew only once the head is all the way back (about 1 s after letting go)
 		_player.call("look", Vector2(side[1], 40))   # the head a little to that side and down, as the mouse leaves it
 		await _ticks(5)
 		var head_was := rad_to_deg(float(_bike.get("head_yaw")))
@@ -560,6 +561,45 @@ func _run() -> void:
 	if absf(rad_to_deg(angle_difference(heading, _player.rotation.y))) > 1.0 or _speed() < 4.0:
 		return _fail("13. looking back the bike turned %.2f deg or slowed to %.2f m/s" % [rad_to_deg(angle_difference(heading, _player.rotation.y)), _speed()])
 	print("13. OK: a crouch key held, riding at %.2f m/s: %s; the bike's heading did not change while looking, the mouse was not read" % [_speed(), "; ".join(looks)])
+
+	# 18. Let go of the look back, then at once steer and turn the mouse the other way: the head comes back the way it
+	# went, it does not jump over to the other shoulder. The side changes only once the head is back.
+	await _make()
+	_key(KEY_W, true)
+	await _ticks(2 * 60)
+	_key(KEY_CTRL, true)
+	var ticks_held := 0
+	while float((_bike.get("look_back") as RefCounted).get("share")) <= 0.95 and ticks_held < 120:
+		await physics_frame
+		ticks_held += 1
+	var was := rad_to_deg(float(_bike.call("looking_yaw")))
+	_key(KEY_CTRL, false)
+	_key(KEY_D, true)
+	var jump := 0.0
+	var flipped := false
+	# The easing itself moves at most this far in one tick (the first after letting go), plus the mouse's few degrees.
+	var step_most := float(_cfg["lookBackDeg"]) * (1.0 - exp(-float(_cfg["lookBackEase"]) / 60.0)) + 2.0
+	for i in 90:
+		if i < 20:
+			_player.call("look", Vector2(20, 0))   # to the right
+		await physics_frame
+		var now_at := rad_to_deg(float(_bike.call("looking_yaw")))
+		jump = maxf(jump, absf(now_at - was))
+		flipped = flipped or (absf(was) > 90.0 and absf(now_at) > 90.0 and signf(was) != signf(now_at))
+		was = now_at
+	_key(KEY_D, false)
+	var left_share := float((_bike.get("look_back") as RefCounted).get("share"))
+	_key(KEY_D, true)
+	await _ticks(3)
+	_key(KEY_D, false)
+	_key(KEY_CTRL, true)
+	await _ticks(36)
+	var other := rad_to_deg(float(_bike.call("looking_yaw")))
+	_key(KEY_CTRL, false)
+	if ticks_held >= 120 or jump > step_most or flipped or left_share != 0.0 or absf(other + float(_cfg["lookBackDeg"])) > 2.0:
+		return _fail("18. released over the left shoulder, then D and the mouse to the right: the view moved up to %.1f deg in one tick (at most %.1f), jumped shoulders: %s, share left %.3f; D again once back and the key held: %.1f deg (should be -%.0f)" % [
+				jump, step_most, flipped, left_share, other, float(_cfg["lookBackDeg"])])
+	print("18. OK: released over the left shoulder, D and the mouse to the right at once: at most %.1f deg in one tick (the easing itself: under %.1f), no jump to the other shoulder; once back, D then the key: %.1f deg, over the right shoulder" % [jump, step_most, other])
 
 	# 8. At home: the repaired cart is the real one, and it hooks onto the bike by the gate.
 	_keys_up()
