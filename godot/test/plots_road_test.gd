@@ -1,6 +1,9 @@
 # The open gate and the old road (#1189, sample): the bike rides from its spot through the gate along the road to the end
 # of the clearing, turns round and comes back inside the fence, alone and with the cart on the hook; the wood round the
 # site lets nothing through, on foot or in the saddle. The pilot here only presses the game's own keys.
+# The cart runs twice: "from the real spot" (the bike where the game puts it, the cart pushed over from where it is
+# repaired, hooked on and mounted with E) and "set facing the gate" (the pair put there, the short old run).
+# The yard itself is too small to turn the pair round: that run goes up the main path to the side paths and turns there.
 #   godot --headless --path godot -s res://test/plots_road_test.gd --fixed-fps 60        prints "PLOTS ROAD OK"
 extends SceneTree
 
@@ -25,6 +28,7 @@ var _near := INF      # closest any of them came to the wall line
 var _still := 0       # ticks in a row without moving
 var _worst := 0
 var _where := Vector3.ZERO
+var _turn_near := INF  # closest to the wall line while turning round
 var _swept := Rect2()   # the ground the rider covered in the last turn
 
 func _initialize() -> void:
@@ -104,6 +108,7 @@ func _tick() -> void:
 		all.append(_cart.global_position)
 	for p in all:
 		var d := _inside(p)
+		_turn_near = minf(_turn_near, d)
 		if d < _near:
 			_near = d
 			_where = p
@@ -144,6 +149,7 @@ func _follow(pts: Array, back := false, limit := 40.0) -> bool:
 func _turn_round(side: float, to: Vector2) -> bool:
 	var t := 30 * HZ
 	_swept = Rect2(_flat(_player.global_position), Vector2.ZERO)
+	_turn_near = INF
 	while absf(_off(to)) > 0.7:
 		await _drive(side, SLOW)
 		_swept = _swept.expand(_flat(_player.global_position))
@@ -171,6 +177,8 @@ func _there_and_back(who: String) -> void:
 	_check(ok, at + "never reached the end of the road, at %s" % _player.global_position)
 	var turn_at := _player.global_position
 	ok = await _turn_round(-1.0, road[2])
+	_check(_turn_near > 0.2, at + "%.2f m from the wall while turning round" % _turn_near)
+	print("PLOTS ROAD: %s: nearest the wall while turning round at the road's end %.2f m" % [who, _turn_near])
 	_check(ok, at + "could not turn round, at %s heading %.0f deg" % [_player.global_position, rad_to_deg(_player.rotation.y)])
 	var swept := _swept
 	ok = await _follow([road[2], road[1], road[0], Vector2(2.0, 19.0)])
@@ -209,17 +217,112 @@ func _run() -> void:
 	ok = await _follow([Vector2(2.0, 22.5), road[1]])
 	_check(ok and _worst < HZ, "forwards out through the gate: at %s, stood %.1f s" % [_player.global_position, float(_worst) / HZ])
 
-	# (b) The cart on the hook. The pair cannot be pushed back far, so it starts facing the gate.
+	# (b) The cart on the hook. First as a player gets there, then the old short run with the pair set facing the gate.
+	await _from_real_spot()
 	await _visit(Vector3(2.0, 0.0, 16.0), PI, true)
 	_reset_ride()
-	await _there_and_back("with the cart")
+	await _there_and_back("with the cart, set facing the gate")
 
+	_wood_off_road()
 	await _walls()
 	_keys_up()
 	DirAccess.remove_absolute("user://save.json")
 	if _bad == 0:
 		print("PLOTS ROAD OK")
 	quit(0 if _bad == 0 else 1)
+
+# The bike stands where the game puts it, the repaired cart where it was repaired: push it over, hook it on and get on with
+# E, ride up the main path to where there is room, turn, ride out of the gate, turn in the clearing and come home.
+func _from_real_spot() -> void:
+	_keys_up()
+	var gs := root.get_node("GameState")
+	gs.reset_state()
+	gs.state["cart_repaired"] = true
+	root.remove_child(_scene)
+	_scene.free()
+	_scene = (load("res://scenes/places/plots.tscn") as PackedScene).instantiate() as Node3D
+	root.add_child(_scene)
+	current_scene = _scene
+	await _ticks(40)
+	_player = _scene.get_node("Player") as CharacterBody3D
+	_bike = _scene.get_node("BikeRide") as Node3D
+	_cart = get_first_node_in_group("scrap_cart") as CharacterBody3D
+	var stands := _bike.call("middle") as Vector3
+	_player.global_position = _cart.call("handle_spot")
+	_check(_cart.call("grab", _player), "real spot: could not take the cart: %s" % _cart.get("last_note"))
+	for to: Vector2 in [Vector2(15.6, 6.6), Vector2(11.4, 6.6), Vector2(6.6, 8.8), Vector2(2.8, 10.4), Vector2(1.8, 14.0), Vector2(1.9, 16.4), _flat(stands)]:
+		if not await _push(to, 2.9 if to == _flat(stands) else 0.0):
+			_check(false, "real spot: the cart is stuck on the way to %s, at %s (player %s, yaw %.0f)" % [to, _cart.global_position, _player.global_position, _cart.rotation_degrees.y])
+			return
+	var seat := _bike.get("seat") as Node3D
+	await _use(seat)
+	_check(_bike.get("tow") != null, "real spot: E did not hook the cart on: %s" % _bike.get("last_note"))
+	await _use(seat)
+	_check(_bike.get("rider") == _player, "real spot: E did not sit you on the bike: %s" % _bike.get("last_note"))
+	if _bike.get("rider") != _player:
+		return
+	_reset_ride()
+	var ok := await _follow([Vector2(2.0, 9.5)])
+	ok = ok and await _turn_round(1.0, Vector2(2.0, 24.0))
+	var turned := _player.global_position
+	ok = ok and await _follow([Vector2(-1.0, 9.0), Vector2(1.8, 12.0), Vector2(1.9, 17.0), Vector2(2.0, 22.5), _road()[1]])
+	_check(ok, "real spot: could not turn round in the garden and ride out of the gate, at %s" % _player.global_position)
+	print("PLOTS ROAD: from the real spot: cart pushed over, hooked on and mounted with E at (%.1f, %.1f); turned round at (%.1f, %.1f), %.1f m up the path from the bike's spot" % [stands.x, stands.z, turned.x, turned.z, stands.z - turned.z])
+	if ok:
+		await _there_and_back("from the real spot, with the cart")
+
+# Pushes the cart towards `to` with W and the mouse, until it is within 0.9 m of it (or you within `reach` m). False: stuck.
+func _push(to: Vector2, reach: float) -> bool:
+	var t := 20 * HZ
+	var still := 0
+	while _flat(_cart.global_position).distance_to(to) > 0.9 and _flat(_player.global_position).distance_to(to) >= reach:
+		var d := to - _flat(_cart.global_position)
+		var want := atan2(-d.x, -d.y)
+		_cart.call("turn", angle_difference(float(_cart.get("_want_yaw")), want))
+		# turn on the spot first: pushed while turning, it circles round a near point
+		if absf(angle_difference(_cart.rotation.y, want)) < 0.35:
+			Input.action_press("move_forward")
+		else:
+			Input.action_release("move_forward")
+		var from := _cart.global_position
+		await physics_frame
+		still = still + 1 if _cart.global_position.distance_to(from) < 0.003 and Input.is_action_pressed("move_forward") else 0
+		t -= 1
+		if t <= 0 or still > 2 * HZ:
+			break
+	_keys_up()
+	return t > 0 and still <= 2 * HZ
+
+# Looks at the thing and presses E, as a player does.
+func _use(it: Node3D) -> void:
+	var head := _player.get_node("Head") as Node3D
+	for i in 5:
+		var to := it.global_position + Vector3(0, 0.6, 0) - head.global_position
+		if _player.get("cart") == null:
+			_player.rotation.y = atan2(-to.x, -to.z)
+		head.rotation.x = atan2(to.y, Vector2(to.x, to.z).length())
+		await physics_frame
+	Input.action_press("interact")
+	await _ticks(3)
+	Input.action_release("interact")
+	await _ticks(40)
+
+# No card of the wood, by night or by day, comes nearer the middle of the old road than 2.6 m.
+func _wood_off_road() -> void:
+	var road := _road()
+	var wood := _scene.get_node("DarkEdge/Wood") as MeshInstance3D
+	for kind: String in ["night_mesh", "day_mesh"]:
+		var faces := (wood.get_meta(kind) as Mesh).get_faces()
+		var near := INF
+		for i in range(0, faces.size(), 3):
+			for k in 3:
+				var a := _flat(wood.global_transform * faces[i + k])
+				var b := _flat(wood.global_transform * faces[i + (k + 1) % 3])
+				for r in road.size() - 1:
+					var c := Geometry2D.get_closest_points_between_segments(a, b, road[r], road[r + 1])
+					near = minf(near, c[0].distance_to(c[1]))
+		_check(faces.size() > 3000 and near >= 2.6, "a card of the wood (%s) %.2f m from the road line" % [kind, near])
+		print("PLOTS ROAD: wood, %s: %d triangles, the nearest card %.2f m from the road line" % [kind, faces.size() / 3, near])
 
 # Both leaves swung out to the south, room enough between them.
 func _gate() -> void:
@@ -286,15 +389,33 @@ func _walls() -> void:
 	for one: Array in six:
 		var p: Vector2 = one[0]
 		var out: Vector2 = one[1]
-		var from := p - out * 4.0
-		await _visit(Vector3(from.x, 0.0, from.y), atan2(-out.x, -out.y))
-		_reset_ride()
-		_check(_inside(_player.global_position) > 0.0, "the ride at (%.1f, %.1f) starts beyond the wall" % [p.x, p.y])
-		Input.action_press("move_forward")
-		Input.action_press("sprint")
-		for i in 4 * HZ:
-			await _tick()
-		_keys_up()
-		_check(_near > 0.0 and _near < 1.0, "riding at (%.1f, %.1f): nearest %.2f m to the wall line at %s" % [p.x, p.y, _near, _where])
+		await _ride_at(p, out, 4.0, 1.0)
 		nearest.append("(%.0f, %.0f) %.2f" % [p.x, p.y, _near])
+	# Into four corners of the loop, where two pieces of the wall meet: north-west, north-east, south-west and the clearing's end.
+	var corners: Array[String] = []
+	for by: Vector2 in [Vector2(-33, -30), Vector2(35.5, -28.5), Vector2(-37, 27), Vector2(14, 50)]:
+		var at := 0
+		for i in _loop.size():
+			if _loop[i].distance_to(by) < _loop[at].distance_to(by):
+				at = i
+		var c := _loop[at]
+		var out := ((c - _loop[at - 1]).normalized() + (c - _loop[(at + 1) % _loop.size()]).normalized()).normalized()
+		if Geometry2D.is_point_in_polygon(c + out * 0.2, _loop):
+			out = -out
+		await _ride_at(c, out, 5.0, 2.0)
+		corners.append("(%.0f, %.0f) %.2f" % [c.x, c.y, _near])
+	print("PLOTS ROAD: wall: ridden into corners, nearest the line (m): %s" % ", ".join(corners))
 	print("PLOTS ROAD: wall: %d pushes on foot, none through; ridden at it, nearest the line (m): %s" % [tried, ", ".join(nearest)])
+
+# Full pedal at the wall from `back` metres before `p`, along `out`; must stay inside, and get at least `close` to it.
+func _ride_at(p: Vector2, out: Vector2, back: float, close: float) -> void:
+	var from := p - out * back
+	await _visit(Vector3(from.x, 0.0, from.y), atan2(-out.x, -out.y))
+	_reset_ride()
+	_check(_inside(_player.global_position) > 0.0, "the ride at (%.1f, %.1f) starts beyond the wall" % [p.x, p.y])
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for i in 4 * HZ:
+		await _tick()
+	_keys_up()
+	_check(_near > 0.0 and _near < close, "riding at (%.1f, %.1f): nearest %.2f m to the wall line at %s" % [p.x, p.y, _near, _where])
