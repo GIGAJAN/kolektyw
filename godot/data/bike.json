@@ -210,7 +210,7 @@
     "lampFullSpeed": 5.5,
     "_lampFullSpeed": "m/s: from here on (the bike's cruise) it is as bright as it gets; in between by the speed.",
     "energy": 1.8,
-    "_energy": "The light at full speed (Godot light energy); well under the hand torch's 3.25: on the ground by the wheel its pool must not outshine the torch's (measured by tools/bike_lamp_shot.gd).",
+    "_energy": "The light at full speed (Godot light energy); well under the hand torch's 3.25: about 3 m ahead its pool is no brighter than the torch's (measured by tools/bike_lamp_shot.gd); right by the wheel, where the torch does not point, it is the brighter one.",
     "rangeM": 9.0,
     "_rangeM": "Metres the light reaches at all; it fades over that distance (the hand torch: 26).",
     "angleDeg": 24,
