@@ -10,6 +10,7 @@ const Data := preload("res://scripts/game_data.gd")
 const NoteArt := preload("res://scripts/plots/plots_note_art.gd")
 const Layers := preload("res://scripts/plots/plots_layers.gd")
 const PlacesScript := preload("res://scripts/places.gd")
+const WoodWall := preload("res://scripts/plots/plots_wood_wall.gd")
 
 var _bad := 0
 var _gs: Node
@@ -152,6 +153,7 @@ func _beyond(signs: Node3D) -> void:
 		_check(out > 0.5, "%s is inside the fence" % [p])
 	print("PLOTS_HEAT: %d places, the nearest %.1f m beyond the wire" % [spots.size(), least])
 	_car(signs)
+	_out_of_reach()
 	var n: Vector3 = signs.note.position
 	_check(absf(n.z - half.y) < 0.2 and n.z <= half.y and absf(n.x - float(f["gate"][0])) < float(f["gate"][1]) * 0.5, "the note is not on the gate: %s" % n)
 
@@ -170,6 +172,26 @@ func _car(signs: Node3D) -> void:
 	var free: float = near - float(road["w"]) * 0.5
 	_check(free >= 0.0, "the car stands %.2f m into the road" % -free)
 	print("PLOTS_HEAT: the car %s, %.2f m clear of the road's edge" % [box.size, free])
+
+# The gate stands open: everybody (and the whole of each torch's walk) is beyond the wall you cannot pass (#1189).
+func _out_of_reach() -> void:
+	var site := Data.load_data("plots/site")
+	var loop := WoodWall.loop(site["edge"]["line"], float(site["woodWall"]["inside"]))
+	var places: Array = []
+	for t: Dictionary in _cfg["torches"]:
+		for i in 101:
+			places.append(Vector2(t["a"][0], t["a"][1]).lerp(Vector2(t["b"][0], t["b"][1]), i / 100.0))
+	for l: Array in (_cfg["levels"] as Array).map(func(v: Dictionary) -> Array: return v["figures"]) + [_cfg["day"]["spots"]]:
+		places += l.map(func(p: Array) -> Vector2: return Vector2(p[0], p[1]))
+	var least := INF
+	for q: Vector2 in places:
+		var d := INF
+		for i in loop.size():
+			d = minf(d, q.distance_to(Geometry2D.get_closest_point_to_segment(q, loop[i], loop[(i + 1) % loop.size()])))
+		d = -d if Geometry2D.is_point_in_polygon(q, loop) else d
+		least = minf(least, d)
+		_check(d >= 1.5, "%s is within reach: %.2f m outside the wall" % [q, d])
+	print("PLOTS_HEAT: the nearest of them %.2f m outside the wood wall" % least)
 
 func _nothing_solid(signs: Node3D) -> void:
 	var bodies := signs.find_children("*", "PhysicsBody3D", true, false)
