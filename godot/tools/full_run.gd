@@ -22,9 +22,10 @@
 #        cuffs    CHECKED: E on the edge starts rubbing, A/D strokes free you; a thing can be picked up after; the bike
 #                 takes you home.
 # home   unload   CHECKED: E on the sack moves every piece from the bag to the shelves.
-#        process  CHECKED: stash or metals change; strip bench (if cables) and stove (if cables left) use them.
+#        process  CHECKED: stash or metals change; strip bench (if cables) and stove (if cables left) use them
+#                 and each leaves more kg of metal than before.
 #                 NOT: the anvil (works only if scrap: a normal run has none, here and in "after").
-#        sleep    CHECKED: the clock moves all the way to the morning hour.
+#        sleep    CHECKED: you wake at the morning hour from cellar.json (BED.morningHour), not before.
 # day    market   CHECKED: scrapyard, pawnshop, kiosk screens open; the scrapyard pays exactly what its price list quoted
 #                 (more than 0) and the metals are gone; kiosk takes the price (if in stock and affordable).
 #                 NOT: Kuzmicz's offer; selling valuables (checked if any: a normal run has none); what the kiosk hands over.
@@ -32,7 +33,7 @@
 # raid2  pgr      CHECKED: E at the wardrobe takes bandage and sausage (if in stash); the map takes you there; G uses up one
 #                 thrown thing; H raises your health and uses a bandage; the bike takes you home.
 #                 NOT: dog bite, the throw's noise or anyone's reaction, the buildings, pickups.
-# raid3  carpark  CHECKED: E on the sack empties the bag (if not empty); map; [E] at 2 cars, holding E cuts each converter
+# raid3  carpark  CHECKED: E on the sack leaves the bag empty (if not empty); map; [E] at 2 cars, holding E cuts each converter
 #                 and it is in the bag; the bike. NOT: the watchman and dog, crawling under a car.
 # after  after    CHECKED: bag to the shelves (if not empty); pawnshop opens; 2 converters at home; selling one pays.
 #                 NOT: the exact price; the anvil.
@@ -227,6 +228,8 @@ func _wardrobe(ids: Array) -> void:
 		if should:
 			if had == gs.state["bag"]:
 				await _mark("szafa: [E] na '%s' nic nie przełożył" % id)
+			elif id == "bag" and not (gs.state["bag"] as Array).is_empty():
+				await _mark("szafa: po [E] na worku w torbie zostało: %s" % [gs.state["bag"]])
 	await _leave_screen("szafa")
 
 # Press Esc once; the screen should be gone and the game running again.
@@ -911,15 +914,17 @@ func _seg_home() -> void:
 		var day0: int = gs.state["day"]
 		var min0: float = gs.state["minutes"]
 		# the clock also ticks by itself: a sleep must cover all the way to the morning hour
-		var want: float = load("res://scripts/bed_station.gd").plan_minutes(gs, "morning", bed.get("_cfg"))
+		var morning := float(int(GameData.load_data("cellar")["BED"]["morningHour"]) * 60)
 		await d.click_control(view2.get("screen"), "morning")
 		await d.wait(6.0)
 		log.note("slept: day %d %.0f -> day %d %.0f min" % [day0, min0, gs.state["day"], gs.state["minutes"]])
-		rested = int(gs.state["day"]) * 1440.0 + float(gs.state["minutes"]) - (day0 * 1440.0 + min0) >= want - 1.0
+		var passed := int(gs.state["day"]) * 1440.0 + float(gs.state["minutes"]) - (day0 * 1440.0 + min0)
+		# you wake at the morning hour (the clock ticks on a little while the screen fades)
+		rested = passed >= 1.0 and float(gs.state["minutes"]) >= morning - 1.0 and float(gs.state["minutes"]) <= morning + 30.0
 		if paused:
 			await _leave_screen("łóżko")
 	_state("slept")
-	_done(rested, "nie dało się przespać (czas się nie przesunął)")
+	_done(rested, "sen do rana nie skończył się o porannej godzinie (zegar: %.0f min)" % float(gs.state["minutes"]))
 
 func _strip() -> void:
 	if not await _open("StripBench"):
@@ -928,6 +933,7 @@ func _strip() -> void:
 	await d.wait(2.0)
 	var had: bool = _proc().has_cables(gs)
 	var before := var_to_str(gs.state["inventory"])
+	var kg0 := _metal_kg()
 	var done := 0
 	for cable in 2:
 		var g: Node = bench.get("_game")
@@ -953,12 +959,15 @@ func _strip() -> void:
 		await _leave_screen("stół do izolacji")
 	if had and (done == 0 or before == var_to_str(gs.state["inventory"])):
 		await _mark("stół do izolacji: są kable, a nic nie odizolował")
+	elif had and _metal_kg() <= kg0:
+		await _mark("stół do izolacji: kabel zniknął, a metalu nie przybyło (%.1f -> %.1f kg)" % [kg0, _metal_kg()])
 
 func _stove() -> void:
 	if not await _open("Stove"):
 		return
 	var stove := _n("Stove")
 	var had: bool = _proc().has_cables(gs)
+	var kg0 := _metal_kg()
 	var t := 0.0
 	await d.wait(2.0)
 	while stove.get("burning") and t < 60.0:
@@ -968,6 +977,8 @@ func _stove() -> void:
 	await d.wait(2.0)
 	if had and _proc().has_cables(gs):
 		await _mark("piec: nie spalił kabli")
+	elif had and _metal_kg() <= kg0:
+		await _mark("piec: kable spalone, a metalu nie przybyło (%.1f -> %.1f kg)" % [kg0, _metal_kg()])
 
 func _anvil() -> void:
 	if not await _open("ScrapStation"):
@@ -1014,6 +1025,13 @@ func _anvil() -> void:
 	await d.wait(1.0)
 	if scrap > 0 and metals == var_to_str(gs.state["metals"]):
 		await _mark("kowadło: nic nie przerobiło")
+
+# All sorted metal at home, in kg.
+func _metal_kg() -> float:
+	var kg := 0.0
+	for id: String in (gs.state["metals"] as Dictionary):
+		kg += float(gs.state["metals"][id])
+	return kg
 
 func _proc() -> GDScript:
 	return load("res://scripts/cellar_processing.gd")
