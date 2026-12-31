@@ -22,7 +22,7 @@
   "sag": 0.007, "belly": 0.012,
   "curl": {"long": 0.088, "roll": 0.034},
   "after": {"_comment": "The board's second note (#868), up for 'days' game days from the first dawn after the launch, whatever the Heat: the same sheet with another picture (gate_note_after.png), beside the first one: on the fence west of the gate post, clear of the opening (the gate stands open, #1189). 'say' = the caption; the other keys replace the ones above.",
-    "days": 4, "at": [-0.05, 1.43, 22.42], "rz": 4.0, "seed": 868,
+    "days": 4, "at": [-0.25, 1.43, 22.42], "rz": 4.0, "seed": 868,
     "say": "„Działkowcy! Kto w nocy strzelał? Huk i łuna. Sprawca niech się sam zgłosi. Zarząd”",
     "lines": [
       ["DZIAŁKOWCY!", 0.05, 0.036, 0.045],
