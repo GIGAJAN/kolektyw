@@ -7,6 +7,7 @@ extends SceneTree
 
 const Log := preload("res://tools/full_run_log.gd")
 const Drive := preload("res://tools/full_run_drive.gd")
+const GameData := preload("res://scripts/game_data.gd")
 
 var d: Drive
 var log: Log
@@ -133,6 +134,11 @@ func _pieces() -> int:
 	for e: Dictionary in gs.state["inventory"]:
 		n += int(e["count"])
 	return n
+
+# Things in the bag that G can throw (data/throwing.json).
+func _throwables() -> int:
+	var ids: Array = GameData.load_data("throwing")["ITEMS"].keys()
+	return (gs.state["bag"] as Array).filter(func(i: String) -> bool: return ids.has(i)).size()
 
 # Legs and arms together, as the game counts them.
 func _hp() -> float:
@@ -311,6 +317,9 @@ func _travel(id: String) -> bool:
 	log.skip(20)
 	await d.attach(2.0)
 	_state("arrived " + id)
+	if str(root.get_node("Places").get("current")) != id:
+		await _mark("mapa zawiozła do '%s' zamiast '%s'" % [root.get_node("Places").get("current"), id])
+		return false
 	return true
 
 func _no_path_guards() -> Array:
@@ -439,6 +448,7 @@ func _seg_raid1() -> void:
 	_done()
 
 	_step("loot")
+	var kg0: float = gs.bag_weight()
 	var got := await _pickups(5)
 	got += await _wanted()
 	log.note("picked %d things, %.1f of 20 kg" % [got, gs.bag_weight()])
@@ -446,7 +456,7 @@ func _seg_raid1() -> void:
 	await d.wait(3.0)
 	await d.press(KEY_TAB)
 	await d.wait(0.5)
-	_done(got > 0, "nie udało się nic podnieść")
+	_done(got > 0 and gs.bag_weight() > kg0, "nie udało się nic podnieść (torba %.1f -> %.1f kg)" % [kg0, gs.bag_weight()])
 
 	_step("climb")
 	await _climb_tour()
@@ -460,6 +470,8 @@ func _climb_tour() -> void:
 	var stairs: Array = d.place.get("levels")["stairs"]
 	var list := stairs.filter(func(s: Dictionary) -> bool: return absf((s["lo"] as Vector3).y) < 0.1 and (s["hi"] as Vector3).y > 0.5)   # from the ground: the walker cannot get onto a roof
 	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["lo"] as Vector3).distance_to(here) < (b["lo"] as Vector3).distance_to(here))
+	if list.is_empty():
+		await _mark("nie ma schodów od ziemi")
 	for st: Dictionary in list.slice(0, 2):
 		var lo: Vector3 = st["lo"]
 		var hi: Vector3 = st["hi"]
@@ -822,12 +834,15 @@ func _seg_home() -> void:
 		await d.wait(2.5)
 		var view: Node = stash.get("view")
 		var before: int = (gs.state["bag"] as Array).size()
+		var pieces := _pieces()
 		if view != null:
 			await _stash_bag(view)
 		if before > 0 and (gs.state["bag"] as Array).size() == before:
 			await _mark("kliknięcie w torbę nie rozpakowało jej")
 			log.shortcut("bag unloaded by call, E on the sack did not")
 			stash.call("unload")
+		if before == 0 or _pieces() != pieces + before:
+			await _mark("szafa: z %d rzeczy w torbie na półki trafiło %d" % [before, _pieces() - pieces])
 		await d.wait(2.0)
 		await _leave_screen("szafa")
 	_state("unloaded")
@@ -1098,8 +1113,12 @@ func _seg_raid2() -> void:
 			log.note("no stone to pick up on the PGR and no sausage bought")
 		else:
 			await d.use(stones[0], 1.2)
+	var ammo := _throwables()
 	await d.hold([KEY_G], 1.2)
 	await d.wait(2.5)
+	log.note("throw: throwable things in the bag %d -> %d" % [ammo, _throwables()])
+	if ammo == 0 or _throwables() != ammo - 1:
+		await _mark("rzut (G): z torby nic nie ubyło (%d -> %d)" % [ammo, _throwables()])
 	# a bite, then the bandage
 	var dogs: Array = [] if watch == null else watch.get("dogs")
 	if not dogs.is_empty():
