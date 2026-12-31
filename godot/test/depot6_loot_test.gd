@@ -14,6 +14,9 @@ const SpawnerScript := preload("res://scripts/pickup_spawner.gd")
 const LootRoll := preload("res://scripts/loot_roll.gd")
 const GATE := Vector3(31.5, 0, 33)
 const CELL := 0.25   # m, the walk over the upper floors
+const SEED := 1          # a fixed world seed: a new save draws a random one, and the roll depends on it (#1187)
+const CABLES_MIN := 19   # measured over seeds 1..5000, day 1 (#1187): 19-24 wall cables
+const CABLES_MAX := 24
 
 var _fails: Array[String] = []
 
@@ -228,6 +231,7 @@ func _upper_walk(b: Node3D, spots: Array, fixed: Dictionary) -> Dictionary:
 
 func _run() -> void:
 	var gs := root.get_node("GameState")
+	gs.state["worldSeed"] = SEED  # the same roll on every run (#1187)
 	var b := await _load()
 	var items: Dictionary = GameData.load_data("items")["ITEMS"]
 	var runs: Dictionary = GameData.load_data("cableSpots")["CABLE_SPOTS"]["runLength"]
@@ -238,7 +242,15 @@ func _run() -> void:
 			cables.append(n)
 		elif n is PickupScript:
 			loose.append(n)
-	_check(cables.size() >= 20 and cables.size() <= 26, "%d cables (want 20-26)" % cables.size())
+	_check(cables.size() >= CABLES_MIN and cables.size() <= CABLES_MAX, "%d cables (want %d-%d)" % [cables.size(), CABLES_MIN, CABLES_MAX])
+	# other seeds, straight from the roll (no scene needed): none may leave the measured bounds
+	var roll_data := LootRoll.data()
+	for s in range(1, 201):
+		var n := 0
+		for e: Dictionary in LootRoll.roll(roll_data, s, 1):
+			if e.has("spot"):
+				n += 1
+		_check(n >= CABLES_MIN and n <= CABLES_MAX, "seed %d rolls %d cables (want %d-%d)" % [s, n, CABLES_MIN, CABLES_MAX])
 	_check(loose.size() >= 80 and loose.size() <= 140, "%d loose pieces (want 80-140)" % loose.size())
 	_check(LootRoll.floor_list().size() == cables.size() + loose.size(), "a piece of the roll was not spawned")
 	var kg := 0.0
