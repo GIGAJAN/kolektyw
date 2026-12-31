@@ -1,0 +1,25 @@
+{
+	"_comment": "The full-run audit (tools/full_run.gd, #1080): captions of the recording, one per step.",
+	"captions": {
+		"title": "1. Ekran tytułowy: nowa gra",
+		"wake": "1. Pobudka pod wiatą na działkach",
+		"tour": "1. Obchód działek: piec, stół, kowadło, budka, winda, wrak, szopa",
+		"trip1": "2. Mapa w budce: jedziemy do zajezdni",
+		"depot_in": "2. Zajezdnia nocą: latarka, kucanie, wychylanie",
+		"loot": "2. Zbieranie złomu do torby",
+		"climb": "2. Schody, drabina, wagon, drzwi, skrzynka z bezpiecznikami",
+		"guard": "2. Skradanie, plama księżyca, złapanie",
+		"cuffs": "2. Kajdanki: przecieranie o pniak, odbiór torby, wyjazd",
+		"unload": "3. W domu: rozpakowanie torby do szafy",
+		"process": "3. Stół do izolacji, piec, kowadło",
+		"sleep": "3. Szafa i sen",
+		"market": "4. Telefon: skup, kiosk, Kuźmicz",
+		"shed": "4. Szopa na działce: czy stać?",
+		"pgr": "5. PGR: obory, kanał w warsztacie, psy, rzucanie, opatrunek",
+		"carpark": "6. Parking: stróż z psem, katalizator pod autem",
+		"after": "6. Kowadło i lombard",
+		"elevator": "7. Winda: dostawa na etap 1 i tablica",
+		"ending": "7. Ostatni etap i dźwignia (przygotowany zapis)",
+		"lab": "Pomiary sterowania"
+	}
+}
