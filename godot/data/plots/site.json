@@ -36,8 +36,8 @@
     {"w": 0.7, "pts": [[1.6, 0.8], [5.4, 0.2]]}
   ],
   "road": {
-    "_comment": "The look of the old road outside the gate, the path with 'road' (#1189, tools/plots_site_ground.py road()); only seen, you ride on a flat floor. track = metres between the two wheel ruts, rut = half width of one, deep = of ruts and holes, of the ditch; ditch = metres from the middle, half width; turn = where the cars turned round; holes = x, z, half width, half length (some hold water: puddles with ry).",
-    "track": 1.36, "rut": 0.24, "deep": [0.062, 0.075], "ditch": [2.35, 0.34], "turn": {"at": [7.3, 47.2], "r": 1.9}, "grass": {"tries": 9000, "tall": 0.5},
+    "_comment": "The look of the old road outside the gate, the path with 'road' (#1189, tools/plots_site_ground.py road()); only seen, you ride on a flat floor. track = metres between the two wheel ruts, rut = half width of one, deep = of ruts and holes, of the ditch; ditch = metres from the middle, half width; turn = where the cars turned round; grass.none = x, z, x, z without high weeds: the things of the title screen stand there (data/menu.json gate.world); holes = x, z, half width, half length (some hold water: puddles with ry).",
+    "track": 1.36, "rut": 0.24, "deep": [0.062, 0.075], "ditch": [2.35, 0.34], "turn": {"at": [7.3, 47.2], "r": 1.9}, "grass": {"tries": 9000, "tall": 0.5, "none": [0.0, 23.0, 7.0, 30.5]},
     "holes": [[2.9, 26.4, 0.5, 0.4], [3.75, 31.3, 0.55, 1.2], [2.9, 34.2, 0.45, 0.55], [3.5, 36.6, 0.5, 0.9], [5.4, 41.1, 1.0, 0.75], [4.4, 39.3, 0.4, 0.5], [7.5, 44.9, 0.5, 1.0]]
   },
   "spots": [

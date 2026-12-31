@@ -243,6 +243,9 @@ def roadside(cfg):
         m = {k: float(v[0, 0]) for k, v in ground.road(X, Z, cfg).items()}
         if max(m["rut"], m["hole"]) > 0.3 or float(ground.shape(X, Z, cfg)[5][0, 0]) < 1.3 or abs(x - 2.0) < 2.4 and z < 24.6:
             continue
+        a, b, c, d = g["grass"]["none"]
+        if a < x < c and b < z < d:
+            continue
         clump = float(kit.n3(np.array([[x, 0.0, z]]), 1.6, 321, 2)[0])
         edge = np.exp(-((deep + 0.4) / 0.9) ** 2)
         want = max(1.2 * edge, 1.5 * m["mid"], 0.8 * m["ditch"], 0.10 * (1 - m["mud"])) * (0.1 + 1.6 * max(clump - 0.25, 0))

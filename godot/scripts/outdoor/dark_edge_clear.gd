@@ -23,48 +23,58 @@ func _init(line: Array, n: Dictionary) -> void:
 	_by = float(n["road"]["by"])
 	_spots = n["spots"]
 
+# Metres from q to where it would no longer be allowed; below 0 = not allowed here. So a search may step that far at once (this runs while the place loads).
 # deep = so many metres of wood must lie between it and the open ground (the closed black thicket: seen close it is a flat black face).
-func open_to(q: Vector2, deep := 0.0) -> bool:
+func slack(q: Vector2, deep := 0.0) -> float:
+	var least := INF
 	for i in _road.size() - 1:
-		if q.distance_to(Geometry2D.get_closest_point_to_segment(q, _road[i], _road[i + 1])) < _by:
-			return false
+		least = minf(least, q.distance_to(Geometry2D.get_closest_point_to_segment(q, _road[i], _road[i + 1])) - _by)
 	for s: Array in _spots:
-		if q.distance_to(Vector2(s[0], s[1])) < float(s[2]):
-			return false
-	if deep > 0.0:
-		return not Geometry2D.is_point_in_polygon(q, _loop) and _to_wall(q) > deep
-	return not Geometry2D.is_point_in_polygon(q, _loop) or _to_wall(q) < _over
-
-func _to_wall(q: Vector2) -> float:
-	var d := INF
+		least = minf(least, q.distance_to(Vector2(s[0], s[1])) - float(s[2]))
+	if least < 0.0:
+		return least
+	var wall := INF
 	for i in _loop.size():
-		d = minf(d, q.distance_to(Geometry2D.get_closest_point_to_segment(q, _loop[i], _loop[(i + 1) % _loop.size()])))
-	return d
+		wall = minf(wall, q.distance_squared_to(Geometry2D.get_closest_point_to_segment(q, _loop[i], _loop[(i + 1) % _loop.size()])))
+	wall = sqrt(wall) * (-1.0 if Geometry2D.is_point_in_polygon(q, _loop) else 1.0)
+	return minf(least, wall + _over if deep <= 0.0 else wall - deep)
 
 # The nearest place deeper in the wood where the foot of this plant may stand.
 func stand(p: Vector2, into: Vector2, deep := 0.0) -> Vector2:
-	for i in 120:
-		var q := p + into * (i * STEP)
-		if open_to(q, deep):
-			return q
-	return p + into * 12.0
+	var t := 0.0
+	while t < 12.0:
+		var s := slack(p + into * t, deep)
+		if s >= 0.0:
+			break
+		t += maxf(-s, STEP)
+	return p + into * t
 
 # How far a card at p may reach against and along d: (left, right), each at most `half`.
 func reach(p: Vector2, d: Vector2, half: float, deep := 0.0) -> Vector2:
 	var out := Vector2(half, half)
+	var here := slack(p, deep)
+	if here >= half:
+		return out
 	for side in 2:
-		var s := STEP
-		while s < half + STEP:
-			if not open_to(p + d * minf(s, half) * (-1.0 if side == 0 else 1.0), deep):
-				out[side] = s - STEP
+		var way := d * (-1.0 if side == 0 else 1.0)
+		var good := 0.0
+		var s := maxf(here, STEP)
+		while good < half:
+			s = minf(s, half)
+			var room := slack(p + way * s, deep)
+			if room < 0.0:
+				out[side] = good
 				break
-			s += STEP
+			good = s
+			s += maxf(room, STEP)
 	return out
 
 # Turns the card the least that lets it keep most of its width; `flat` = the way the edge runs here.
 func turned(p: Vector2, d: Vector2, flat: Vector2, half: float, deep := 0.0) -> Vector2:
 	var best := d
 	var most := -INF
+	if slack(p, deep) >= half:
+		return d
 	for k in 6:
 		var way := d.rotated(d.angle_to(flat) * k / 4.0)  # 4 = along the edge, 5 = a little past it
 		var r := reach(p, way, half, deep)
