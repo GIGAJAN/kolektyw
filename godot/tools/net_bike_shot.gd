@@ -124,7 +124,7 @@ func _run() -> void:
 	for quarter in 4:
 		cranks.set("angle", deg_to_rad(-35.0) + quarter * PI / 2.0)   # 0: the right pedal straight ahead
 		await _frames(2)
-		await _shoot(figure, Vector3(3.0, 0.95, 0.55), folder + "/net_bike_crank_%d.png" % quarter)
+		await _shoot(figure, Vector3(3.4, 1.05, 0.55), folder + "/net_bike_crank_%d.png" % quarter)
 	var usual := figure.figure
 	var carrier := BumFigure.create(Palette.BRICK, BAG_SEED)
 	figure.add_child(carrier)
