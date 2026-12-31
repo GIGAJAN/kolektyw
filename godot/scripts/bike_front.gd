@@ -7,6 +7,8 @@
 #     (W held, not braking), still when you coast, brake or push back with your feet.
 # A bike nobody has ridden yet is one mesh. Once ridden it stays in these parts when it is parked again (the front back
 # at the kickstand's turn), so that the wheels and the cranks stay as they stopped and do not snap back.
+# The front is drawn turned less than the bike steers (shown(), BIKE.shownSteerDeg): with the bar really hard over a fist on
+# it looks broken. Everything on the bar reads this node, so it all stays together; the steering itself is ride_bike.gd's.
 # Angles only change on physics ticks; between them they are blended with the physics interpolation fraction, as
 # ride_bike.gd blends the bike's own turn and lean, or bar and wheels would judder in the view above 60 Hz.
 # One wheel's logic: wheel_spin.gd. Numbers: data/bike.json WHEELS. Tests: test/bike_hands_test.gd, wheel_spin_test.gd.
@@ -23,7 +25,7 @@ static var _meshes := {}
 var ride: Node              # ride_bike.gd: its `steer` (radians, plus = left), `rider`, ahead()
 var ridden := false
 var spins := {"front": Spin.new(Bike.WHEEL), "rear": Spin.new(Bike.WHEEL), "cranks": Spin.new(1.0)}   # the cranks' "radius": metres a radian
-var _prev := 0.0
+var _prev := 0.0            # the drawn turn a tick ago and now, radians
 var _now := 0.0
 var _was: Variant = null    # where the two tyres stood on the ground a tick ago: [front, rear]
 var _parts := {}
@@ -66,7 +68,7 @@ func _set_ridden(now: bool) -> void:
 	set_process(now)
 	set_physics_process(now)
 	if now:
-		_now = float(ride.get("steer")) if is_instance_valid(ride) else 0.0
+		_now = shown(float(ride.get("steer"))) if is_instance_valid(ride) else 0.0
 		_prev = _now
 		turn(_now)
 	else:   # on its kickstand, the front turned as a bike left standing always is; wheels and cranks as they stopped
@@ -79,7 +81,8 @@ func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(ride):
 		return
 	_prev = _now
-	_now = float(ride.get("steer"))
+	var steer := float(ride.get("steer"))
+	_now = shown(steer)
 	var rider := ride.get("rider") as Node3D
 	if rider == null:
 		return
@@ -93,7 +96,7 @@ func _physics_process(_delta: float) -> void:
 	if _was != null:
 		var front_step: Vector3 = (here[0] as Vector3) - (_was[0] as Vector3)
 		var rear_step: Vector3 = (here[1] as Vector3) - (_was[1] as Vector3)
-		went_front = front_step.length() * signf(front_step.dot(ahead.rotated(Vector3.UP, _now)))   # its own way, forwards or back
+		went_front = front_step.length() * signf(front_step.dot(ahead.rotated(Vector3.UP, steer)))   # its own way, forwards or back
 		went = rear_step.length() * signf(rear_step.dot(ahead))
 	_was = here
 	(spins["front"] as Spin).roll(went_front)
@@ -106,7 +109,12 @@ func _process(_delta: float) -> void:
 	turn(angle_at(f))
 	_place(f)
 
-# The bar's angle a share `f` of the way from the last tick to this one.
+# The turn that is drawn for a steering angle, radians: as good as the same for small turns, then softly up to the limit.
+static func shown(steer: float) -> float:
+	var limit := deg_to_rad(float(GameData.load_data("bike")["BIKE"]["shownSteerDeg"]))
+	return limit * tanh(steer / limit)
+
+# The bar's drawn angle a share `f` of the way from the last tick to this one.
 func angle_at(f: float) -> float:
 	return lerpf(_prev, _now, clampf(f, 0.0, 1.0))
 

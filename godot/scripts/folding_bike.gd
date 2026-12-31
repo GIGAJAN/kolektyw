@@ -23,6 +23,10 @@ const HEAD_TOP := Vector3(0.32, 0.67, 0)
 const HINGE := Vector3(0.12, 0.41, 0)
 const MAIN_END := Vector3(-0.105, 0.38, 0)
 const STEM_TOP := Vector3(0.24, 0.90, 0)
+# The rubber grips, 12 cm each so that a fist sits on them with a little to spare (#1181): [inner end, outer end], z = the
+# rider's right. The left one has slid out along its end. The riding hands close on these very lines (bike_arms.gd).
+const GRIP_R := [Vector3(0.2383, 1.0231, 0.2184), Vector3(0.13, 1.02, 0.27)]
+const GRIP_L := [Vector3(0.2293, 1.0237, -0.2226), Vector3(0.1214, 1.01375, -0.2741)]
 const LAMP := Vector3(0.425, 0.72, 0)         # the middle of the lens
 const RACK_Y := 0.565
 const SACK := Vector3(-0.49, 0.565, -0.056)   # the middle of the rack once the bike leans: where the garage lays your sack
@@ -144,18 +148,15 @@ func _fork() -> void:
 func _bar() -> void:
 	_tube(CHROME, [HEAD_TOP, STEM_TOP], [0.0125], 6)
 	_tube(CHROME, [STEM_TOP + Vector3(0, 0, -0.024), STEM_TOP + Vector3(0, 0, 0.024)], [0.019], 5, true)
-	var half := [Vector3(0.24, 0.90, 0.0), Vector3(0.242, 0.903, 0.045), Vector3(0.264, 0.968, 0.108), Vector3(0.262, 1.014, 0.166), Vector3(0.190, 1.021, 0.248)]
+	var half := [Vector3(0.24, 0.90, 0.0), Vector3(0.242, 0.903, 0.045), Vector3(0.264, 0.968, 0.108), Vector3(0.254, 1.018, 0.185), Vector3(0.2245, 1.0228, 0.2249)]   # it ends inside the rubber
 	var pts := []
 	for i in half.size():
 		pts.append(half[half.size() - 1 - i] * Vector3(1, 1, -1))
 	pts.append_array(half.slice(1))
 	_tube(CHROME, pts, [0.0115], 5)
-	for z: float in [-1.0, 1.0]:
-		var a := Vector3(0.216, 1.0225, 0.229 * z)
-		var b := Vector3(0.13, 1.02, 0.27 * z)
-		if z < 0.0:  # the left grip has slid half off its end
-			b += (b - a) * 0.10 + Vector3(0, -0.006, 0)
-			a += (b - a) * 0.12
+	for grip: Array in [GRIP_L, GRIP_R]:
+		var a: Vector3 = grip[0]
+		var b: Vector3 = grip[1]
 		_tube(GRIP, [a, a.lerp(b, 0.1), b], [0.020, 0.0155, 0.0175], 6, true)
 	# One brake lever, on the right, and its cable down to the front
 	_tube(CHROME, [Vector3(0.246, 1.018, 0.196), Vector3(0.262, 1.000, 0.222), Vector3(0.232, 0.990, 0.262), Vector3(0.166, 0.984, 0.292)], [0.009, 0.0075, 0.006, 0.0065], 3)

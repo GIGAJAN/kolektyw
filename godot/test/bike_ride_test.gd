@@ -1,5 +1,5 @@
 # Headless test of riding the folding bike (#1178, scripts/ride_bike.gd), on its own flat floor with one wall:
-# speeds, the circle and the lean at cruise, the tight circle at walking pace, braking, the wall, getting off and on, the head;
+# speeds, the circle and the lean at cruise, the tight circle at walking pace, braking, the wall, getting off and on, the head and where its gaze rests;
 # and how it meets things (#1183, scripts/bike_ground.gd): squarely and at a glance, while leaning, low things and a kerb;
 # ramps it rides and one too steep, and a slanted thing it must not come to rest on (#1185).
 #   godot --headless --path godot -s res://test/bike_ride_test.gd --fixed-fps 60
@@ -79,6 +79,42 @@ func _make(mounted := true, wall := false) -> void:
 	await _ticks(20)
 	if mounted and not _bike.call("mount", _player):
 		_fail("could not get on")
+
+# The view's pitch in degrees, drawn frame by drawn frame, across getting on and off with the mouse left alone.
+func _gaze_rests() -> String:
+	var down := float(_cfg["restPitchDeg"])
+	for own: float in [0.0, 25.0, -85.0]:
+		await _make(false)
+		_head.rotation.x = deg_to_rad(own)
+		await _ticks(2)
+		var cam := _head.get_node("Camera3D") as Node3D
+		var seen := func() -> float: return rad_to_deg(asin(-cam.global_basis.z.y))
+		var was: float = seen.call()
+		var jump := 0.0
+		var steps := {}
+		for step: String in ["on foot", "on", "off"]:
+			if step == "on" and not _bike.call("mount", _player):
+				return "could not get on"
+			if step == "off":   # as the player does it
+				_key(KEY_E, true)
+			for i in 45:
+				await process_frame
+				var now: float = seen.call()
+				if i == 0 and step == "on" and absf(now - was) > 0.6:
+					return "the first frame in the saddle looks %.2f deg off the last one on foot" % (now - was)
+				jump = maxf(jump, absf(now - was))
+				was = now
+			steps[step] = was
+		_key(KEY_E, false)
+		if _bike.get("rider") != null:
+			return "E did not get me off"
+		print("7b. own pitch %+.0f: on foot %+.2f, riding %+.2f (resting %.0f lower, never past 89), off again %+.2f; at most %.2f deg from one frame to the next" % [
+				own, steps["on foot"], steps["on"], down, steps["off"], jump])
+		if absf(float(steps["on"]) - maxf(own - down, -89.0)) > 0.05 or absf(float(steps["off"]) - own) > 0.05 or absf(rad_to_deg(_head.rotation.x) - own) > 0.05:
+			return "own pitch %.1f: riding the view looks at %.2f, off the bike at %.2f" % [own, steps["on"], steps["off"]]
+		if jump > 1.5:
+			return "the view jumps %.2f degrees in one frame getting on or off" % jump
+	return ""
 
 func _speed() -> float:
 	return float(_bike.get("speed"))
@@ -658,6 +694,11 @@ func _run() -> void:
 	if may_other or not _player.call("may_use", _bike.get("seat")):
 		return _fail("7. hands on the bar, but other things can be used")
 	print("7. OK: mouse far left -> head %.1f deg (camera %.1f), far right -> %.1f deg (limit %.0f); the bike turned %.3f deg; down stops at %.1f deg" % [left, seen, right, limit, rad_to_deg(_player.rotation.y), down])
+
+	# 7b. In the saddle the gaze rests restPitchDeg lower (#1181): it sinks and rises without a jump, on E too, and leaves nothing.
+	var why: String = await _gaze_rests()
+	if why != "":
+		return _fail("7b. " + why)
 
 	# 8. Straight into a wall from many distances (the dip into the floor came and went with the last tick's length).
 	var dip := 0.0

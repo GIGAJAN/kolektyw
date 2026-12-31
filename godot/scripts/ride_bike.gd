@@ -23,6 +23,7 @@ const G := 9.81                          # the real one: the lean is what a real
 const PITCH_LIMIT := deg_to_rad(89.0)    # as player.gd
 const FLOOR_CLEAR := 0.05   # metres the "can I stand there" sweep is held above the floor, so that the floor is not in its way
 const RAY_FROM := 0.5       # metres above the feet the look for ground under a spot starts from
+const REST_S := 0.3         # seconds the gaze takes to sink to restPitchDeg in the saddle, and to rise again beside the bike
 const QUARTER := PI / 2.0                # the model points along +X, the player looks along -Z
 
 var cfg: Dictionary
@@ -40,7 +41,8 @@ var steer := 0.0            # radians the bar is turned, plus = left
 var yaw_rate := 0.0         # radians a second, plus = left
 var lean := 0.0             # radians, plus = to the left
 var head_yaw := 0.0         # the head against the bike, plus = left
-var pitch := 0.0
+var pitch := 0.0            # the player's own, from the mouse; the view adds `rest` to it
+var rest := 0.0             # radians the gaze rests lower than that in the saddle (#1181, BIKE.restPitchDeg), so your hands are in the picture
 var eye := 0.0              # eye height now (eases down into the saddle)
 var last_note := ""         # tests
 var _head: Node3D
@@ -54,6 +56,8 @@ var _braked := false        # S stopped the bike: it stays put until S is let go
 var _quiet_until := 0       # physics frame: the E that got you off must not sit you back on
 var _prev_drop := 0.0
 var _now_drop := 0.0
+var _prev_rest := 0.0
+var _now_rest := 0.0
 var _prev_eye := 0.0
 var _now_eye := 0.0
 var _cam: Node3D            # the camera under the head: the eyes' lean offset is put on it (_set_head)
@@ -167,7 +171,9 @@ func mount(player: Node3D) -> bool:
 	# You go on looking where you looked, as far as the neck allows.
 	var limit := deg_to_rad(float(cfg["headYawLimitDeg"]))
 	head_yaw = clampf(wrapf(body.rotation.y - heading, -PI, PI), -limit, limit)
-	pitch = _head.rotation.x
+	pitch = clampf(_head.rotation.x + rest, -PITCH_LIMIT, PITCH_LIMIT)   # (some of `rest` is left only if you got off a moment ago)
+	_prev_rest = rest
+	_now_rest = rest
 	eye = _head.position.y
 	_prev_eye = eye
 	_now_eye = eye
@@ -264,7 +270,9 @@ func dismount(forced := false) -> bool:
 	if step != null:
 		body.global_position += step as Vector3
 	body.rotation.y += head_yaw   # you face where you were looking
-	_head.rotation = Vector3(pitch, 0.0, 0.0)
+	var gaze := _gaze(1.0)
+	rest = pitch - gaze   # still down where you looked: _rise gives it back while you stand up
+	_head.rotation = Vector3(gaze, 0.0, 0.0)
 	_cam.position = Vector3.ZERO
 	get_tree().physics_frame.disconnect(_back_to_tick)
 	body.velocity = Vector3.ZERO
@@ -274,8 +282,7 @@ func dismount(forced := false) -> bool:
 	speed = 0.0
 	lean = 0.0
 	_quiet_until = Engine.get_physics_frames() + _quiet_ticks()
-	set_process(false)
-	return true
+	return true   # (_process goes on until _rise is done)
 
 # Free air all the way to the spot, and ground under it.
 func _can_stand(body: CharacterBody3D, motion: Vector3) -> bool:
@@ -392,7 +399,21 @@ func view_roll(of_lean := lean) -> float:
 
 # The head leans with the bike (about the bike's line, so looking sideways in a turn it nods, it does not roll), then turns, then nods.
 func _head_basis(roll: float, extra_yaw: float, f := 1.0) -> Basis:
-	return Basis(Vector3.UP, extra_yaw) * Basis(Vector3.BACK, roll) * Basis(Vector3.UP, look_back.yaw(head_yaw, cfg, f)) * Basis(Vector3.RIGHT, look_back.pitch(pitch, cfg, f))
+	return Basis(Vector3.UP, extra_yaw) * Basis(Vector3.BACK, roll) * Basis(Vector3.UP, look_back.yaw(head_yaw, cfg, f)) * Basis(Vector3.RIGHT, look_back.pitch(_gaze(f), cfg, f))
+
+# How high the eyes look when not over the shoulder: the player's own pitch, resting a little lower. look_back.pitch blends
+# from here to its own angle, so over the shoulder nothing is left of the rest.
+func _gaze(f: float) -> float:
+	return clampf(pitch - lerpf(_prev_rest, _now_rest, f), -PITCH_LIMIT, PITCH_LIMIT)
+
+# Off the bike the gaze comes back up by what the saddle had taken, on top of whatever the mouse does meanwhile.
+func _rise(delta: float) -> void:
+	var up := minf(rest, deg_to_rad(float(cfg["restPitchDeg"])) / REST_S * delta)
+	rest -= up
+	if is_instance_valid(_head):
+		_head.rotation.x = minf(_head.rotation.x + up, PITCH_LIMIT)
+	if rest <= 0.0:
+		set_process(false)
 
 # The head's turn, and the eyes' place against the head: leaned over with the bike and down by a step not yet followed.
 # That offset sits on the camera, not on the head: player.gd blends the head's own position between two ticks in the
@@ -423,6 +444,10 @@ func pose_view(delta: float) -> void:
 	view_drop = lerpf(view_drop, 0.0, 1.0 - exp(-float(cfg["eyeEase"]) * delta))
 	_prev_drop = _now_drop
 	_now_drop = view_drop
+	var full := deg_to_rad(float(cfg["restPitchDeg"]))
+	rest = move_toward(rest, full, full / REST_S * delta)
+	_prev_rest = _now_rest
+	_now_rest = rest
 	_prev_eye = _now_eye
 	_now_eye = eye
 	_head.position = Vector3(0.0, eye, 0.0)   # straight above the tyres' line; the lean is on the camera (_set_head)
@@ -443,8 +468,11 @@ func _mark_tick() -> void:
 
 # Frames drawn between two ticks: the body only moves and turns on ticks, the player's camera is blended between them
 # (player.gd _place_view), so the bike and the turn of the view are blended the same way, or the bar would judder in the view.
-func _process(_delta: float) -> void:
-	if rider == null or rider.global_position != _now_at:
+func _process(delta: float) -> void:
+	if rider == null:
+		_rise(delta)
+		return
+	if rider.global_position != _now_at:
 		return
 	var f := Engine.get_physics_interpolation_fraction()
 	var yaw_back := angle_difference(_now_yaw, lerp_angle(_prev_yaw, _now_yaw, f))
