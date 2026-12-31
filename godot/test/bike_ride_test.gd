@@ -2,7 +2,9 @@
 # speeds, the circle and the lean at cruise, the tight circle at walking pace, braking, the wall, getting off and on, the head;
 # and how it meets things (#1183, scripts/bike_ground.gd): squarely and at a glance, while leaning, low things and a kerb;
 # ramps it rides and one too steep, and a slanted thing it must not come to rest on (#1185).
-#   godot --headless --path godot -s res://test/bike_ride_test.gd --fixed-fps 60
+#   godot --headless --path godot -s res://test/bike_ride_test.gd --fixed-fps 60 [-- part=a | part=b]
+# The check on GitHub runs it as two halves side by side (part=a: checks 1-18, part=b: 19-23): in one piece it ran
+# past the runner's time limit there. Without `part` all checks run.
 # Prints the measured numbers and "BIKE RIDE OK" (exit 0) or "BIKE RIDE FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -20,10 +22,14 @@ var _head: Node3D
 var _bike: Node3D
 var _cfg: Dictionary
 var _failed := false
+var _part := ""   # "a" = checks 1-18, "b" = checks 19-23, "" = all of them
 
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://save.json")
 	Input.use_accumulated_input = false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("part="):
+			_part = a.substr(5)
 	_run.call_deferred()
 
 func _fail(why: String) -> void:
@@ -419,6 +425,9 @@ func _run() -> void:
 	root.get_node("Places").autostart = false
 	root.get_node("GameState").reset_state()
 	_cfg = GameData.load_data("bike")["BIKE"]
+	if _part == "b":
+		await _low_things()
+		return _done()
 	var cruise := float(_cfg["cruiseSpeed"])
 	var sprint := float(_cfg["sprintSpeed"])
 	var pull_max := float(_cfg["maxLateralAccel"])
@@ -835,6 +844,18 @@ func _run() -> void:
 				nose_at.z, went_back, got_away, turned_on_spot, in_thing])
 	print("18. OK: a pocket (wall ahead, a stump 0.25 m behind, a wall on the right): S backs %.2f m and no further; W with the bar turned away: the bike turns on the spot for %d ticks and rides off, %.2f m away after 5 s, the rider never inside anything" % [went_back, turned_on_spot, got_away])
 
+	if _part != "a":
+		await _low_things()
+	_done()
+
+func _done() -> void:
+	_keys_up()
+	if not _failed:
+		print("BIKE RIDE OK")
+		quit(0)
+
+# Checks 19-23: low things, one and two in a row (hundreds of rides: the slow half, `part=b`).
+func _low_things() -> void:
 	# 19. Stopped just past a lying thing (the body 3-25 cm beyond its far edge, resting on it or on the floor): W goes on,
 	# with A or D too, and S goes back. (It froze there: only S moved it.)
 	var all_stuck := 0
@@ -928,7 +949,3 @@ func _run() -> void:
 	await _check_after_low()
 	if not _failed:
 		await _check_between_palings()
-	_keys_up()
-	if not _failed:
-		print("BIKE RIDE OK")
-		quit(0)
