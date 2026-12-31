@@ -1,7 +1,7 @@
 # Heat felt under the open sky (#835): the allotments' variant of heat_signs.gd and of the militia raid. Same Heat levels
-# (heat_logic.gd mood()), nothing new to balance. Everybody stands beyond the fence and only looks: no colliders, no AI,
-# nothing here can catch you. 1: a torch walks behind the wire at night (by day a still figure far off), a dog far away;
-# 2: a note on the gate, figures closer; 3: more of them, and two lamps of a car on the road.
+# (heat_logic.gd mood()), nothing new to balance. Everybody stands beyond the fence and only looks: no AI, nothing here
+# can catch you, and the one solid thing is the car (the gate stands open, you can walk up to it, #1189). 1: a torch walks behind the wire at night (by day a still figure far off), a dog far away;
+# 2: a note on the gate, figures closer; 3: more of them, and two lamps of a car by the road.
 # After the launch (#868), whatever the Heat: the board's second note for some days, and on the first morning some of them look.
 # The raid is police_raid.gd itself, turned to the gate. Numbers: data/heat_signs.json "PLOTS". Called by plots_site.gd.
 extends Node3D
@@ -187,6 +187,9 @@ func _show() -> void:
 	far.position = Vector3(spot[0], 0.0, spot[1])
 	far.visible = bool(l["day"]) and not dark and fposmod(_t, period) < float(d["stay"]) and _flat_dist(eye, far.position) > float(d["far_m"])
 	car.visible = dark and bool(l["car"])
+	# never made solid round somebody who stands on that very spot when night falls
+	var solid := car.get_node("Solid/Shape") as CollisionShape3D
+	solid.disabled = not (car.visible and (not solid.disabled or _flat_dist(eye, car.position) > 2.6))
 	note.visible = bool(l["note"])
 	(note.get_node("Read") as InteractableScript).enabled = note.visible
 	_after_the_launch(eye, near)
@@ -298,8 +301,8 @@ static func _glare() -> Image:
 				img.set_pixel(x, y, Pal.TORCH_BULB if q.length() < 0.3 else Pal.FLASHLIGHT)
 	return img
 
-# The militia's car, far out on the road: a dark shape (one mesh) and its two dim lamps (one mesh). No model: at that
-# distance, through the wire and the fog, this is all there is to see.
+# The militia's car by the road: a dark shape (one mesh), its two dim lamps (one mesh) and one box to walk into. No model
+# yet: it was made to be seen from the garden, through the wire and the fog.
 func _build_car() -> void:
 	var c: Dictionary = _cfg["car"]
 	car = Node3D.new()
@@ -342,6 +345,19 @@ func _build_car() -> void:
 	lamps.material_override = glow
 	lamps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	car.add_child(lamps)
+	var hull := StaticBody3D.new()
+	hull.name = "Solid"
+	hull.set_meta("surface", "metal")
+	hull.set_meta("no_climb", true)
+	var shape := CollisionShape3D.new()
+	shape.name = "Shape"
+	var around := BoxShape3D.new()
+	around.size = Vector3(c["box"][0], c["box"][1], c["box"][2])
+	shape.shape = around
+	shape.position.y = around.size.y * 0.5
+	shape.disabled = true
+	hull.add_child(shape)
+	car.add_child(hull)
 
 # The board's note, tied to the inside of the gate: a worn sheet with its own picture and bends (plots_note_art.gd, #1010).
 func _build_note(title: String, look: Dictionary, at: Array, picture: String, text: String) -> Node3D:

@@ -27,7 +27,7 @@
     "caption": {"pixelEvery": 500, "bottom": 0.05}
   },
   "PLOTS": {
-    "_comment": "The same Heat levels on the allotments (#835, scripts/plots/plots_heat.gd): everything stands beyond the fence (half 30 x 22.5), site.json axes, metres and seconds. torches: somebody walks from a to b and back in 'walk' s, the beam sweeps 'sweep' deg each way. figures: stand still at night; gone while you are nearer than near_m. day: one still figure far off, there for 'stay' s, gone for 'away' s, then at the next spot; only seen from further than far_m. car: at level car_from at night, on the road. dog: a bark from one of 'from' every 'every' s. raid: the militia come in at the gate (yaw turns the cellar's +x to outwards) and leave the protocol at 'protocol'.",
+    "_comment": "The same Heat levels on the allotments (#835, scripts/plots/plots_heat.gd): everything stands beyond the fence (half 30 x 22.5), site.json axes, metres and seconds. torches: somebody walks from a to b and back in 'walk' s, the beam sweeps 'sweep' deg each way. figures: stand still at night; gone while you are nearer than near_m. day: one still figure far off, there for 'stay' s, gone for 'away' s, then at the next spot; only seen from further than far_m. car: on the top level at night, drawn in on the west verge of the road (#1189), solid (box = its size). dog: a bark from one of 'from' every 'every' s. raid: the militia come in at the gate (yaw turns the cellar's +x to outwards) and leave the protocol at 'protocol'.",
     "levels": [
       {"torches": 0, "figures": [], "note": false, "car": false, "day": false, "dog": false},
       {"torches": 1, "figures": [], "note": false, "car": false, "day": true, "dog": true},
@@ -41,7 +41,7 @@
     "beam": {"height": 1.15, "energy": 5.0, "range": 13.0, "angle": 20.0, "attenuation": 0.6, "tilt": -12.0, "sweep": 45.0, "seconds": 9.0, "glare": 0.6},
     "near_m": 7.0,
     "day": {"spots": [[12.0, -24.2], [-31.5, -6.0], [31.5, 9.0], [-18.0, -24.2]], "far_m": 22.0, "stay": 40.0, "away": 55.0},
-    "car": {"at": [3.6, 33.0], "yaw": 8.0},
+    "car": {"at": [0.3, 33.0], "yaw": 12.0, "box": [1.66, 1.38, 3.6]},
     "dog": {"every": [14.0, 32.0], "first": 4.0, "volume": 0.5, "unit": 9.0, "from": [[-38.0, -30.0], [42.0, -12.0], [-40.0, 30.0], [20.0, -36.0]]},
     "note": {"at": [0.52, 1.38, 22.42], "size": [0.32, 0.245], "say": "„Działkowcy! Dym z waszych pieców widać z osiedla. Obcy na działkach będą zgłaszani. Zarząd”"},
     "say": ["", "Ktoś chodzi za siatką.", "Na bramie wisi kartka.", "Ktoś stoi na drodze. Milicja?"],

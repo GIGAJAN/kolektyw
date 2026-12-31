@@ -151,11 +151,29 @@ func _beyond(signs: Node3D) -> void:
 		least = minf(least, out)
 		_check(out > 0.5, "%s is inside the fence" % [p])
 	print("PLOTS_HEAT: %d places, the nearest %.1f m beyond the wire" % [spots.size(), least])
+	_car(signs)
 	var n: Vector3 = signs.note.position
 	_check(absf(n.z - half.y) < 0.2 and n.z <= half.y and absf(n.x - float(f["gate"][0])) < float(f["gate"][1]) * 0.5, "the note is not on the gate: %s" % n)
 
+# The car is solid at its drawn size and leaves the old road free (#1189).
+func _car(signs: Node3D) -> void:
+	var road: Dictionary = Data.load_data("plots/site")["paths"][1]
+	var box := (signs.car.get_node("Solid/Shape") as CollisionShape3D).shape as BoxShape3D
+	var near := INF
+	for i in 101:  # along both long sides
+		for side: float in [-0.5, 0.5]:
+			var p: Vector3 = signs.car.transform * Vector3(box.size.x * side, 0.0, box.size.z * (i / 100.0 - 0.5))
+			for k in road["pts"].size() - 1:
+				var a := Vector2(road["pts"][k][0], road["pts"][k][1])
+				var b := Vector2(road["pts"][k + 1][0], road["pts"][k + 1][1])
+				near = minf(near, Vector2(p.x, p.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), a, b)))
+	var free: float = near - float(road["w"]) * 0.5
+	_check(free >= 0.0, "the car stands %.2f m into the road" % -free)
+	print("PLOTS_HEAT: the car %s, %.2f m clear of the road's edge" % [box.size, free])
+
 func _nothing_solid(signs: Node3D) -> void:
-	_check(signs.find_children("*", "PhysicsBody3D", true, false).is_empty(), "the signs have bodies")
+	var bodies := signs.find_children("*", "PhysicsBody3D", true, false)
+	_check(bodies == [signs.car.get_node("Solid")], "solid things among the signs besides the car: %s" % [bodies])
 	for a: Area3D in signs.find_children("*", "Area3D", true, false):
 		_check(a.collision_mask == 0 and not a.monitoring, "an area that could catch: %s" % a.get_path())
 	var raid := _place.get_node("PoliceRaid")
