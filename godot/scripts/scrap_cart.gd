@@ -36,6 +36,9 @@ var net_loot: Node = null   # tests only, as in pickup_item.gd
 var gs_node: Node = null    # tests only: each side of a room has its own save
 var slow := false           # crouch key held while pushing (#925): half speed, quieter
 var hitch: Node = null      # the bike that tows me (#1179, ride_bike.gd / bike_tow.gd): my handle hangs on its hook
+var hitched := false        # on that hook, the room's word (#1186): while true every computer has `hitch` (_match_hitch)
+var _waiting: CharacterBody3D = null   # guest: my player, let through me until the host answers (_hold_off)
+var _asks := 0              # guest: hitch wishes the host has not answered; what I did myself is newer than what he sends
 var finished := false       # the raid is over: nothing is written to the save any more
 var _linked: Node = null     # the room I have told about myself (null = offline): see _check_room
 var _was_host := false
@@ -168,7 +171,9 @@ func _check_room() -> void:
 func _join_room(loot: Node) -> void:
 	_linked = loot
 	_was_host = loot.is_host()
+	_asks = 0
 	if not loot.is_host():
+		_unhook()
 		release()
 		_wanted = false
 		loot.cart = self
@@ -178,15 +183,18 @@ func _join_room(loot: Node) -> void:
 	if place_id == NetLoot.HOME and loot is NetLoot:
 		if holder == 0:
 			holder = int(loot.home["holder"])   # a friend may have it in his hands already
+		hitched = hitched or bool(loot.home["hitched"])   # ... or on the bike
 		_keep_home(loot)
 
 # The room closed. A guest's cart is his own again, as his own save has it; the host's stays.
 func _leave_room() -> void:
 	_wanted = false
+	_asks = 0
 	if _was_host:
 		if holder != 1:
 			holder = 0
 		return
+	_unhook()
 	release()
 	holder = 0
 	var mine: Dictionary = (_gs().state["cart"] as Dictionary).get(place_id, {})
@@ -203,6 +211,7 @@ func _leave_room() -> void:
 func _keep_home(loot: Node) -> void:
 	if place_id == NetLoot.HOME and loot is NetLoot:
 		loot.home["holder"] = holder
+		loot.home["hitched"] = hitched
 
 func _gs() -> Node:
 	return gs_node if gs_node != null else get_node("/root/GameState")
@@ -345,24 +354,44 @@ func _pay_out(exit_at: Vector3, collect: bool) -> Array:
 func _on_handle() -> void:
 	if Engine.get_physics_frames() == _let_go_frame or pusher != null or finished:
 		return
-	if hitch != null and not hitch.call("unhitch", get_tree().get_first_node_in_group("player")):
+	var was_hooked := hitch != null
+	if was_hooked and not hitch.call("unhitch", get_tree().get_first_node_in_group("player")):
 		return  # "Odczep wózek": no room to take it off the hook (the bike says so)
 	var loot := _link()
+	if loot != null and hitched:
+		return  # on a hook I do not have here: nobody takes it by hand
 	if loot != null:
 		if holder != 0 and holder != _my_id():
 			_busy()  # a friend has it
 			return
 		if not loot.is_host():
+			if was_hooked:
+				_hold_off(get_tree().get_first_node_in_group("player") as CharacterBody3D)
 			_wanted = true
 			loot.cart_send("grab", {})
 			return
 	grab(get_tree().get_first_node_in_group("player") as Node3D)
 
+# Guest, just off the hook and waiting for the host's yes: I stand where the cart was a moment ago. Until physics has
+# heard that it rolled back it must not shove me into the bike, or there is no room to take the handle.
+func _hold_off(body: CharacterBody3D) -> void:
+	_let_in()
+	if body == null:
+		return
+	_waiting = body
+	add_collision_exception_with(body)
+	body.add_collision_exception_with(self)
+
+func _let_in() -> void:
+	if _waiting != null and is_instance_valid(_waiting) and pusher != _waiting:
+		_free_player(_waiting)
+	_waiting = null
+
 func handle_spot() -> Vector3:
 	return global_position + global_basis.z * HANDLE_Z
 
 func grab(player: Node3D) -> bool:
-	if player == null or pusher != null or player.get("hands_free") == false or player.get("ladder_active") == true:
+	if player == null or pusher != null or hitched or player.get("hands_free") == false or player.get("ladder_active") == true:
 		return false
 	var body := player as CharacterBody3D
 	add_collision_exception_with(body)
@@ -605,6 +634,7 @@ func entry() -> Dictionary:
 	var e := _pose()
 	e["load"] = load_ids.duplicate()
 	e["holder"] = holder
+	e["hitched"] = hitched
 	return e
 
 # Where it is, how it is pushed and whether it has just knocked: what the others need to see and hear it.
@@ -719,17 +749,20 @@ func net_op(from: int, op: String, data: Dictionary) -> void:
 	var known: bool = (GameData.load_data("items")["ITEMS"] as Dictionary).has(id)
 	match op:
 		"grab":
-			if holder == 0:
+			if hitched:
+				loot.cart_to(from, "busy", {})
+			elif holder == 0:
 				holder = from
 				_mark(from)
 			elif holder != from:
 				loot.cart_to(from, "busy", {})
 		"release", "pose":
-			if holder != from:
+			# A hitched cart has no holder: whoever rides the bike moves it.
+			if holder != from and not (op == "pose" and hitched and loot.bike_rider() == from):
 				return
-			var pos: Variant = data.get("pos")
-			if pos is Array and (pos as Array).size() == 3 and (pos as Array).all(func(c: Variant) -> bool: return (c is float or c is int) and is_finite(float(c))):
-				_follow(data, Vector3(pos[0], pos[1], pos[2]), float(data.get("yaw", rotation.y)))
+			if NetLoot.sane_pose(data):
+				var pos: Array = data["pos"]
+				_follow(data, Vector3(pos[0], pos[1], pos[2]), float(data["yaw"]))
 			_mark(from)
 			if op == "release":
 				holder = 0
@@ -750,10 +783,77 @@ func net_op(from: int, op: String, data: Dictionary) -> void:
 				_mark(from)
 			_confiscate(from)
 			return
+		"hitch", "unhitch":
+			var on := op == "hitch"
+			if loot.may_hitch(from, on, global_position, rotation.y, data, holder, hitched):
+				var pos: Array = data["pos"]
+				if not on:
+					hitched = false
+					_match_hitch()
+				_follow(data, Vector3(pos[0], pos[1], pos[2]), float(data["yaw"]))
+				if on:
+					holder = 0
+					hitched = true
+					_match_hitch()
+				_mark(from)
+			loot.cart_to(from, "answer", entry())
 		"hello":
 			pass
 		_:
 			return
+	_changed()
+
+# My bike.gd has hooked the cart on or taken it off (#1186). The host's own is already the truth; a guest asks him.
+func tell_hitch(on: bool) -> void:
+	var loot := _link()
+	if loot == null:
+		return
+	if loot.is_host():
+		_changed()
+		return
+	_asks += 1
+	loot.cart_send("hitch" if on else "unhitch", _pose())
+
+# Somebody else's hitch: the link and the tow appear on my bike, or go, as the room says.
+func _match_hitch() -> void:
+	if hitched == (hitch != null):
+		return
+	if hitch != null:
+		hitch.get("tow").call("drop")
+		return
+	for bike: Node in get_tree().get_nodes_in_group("ride_bike"):
+		if (bike as Node3D).get_world_3d() == get_world_3d() and bike.get("tow") == null:
+			load("res://scripts/bike_tow.gd").call("adopt", bike, self)
+			return
+
+# Off any hook, whatever the room said before.
+func _unhook() -> void:
+	hitched = false
+	_match_hitch()
+
+func _i_tow() -> bool:
+	return hitch != null and hitch.get("rider") != null
+
+# The host's line to a rider is gone (net_loot.gd): the cart comes off the hook and, as when it is taken off by hand,
+# stands a little behind the bike, or nobody could get to its handle. Called after the bike has been stood (deferred).
+func rider_lost() -> void:
+	if not hitched:
+		return
+	var bike := hitch as Node3D
+	var back := float(load("res://scripts/bike_tow.gd").call("data")["unhitchBackM"])
+	var to := global_position - global_basis.z * back
+	var yaw := rotation.y
+	if bike != null:   # behind the bike as it stands here, which may be a step from where the cart was last heard of
+		var ahead: Vector3 = bike.call("ahead")
+		var hook: Vector3 = bike.call("middle") - ahead * float(load("res://scripts/bike_tow.gd").call("data")["hitchBackM"])
+		var behind := hook - ahead * (back + HANDLE_Z)
+		if Vector2(behind.x - global_position.x, behind.z - global_position.z).length() < 2.0:
+			to = Vector3(behind.x, global_position.y, behind.z)
+			yaw = atan2(ahead.x, ahead.z)
+	_unhook()
+	if _clear(self, to, yaw):
+		position = to
+		rotation.y = yaw
 	_changed()
 
 # Guest: what the host says.
@@ -765,26 +865,40 @@ func net_down(op: String, data: Dictionary) -> void:
 		return
 	if op == "busy":
 		_wanted = false
+		_let_in()
 		_busy()
 		return
-	if op != "sync" or not _valid(data):
+	if op == "answer":
+		_asks = maxi(0, _asks - 1)
+	elif op != "sync":
+		return
+	if not _valid(data):
 		return
 	var who := int(data.get("holder", 0))
-	if pusher != null and who == _my_id():
-		load_ids = (data["load"] as Array).duplicate()  # I drive: only the load is news
+	var hooked := bool(data.get("hitched", false))
+	# I drive (by hand or behind the bike), or a wish of mine is still on its way: only the load is news.
+	if (pusher != null and who == _my_id()) or (_i_tow() and hooked) or _asks > 0:
+		load_ids = (data["load"] as Array).duplicate()
 		_show_load()
 		return
+	if not hooked:
+		_unhook()
 	var p: Array = data["pos"]
 	load_ids = (data["load"] as Array).duplicate()
 	_show_load()
 	_follow(data, Vector3(p[0], p[1], p[2]), float(data.get("yaw", 0.0)))
 	holder = who
+	hitched = hooked
+	_match_hitch()
 	if who == _my_id() and _wanted:
 		_wanted = false
 		if not grab(get_tree().get_first_node_in_group("player") as Node3D):
 			_link().cart_send("release", _pose())
+		_let_in()
 
 func _physics_process(delta: float) -> void:
+	if _linked != null:
+		_match_hitch()   # the bike may have been built after the room's word arrived
 	last_ago += delta
 	if holder != 0:
 		_mark(holder)

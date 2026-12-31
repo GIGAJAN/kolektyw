@@ -53,14 +53,7 @@ static func hitch(to_bike: Node3D, the_cart: CharacterBody3D, player: CharacterB
 	the_cart.call("release")
 	the_cart.global_position = at
 	the_cart.rotation.y = pose[1]
-	the_cart.set("hitch", to_bike)
-	tow._own_cfg = the_cart.get("cfg")
-	var towed: Dictionary = tow._own_cfg.duplicate()   # never into the GameData cache
-	towed["maxStepM"] = float(to_bike.get("cfg")["rollOverM"])
-	the_cart.set("cfg", towed)
-	tow.view.start(the_cart, float(to_bike.get("cfg")["ground"]["viewDropMaxM"]))
-	tow.link = HitchArt.link(to_bike.get("look") as Node3D, the_cart)
-	(the_cart.get_node("Handle") as Node).set("prompt_text", String(tow.cfg["text"]["unhitch"]))
+	tow._bind()
 	the_cart.call("_changed")   # saved, and told to friends, like any other move of the cart
 	# You stood at the cart's handle, wherever that was; the cart is now behind the bike. You are put beside the hook,
 	# clear of both and within reach of the saddle ("Wsiądź na rower" reaches mountReach from the bike).
@@ -71,6 +64,29 @@ static func hitch(to_bike: Node3D, the_cart: CharacterBody3D, player: CharacterB
 			player.global_position = tow.hitch_point() + spot + Vector3.UP * (player.global_position.y - tow.hitch_point().y)
 			break
 	return tow
+
+# The room says the cart hangs on this bike, hooked on by a friend (#1186, scrap_cart.gd _match_hitch): the same link and
+# rules as my own hitch, but nothing is moved; the cart is where the room has it. It is pulled only while I ride.
+static func adopt(to_bike: Node3D, the_cart: CharacterBody3D) -> void:
+	var tow: RefCounted = (load("res://scripts/bike_tow.gd") as GDScript).new()
+	tow.cfg = data()
+	tow.bike = to_bike
+	tow.cart = the_cart
+	tow._bind()
+	to_bike.set("tow", tow)
+	tow.ride(to_bike.get("rider") as CharacterBody3D, true)
+
+# The cart is on the hook from now on: its rules, its picture, the link and the word on the handle.
+func _bind() -> void:
+	cart.set("hitch", bike)
+	cart.set("hitched", true)
+	_own_cfg = cart.get("cfg")
+	var towed: Dictionary = _own_cfg.duplicate()   # never into the GameData cache
+	towed["maxStepM"] = float(bike.get("cfg")["rollOverM"])
+	cart.set("cfg", towed)
+	view.start(cart, float(bike.get("cfg")["ground"]["viewDropMaxM"]))
+	link = HitchArt.link(bike.get("look") as Node3D, cart)
+	(cart.get_node("Handle") as Node).set("prompt_text", String(cfg["text"]["unhitch"]))
 
 # Off the hook, into the player's hands: the cart rolls back a little so that he can stand between it and the bike.
 func release(player: CharacterBody3D) -> bool:
@@ -92,6 +108,7 @@ func drop() -> void:
 	view.clear()
 	cart.set("cfg", _own_cfg)
 	cart.set("hitch", null)
+	cart.set("hitched", false)
 	if is_instance_valid(link):
 		link.free()
 	(cart.get_node("Handle") as Node).set("prompt_text", "Złap wózek")

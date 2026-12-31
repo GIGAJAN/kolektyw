@@ -149,6 +149,8 @@ func hitch(cart: CharacterBody3D, player: CharacterBody3D) -> bool:
 	if rider != null or tow != null or cart == null or int(remote.get("rider")) != 0:
 		return false
 	tow = BikeTow.hitch(self, cart, player)
+	if tow != null:
+		cart.call("tell_hitch", true)   # in a room the hitch is the cart's, for everybody (#1186)
 	_quiet_until = Engine.get_physics_frames() + _quiet_ticks()   # the same E must not sit you on the bike
 	return tow != null
 
@@ -156,7 +158,14 @@ func hitch(cart: CharacterBody3D, player: CharacterBody3D) -> bool:
 func unhitch(player: Node) -> bool:
 	if tow == null:
 		return true
-	return rider == null and player is CharacterBody3D and tow.release(player as CharacterBody3D)
+	if int(remote.get("rider")) != 0:
+		tow.cart.call("_busy")   # a friend rides with it
+		return false
+	var cart: Node = tow.cart
+	if rider != null or not (player is CharacterBody3D) or not tow.release(player as CharacterBody3D):
+		return false
+	cart.call("tell_hitch", false)
+	return true
 
 # ---- on and off ----
 
@@ -281,6 +290,8 @@ func dismount(forced := false) -> bool:
 	lean = 0.0
 	_quiet_until = Engine.get_physics_frames() + _quiet_ticks()
 	set_process(false)
+	if tow != null:
+		tow.cart.call("flush_pose")   # where the cart stopped, while the room still has me as the rider
 	remote.call("got_off", at)
 	return true
 

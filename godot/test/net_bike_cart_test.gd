@@ -157,6 +157,12 @@ func _run() -> void:
 	await _part_b(h, g)
 	await _part_late(h, g, port)
 	await _part_away(h, g)
+	await _part_c(h, g)
+	await _part_ride(h, g)
+	await _part_ride(g, h)
+	await _part_g(h, g)
+	await _part_g(g, h)
+	await _part_h(h, g, port)
 	_end()
 
 # a: one cart, in the same spot for both.
@@ -259,6 +265,297 @@ func _part_away(h: Dictionary, g: Dictionary) -> void:
 	_check(went > 1.0 and _cart(h).get("holder") == 0 and _cart(h).get("load_ids") == _cart(g).get("load_ids"),
 			"away: moved %.2f m, holder %s, loads %s / %s" % [went, _cart(h).get("holder"), _cart(h).get("load_ids"), _cart(g).get("load_ids")])
 	_same(h, g, "away: after %.2f m pushed while the host was elsewhere" % went)
+
+# ---- the hitch ----
+
+func _bike(s: Dictionary) -> Node3D:
+	return s["bike"]
+
+func _hooked(s: Dictionary) -> bool:
+	return bool(_cart(s).get("hitched")) and _cart(s).get("hitch") == _bike(s) and _bike(s).get("tow") != null
+
+func _off_hook(s: Dictionary) -> bool:
+	return not bool(_cart(s).get("hitched")) and _cart(s).get("hitch") == null and _bike(s).get("tow") == null
+
+func _bar(s: Dictionary) -> bool:
+	var tow: Variant = _bike(s).get("tow")
+	return tow != null and is_instance_valid(tow.link) and tow.link.is_visible_in_tree()
+
+# The host puts the cart behind the standing bike, `back` metres behind its middle, handle towards it.
+func _behind(h: Dictionary, back := 2.3) -> void:
+	var ahead: Vector3 = _bike(h).call("ahead")
+	var at: Vector3 = (_bike(h).call("middle") as Vector3) - ahead * back
+	_cart(h).global_position = Vector3(at.x, 0.0, at.z)
+	_cart(h).rotation.y = atan2(ahead.x, ahead.z)
+	_cart(h).call("_changed")
+
+# This side's player stands `beside` metres to the side of the cart's handle, at rest.
+func _stand_at(s: Dictionary, beside := 0.0) -> void:
+	var player := s["player"] as CharacterBody3D
+	var handle: Vector3 = _cart(s).call("handle_spot")
+	player.global_position = Vector3(handle.x, 0.02, handle.z) + _cart(s).global_basis.x * beside
+	player.rotation.y = _cart(s).rotation.y
+	player.velocity = Vector3.ZERO
+
+# Take the handle and press E on the bike.
+func _hitch(s: Dictionary) -> bool:
+	_drive(s)
+	await _ticks(10)
+	var player := s["player"] as CharacterBody3D
+	_stand_at(s)
+	await _ticks(3)
+	_cart(s).call("_on_handle")
+	if not await _until(func(): return _cart(s).get("pusher") == player):
+		return false
+	await _ticks(5)
+	_bike(s).call("_on_used")
+	return _bike(s).get("tow") != null
+
+# c: hitch and unhitch seen on both, and what the host refuses.
+func _part_c(h: Dictionary, g: Dictionary) -> void:
+	_new_cart(h)
+	await _ticks(20)
+	for pair: Array in [[h, g], [g, h]]:
+		var doer: Dictionary = pair[0]
+		var other: Dictionary = pair[1]
+		var who := "host" if doer == h else "guest"
+		_behind(h)
+		await _ticks(30)
+		_check(await _hitch(doer), "c: %s cannot hitch: %s" % [who, _bike(doer).get("last_note")])
+		var ok := await _until(func(): return _hooked(h) and _hooked(g))
+		_check(ok, "c: %s hitched, host %s, guest %s" % [who, _hooked(h), _hooked(g)])
+		await _ticks(60)
+		_check(_bar(h) and _bar(g), "c: %s hitched, bar seen: host %s, guest %s" % [who, _bar(h), _bar(g)])
+		_same(h, g, "c: %s hitched" % who, false)
+		print("OK: c: %s hitches: both say hitched, the bar is on both" % who)
+		# Nobody takes it by hand while it hangs: not by calling grab, not by asking the host.
+		var held: bool = _cart(other).call("grab", other["player"])
+		if other == g:
+			g["net"].loot.cart_send("grab", {})
+		else:
+			_cart(h).call("net_op", g["net"].my_id(), "grab", {})
+		await _ticks(30)
+		_check(not held and _cart(h).get("holder") == 0 and _cart(g).get("holder") == 0 and _hooked(h) and _hooked(g),
+				"c: a hitched cart was taken: %s, holder %s / %s" % [held, _cart(h).get("holder"), _cart(g).get("holder")])
+		print("OK: c: the other cannot take the hitched cart by hand (grab refused by the cart and by the host)")
+		# E on the handle by the one who did not hitch: off the hook and into his hands.
+		_drive(other)
+		await _ticks(10)
+		var player := other["player"] as CharacterBody3D
+		_stand_at(other, 0.9)
+		await _ticks(3)
+		_cart(other).call("_on_handle")
+		ok = await _until(func(): return _off_hook(h) and _off_hook(g) and _cart(other).get("pusher") == player)
+		_check(ok, "c: unhitch by the %s: host off %s, guest off %s, in hand %s" % ["host" if other == h else "guest", _off_hook(h), _off_hook(g), _cart(other).get("pusher") == player])
+		_cart(other).call("release")
+		await _ticks(60)
+		_check(not _bar(h) and not _bar(g), "c: the bar is still there")
+		_same(h, g, "c: unhitched by the other and let go")
+	# Hitching a cart somebody holds: the host says no.
+	_behind(h)
+	await _ticks(30)
+	_drive(h)
+	await _ticks(10)
+	_stand_at(h)
+	await _ticks(3)
+	_cart(h).call("_on_handle")
+	_check(await _until(func(): return _cart(g).get("holder") == 1), "c: the host did not get the handles")
+	var hook: Vector3 = (_bike(h).call("middle") as Vector3) - (_bike(h).call("ahead") as Vector3) * 0.8
+	var good := _on_hook(h)
+	g["net"].loot.cart_send("hitch", good)
+	await _ticks(40)
+	_check(_off_hook(h) and _off_hook(g) and _cart(h).get("holder") == 1, "c: the guest hitched a cart the host holds")
+	print("OK: c: hitching a cart the friend holds is refused")
+	_cart(h).call("release")
+	await _ticks(30)
+	# ... and with the bike not next to it.
+	_behind(h, 9.0)
+	await _ticks(30)
+	var far := _cart(h).global_position
+	g["net"].loot.cart_send("hitch", good)
+	await _ticks(40)
+	_check(_off_hook(h) and _off_hook(g) and _cart(h).global_position.distance_to(far) < 0.02,
+			"c: hitched from %.1f m: host %s, moved %.2f" % [far.distance_to(hook), _off_hook(h), _cart(h).global_position.distance_to(far)])
+	_same(h, g, "c: after the refusals", false)
+	print("OK: c: hitching with the bike %.1f m away is refused, the cart has not moved" % far.distance_to(hook))
+
+# Where the cart stands when it hangs on this side's standing bike, as a message.
+func _on_hook(s: Dictionary) -> Dictionary:
+	var ahead: Vector3 = _bike(s).call("ahead")
+	var at: Vector3 = (_bike(s).call("middle") as Vector3) - ahead * 1.9
+	return {"pos": [at.x, 0.0, at.z], "yaw": atan2(ahead.x, ahead.z), "slow": false, "clank": false}
+
+# Wait for the watcher to have the friend's figure in the saddle.
+func _seated(rider: Dictionary, watcher: Dictionary) -> bool:
+	var id: int = rider["net"].my_id()
+	return await _until(func():
+		var figure := watcher["net"].get_node("NetView").avatars.get(id) as NetAvatar
+		return int(_bike(watcher).get("remote").get("rider")) == id and figure != null and figure.riding)
+
+# f (d, e): hitched, a 5 s slalom, a stop, getting off, unhitching.
+func _part_ride(rider: Dictionary, watcher: Dictionary) -> void:
+	var h: Dictionary = _sides[0]
+	var who := "host rides" if rider == h else "guest rides"
+	_behind(h)
+	await _ticks(30)
+	_check(await _hitch(rider), "f: %s: cannot hitch: %s" % [who, _bike(rider).get("last_note")])
+	await _until(func(): return _hooked(h) and _hooked(watcher))
+	var player := rider["player"] as CharacterBody3D
+	await _ticks(20)
+	_check(_bike(rider).call("mount", player), "f: %s: cannot get on: %s" % [who, _bike(rider).get("last_note")])
+	_check(await _seated(rider, watcher), "f: %s: the other never saw him on the bike" % who)
+	var from := _cart(rider).global_position
+	var worst := 0.0
+	var total := 0.0
+	var top := 0.0
+	var frames := 0
+	for t in 300 + 120:
+		if t < 300:
+			_keys(["move_forward", "move_left" if ((t + 37) / 75) % 2 == 0 else "move_right"])
+		else:
+			_keys(["move_back"] if float(_bike(rider).get("speed")) > 0.05 else [])
+		await process_frame
+		var apart := _cart(watcher).global_position.distance_to(_cart(rider).global_position)
+		worst = maxf(worst, apart)
+		total += apart
+		frames += 1
+		top = maxf(top, float(_bike(rider).get("speed")))
+	_keys([])
+	var went := _cart(rider).global_position.distance_to(from)
+	_check(worst < 0.6 and top > 2.5 and went > 5.0, "f: %s: up to %.2f m/s, %.1f m from the start, the other's cart body up to %.3f m off" % [who, top, went, worst])
+	print("OK: f: %s: %.2f m/s, the other's own cart body is at most %.3f m (mean %.3f) from the rider's" % [who, top, worst, total / frames])
+	_check(_hooked(h) and _hooked(watcher), "f: %s: not hitched any more after the ride" % who)
+	await _ticks(90)
+	_same(rider, watcher, "f: %s, stopped" % who)
+	_check(_bike(rider).call("dismount"), "f: %s: cannot get off: %s" % [who, _bike(rider).get("last_note")])
+	await _until(func(): return int(_bike(watcher).get("remote").get("rider")) == 0)
+	await _ticks(60)
+	_same(rider, watcher, "f: %s, got off" % who)
+	_check(_bar(rider) and _bar(watcher), "f: %s: the bar on the standing bike: %s / %s" % [who, _bar(rider), _bar(watcher)])
+	_stand_at(rider, 0.9)
+	await _ticks(3)
+	_cart(rider).call("_on_handle")
+	await _until(func(): return _off_hook(h) and _off_hook(watcher) and _cart(rider).get("pusher") == player)
+	_cart(rider).call("release")
+	await _ticks(90)
+	_check(_off_hook(rider) and _off_hook(watcher), "f: %s: still hitched" % who)
+	_same(rider, watcher, "f: %s, unhitched" % who)
+
+# Ride forward `metres` (or for `limit` frames); the top speed reached.
+func _go(s: Dictionary, metres: float, limit := 600) -> float:
+	var from := (s["player"] as Node3D).global_position
+	var top := 0.0
+	_keys(["move_forward"])
+	for t in limit:
+		await process_frame
+		top = maxf(top, float(_bike(s).get("speed")))
+		if (s["player"] as Node3D).global_position.distance_to(from) >= metres:
+			break
+	for t in 200:
+		_keys(["move_back"] if float(_bike(s).get("speed")) > 0.05 else [])
+		await process_frame
+		if absf(float(_bike(s).get("speed"))) <= 0.05:
+			break
+	_keys([])
+	return top
+
+# How far the handle of the cart body is from the hook of the bike.
+func _hook_off(s: Dictionary) -> float:
+	var tow: Variant = _bike(s).get("tow")
+	if tow == null:
+		return INF
+	var handle: Vector3 = _cart(s).call("handle_spot")
+	var hook: Vector3 = tow.hitch_point()
+	return Vector2(handle.x - hook.x, handle.z - hook.z).length()
+
+# g: A hitches, B rides away 10 m and gets off; then A rides.
+func _part_g(a: Dictionary, b: Dictionary) -> void:
+	var h: Dictionary = _sides[0]
+	var who := "%s hitches" % ("host" if a == h else "guest")
+	_behind(h)
+	await _ticks(30)
+	_check(await _hitch(a), "g: %s: cannot: %s" % [who, _bike(a).get("last_note")])
+	await _until(func(): return _hooked(a) and _hooked(b))
+	_drive(b)
+	await _ticks(20)
+	_check(_bike(b).call("mount", b["player"]), "g: %s: the other cannot get on: %s" % [who, _bike(b).get("last_note")])
+	_check(await _seated(b, a), "g: %s: the first never saw him on the bike" % who)
+	var first := _cart(a).global_position
+	var top_b: float = await _go(b, 10.0)
+	await _ticks(60)
+	_check(_cart(a).global_position.distance_to(first) > 7.0 and _cart(a).global_position.distance_to(_cart(b).global_position) < 0.02 and _hook_off(b) < 0.05,
+			"g: %s: the other towed it %.1f m, the two %.3f m apart, handle %.3f m off the hook" % [who, _cart(a).global_position.distance_to(first),
+			_cart(a).global_position.distance_to(_cart(b).global_position), _hook_off(b)])
+	_check(_bike(b).call("dismount"), "g: %s: the other cannot get off: %s" % [who, _bike(b).get("last_note")])
+	await _until(func(): return int(_bike(a).get("remote").get("rider")) == 0)
+	await _ticks(60)
+	_drive(a)
+	await _ticks(20)
+	_check(_bike(a).call("mount", a["player"]), "g: %s: the first cannot get on again: %s" % [who, _bike(a).get("last_note")])
+	_check(await _seated(a, b), "g: %s: the second never saw him" % who)
+	var second := _cart(b).global_position
+	var top_a: float = await _go(a, 8.0)
+	await _ticks(60)
+	var moved := _cart(b).global_position.distance_to(second)
+	_check(top_a > 3.0 and moved > 5.0 and _hook_off(a) < 0.05 and _cart(a).global_position.distance_to(_cart(b).global_position) < 0.02,
+			"g: %s: the first rides %.2f m/s, cart moved %.1f m on the other screen, handle %.3f m off" % [who, top_a, moved, _hook_off(a)])
+	print("OK: g: %s: the other rides off (%.2f m/s) and gets off; the first gets on and rides %.2f m/s, the cart follows %.1f m on both" % [who, top_b, top_a, moved])
+	_check(_bike(a).call("dismount"), "g: %s: cannot get off: %s" % [who, _bike(a).get("last_note")])
+	await _until(func(): return int(_bike(b).get("remote").get("rider")) == 0)
+	await _ticks(60)
+	_drive(a)
+	var player := a["player"] as CharacterBody3D
+	await _ticks(10)
+	_stand_at(a, 0.9)
+	await _ticks(3)
+	_cart(a).call("_on_handle")
+	await _until(func(): return _off_hook(a) and _off_hook(b) and _cart(a).get("pusher") == player)
+	_cart(a).call("release")
+	await _ticks(60)
+	_same(a, b, "g: %s, unhitched again" % who, false)
+
+# h: the rider's line drops while towing. A third one watches as well.
+func _part_h(h: Dictionary, g: Dictionary, port: int) -> void:
+	_drive(null)
+	var third := _side("ThirdSide", OTHER_AT, Vector3(-4.0, 0.02, 0.6))
+	(third["net"] as Node).join("127.0.0.1:%d" % port, "Trzeci")
+	_check(await _until(func(): return third["net"].online and (third["gs"] as Node).net_guest), "h: the third did not join")
+	_build(third)
+	_behind(h)
+	await _ticks(60)
+	_check(await _hitch(g), "h: the guest cannot hitch: %s" % _bike(g).get("last_note"))
+	_check(await _until(func(): return _hooked(h) and _hooked(third)), "h: not hitched on the others: %s %s" % [_hooked(h), _hooked(third)])
+	await _ticks(20)
+	_check(_bike(g).call("mount", g["player"]), "h: the guest cannot get on: %s" % _bike(g).get("last_note"))
+	_check(await _seated(g, h), "h: the host never saw him")
+	_keys(["move_forward"])
+	await _ticks(150)
+	var last := _cart(g).global_position
+	(g["net"] as Node).leave()
+	_keys([])
+	var ok := await _until(func(): return _off_hook(h) and _off_hook(third) and int(h["net"].bike.rider) == 0)
+	await _ticks(60)
+	var off := _cart(h).global_position.distance_to(last)
+	_check(ok and off < 1.0, "h: the line drops: off the hook host %s third %s, %.2f m from where he was" % [_off_hook(h), _off_hook(third), off])
+	var rest := _cart(h).global_position
+	await _ticks(60)
+	_check(_cart(h).global_position.distance_to(rest) < 0.001, "h: the cart does not stand")
+	_same(h, third, "h: the rider's line drops while towing: the cart stands, off the hook")
+	_drive(h)
+	await _ticks(10)
+	var player := h["player"] as CharacterBody3D
+	_stand_at(h)
+	await _ticks(3)
+	_cart(h).call("_on_handle")
+	ok = await _until(func(): return _cart(h).get("pusher") == player and _cart(third).get("holder") == 1)
+	_keys(["move_forward"])
+	await _ticks(60)
+	_keys([])
+	_cart(h).call("release")
+	await _ticks(60)
+	_check(ok and _cart(h).global_position.distance_to(rest) > 0.5, "h: the cart cannot be used after: taken %s, moved %.2f m, %s" % [ok, _cart(h).global_position.distance_to(rest), _cart(h).get("last_note")])
+	_same(h, third, "h: ... and can be pushed")
+	(third["net"] as Node).leave()
 
 func _end() -> void:
 	_keys([])

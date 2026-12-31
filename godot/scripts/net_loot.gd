@@ -40,7 +40,7 @@ func setup(net: Node) -> void:
 	_salt = "%04x" % (randi() & 0xFFFF)
 	net.left_room.connect(func(_r):
 		_reset()
-		home = {"holder": 0})
+		home = {"holder": 0, "hitched": false})
 	net.player_left.connect(_on_player_left)
 
 ## The NetLoot a floor piece must use, or null when it should behave as offline (no room, not in a joint raid).
@@ -445,8 +445,7 @@ func _default_respawn(place_id: String, spot_id: String) -> void:
 func _on_player_left(id: int) -> void:
 	if not _net.is_host:
 		return
-	if int(home["holder"]) == id:   # he had the home cart while I was elsewhere
-		home["holder"] = 0
+	_cart_let_go(id)
 	for k: String in _holds.keys():   # the car he was under is free again (the scrap cart frees itself, scrap_cart.gd)
 		if _holds[k] == id:
 			_holds.erase(k)
@@ -472,9 +471,10 @@ func _process(_delta: float) -> void:
 # cart it is about. While the host is not on the allotments there is no cart node of his there: he answers from his save.
 
 const HOME := "plots"   # the allotments: the only place outside a raid with a shared cart
+const CART_HANDLE_Z := 1.1   # scrap_cart.gd HANDLE_Z (no preload: the cart preloads things that preload me)
 
 var cart: Node   # the cart in my scene (set by it)
-var home := {"holder": 0}   # host: what of the home cart is not in the save, kept while he is elsewhere
+var home := {"holder": 0, "hitched": false}   # host: what of the home cart is not in the save, kept while he is elsewhere
 
 ## The NetLoot the cart of `place_id` must use, or null for "behave as offline". A test gives the cart its own `net_loot`
 ## (or something that only looks like one).
@@ -551,6 +551,50 @@ func _cart_down(op: String, data: Variant) -> void:
 	elif data is Dictionary and is_instance_valid(cart) and String((data as Dictionary).get("place", cart.place_id)) == cart.place_id:
 		cart.net_down(op, data)
 
+# Host: a friend's line is gone. (This runs before net_bike.gd frees the bike: it was connected first, net.gd.)
+func _cart_let_go(id: int) -> void:
+	if int(home["holder"]) == id:
+		home["holder"] = 0
+	if bike_rider() == id:   # he was towing: the cart comes off the hook and stands just behind the bike
+		var was := bool(home["hitched"])
+		home["hitched"] = false
+		if is_instance_valid(cart):
+			cart.rider_lost.call_deferred()
+		elif was:
+			_away_roll_back()
+
+## Who rides the room's bike (net_bike.gd), 0 = nobody.
+func bike_rider() -> int:
+	return 0 if _net.bike == null else int(_net.bike.rider)
+
+static func sane_pose(data: Dictionary) -> bool:
+	var number := func(c: Variant) -> bool: return (c is float or c is int) and is_finite(float(c))
+	var pos: Variant = data.get("pos")
+	return pos is Array and (pos as Array).size() == 3 and (pos as Array).all(number) and number.call(data.get("yaw"))
+
+## Host: may player `from` hook the cart on (`on`) or take it off? By the host's own data: who holds it, who rides, where
+## the bike stands. `at`, `yaw`: the cart as the host has it; `data`: where the asker says it is afterwards.
+func may_hitch(from: int, on: bool, at: Vector3, yaw: float, data: Dictionary, holder: int, hitched: bool) -> bool:
+	if hitched == on or (holder != 0 and holder != from) or bike_rider() != 0 or not sane_pose(data):
+		return false
+	var tow: Dictionary = GameData.load_data("bike")["TOW"]
+	var pos: Array = data["pos"]
+	var to := Vector3(pos[0], pos[1], pos[2])
+	if not on:
+		return _flat(at, to) <= float(tow["unhitchBackM"]) + 1.0
+	var bike: NetBike = _net.bike
+	if bike == null or not bike.known:
+		return true   # nobody has said where the bike is: each has it where his place built it
+	var reach := float(tow["hitchReachM"]) + 0.5
+	var ahead := Basis(Vector3.UP, bike.yaw) * Vector3.RIGHT
+	var hook: Vector3 = bike.spot - ahead * float(tow["hitchBackM"])
+	var handle := at + Basis(Vector3.UP, yaw) * Vector3(0.0, 0.0, CART_HANDLE_Z)
+	var handle_after := to + Basis(Vector3.UP, float(data["yaw"])) * Vector3(0.0, 0.0, CART_HANDLE_Z)
+	return minf(_flat(handle, hook), _flat(handle, bike.spot)) <= reach and _flat(handle_after, hook) <= 0.5
+
+static func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
 # Host, not on the allotments himself: the same wishes (scrap_cart.gd net_op) worked on the cart as it is in his save.
 func _away_op(from: int, op: String, data: Dictionary) -> void:
 	var gs: Node = _net.state_sync.gs
@@ -564,12 +608,12 @@ func _away_op(from: int, op: String, data: Dictionary) -> void:
 	var id := String(data.get("item", ""))
 	match op:
 		"grab":
-			if holder != 0 and holder != from:
+			if bool(home["hitched"]) or (holder != 0 and holder != from):
 				cart_to(from, "busy", {"place": HOME})
 				return
 			holder = from
 		"release", "pose":
-			if holder != from:
+			if holder != from and not (op == "pose" and bool(home["hitched"]) and bike_rider() == from):
 				return
 			_away_pose(e, data)
 			if op == "release":
@@ -586,6 +630,16 @@ func _away_op(from: int, op: String, data: Dictionary) -> void:
 			if op == "lost" or holder == from:
 				(e["load"] as Array).clear()
 				holder = 0
+		"hitch", "unhitch":
+			var was: Array = e["pos"]
+			var on := op == "hitch"
+			if may_hitch(from, on, Vector3(was[0], was[1], was[2]), float(e["yaw"]), data, holder, bool(home["hitched"])):
+				_away_pose(e, data)
+				home["hitched"] = on
+				holder = 0 if on else holder
+			var answer := e.duplicate(true)
+			answer.merge({"holder": holder, "hitched": home["hitched"], "place": HOME})
+			cart_to(from, "answer", answer)
 		"hello":
 			pass
 		_:
@@ -593,16 +647,22 @@ func _away_op(from: int, op: String, data: Dictionary) -> void:
 	home["holder"] = holder
 	(gs.state["cart"] as Dictionary)[HOME] = e
 	var out := e.duplicate(true)
-	out.merge({"holder": holder, "place": HOME})
+	out.merge({"holder": holder, "hitched": home["hitched"], "place": HOME})
 	cart_broadcast(out)
 
+func _away_roll_back() -> void:
+	var e: Dictionary = (_net.state_sync.gs.state["cart"] as Dictionary).get(HOME, {})
+	if e.is_empty():
+		return
+	var back := float(GameData.load_data("bike")["TOW"]["unhitchBackM"])
+	var p: Array = e["pos"]
+	var to := Vector3(p[0], p[1], p[2]) - Basis(Vector3.UP, float(e["yaw"])) * Vector3(0.0, 0.0, back)
+	e["pos"] = [to.x, to.y, to.z]
+
 func _away_pose(e: Dictionary, data: Dictionary) -> void:
-	var pos: Variant = data.get("pos")
-	var yaw: Variant = data.get("yaw")
-	if pos is Array and (pos as Array).size() == 3 and (pos as Array).all(func(c: Variant) -> bool: return (c is float or c is int) and is_finite(float(c))):
-		e["pos"] = (pos as Array).duplicate()
-		if (yaw is float or yaw is int) and is_finite(float(yaw)):
-			e["yaw"] = float(yaw)
+	if sane_pose(data):
+		e["pos"] = (data["pos"] as Array).duplicate()
+		e["yaw"] = float(data["yaw"])
 
 # ---- 5. thrown things (#759, thrown_stone.gd) ----
 # The flight is plain maths, so only its beginning travels: kind, start, velocity, where the thrower stood, seed. Everybody flies
