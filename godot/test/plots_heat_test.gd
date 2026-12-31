@@ -11,6 +11,7 @@ const NoteArt := preload("res://scripts/plots/plots_note_art.gd")
 const Layers := preload("res://scripts/plots/plots_layers.gd")
 const PlacesScript := preload("res://scripts/places.gd")
 const WoodWall := preload("res://scripts/plots/plots_wood_wall.gd")
+const CarScript := preload("res://scripts/plots/plots_militia_car.gd")
 
 var _bad := 0
 var _gs: Node
@@ -157,21 +158,38 @@ func _beyond(signs: Node3D) -> void:
 	var n: Vector3 = signs.note.position
 	_check(absf(n.z - half.y) < 0.2 and n.z <= half.y and absf(n.x - float(f["gate"][0])) < float(f["gate"][1]) * 0.5, "the note is not on the gate: %s" % n)
 
-# The car is solid at its drawn size and leaves the old road free (#1189).
+# The militia's car (#1189): all of it at least 1.5 m outside the wall you cannot pass, so it needs no collider; one mesh, a 512 px picture of at most
+# 24 colours with mipmaps, lit by the scene; from afar the stars of its lamps are bigger than close by.
 func _car(signs: Node3D) -> void:
-	var road: Dictionary = Data.load_data("plots/site")["paths"][1]
-	var box := (signs.car.get_node("Solid/Shape") as CollisionShape3D).shape as BoxShape3D
-	var near := INF
-	for i in 101:  # along both long sides
-		for side: float in [-0.5, 0.5]:
-			var p: Vector3 = signs.car.transform * Vector3(box.size.x * side, 0.0, box.size.z * (i / 100.0 - 0.5))
-			for k in road["pts"].size() - 1:
-				var a := Vector2(road["pts"][k][0], road["pts"][k][1])
-				var b := Vector2(road["pts"][k + 1][0], road["pts"][k + 1][1])
-				near = minf(near, Vector2(p.x, p.z).distance_to(Geometry2D.get_closest_point_to_segment(Vector2(p.x, p.z), a, b)))
-	var free: float = near - float(road["w"]) * 0.5
-	_check(free >= 0.0, "the car stands %.2f m into the road" % -free)
-	print("PLOTS_HEAT: the car %s, %.2f m clear of the road's edge" % [box.size, free])
+	var site := Data.load_data("plots/site")
+	var loop := WoodWall.loop(site["edge"]["line"], float(site["woodWall"]["inside"]))
+	var body := signs.car.get_node("Body") as MeshInstance3D
+	var least := INF
+	for v in body.mesh.get_faces():
+		var p := body.global_transform * v
+		var q := Vector2(p.x, p.z)
+		_check(not Geometry2D.is_point_in_polygon(q, loop), "a piece of the car is inside the wall at %s" % q)
+		for i in loop.size():
+			least = minf(least, q.distance_to(Geometry2D.get_closest_point_to_segment(q, loop[i], loop[(i + 1) % loop.size()])))
+	_check(least >= 1.5, "the car is within reach: %.2f m outside the wall" % least)
+	var tris := body.mesh.get_faces().size() / 3
+	_check(body.mesh.get_surface_count() == 1 and tris <= 1700, "the car has %d triangles" % tris)
+	var paint := body.material_override as StandardMaterial3D
+	_check(paint.shading_mode != BaseMaterial3D.SHADING_MODE_UNSHADED and not paint.emission_enabled, "the car's body shines by itself")
+	var img := paint.albedo_texture.get_image()
+	_check(img.has_mipmaps() and maxi(img.get_width(), img.get_height()) <= 512, "the car's picture: %s, mipmaps %s" % [img.get_size(), img.has_mipmaps()])
+	var raw := Image.load_from_file(ProjectSettings.globalize_path("res://materials/plots/militia_car.png"))
+	var colours := {}
+	for y in raw.get_height():
+		for x in raw.get_width():
+			colours[raw.get_pixel(x, y).to_rgba32()] = true
+	_check(colours.size() <= 24, "the car's picture has %d colours" % colours.size())
+	var lamp := signs.car.get_node("Lamps/Lamp0") as Node3D
+	CarScript.look(signs.car, _cfg["car"]["lamps"], signs.car.position + Vector3(0, 1.7, 5.0))
+	var close := lamp.scale.x
+	CarScript.look(signs.car, _cfg["car"]["lamps"], signs.car.position + Vector3(0, 1.7, 37.0))
+	_check(is_equal_approx(close, 1.0) and lamp.scale.x > 1.5, "the lamps' stars: %.2f close by, %.2f from the gate" % [close, lamp.scale.x])
+	print("PLOTS_HEAT: the car %d triangles, %d colours, %.2f m outside the wood wall at its nearest" % [tris, colours.size(), least])
 
 # The gate stands open: everybody (and the whole of each torch's walk) is beyond the wall you cannot pass (#1189).
 func _out_of_reach() -> void:
@@ -195,7 +213,7 @@ func _out_of_reach() -> void:
 
 func _nothing_solid(signs: Node3D) -> void:
 	var bodies := signs.find_children("*", "PhysicsBody3D", true, false)
-	_check(bodies == [signs.car.get_node("Solid")], "solid things among the signs besides the car: %s" % [bodies])
+	_check(bodies.is_empty(), "solid things among the signs: %s" % [bodies])
 	for a: Area3D in signs.find_children("*", "Area3D", true, false):
 		_check(a.collision_mask == 0 and not a.monitoring, "an area that could catch: %s" % a.get_path())
 	var raid := _place.get_node("PoliceRaid")
