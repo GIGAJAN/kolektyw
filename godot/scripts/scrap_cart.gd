@@ -454,20 +454,23 @@ func _try(body: CharacterBody3D, dist: float, dyaw: float) -> Variant:
 # pass between them unseen and leave the cart astride it, unable to roll either way (#1234). The leading row of points
 # is therefore also asked every centimetre of the way from `a` to `b`: nothing there may stand a step above it.
 const SWEEP_M := 0.01
-func _lead_free(body: CharacterBody3D, a: Vector3, b: Vector3, yaw: float, dist: float) -> bool:
+func _lead_free(body: CharacterBody3D, a: Vector3, b: Vector3, yaw: float, dist: float, every := SWEEP_M) -> bool:
 	if dist == 0.0:
 		return true
 	var space := get_world_3d().direct_space_state
 	var basis_at := Basis(Vector3.UP, yaw)
 	var lead: float = SAMPLE_Z[0] if dist > 0.0 else SAMPLE_Z[-1]
 	var most := float(cfg["maxStepM"]) + tan(deg_to_rad(float(cfg["maxSlopeDeg"]))) * 0.22
-	var n := maxi(1, ceili(absf(dist) / SWEEP_M))
+	var n := maxi(1, ceili(absf(dist) / every))
+	var q := PhysicsRayQueryParameters3D.create(a, b, 1, [get_rid(), body.get_rid()])   # one query, aimed anew for each ray
 	for x: float in SAMPLE_X:
 		var ref := INF
 		for k in n:
 			var p := a.lerp(b, float(k) / n) + basis_at * Vector3(x, 0.0, lead)
 			p.y = a.y
-			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p + Vector3.DOWN * 0.6, 1, [get_rid(), body.get_rid()]))
+			q.from = p + Vector3.UP * 0.8
+			q.to = p + Vector3.DOWN * 0.6
+			var hit := space.intersect_ray(q)
 			if hit.is_empty():
 				continue
 			var y: float = (hit["position"] as Vector3).y
@@ -503,11 +506,13 @@ func _heights(body: CharacterBody3D, at: Vector3, yaw: float) -> Variant:
 	var space := get_world_3d().direct_space_state
 	var basis_at := Basis(Vector3.UP, yaw)
 	var h: Array = []
+	var q := PhysicsRayQueryParameters3D.create(at, at, 1, [get_rid(), body.get_rid()])   # one query, aimed anew for each ray
 	for z: float in SAMPLE_Z:
 		var row: Array = []
 		for x: float in SAMPLE_X:
 			var p := at + basis_at * Vector3(x, 0.0, z)
-			var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p + Vector3.DOWN * 0.6, 1, [get_rid(), body.get_rid()])
+			q.from = p + Vector3.UP * 0.8
+			q.to = p + Vector3.DOWN * 0.6
 			var hit := space.intersect_ray(q)
 			if hit.is_empty():
 				return null

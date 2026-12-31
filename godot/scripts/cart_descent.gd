@@ -6,7 +6,8 @@
 #   3. wherever two neighbouring floor points differ by more than a step, the higher one is the floor the wheels stand
 #      on, or it was that high under the same point a moment ago (the ledge is left behind, never driven onto);
 #   4. going straight on, the cart comes to stand with all of it on one floor (_level) within LOOK_M, every
-#      pose on the way passing 1-3. So it never noses out over stairs or a drop it cannot finish, and never onto a tread.
+#      pose on the way passing 1-3, and from there rolls on another RUN_M of ordinary floor (_runs_on). So it never
+#      noses out over stairs or a drop it cannot finish, never onto a tread, and never into a pocket of its own length.
 # Nothing it decides by is remembered between ticks: a cart left half way down (let go, or unhitched from the bike astride an edge)
 # goes on down the same way. First try, reverted, and why: issue #1234. Test: test/cart_ledge_test.gd.
 extends RefCounted
@@ -15,6 +16,12 @@ const TOL := 0.005        # metres: a ledge of exactly maxDropM still counts
 const BOX_LIFT := 0.006   # metres the box's bottom is raised on the way down: at 13 cm it only touches the edge it leaves
 const LOOK_STEP := 0.11   # metres between two poses of the look ahead: half the spacing of the floor points
 const LOOK_M := 2.4       # metres looked ahead: enough to get all of the cart over an edge met at up to about 55 degrees
+const RUN_M := 1.5        # metres of free, ordinary floor the cart must have beyond where it comes to stand below
+const MEMO_TICKS := 15    # physics ticks (a quarter of a second) an answer of the look ahead is kept
+const LOOK_SWEEP := 0.02  # metres between the leading row's rays in the look ahead (each real tick feels every centimetre)
+const RUN_STEP := 0.22    # metres between two poses of the run on below: the spacing of the floor points
+const DOWN_M := 0.03      # metres: standing this much lower than now is "down"
+const PUSHER_M := 0.4     # metres the one at the handle takes up beyond it
 const NEAR_Z := 0.22      # metres: the spacing of the floor points along the cart; "the same floor" is judged at this one
 
 # The axle's height at the refused pose `at`, `yaw` if it is a step of the way down; null if not.
@@ -31,16 +38,32 @@ static func ground(cart: CharacterBody3D, body: CharacterBody3D, at: Vector3, ya
 	if y == null:
 		return null
 	var to := Vector3(at.x, y, at.z)
-	if not bool(cart.call("_clear", body, to, yaw, BOX_LIFT)):
+	if not bool(cart.call("_clear", body, to, yaw, _lift(cart, body, now, to, yaw))):
 		return null
 	if _on_known_way(cart, to, yaw, dist):
 		return y
 	for way: float in ([signf(dist)] if dist != 0.0 else [1.0, -1.0]):
-		var end: Variant = _lands(cart, body, now, to, yaw, way)
+		var end: Variant = _asked(cart, body, now, to, yaw, way)
 		if end != null:
 			_known = {"cart": cart.get_instance_id(), "from": cart.global_position, "to": end, "yaw": yaw}
 			return y
 	return null
+
+# _lands, with its last answers kept for MEMO_TICKS: held against an edge it will not go down, the cart asks the same
+# question two or three times a tick, and each look ahead costs about a millisecond.
+static var _memo := {}
+
+static func _asked(cart: CharacterBody3D, body: CharacterBody3D, h: Array, at: Vector3, yaw: float, way: float) -> Variant:
+	var key := [cart.get_instance_id(), cart.global_position.snappedf(0.001), at.snappedf(0.001), snappedf(yaw, 0.0001), way]
+	var tick := Engine.get_physics_frames()
+	var known: Variant = _memo.get(key)
+	if known != null and tick - int(known[0]) <= MEMO_TICKS and tick >= int(known[0]):
+		return known[1]
+	if _memo.size() >= 12:
+		_memo.clear()
+	var end: Variant = _lands(cart, body, h, at, yaw, way)
+	_memo[key] = [tick, end]
+	return end
 
 # The straight way down found last (per game one cart is pushed at a time). It saves the look ahead (about a
 # millisecond) on every tick of rolling on along it; each tick's own pose is still checked as always.
@@ -120,20 +143,61 @@ static func _lands(cart: CharacterBody3D, body: CharacterBody3D, h: Array, at: V
 	for i in int(LOOK_M / LOOK_STEP):
 		var next := at + along
 		var hn: Variant = cart.call("_heights", body, next, yaw)
-		if hn == null or not bool(cart.call("_lead_free", body, at, next, yaw, way * LOOK_STEP)):
+		if hn == null or not bool(cart.call("_lead_free", body, at, next, yaw, way * LOOK_STEP, LOOK_SWEEP)):
 			return null
 		var flat: Variant = cart.call("_flat", hn, at.y)
 		if flat != null and _level(cart, hn) and bool(cart.call("_clear", body, Vector3(next.x, flat, next.z), yaw)):
-			return Vector3(next.x, flat, next.z)
+			# Lower than it stands now it must also be able to roll on; level with it (back onto the top, or the rest
+			# of a way down whose drop is behind it) nothing more is asked: that way is never closed.
+			var end := Vector3(next.x, flat, next.z)
+			return end if flat > cart.global_position.y - DOWN_M or _runs_on(cart, body, end, yaw, way) else null
 		var y: Variant = _step(cart, h, at.y, hn, LOOK_STEP)
 		if y == null:
 			return null
 		next.y = y
-		if not bool(cart.call("_clear", body, next, yaw, BOX_LIFT)):
+		if not bool(cart.call("_clear", body, next, yaw, _lift(cart, body, hn, next, yaw))):
 			return null
 		h = hn
 		at = next
 	return null
+
+# From where it has come to stand the cart must be able to roll on, or it would sit in a pocket it cannot leave (not
+# back up the ledge, not on): RUN_M more of ordinary floor straight on, box free. Handle first, the one who pulls
+# walks ahead of it and needs that room too.
+static func _runs_on(cart: CharacterBody3D, body: CharacterBody3D, at: Vector3, yaw: float, way: float) -> bool:
+	var along := -Basis(Vector3.UP, yaw).z * way * RUN_STEP
+	var run := RUN_M + (float(cart.get("HANDLE_Z")) + PUSHER_M if way < 0.0 else 0.0)
+	for i in ceili(run / RUN_STEP):
+		var next := at + along
+		var hn: Variant = cart.call("_heights", body, next, yaw)
+		if hn == null or not bool(cart.call("_lead_free", body, at, next, yaw, way * RUN_STEP, LOOK_SWEEP)):
+			return false
+		var flat: Variant = cart.call("_flat", hn, at.y)
+		if flat == null or not bool(cart.call("_clear", body, Vector3(next.x, flat, next.z), yaw)):
+			return false
+		at = Vector3(next.x, flat, next.z)
+	return true
+
+# How much the box's bottom is raised at this pose: only where the cart's body really hangs over the ledge it is
+# leaving (a floor point, or the floor under the box's two ends, above the wheels). Anywhere else the box is the
+# ordinary one, so a thing of 13 cm between the floor points stops it as always.
+static func _lift(cart: CharacterBody3D, body: CharacterBody3D, h: Array, at: Vector3, yaw: float) -> float:
+	var over := at.y + float((cart.get("cfg") as Dictionary)["maxStepM"])
+	for row: Array in h:
+		for v: float in row:
+			if v > over:
+				return BOX_LIFT
+	var size: Vector3 = cart.get("BOX_SIZE")
+	var mid: Vector3 = cart.get("BOX_AT")
+	var space := cart.get_world_3d().direct_space_state
+	var turned := Basis(Vector3.UP, yaw)
+	for z: float in [mid.z - size.z * 0.5, mid.z + size.z * 0.5]:
+		for x: float in cart.get("SAMPLE_X"):
+			var p := at + turned * Vector3(x, 0.0, z)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p + Vector3.DOWN * 0.6, 1, [cart.get_rid(), body.get_rid()]))
+			if not hit.is_empty() and (hit["position"] as Vector3).y > over:
+				return BOX_LIFT
+	return 0.0
 
 # All of the cart on one floor: no two neighbouring points a step apart. (The ordinary rule's slack for a slope lets a
 # ledge of 8 cm pass between two points, so by it alone a cart astride such a ledge would count as down.)

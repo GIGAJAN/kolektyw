@@ -254,6 +254,48 @@ func _run() -> void:
 			return _fail("8. no room below: stuck at the edge")
 	print("8. OK: with a wall 0.8 m past the edge, or only 0.6 m of floor before the next pallet, the cart stays up")
 
+	# 12. No pocket (#1234 audit): the cart would fit below, but could not roll on from there. A wall, a 12 cm kerb, a
+	# rod or a 30 cm drop a little more than a cart's length past the edge, pushed and pulled, ledges of 12 and 13 cm:
+	# it stays up, or if it does go down it is free there (a metre on or back).
+	var pockets := 0
+	for h: float in [0.12, 0.13]:
+		for gap: float in [1.14, 1.2, 1.3, 1.5, 1.7, 2.0, 2.4]:
+			for what: String in ["wall", "kerb", "rod", "drop"]:
+				for key: Key in [KEY_W, KEY_S]:
+					var dir := -1.0 if key == KEY_W else 1.0
+					var far := 2.5 + gap   # from the cart's start to the thing below, the top's edge being at 2.5
+					var boxes: Array = [[0.0, 0.0, Vector3(6, h + 0.3, 5.0), -0.3]]   # the top: h above the floor at 0
+					match what:
+						"wall": boxes.append([0.0, dir * (far + 0.1), Vector3(6, 2.0, 0.2)])
+						"kerb": boxes.append([0.0, dir * (far + 0.15), Vector3(6, 0.12, 0.3)])
+						"rod": boxes.append([0.0, dir * (far + 0.01), Vector3(6, 0.10, 0.02)])
+					if not await _make(boxes, Vector3(0, h, 0), h):
+						return _fail("12. handle")
+					if what == "drop":   # the big floor is taken away past the pocket: a strip of it stays, 30 cm above nothing
+						var ground := _world.get_child(0) as StaticBody3D
+						(ground.get_child(0) as CollisionShape3D).shape.size = Vector3(200, 1, 2.0 * far)
+						_box(0, 0, Vector3(200, 1, 400), -1.3)
+						await _ticks(5)
+					await _drive([key], 3.5)
+					var low := _low
+					var on := await _drive([key], 1.0)
+					var back := await _drive([KEY_S if key == KEY_W else KEY_W], 1.5)
+					if low < h - 0.005 and maxf(on, back) < 1.0:
+						return _fail("12. a %s %.2f m past a %d cm edge (%s): the cart went down and is held there: %.2f m on, %.2f m back" % [what, gap, roundi(h * 100), "pushed" if key == KEY_W else "pulled", on, back])
+					if low >= h - 0.005 and back < 1.0:
+						return _fail("12. a %s %.2f m past a %d cm edge: stayed up but is stuck there (%.2f m back)" % [what, gap, roundi(h * 100), back])
+					pockets += 1
+	print("12. OK: %d pockets (wall, kerb, rod, drop 1.14 to 2.4 m past an edge of 12 or 13 cm; pushed and pulled): never held below" % pockets)
+
+	# 13. A thing of exactly 13 cm standing between the floor points (8 cm wide, off to one side) stops the box on
+	# flat ground as it always did (#1234 audit).
+	if not await _make([[0.45, -2.0, Vector3(0.08, 0.13, 0.3)]], Vector3.ZERO, 0.0):
+		return _fail("13. handle")
+	await _drive([KEY_W], 3.0)
+	if _cart.global_position.z < -1.85 + 0.7 - TICK:
+		return _fail("13. a 13 cm thing between the floor points: the axle went to z %.2f (the thing starts at -1.85)" % _cart.global_position.z)
+	print("13. OK: a 13 cm thing between the floor points stops the cart's box at z %.2f" % _cart.global_position.z)
+
 	# 9. Left astride an edge (as the bike may leave it): it goes on the way down, not the way up.
 	for tail_up: bool in [true, false]:
 		# The pallet's edge at z 0.1 (tail on it) or -0.1 (nose on it); the axle on the ground.
