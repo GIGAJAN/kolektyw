@@ -17,8 +17,7 @@ class_name BumFigure
 extends Node3D
 
 const G := preload("res://scripts/npc/guard_gfx.gd")
-const Bike := preload("res://scripts/folding_bike.gd")
-const GameData := preload("res://scripts/game_data.gd")
+const RidePose := preload("res://scripts/npc/bum_ride_pose.gd")
 
 const HIP_Y := 0.80
 const LEG_LEN := 0.76
@@ -36,14 +35,7 @@ const CROUCH_KNEE := 1.7
 const CROUCH_UPPER := 0.55
 const CROUCH_EASE := 9.0     # how fast the crouch weight follows its goal (per second)
 
-# Seated on the folding bike, in the bike's own space (folding_bike.gd: +X forward, y up, +Z the rider's right).
-const RIDE_HIP := Vector3(-0.30, 0.95, 0.0)     # the hip joints, just above the leather of the saddle
-const RIDE_GRIP := Vector3(0.173, 1.02, 0.25)   # the middle of a grip of the bar (the left one is its mirror)
-const RIDE_CRANK := 0.15                        # the crank, from the bottom bracket to the pedal
-const RIDE_CRANK_DEG := -35.0                   # the right one forward and down, as the parked bike's are built
-const RIDE_PEDAL_Z := 0.135
-const RIDE_ANKLE := Vector3(-0.05, 0.125, 0.0)  # from the middle of a pedal to the ankle: the ball of the foot on it
-const RIDE_UPPER := 0.20                        # the trunk tipped to the bar
+const RIDE_GRIP := Vector3(0.173, 1.02, 0.25)   # the middle of a grip of the bar, in the bike's own space (the left one is its mirror)
 
 ## Skin pairs (face, shade) by seed: the guards' three skins, nothing new.
 const SKINS := [
@@ -60,6 +52,10 @@ var _riding := false
 var _phase := 0.0
 var _t := 0.0
 var _model: Node3D
+var _look := {}              # what the riding parts must repeat: jacket, patches, seed
+var _on_foot: Array[Node3D] = []   # the long coat, the walking legs: hidden in the saddle
+var _ride: Node3D            # bum_ride_pose.gd, built on the first ride
+var _ride_torso: Node3D
 
 ## Builds one figure. `look_seed` picks hat, skin, beard, patches and tatters; `jacket` is the oversized jacket.
 static func create(jacket: Color, look_seed := 0) -> BumFigure:
@@ -77,19 +73,27 @@ func is_crouch_goal() -> bool:
 func set_speed(mps: float) -> void:
 	_speed = mps
 
-## In the saddle of the folding bike: hips on it, feet at the pedals, hands on the bar, nothing swings.
-## The legs do not follow the turning cranks yet (a polished rider is a later art task).
+## In the saddle of the folding bike: hips on it, feet on the pedals, hands on the bar (bum_ride_pose.gd).
 func set_riding(on: bool) -> void:
 	if on == _riding:
 		return
 	_riding = on
 	_speed = 0.0
 	(parts["body"] as Node3D).transform = Transform3D.IDENTITY
+	(parts["upper"] as Node3D).rotation = Vector3.ZERO
 	for limb: String in ["legL", "legR", "armL", "armR"]:
 		(parts[limb] as Node3D).rotation = Vector3.ZERO
 	if on:
 		_crouch_goal = 0.0
 		_crouch = 0.0
+		if _ride == null:
+			_ride = RidePose.new()
+			_ride_torso = _ride.build(_look, (parts["head"] as Node3D).get_parent())
+			_model.add_child(_ride)
+	for part: Node3D in _on_foot:
+		part.visible = not on
+	_ride.visible = on
+	_ride_torso.visible = on
 	_apply()
 
 func is_riding() -> bool:
@@ -147,34 +151,20 @@ func _apply() -> void:
 	(parts["head"] as Node3D).rotation.x = 0.26 - c * 0.45 + sin(_t * 0.8) * 0.02
 	(parts["head"] as Node3D).rotation.z = sin(_t * 1.1 - 0.6) * 0.04
 
-# A point of the bike in the model's space (+Z forward, +X the rider's LEFT): the figure's origin is the rider's body,
-# which is seatBackM behind the middle of the bike (bike.json).
-static func _on_bike(at: Vector3) -> Vector3:
-	return Vector3(-at.z, at.y, at.x + float(GameData.load_data("bike")["BIKE"]["seatBackM"]))
-
-# Legs by the two bones reaching from the hip to the pedal (knee forward), arms aimed from the shoulder at the grips.
+# The hips on the saddle, the trunk leaning from them to the bar; the rest is posed on the bike (bum_ride_pose.gd).
 func _apply_riding() -> void:
-	var half := LEG_LEN / 2.0
+	var on_bike := RidePose.on_model()
 	var body := parts["body"] as Node3D
-	var hip := _on_bike(RIDE_HIP)
-	body.position = hip - Vector3(0.0, HIP_Y, 0.0)
+	body.position = on_bike * (RidePose.HIP * Vector3(1.0, 1.0, 0.0)) - Vector3(0.0, HIP_Y, 0.0)
 	var upper := parts["upper"] as Node3D
-	upper.rotation.x = RIDE_UPPER
-	var crank := Vector3(cos(deg_to_rad(RIDE_CRANK_DEG)), sin(deg_to_rad(RIDE_CRANK_DEG)), 0.0) * RIDE_CRANK
-	for side: float in [-1.0, 1.0]:   # -1 ("L" in the model) is the rider's right: the forward pedal
-		var tag := "L" if side < 0.0 else "R"
-		var pedal := Bike.BB - crank * side + Vector3(0.0, 0.0, -side * RIDE_PEDAL_Z)
-		var reach := _on_bike(pedal + RIDE_ANKLE) - hip
-		var toward := atan2(reach.z, -reach.y)
-		var bend := acos(clampf(Vector2(reach.z, reach.y).length() / (half * 2.0), 0.0, 1.0))
-		(parts["leg" + tag] as Node3D).rotation.x = -(toward + bend)
-		(parts["knee" + tag] as Node3D).rotation.x = bend * 2.0
-		(parts["foot" + tag] as Node3D).rotation.x = toward - bend   # the boot flat on the pedal
-		var arm := parts["arm" + tag] as Node3D
+	upper.rotation.x = RidePose.TRUNK_LEAN
+	_ride.pose()
+	for side: float in [-1.0, 1.0]:   # -1 ("L" in the model) is the rider's right
+		var arm := parts["arm" + ("L" if side < 0.0 else "R")] as Node3D
 		var trunk := arm.get_parent() as Node3D
-		var grip := (body.transform * upper.transform * trunk.transform).affine_inverse() * _on_bike(RIDE_GRIP * Vector3(1.0, 1.0, -side))
+		var grip := (body.transform * upper.transform * trunk.transform).affine_inverse() * (on_bike * (RIDE_GRIP * Vector3(1.0, 1.0, -side)))
 		arm.basis = Basis(Quaternion(Vector3.DOWN, (grip - arm.position).normalized()))
-	(parts["head"] as Node3D).rotation = Vector3(-0.05, 0.0, 0.0)   # up and looking where he rides
+	(parts["head"] as Node3D).rotation = Vector3(0.10 - RidePose.TRUNK_LEAN, 0.0, 0.0)   # up and looking where he rides
 
 # --- build ------------------------------------------------------------------------------------------
 
@@ -200,6 +190,7 @@ func _build(jacket: Color, look_seed: int) -> void:
 	parts["body"] = body
 	parts["upper"] = upper
 
+	_look = {"seed": look_seed, "jacket": jacket}
 	var skin_pair: Array = SKINS[rng.randi() % SKINS.size()]
 	var skin: Color = skin_pair[0]
 	var shade: Color = skin_pair[1]
@@ -214,6 +205,7 @@ func _legs(body: Node3D, rng: RandomNumberGenerator) -> void:
 	var half := LEG_LEN / 2.0
 	var patch_side := -1.0 if rng.randf() < 0.5 else 1.0   # which knee wears the patch
 	var patch_col: Color = Palette.BUM_PATCH_A if rng.randf() < 0.5 else Palette.BUM_PATCH_B
+	_look.merge({"patch_side": patch_side, "patch_col": patch_col, "patch_tilt": 0.0})
 	for side in [-1.0, 1.0]:
 		var leg := Node3D.new()
 		leg.position = Vector3(side * LEG_SPREAD, HIP_Y, 0.0)
@@ -225,7 +217,8 @@ func _legs(body: Node3D, rng: RandomNumberGenerator) -> void:
 		knee.add_child(G.at(G.cyl(LEG_R * 0.95, LEG_R * 0.88, half, Palette.BUM_TROUSERS, 7), 0.0, -half / 2.0, 0.0))
 		if side == patch_side:
 			knee.add_child(G.at(G.box(0.15, 0.13, 0.03, patch_col), 0.0, 0.07, LEG_R * 0.90))   # square patch, crooked
-			(knee.get_child(knee.get_child_count() - 1) as Node3D).rotation.z = rng.randf_range(-0.25, 0.25)
+			_look["patch_tilt"] = rng.randf_range(-0.25, 0.25)
+			(knee.get_child(knee.get_child_count() - 1) as Node3D).rotation.z = _look["patch_tilt"]
 		knee.add_child(G.at(G.cyl(LEG_R * 1.20, LEG_R * 1.10, 0.08, Palette.BUM_TROUSERS, 7), 0.0, -half + 0.04, 0.0))
 		var foot := Node3D.new()
 		foot.position.y = -half
@@ -233,6 +226,7 @@ func _legs(body: Node3D, rng: RandomNumberGenerator) -> void:
 		foot.add_child(G.at(G.box(0.16, 0.12, 0.30, Palette.GUARD_BOOTS), 0.0, -0.04, 0.04))
 		foot.add_child(G.at(G.box(0.165, 0.035, 0.31, Palette.GUARD_STUBBLE), 0.0, -0.095, 0.04))   # worn-out sole, a different colour
 		body.add_child(leg)
+		_on_foot.append(leg)
 		var tag := "L" if side < 0.0 else "R"
 		parts["leg" + tag] = leg
 		parts["knee" + tag] = knee
@@ -256,6 +250,8 @@ func _jacket(trunk: Node3D, col: Color, rng: RandomNumberGenerator) -> void:
 		pocket.rotation.z = s * 0.10
 		trunk.add_child(pocket)
 	trunk.add_child(G.at(G.box(0.025, 0.55, 0.02, dark), 0.0, 1.05, 0.196))   # the zip, half undone
+	for part: Node3D in trunk.get_children():   # all of it so far is the long coat
+		_on_foot.append(part)
 	# Collar standing up round the scarf.
 	trunk.add_child(G.at(G.box(0.46, 0.10, 0.30, dark), 0.0, 1.47, 0.0))
 	# The scarf: a thick roll round the neck and a tail hanging over the chest.

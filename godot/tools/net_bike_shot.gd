@@ -1,13 +1,17 @@
-# Two pictures of a friend on the folding bike as the OTHER player sees him (#1186), on the allotments by day: from the
-# side, and leaning in a turn. A host and a guest in one process: the place's own bike is the watcher's, a second, hidden
+# Pictures of a friend on the folding bike as the OTHER player sees him (#1186), on the allotments by day: from both
+# sides, from behind, four quarter-turns of the cranks, leaning in a left and in a right turn, and one whose figure
+# carries a plastic bag on foot. A soft fill light hangs by the camera, ONLY in this tool, so that every place where he
+# touches the bike can be judged; in the game he is as dark as the place. A host and a guest in one process: the place's own bike is the watcher's, a second, hidden
 # one is what the rider drives, so the watcher's bike is moved only by what comes over the line.
 #   python godot/tools/quiet.py --fixed-fps 60 --resolution 1280x720 -s res://tools/net_bike_shot.gd -- <folder, full path>
-# Writes <folder>/net_bike_side.png and net_bike_turn.png. Needs a window (not --headless). The person's save is not written.
+# Writes <folder>/net_bike_*.png. Needs a window (not --headless). The person's save is not written.
 extends SceneTree
 
 const NetScript := preload("res://scripts/net.gd")
 const GameStateScript := preload("res://scripts/save_state.gd")
 const RideBike := preload("res://scripts/ride_bike.gd")
+const FILL := 1.6
+const BAG_SEED := 7921   # the first friend's figures by seed: this one carries the bag
 const START := Vector3(1.9, 0.02, 21.0)   # on the main path just inside the gate, looking north along it
 
 var _cam: Camera3D
@@ -17,9 +21,13 @@ func _initialize() -> void:
 	root.get_node("Menu").queue_free()
 	_run()
 
+# Nothing is drawn while the ride goes on, only the last few frames before a picture: many times quicker without a
+# graphics card. Needs --fixed-fps 60 (undrawn frames are very short).
 func _frames(n: int) -> void:
+	RenderingServer.render_loop_enabled = false
 	for i in n:
 		await process_frame
+	RenderingServer.render_loop_enabled = true
 
 func _make(label: String) -> Node:
 	var side := Node.new()
@@ -45,7 +53,8 @@ func _shoot(figure: Node3D, off: Vector3, path: String) -> void:
 	_cam.global_position = figure.global_position + ahead * off.z + right * off.x + Vector3.UP * off.y
 	_cam.look_at(middle)
 	_cam.make_current()
-	await process_frame
+	for i in 3:
+		await process_frame
 	await RenderingServer.frame_post_draw
 	if root.get_texture().get_image().save_png(path) != OK:
 		print("SHOT FAIL: cannot write %s (give the folder as a full path)" % path)
@@ -91,8 +100,15 @@ func _run() -> void:
 		if not (ridden.get("look") as Node).is_ancestor_of(mesh):
 			(mesh as MeshInstance3D).visible = false
 	_cam = Camera3D.new()
-	_cam.fov = 50.0
+	_cam.fov = 40.0
 	scene.add_child(_cam)
+	var fill := OmniLight3D.new()   # this tool only: see the head of the file
+	fill.light_energy = FILL
+	fill.omni_range = 9.0
+	fill.omni_attenuation = 0.6
+	_cam.add_child(fill)
+	fill.position = Vector3(0.8, 0.9, 0.0)
+	var remote: Node = seen.get("remote")
 	Input.action_press("move_forward")
 	await _frames(200)
 	Input.action_release("move_forward")
@@ -100,13 +116,42 @@ func _run() -> void:
 	await _frames(90)
 	Input.action_release("move_back")
 	await _frames(90)
-	await _shoot(figure, Vector3(-3.6, 1.35, 0.55), folder + "/net_bike_side.png")
-	Input.action_press("move_forward")
-	await _frames(55)
-	Input.action_press("move_left")
-	await _frames(70)
-	print("SHOT turning: friend's bike leans %.1f deg at %.2f m/s" % [rad_to_deg(float(seen.get("remote").get("lean"))), seen.get("remote").get("speed")])
-	await _shoot(figure, Vector3(0.6, 1.3, 4.4), folder + "/net_bike_turn.png")
+	# Standing on both sides; the cranks are turned by hand here, a quarter at a time.
+	await _shoot(figure, Vector3(-3.4, 1.15, 0.55), folder + "/net_bike_side.png")
+	await _shoot(figure, Vector3(3.4, 1.15, 0.55), folder + "/net_bike_far_side.png")
+	await _shoot(figure, Vector3(1.7, 0.75, -2.2), folder + "/net_bike_rear34.png")
+	var cranks: RefCounted = (seen.get("look") as Node).get_node("Look/Front").get("spins")["cranks"]
+	for quarter in 4:
+		cranks.set("angle", deg_to_rad(-35.0) + quarter * PI / 2.0)   # 0: the right pedal straight ahead
+		await _frames(2)
+		await _shoot(figure, Vector3(3.0, 0.95, 0.55), folder + "/net_bike_crank_%d.png" % quarter)
+	var usual := figure.figure
+	var carrier := BumFigure.create(Palette.BRICK, BAG_SEED)
+	figure.add_child(carrier)
+	figure.figure = carrier
+	carrier.set_riding(true)
+	usual.visible = false
+	await _frames(3)
+	await _shoot(figure, Vector3(-2.0, 1.3, 2.6), folder + "/net_bike_bag.png")
+	usual.visible = true
+	figure.figure = usual
+	carrier.queue_free()
+	for turn: Array in [["move_left", 0.5, "/net_bike_turn.png"], ["move_right", -0.4, "/net_bike_front_right.png"]]:
+		if turn[0] == "move_right":   # back to the open part of the path
+			player.global_position = START + Vector3.FORWARD * 6.0
+			player.rotation.y = 0.0
+			await _frames(120)
+		Input.action_press("move_forward")
+		await _frames(55)
+		Input.action_press(turn[0])
+		await _frames(70)
+		print("SHOT %s: friend's bike leans %.1f deg at %.2f m/s" % [turn[0], rad_to_deg(float(remote.get("lean"))), remote.get("speed")])
+		await _shoot(figure, Vector3(turn[1], 1.25, 3.9), folder + turn[2])
+		Input.action_release(turn[0])
+		Input.action_release("move_forward")
+		Input.action_press("move_back")
+		await _frames(90)
+		Input.action_release("move_back")
 	guest.leave()
 	host.leave()
 	quit(0)
