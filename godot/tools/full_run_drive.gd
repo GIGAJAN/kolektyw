@@ -53,11 +53,18 @@ func attach(seconds: float = 1.0) -> void:
 		head = player.get_node("Head")
 	for n in tree.root.find_children("*", "Label", true, false):
 		if "F6" in (n as Label).text:   # a developer's note on the screen
+			if (n as Label).visible:
+				log.shortcut("a developer's F6 caption hidden by script")
 			(n as Label).visible = false
 	log.skip(10)
 	await wait(seconds)
 
 # ---- the view ----
+
+# The kit's walk_to steers by setting the player's rotation itself: say so each time.
+func walk_to(target: Vector3, near := 0.3, limit := 8.0, codes: Array = [KEY_W]) -> void:
+	log.shortcut("walk towards %s: the view is turned by setting player.rotation.y (reel_kit walk_to)" % target.snapped(Vector3.ONE * 0.1))
+	await super.walk_to(target, near, limit, codes)
 
 func look_by(yaw: float, pitch: float) -> void:
 	if player == null:

@@ -34,6 +34,7 @@ func _box(at: Vector3, size: Vector3) -> StaticBody3D:
 
 func _place(at: Vector3, yaw: float = 0.0) -> void:
 	d.release_all()
+	log.shortcut("player put at %s, yaw %.0f, by script" % [at, yaw])
 	p.global_position = at
 	p.velocity = Vector3.ZERO
 	p.rotation.y = deg_to_rad(yaw)
@@ -67,6 +68,7 @@ func _run() -> void:
 	d.player = p
 	d.head = p.get_node("Head")
 	log.player = p
+	log.segment = "lab"
 	await process_frame
 	var cam: Camera3D = p.get_node("Head/Camera3D")
 	var head: Node3D = p.get_node("Head")
@@ -201,6 +203,7 @@ func _run() -> void:
 		print("LAB mouse %s: 100 counts = %.2f deg" % [row[0], rad_to_deg(absf(angle_difference(yaw0, p.rotation.y)))])
 		d.release_all()
 	for bag: Array in [["extension_cord"], ["scrap_radiator", "scrap_radiator"]]:
+		log.shortcut("bag set to %s by script" % [bag])
 		root.get_node("GameState").state["bag"] = bag
 		await _place(Vector3.ZERO)
 		d.key(KEY_W, true)
@@ -209,6 +212,7 @@ func _run() -> void:
 		p.look(Vector2(100, 0))
 		print("LAB bag %.1f kg: walk %.2f m/s, 100 counts = %.2f deg" % [root.get_node("GameState").bag_weight(), _speed(), rad_to_deg(absf(angle_difference(yaw0, p.rotation.y)))])
 		d.release_all()
+	log.shortcut("bag emptied and cuffs put on by script (taken off by call later)")
 	root.get_node("GameState").state["bag"] = []
 	p.get_node("Cuffs").put_on()
 	await d.wait(1.0)
@@ -281,6 +285,7 @@ func _run() -> void:
 		used[0] = 0
 		d.key(KEY_E, true)
 		await d.tick(early)
+		log.shortcut("player turned to the thing by setting rotation.y")
 		p.rotation.y = 0.0
 		await d.tick(10)
 		d.key(KEY_E, false)
@@ -289,6 +294,7 @@ func _run() -> void:
 	await d.tick(3)
 	var ray := 0.0
 	for dist: float in [1.8, 2.0, 2.15, 2.25, 2.4]:
+		log.shortcut("the test thing moved to %.2f m by script" % dist)
 		it.position = Vector3(50, 1.7, -dist - 0.3)
 		await d.tick(4)
 		if p.aimed == it:
