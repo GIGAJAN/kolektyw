@@ -1,6 +1,6 @@
 # Headless test of the depot 6 loot (#404, data/depot6/loot.json + loot_roll.json, loot_roll.gd, pickup_spawner.gd, cable_run.gd).
 #   godot --headless --path godot -s res://test/depot6_loot_test.gd
-# Checks: the rolls of 300 seeds keep enough cables and loose pieces (#1187); today's roll (#1101) of one fixed seed is
+# Checks: the day 1 rolls of 300 seeds keep enough cables and loose pieces, no group of loot_roll.json short (#1187); today's roll (#1101) of one fixed seed is
 # what lies under place "depot"; EVERY candidate spot of the
 # roll, not only today's, is put into the built place: a cable snaps to a wall, the spot is inside a building, clear of the
 # hall props, the piece rests on the floor under it (#666) and a player can get there (the walkable mesh from the gate; on
@@ -18,8 +18,8 @@ const CELL := 0.25   # m, the walk over the upper floors
 # A new save draws its worldSeed with randi(): the scene part takes this one, the limits are swept over SWEEP (#1187).
 const SEED := 4242
 const SWEEP := 300
-const CABLES := [19, 26]   # 19: the fewest the groups of loot_roll.json give (their wall pieces)
-const LOOSE := [80, 140]
+const CABLES := [20, 25]   # the fewest and the most the wall groups of loot_roll.json add up to
+const LOOSE := [115, 140]  # the sweep's 120-135 with 5 to spare on each side
 const BAGS := [2.0, 5.0]   # weight of all the cables, in full bags
 
 var _fails: Array[String] = []
@@ -37,22 +37,39 @@ func _limits(cables: int, loose: int, kg: float, bag: float, tag: String) -> voi
 	_check(loose >= LOOSE[0] and loose <= LOOSE[1], "%s%d loose pieces (want %d-%d)" % [tag, loose, LOOSE[0], LOOSE[1]])
 	_check(kg > BAGS[0] * bag and kg < BAGS[1] * bag, "%scables weigh %.1f kg (bag %.1f): want %d-%d bags" % [tag, kg, bag, BAGS[0], BAGS[1]])
 
-# The roll alone, no scene: the limits hold whatever seed a save draws.
+# The roll alone, no scene: a sample of SWEEP seeds, each on day 1 (not a proof for every seed or day).
 func _sweep(items: Dictionary, bag: float) -> void:
 	var d := LootRoll.data()
+	var spot_of := {}
+	for c: Dictionary in LootRoll.candidates(d):
+		spot_of[c["id"]] = c
+	var wanted := {}  # "area kind" -> {min: fewest pieces of its groups, items}; heavy and floor spots are one kind
+	for g: Dictionary in d["rules"]["groups"]:
+		var key: String = "%s %s" % [g["area"], "floor" if g["on"] == "heavy" else g["on"]]
+		var w: Dictionary = wanted.get_or_add(key, {"min": 0, "items": {}})
+		w["min"] += int(g["n"][0])
+		(w["items"] as Dictionary).merge(g["items"])
 	var low := [INF, INF, INF]
 	var high := [-INF, -INF, -INF]
 	for world_seed in range(1, SWEEP + 1):
 		var cables := 0
 		var loose := 0
 		var kg := 0.0
+		var placed := {}
 		for e: Dictionary in LootRoll.roll(d, world_seed, 1):
+			if not e.has("box"):
+				var c: Dictionary = spot_of[String(e["id"]).get_slice("@", 0)]
+				var key: String = "%s %s" % [c["area"], "wall" if c["wall"] else ("table" if c["table"] else "floor")]
+				if wanted.has(key) and (wanted[key]["items"] as Dictionary).has(e["item"]):
+					placed[key] = int(placed.get(key, 0)) + 1
 			if e.has("spot"):
 				cables += 1
 				kg += float(items[e["item"]]["weightKg"])
 			elif not e.has("box"):
 				loose += 1
 		_limits(cables, loose, kg, bag, "seed %d: " % world_seed)
+		for key: String in wanted:
+			_check(int(placed.get(key, 0)) >= int(wanted[key]["min"]), "seed %d: %d pieces for the %s groups (want %d)" % [world_seed, placed.get(key, 0), key, wanted[key]["min"]])
 		var got := [float(cables), float(loose), kg]
 		for i in 3:
 			low[i] = minf(low[i], got[i])
