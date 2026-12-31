@@ -13,6 +13,14 @@ var log: Log
 var gs: Node
 var captions: Dictionary
 var out_path := ""
+var errors: Errors
+
+# A script error only drops the coroutine it is in and the run goes on: count them, so that it cannot end in RUN OK.
+class Errors extends Logger:
+	var count := 0
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String, _editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_SCRIPT:
+			count += 1
 
 func _initialize() -> void:
 	var home := OS.get_environment("REEL_HOME")
@@ -27,9 +35,11 @@ func _run() -> void:
 	var segment := a[0]
 	out_path = a[1]
 	Input.use_accumulated_input = false
-	Engine.set_meta("move_profile", "classic")
 	captions = JSON.parse_string(FileAccess.get_file_as_string("res://tools/full_run.json"))["captions"]
+	errors = Errors.new()
+	OS.add_logger(errors)
 	log = Log.new(self)
+	log.segment = segment
 	d = Drive.new(self, log)
 	gs = root.get_node("GameState")
 	await process_frame
@@ -38,22 +48,36 @@ func _run() -> void:
 			await process_frame
 		var menu := root.get_node("Menu")
 		if str(menu.get("_mode")) != "":
+			log.shortcut("title menu closed by call after loading the save")
 			menu.call("_close")
 		await d.attach()
 	d.cut_start()
 	await call("_seg_" + segment)
 	d.release_all()
 	d.cut_end()
+	log.shortcut("the script writes the save at the end of the segment, for the next one to load")
 	gs.save_game()
 	log.save(out_path)
 	_state("end of " + segment)
 	await process_frame
+	var failed := log.steps.filter(func(s: Dictionary) -> bool: return not s["ok"]).map(func(s: Dictionary) -> String: return s["id"])
+	if not failed.is_empty() or errors.count > 0 or log.steps.is_empty():
+		print("RUN FAIL %s: failed steps %s, script errors %d" % [segment, failed, errors.count])
+		quit(1)
+		return
 	print("RUN OK " + segment)
 	quit(0)
 
 func _step(id: String) -> void:
 	log.step_begin(id, captions[id])
 	d.caption(captions[id])
+
+# A place the map would not take us to: load it directly, so the rest can still be looked at (the step stays failed).
+func _force_place(id: String, scene: String) -> void:
+	log.shortcut("place '%s' loaded by script, the map did not take us there" % id)
+	root.get_node("Places").set("current", id)
+	change_scene_to_file("res://scenes/places/%s.tscn" % scene)
+	await d.attach(2.0)
 
 func _done(ok: bool = true) -> void:
 	d.release_all()
@@ -116,6 +140,7 @@ func _leave_screen(what: String) -> void:
 	var menu := root.get_node("Menu")
 	if str(menu.get("_mode")) != "":
 		await _mark("Esc otworzył pauzę zamiast/po zamknięciu: " + what)
+		log.shortcut("pause menu closed by call")
 		menu.call("_close")
 
 # ---- 1. the title and the allotments ----
@@ -135,9 +160,10 @@ func _seg_start() -> void:
 		fresh = str(menu.get("_mode")) == ""
 		if not fresh:
 			await _mark("Strzałka w dół + Enter nie zaczęły nowej gry (tryb %s)" % menu.get("_mode"))
+			log.shortcut("new game started by call, the title keys did not work")
 			menu.call("_on_thing", "newGame")
 	else:
-		log.note("headless: no title screen, a new game from the same call the title makes")
+		log.shortcut("headless has no title screen: new game started by the same call the title makes")
 		menu.call("_start_new")
 	await d.attach(1.0)
 	_done(str(menu.get("_mode")) == "")
@@ -199,10 +225,10 @@ func _travel(id: String) -> bool:
 		await _mark("E przy mapie nie otworzyło mapy")
 		return false
 	var screen: Node = view.get("screen")
+	var scene := current_scene
 	if not await d.click_control(screen, id):
 		return false
 	await d.wait(0.5)
-	var scene := current_scene
 	for i in 900:
 		if current_scene != scene and current_scene != null:
 			break
@@ -228,6 +254,7 @@ func _no_path_guards() -> Array:
 
 # Guards stand still and unseen while a step is not about them (else the run ends in cuffs at a random moment).
 func _guards_off(off: bool) -> void:
+	log.shortcut("guards %s by script" % ("frozen and hidden" if off else "woken again"))
 	for g in get_nodes_in_group("guard"):
 		g.process_mode = Node.PROCESS_MODE_DISABLED if off else Node.PROCESS_MODE_INHERIT
 		(g as Node3D).visible = not off
@@ -281,6 +308,15 @@ func _named(part: String, count: int) -> int:
 			log.note("did not get: %s (bag %.1f kg)" % [text, gs.bag_weight()])
 	return got
 
+# Cables first (the bench and the stove need them), then other scrap, until the bag is heavy enough.
+func _wanted() -> int:
+	var got := 0
+	for want: Array in [["Zerwij: Przedłużacz", 3], ["Zerwij: Kabel antenowy", 2], ["Zerwij: Gruby", 1], ["Płyta z układami", 2], ["Pręt", 1], ["radio", 1], ["Przekaźnik", 1]]:
+		got += await _named(want[0], want[1])
+		if gs.bag_weight() > 14.0:
+			break
+	return got
+
 func _seg_raid1() -> void:
 	_step("trip1")
 	var ok := await _travel("depot")
@@ -288,9 +324,7 @@ func _seg_raid1() -> void:
 	if not ok:
 		_step("depot_in")
 		await _mark("BLOCKED: nie da się dojechać mapą; przenoszę do zajezdni")
-		root.get_node("Places").set("current", "depot")
-		change_scene_to_file("res://scenes/places/depot6.tscn")
-		await d.attach(2.0)
+		await _force_place("depot", "depot6")
 		_done(false)
 	await _no_path_guards()
 	_guards_off(true)
@@ -317,10 +351,7 @@ func _seg_raid1() -> void:
 
 	_step("loot")
 	var got := await _pickups(5)
-	for want: Array in [["Zerwij: Przedłużacz", 3], ["Zerwij: Kabel antenowy", 2], ["Zerwij: Gruby", 1], ["Płyta z układami", 2], ["Pręt", 1], ["radio", 1], ["Przekaźnik", 1]]:
-		got += await _named(want[0], want[1])
-		if gs.bag_weight() > 14.0:
-			break
+	got += await _wanted()
 	log.note("picked %d things, %.1f of 20 kg" % [got, gs.bag_weight()])
 	await d.press(KEY_TAB)
 	await d.wait(3.0)
@@ -542,6 +573,7 @@ func _guard_play() -> void:
 	d.key(KEY_W, false)
 	if not cuffs.get("cuffed"):
 		await _mark("strażnik nie zakuł w 40 s (stan %s)" % brain.get("state"))
+		log.shortcut("cuffed by call, the guard did not do it")
 		cuffs.call("put_on")
 	await d.wait(7.0)
 	_state("cuffed")
@@ -550,7 +582,6 @@ func _guard_play() -> void:
 	_step("cuffs")
 	_guards_off(true)
 	var edge: Node3D = null
-	var crate: Area3D = null
 	for props in get_nodes_in_group("cuff_props"):
 		var n: int = (props.get("data") as Dictionary).get("edges", []).size()
 		for i in n:
@@ -569,6 +600,7 @@ func _guard_play() -> void:
 		await d.wait(1.0)
 		if cuffs.get("rubbing") == null:
 			await _mark("E przy pniaku nie zaczęło przecierania")
+			log.shortcut("rubbing started by call, [E] did not start it")
 			cuffs.call("start_rub", edge)
 		var strokes := 0
 		while cuffs.get("cuffed") and strokes < 80:
@@ -583,29 +615,31 @@ func _guard_play() -> void:
 		log.note("cuffs off after %d strokes: %s" % [strokes, not cuffs.get("cuffed")])
 	else:
 		await _mark("nie doszedłem do ostrej krawędzi")
-	if cuffs.get("cuffed"):
-		cuffs.call("take_off") if cuffs.has_method("take_off") else null
+	var free: bool = not cuffs.get("cuffed")
+	if not free:
+		log.shortcut("cuffs taken off by call")
+		cuffs.call("take_off")
 	await d.wait(1.0)
-	for s in d.place.find_children("Spot", "Area3D", true, false):
-		if s.get("enabled") and String(s.get("prompt_text")).begins_with("Zabierz"):
-			crate = s
-	if crate == null:
-		await _mark("skrzynia z rzeczami: nie ma [E] Zabierz swoje rzeczy")
-	elif await d.use(crate, 1.2):
-		await d.wait(1.0)
-	_state("after crate")
+	# Since #1117 what a guard takes is gone for good (no crate to get it back from): collect again before the ride home.
+	var again := await _wanted()
+	log.note("after the cuffs: picked %d things again, %.1f kg" % [again, gs.bag_weight()])
+	_state("before the ride home")
 	await _go_home("cuffs")
-	_done(d.place.scene_file_path.ends_with("plots.tscn"))
+	_done(free and again > 0 and _at_home())
+
+func _at_home() -> bool:
+	return d.place.scene_file_path.ends_with("plots.tscn")
 
 func _go_home(from: String) -> void:
 	var bike := _n("BikeDoor/Interactable") as Area3D
+	var scene := current_scene
 	if await d.approach(bike, 1.6):
 		log.note("way out says '%s'" % bike.get("prompt_text"))
 		await d.press(KEY_E)
 	else:
 		await _mark("brak [E] przy rowerze; wracam na skróty")
+		log.shortcut("the bike's 'used' signal sent by script, no [E] on it")
 		bike.emit_signal("used")
-	var scene := current_scene
 	for i in 600:
 		if current_scene != scene and current_scene != null:
 			break
@@ -639,20 +673,23 @@ func _seg_home() -> void:
 			await _stash_bag(view)
 		if before > 0 and (gs.state["bag"] as Array).size() == before:
 			await _mark("kliknięcie w torbę nie rozpakowało jej")
+			log.shortcut("bag unloaded by call, E on the sack did not")
 			stash.call("unload")
 		await d.wait(2.0)
 		await _leave_screen("szafa")
 	_state("unloaded")
-	_done()
+	_done((gs.state["bag"] as Array).is_empty())
 
 	_step("process")
+	var had := var_to_str([gs.state["metals"], gs.state["inventory"]])
 	await _strip()
 	await _stove()
 	await _anvil()
 	_state("processed")
-	_done()
+	_done(had != var_to_str([gs.state["metals"], gs.state["inventory"]]))
 
 	_step("sleep")
+	var rested := false
 	if await _open("Bed", 1.4):
 		var bed := _n("Bed")
 		await d.wait(2.0)
@@ -662,10 +699,11 @@ func _seg_home() -> void:
 		await d.click_control(view2.get("screen"), "morning")
 		await d.wait(6.0)
 		log.note("slept: day %d %.0f -> day %d %.0f min" % [day0, min0, gs.state["day"], gs.state["minutes"]])
+		rested = int(gs.state["day"]) * 1440.0 + float(gs.state["minutes"]) > day0 * 1440.0 + min0
 		if paused:
 			await _leave_screen("łóżko")
 	_state("slept")
-	_done()
+	_done(rested)
 
 func _strip() -> void:
 	if not await _open("StripBench"):
@@ -678,6 +716,7 @@ func _strip() -> void:
 		if g == null or not is_instance_valid(g):
 			break
 		# The knife is the mouse pointer on a drawn bench; here its own function is fed (the hand is not the test).
+		log.shortcut("strip bench: the knife is fed by calling the game (held, set_pointer), no mouse")
 		g.set_process_input(false)
 		g.held = true
 		for i in 900:
@@ -719,7 +758,7 @@ func _anvil() -> void:
 		var view: Control = g.get("_view")
 		var at := _option_point(view)
 		if at == Vector2.INF:
-			log.note("anvil: could not find the first pile on screen; pressed by call")
+			log.shortcut("anvil: first pile pressed by call, not found on screen")
 			g.press(0)
 		else:
 			d.mouse(at)
@@ -779,34 +818,41 @@ func _phone(digit: int, what: String) -> Node:
 func _seg_day() -> void:
 	_step("market")
 	_state("before the market")
+	var calls := 0
 	var yard: Node = await _phone(0, "scrapyard")
 	if yard != null:
+		calls += 1
 		var money: int = gs.state["money"]
 		await d.click_bench(yard.get("view"), "all")
 		await d.wait(3.0)
 		if int(gs.state["money"]) == money and not (gs.state["metals"] as Dictionary).is_empty():
 			await _mark("skup: klik w 'wszystko' nie sprzedał")
+			log.shortcut("scrapyard: sold by call")
 			yard.call("sell_everything")
 		log.note("scrapyard paid %d rub" % (int(gs.state["money"]) - money))
 		await _leave_screen("skup")
 	var lomb: Node = await _phone(1, "lombard")
 	if lomb != null:
+		calls += 1
 		var money2: int = gs.state["money"]
 		for e: Dictionary in load("res://scripts/lombard_logic.gd").valuables(gs):
-			lomb.call("sell", String(e["item"]))
+			await d.click_bench(lomb.get("view"), String(e["item"]))
 			await d.wait(1.5)
 		log.note("pawnshop paid %d rub for valuables" % (int(gs.state["money"]) - money2))
 		await _leave_screen("lombard")
 	var shop: Node = await _phone(4, "shop")
 	if shop != null:
+		calls += 1
 		for id: String in ["bandage", "sausage", "hacksaw"]:
 			var money3: int = gs.state["money"]
-			var why: String = shop.call("buy", id)
-			log.note("kiosk: %s -> %s (%d rub)" % [id, "bought" if why == "" else "refused: " + why, money3 - int(gs.state["money"])])
+			await d.click_bench(shop.get("view"), id)
+			await d.wait(0.5)
+			log.note("kiosk: clicked %s, paid %d rub (had %d)" % [id, money3 - int(gs.state["money"]), money3])
 			await d.wait(2.0)
 		await _leave_screen("kiosk")
 	var talk: Node = await _phone(5, "")
 	if talk != null:
+		calls += 1
 		await d.wait(5.0)
 		var money4: int = gs.state["money"]
 		await d.press(KEY_E)
@@ -814,11 +860,12 @@ func _seg_day() -> void:
 		log.note("Kuźmicz: first offer taken for %d rub (money left %s)" % [money4 - int(gs.state["money"]), gs.state["money"]])
 		await _leave_screen("Kuźmicz")
 	_state("after the market")
-	_done()
+	_done(calls == 4)
 
 	_step("shed")
 	var it := _it("Build")
-	if await d.approach(it, 2.2):
+	var seen: bool = await d.approach(it, 2.2)
+	if seen:
 		log.note("shed says '%s'" % it.get("prompt_text"))
 		var money5: int = gs.state["money"]
 		await d.press(KEY_E)
@@ -827,7 +874,7 @@ func _seg_day() -> void:
 		if paused:
 			await _leave_screen("tablica szopy")
 		await d.wait(2.0)
-	_done()
+	_done(seen)
 
 # ---- 5. the PGR ----
 
@@ -837,9 +884,7 @@ func _seg_raid2() -> void:
 	_state("before PGR")
 	if not await _travel("kolkhoz"):
 		await _mark("BLOCKED: PGR niedostępny z mapy; przenoszę (przygotowany stan)")
-		root.get_node("Places").set("current", "kolkhoz")
-		change_scene_to_file("res://scenes/places/pgr.tscn")
-		await d.attach(2.0)
+		await _force_place("kolkhoz", "pgr")
 		log.steps.back()["ok"] = false
 	var watch := _n("Guards")
 	for i in 900:
@@ -887,14 +932,14 @@ func _seg_raid2() -> void:
 	_guards_off(true)
 	var health: Dictionary = gs.state.get("health", {})
 	if float(health.get("legs", 100.0)) >= 100.0 and float(health.get("arms", 100.0)) >= 100.0:
-		log.note("not bitten: wound set by hand to show the bandage (prepared state)")
+		log.shortcut("not bitten: a leg wound asked for by call, to show the bandage")
 		d.player.get("health").call("hurt", "legs", 40.0) if d.player.get("health").has_method("hurt") else null
 	if not (gs.state["bag"] as Array).has("bandage"):
 		log.note("no bandage in the bag (bought ones lie in the stash, not in the bag)")
 	await d.press(KEY_H)
 	await d.wait(6.0)
 	await _go_home("pgr")
-	_done()
+	_done(_at_home())
 
 # ---- 6. the car park ----
 
@@ -903,15 +948,13 @@ func _seg_raid3() -> void:
 	if (gs.state["bag"] as Array).size() > 0:
 		await _wardrobe(["bag"])
 	if (gs.state["tools"] as Array).is_empty():
-		log.note("PREPARED: the run could not pay for a tool; a hacksaw is put into the save")
+		log.shortcut("prepared save: the run could not pay for a tool, a hacksaw is put into it")
 		gs.state["tools"] = ["hacksaw"]
 		gs.save_game()
 	_state("before the car park")
 	if not await _travel("carpark"):
 		await _mark("BLOCKED: parking niedostępny z mapy; przenoszę")
-		root.get_node("Places").set("current", "carpark")
-		change_scene_to_file("res://scenes/places/carpark.tscn")
-		await d.attach(2.0)
+		await _force_place("carpark", "carpark")
 		log.steps.back()["ok"] = false
 	await d.press(KEY_F)
 	await d.sweep(100.0, 4.0)
@@ -924,6 +967,7 @@ func _seg_raid3() -> void:
 	_guards_off(true)
 	var cars := d.place.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Cat_"))
 	cars.sort_custom(func(a: Node3D, b: Node3D) -> bool: return d.find_it(a).global_position.distance_to(d.player.global_position) < d.find_it(b).global_position.distance_to(d.player.global_position))
+	var cuts := 0
 	for n in 2:
 		var car: Node3D = cars[n]
 		var it := d.find_it(car)
@@ -939,6 +983,7 @@ func _seg_raid3() -> void:
 				t += 1.0
 			d.key(KEY_E, false)
 			await d.wait(2.0)
+			cuts += 1 if car.get("cut_done") else 0
 			log.note("cut done: %s after %.0f s of holding E, state %s, bag %.1f kg" % [car.get("cut_done"), t, car.get("state"), gs.bag_weight()])
 			if String(car.get("state")) != "idle":
 				await d.esc()
@@ -954,7 +999,7 @@ func _seg_raid3() -> void:
 			await _mark("auto: brak podpowiedzi")
 	_state("after the cut")
 	await _go_home("carpark")
-	_done()
+	_done(cuts > 0 and _at_home())
 
 # ---- after: the anvil, the pawnshop ----
 
@@ -970,13 +1015,13 @@ func _seg_after() -> void:
 	if lomb != null:
 		var money: int = gs.state["money"]
 		if gs.count_item("catalytic_converter") >= 2:
-			lomb.call("sell", "catalytic_converter")
+			await d.click_bench(lomb.get("view"), "catalytic_converter")
 			await d.wait(2.0)
 		log.note("pawnshop: a converter for %d rub" % (int(gs.state["money"]) - money))
 		await _leave_screen("lombard")
 	await _anvil()
 	_state("after anvil")
-	_done()
+	_done(lomb != null)
 
 # ---- 7. the elevator and the ending ----
 
@@ -990,9 +1035,10 @@ func _seg_finale() -> void:
 	_step("elevator")
 	_state("before the elevator")
 	if float((gs.state["metals"] as Dictionary).get("steel", 0.0)) < 50.0:
-		log.note("PREPARED: steel raised to 50 kg for the stage-1 delivery (the run had %.1f)" % float((gs.state["metals"] as Dictionary).get("steel", 0.0)))
+		log.shortcut("prepared save: steel raised to 50 kg for the stage-1 delivery (the run had %.1f)" % float((gs.state["metals"] as Dictionary).get("steel", 0.0)))
 		gs.state["metals"]["steel"] = 50.0
 	var panel: Node = await _board()
+	var steel0 := float(gs.state["metals"]["steel"])
 	if panel != null:
 		await d.click_bench(panel.get("view"), "steel")
 		await d.wait(5.0)
@@ -1000,10 +1046,10 @@ func _seg_finale() -> void:
 			await _leave_screen("tablica windy")
 		await d.sweep(40.0, 6.0, 0.2)
 	_state("stage 1 given")
-	_done()
+	_done(float(gs.state["metals"].get("steel", 0.0)) < steel0)
 
 	_step("ending")
-	log.note("PREPARED: stages 1-5 done and everything for the last stage put into the save")
+	log.shortcut("prepared save: stages 1-5 marked done, everything for the last stage put in, the tower set to it by call")
 	var stages: Array = load("res://scripts/elevator_logic.gd").stages()
 	gs.state["elevator"] = {"stage": stages.size() - 1, "donated": {}}
 	for k: String in (stages.back()["needs"] as Dictionary):
@@ -1033,6 +1079,7 @@ func _seg_finale() -> void:
 		await _mark("nie ma dźwigni po ukończeniu wieży")
 		_done(false)
 		return
+	var over := false
 	if await d.use(lever, 1.5, 3.0):
 		log.note("lever pulled: '%s'" % lever.get("prompt_text") if is_instance_valid(lever) else "lever pulled")
 		log.skip(60)
@@ -1040,8 +1087,9 @@ func _seg_finale() -> void:
 			await d.wait(1.0)
 			var menu := root.get_node("Menu")
 			if str(menu.get("_mode")) == "title":
+				over = true
 				break
 		_state("after the ending")
 		await d.attach(2.0)
 		await d.sweep(120.0, 6.0)
-	_done()
+	_done(over)

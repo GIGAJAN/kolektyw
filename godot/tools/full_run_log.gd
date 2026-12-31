@@ -9,6 +9,8 @@ const LENS_M := 0.08      # the corner of the near plane is 0.076 m from the len
 
 var tree: SceneTree
 var events: Array = []
+var shortcuts: Array = []   # everything the script did that a player could not do (#1199)
+var segment := ""
 var steps: Array = []
 var trace: Array = []       # [frame, camera y, feet y] while `tracing`
 var tracing := false
@@ -53,6 +55,12 @@ func note(text: String) -> void:
 	if not steps.is_empty():
 		(steps.back()["notes"] as Array).append(text)
 	print("RUN note %s" % text)
+
+# Honest play or say so: every teleport, prepared save and direct call goes through here, one greppable line each.
+func shortcut(what: String) -> void:
+	var step: String = "-" if steps.is_empty() else String(steps.back()["id"])
+	shortcuts.append({"segment": segment, "step": step, "what": what})
+	print("RUN shortcut %s/%s: %s" % [segment, step, what])
 
 func event(kind: String, value: float, what: String = "") -> void:
 	var at := player.global_position if is_instance_valid(player) else Vector3.ZERO
@@ -148,5 +156,5 @@ func _prompt_check() -> void:
 
 func save(path: String) -> void:
 	var f := FileAccess.open(path, FileAccess.WRITE)
-	f.store_string(JSON.stringify({"steps": steps, "events": events, "trace": trace, "frames": frame}))
+	f.store_string(JSON.stringify({"steps": steps, "events": events, "shortcuts": shortcuts, "trace": trace, "frames": frame}))
 	f.close()

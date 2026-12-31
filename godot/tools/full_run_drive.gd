@@ -9,9 +9,10 @@ const TURN_PER_TICK := 0.07   # radians: about 240 degrees a second
 
 var log: LogScript
 var gs: Node
+var _look_told := false
 
 func _init(t: SceneTree, l: LogScript) -> void:
-	super._init(t, "classic")
+	super._init(t, "thief")
 	log = l
 	gs = t.root.get_node("GameState")
 
@@ -40,6 +41,11 @@ func attach(seconds: float = 1.0) -> void:
 			break
 		await tree.physics_frame
 	await wait(0.3)
+	# A recording run shows the loading screen (#1172) and waits for Space; headless it passes by itself.
+	var loading: Node = tree.root.get_node("Places").get("loading")
+	if loading != null and loading.get("offering"):
+		await press(KEY_SPACE)
+		await wait(1.0)
 	place = tree.current_scene
 	player = place.get_node_or_null("Player")
 	log.player = player
@@ -56,6 +62,9 @@ func attach(seconds: float = 1.0) -> void:
 func look_by(yaw: float, pitch: float) -> void:
 	if player == null:
 		return
+	if not _look_told:   # once a run: the whole view is turned this way
+		_look_told = true
+		log.shortcut("the view turns by calling player.look(), not by moving a mouse (the whole segment)")
 	var k := float(player.get("_mouse_rad")) * float(player.get("_mouse_sens")) * float(Engine.get_meta("mouse_mult", 1.0))
 	player.call("look", Vector2(-yaw / k, -pitch / k))
 	log.turned += Vector2(yaw, pitch).length()
@@ -269,7 +278,7 @@ func go(goal: Vector3, near: float = 0.3, run: bool = false, pitch: float = -0.0
 
 # The last resort, always written down: a step could not be walked.
 func jump_to(at: Vector3, why: String) -> void:
-	log.note("TELEPORT to %s: %s" % [at.snapped(Vector3.ONE * 0.1), why])
+	log.shortcut("teleport to %s: %s" % [at.snapped(Vector3.ONE * 0.1), why])
 	log.skip(10)
 	player.global_position = at
 	player.velocity = Vector3.ZERO
