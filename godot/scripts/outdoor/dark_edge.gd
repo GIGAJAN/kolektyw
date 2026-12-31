@@ -5,10 +5,13 @@
 # scripts/depot6/depot6_surroundings.gd), without what is tied to the depot's four sides, tracks and roads.
 # Optional day (#996): by daylight the closed black undergrowth ("brush") shows its cut ends, so between day.hours another mesh stands in its place: the
 # same trees, but shrubs and tufts of dead grass with ragged ends and feet. Whoever moves the clock calls at_hour(); without "day" nothing changes.
+# Optional day.close (#1189), where you can walk and ride right up to the wood: no card reaches out over the way (dark_edge_clear.gd), and the single plants
+# stand there at night too, light enough for the torch (day.close.lift), with the closed black brush only behind them (day.close.brush_d).
 class_name DarkEdge
 extends RefCounted
 
 const Pal := preload("res://scripts/palette.gd")
+const Clear := preload("res://scripts/outdoor/dark_edge_clear.gd")
 const SHEET := "res://textures/photo/forest_sheet.png"  # tools/bake_forest_sheet.py
 const DAY_SHEET := "res://textures/photo/forest_sheet_day.png"  # the same and the undergrowth of the day
 const TREE := Vector2(96, 192)
@@ -24,7 +27,8 @@ static func build(parent: Node3D, cfg: Dictionary, env: Environment) -> Node3D:
 	var line: Array = cfg["line"]
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/forest_wall.gdshader")
-	mat.set_shader_parameter("sheet", load(SHEET))
+	var close: bool = cfg.get("day", {}).has("close")
+	mat.set_shader_parameter("sheet", load(DAY_SHEET if close else SHEET))
 	for k: String in cfg["shader"]:
 		mat.set_shader_parameter(k, float(cfg["shader"][k]))
 	mat.set_shader_parameter("dry_color", (Pal.new().get_script() as GDScript).get_script_constant_map()[String(cfg["dry"])])
@@ -40,6 +44,7 @@ static func build(parent: Node3D, cfg: Dictionary, env: Environment) -> Node3D:
 		mi.set_meta("night_mesh", mi.mesh)
 		mi.set_meta("day_mesh", _wood_mesh(cfg, true))
 		mi.set_meta("day_hours", cfg["day"]["hours"])
+		mi.set_meta("night_sheet", DAY_SHEET if close else SHEET)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.add_child(mi)
@@ -60,6 +65,9 @@ static func _wood_mesh(cfg: Dictionary, by_day: bool) -> ArrayMesh:
 	if by_day:
 		brush = SurfaceTool.new()
 		brush.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var near: Dictionary = cfg.get("day", {}).get("close", {})
+	var clear: Clear = null if near.is_empty() else Clear.new(line, near)
+	var torn := day_rng if by_day or clear != null else null
 	var last := -1
 	for i in line.size() - 1:
 		var a := Vector2(line[i][0], line[i][1])
@@ -80,21 +88,29 @@ static func _wood_mesh(cfg: Dictionary, by_day: bool) -> ArrayMesh:
 				var yaw := rng.randf_range(-1.0, 1.0) * float(cfg["turn"])
 				var c := Color(rng.randf(), 0.0, 0.0, rng.randf())
 				var mirror := rng.randf() < 0.5
+				if clear != null:
+					p = clear.stand(p, into)
+					if not by_day and row == cfg["rows"][0]:
+						c.b = float(near["lift"][0])  # the feet of the first trees catch the torch
 				for k in (0 if _in_gap(cfg, p) else 2 if row["cross"] else 1):
-					_card(st, p, d.rotated(yaw + k * PI * 0.5), h * 0.5, h, px, c, mirror)
+					var way := d.rotated(yaw + k * PI * 0.5)
+					if clear == null:
+						_card(st, p, way, h * 0.5, h, px, c, mirror)
+					else:
+						_clear_card(st, clear, p, way if k > 0 else clear.turned(p, way, d, h * 0.5), h * 0.5, h, px, c, mirror, day_rng)
 				t += float(row["step"]) * rng.randf_range(0.75, 1.25)
 		var th: Dictionary = cfg["thicket"]
 		for deep: float in th["d"]:
-			_band(st, cfg, a - d * deep * in0, b + d * deep * in1, into * deep, th, rng, day_rng if by_day else null)
-		_band(brush, cfg, a, b, into * float(cfg["brush"]["d"]), cfg["brush"], rng)
-		if by_day:
-			_day_brush(st, cfg, a, b, into, day_rng)
+			_band(st, cfg, a - d * deep * in0, b + d * deep * in1, into * deep, th, rng, torn, clear, float(near.get("thicket_deep", 0.0)))
+		_band(brush, cfg, a, b, into * float(near.get("brush_d", cfg["brush"]["d"])), cfg["brush"], rng, torn if clear != null else null, clear, float(near.get("brush_deep", 0.0)))
+		if by_day or clear != null:
+			_day_brush(st, cfg, a, b, into, day_rng, clear, -1.0 if by_day else float(near["lift"][1]))
 	if cfg.has("far"):
 		_far(st, cfg["far"], line)
 	return st.commit()
 
 # The undergrowth by day, row by row: single plants of random size, close enough to overlap, none of them with a straight side or foot.
-static func _day_brush(st: SurfaceTool, cfg: Dictionary, a: Vector2, b: Vector2, into: Vector2, rng: RandomNumberGenerator) -> void:
+static func _day_brush(st: SurfaceTool, cfg: Dictionary, a: Vector2, b: Vector2, into: Vector2, rng: RandomNumberGenerator, clear: Clear, lift: float) -> void:
 	var d := (b - a).normalized()
 	for row: Dictionary in cfg["day"]["rows"]:
 		var t := rng.randf() * float(row["step"])
@@ -106,8 +122,19 @@ static func _day_brush(st: SurfaceTool, cfg: Dictionary, a: Vector2, b: Vector2,
 			var c := Color(rng.randf_range(0.4, 1.0), cfg["day"]["haze"], 0.0, rng.randf() * 0.3)
 			var turn := rng.randf_range(-1.0, 1.0) * float(row["turn"])
 			var mirror := rng.randf() < 0.5
+			if lift >= 0.0:  # by night: no haze, and paler than the trees behind
+				c.g = 0.0
+				c.b = lift
 			if not _in_gap(cfg, p):
-				_card(st, p, d.rotated(turn), half, h, px, c, mirror)
+				if clear == null:
+					_card(st, p, d.rotated(turn), half, h, px, c, mirror)
+				else:  # a plant is moved back, never cut
+					var way := d.rotated(turn)
+					for i in 60:
+						if clear.reach(p, way, half) == Vector2(half, half):
+							_card(st, p, way, half, h, px, c, mirror)
+							break
+						p += into * 0.1
 			t += float(row["step"]) * rng.randf_range(0.6, 1.4)
 
 # Day or night undergrowth under the wood of this place (#996); nothing happens where the edge has no "day".
@@ -117,7 +144,7 @@ static func at_hour(place: Node, hour: float) -> void:
 		var hours: Array = mi.get_meta("day_hours")
 		var day := hour >= float(hours[0]) and hour < float(hours[1])
 		mi.mesh = mi.get_meta("day_mesh" if day else "night_mesh")
-		(mi.material_override as ShaderMaterial).set_shader_parameter("sheet", load(DAY_SHEET if day else SHEET))
+		(mi.material_override as ShaderMaterial).set_shader_parameter("sheet", load(DAY_SHEET if day else String(mi.get_meta("night_sheet"))))
 
 # Far panel blocks (#860): flat cards behind the wood, in the wood's own shader with a picture of their own (512 x 512: the walls in the upper half, only
 # the lit windows in the same places of the lower half). list: tile, at [x, z], w, h in metres, turn = degrees off facing the middle of the edge.
@@ -184,7 +211,7 @@ static func _pick(kinds: Array, rng: RandomNumberGenerator, not_tile: int) -> Di
 	return kinds[0]
 
 # Overlapping cards of undergrowth along a line; each shows its own stretch of the picture.
-static func _band(st: SurfaceTool, cfg: Dictionary, a: Vector2, b: Vector2, off: Vector2, n: Dictionary, rng: RandomNumberGenerator, torn: RandomNumberGenerator = null) -> void:
+static func _band(st: SurfaceTool, cfg: Dictionary, a: Vector2, b: Vector2, off: Vector2, n: Dictionary, rng: RandomNumberGenerator, torn: RandomNumberGenerator = null, clear: Clear = null, deep := 0.0) -> void:
 	var d := (b - a).normalized()
 	var share := float(n["share"])
 	var t := 0.0
@@ -194,8 +221,16 @@ static func _band(st: SurfaceTool, cfg: Dictionary, a: Vector2, b: Vector2, off:
 			t += float(n["step"])
 			continue
 		var px := Rect2(THICKET.position + Vector2(THICKET.size.x * rng.randf() * (1.0 - share), 0.0), Vector2(THICKET.size.x * share, THICKET.size.y))
-		_card(st, p, d.rotated(rng.randf_range(-0.12, 0.12)), float(n["w"]) * rng.randf_range(0.4, 0.62), rng.randf_range(n["h"][0], n["h"][1]) * _tall(cfg, p), px,
-			Color(rng.randf() * 0.5, 0.0, 0.0, rng.randf()), rng.randf() < 0.5, -1.0, torn)
+		var way := d.rotated(rng.randf_range(-0.12, 0.12))
+		var half := float(n["w"]) * rng.randf_range(0.4, 0.62)
+		var h := rng.randf_range(n["h"][0], n["h"][1]) * _tall(cfg, p)
+		var c := Color(rng.randf() * 0.5, 0.0, 0.0, rng.randf())
+		var mirror := rng.randf() < 0.5
+		if clear == null:
+			_card(st, p, way, half, h, px, c, mirror, -1.0, torn)
+		else:
+			p = clear.stand(p, off.normalized(), deep)
+			_clear_card(st, clear, p, clear.turned(p, way, d, half, deep), half, h, px, c, mirror, torn, true, deep)
 		t += float(n["step"])
 
 static func _in_gap(cfg: Dictionary, p: Vector2) -> bool:
@@ -233,6 +268,29 @@ static func _torn_card(st: SurfaceTool, a: Vector3, b: Vector3, up: Vector3, px:
 		for s in 2:
 			cut[s] = y * 0.2 + (rng.randf_range(0.0, 0.05) if i % 2 == 0 else rng.randf_range(0.08, 0.22))
 		rows.append([cut[0], 1.0 - cut[1], y])
+	_ragged(st, a, b, up, px, u0, u1, c, rows)
+
+# A card that may be cut on either side where it would reach out over open ground: the cut runs in and out like boughs. all = tear also the ends that fit.
+static func _clear_card(st: SurfaceTool, clear: Clear, p: Vector2, d: Vector2, half: float, h: float, px: Rect2, c: Color, mirror: bool, rng: RandomNumberGenerator, all := false, deep := 0.0) -> void:
+	var r := clear.reach(p, d, half, deep)
+	if r.x + r.y < 0.6:
+		return
+	if not all and r == Vector2(half, half):
+		_card(st, p, d, half, h, px, c, mirror)
+		return
+	var rows: Array = []
+	for i in BOUGHS.size():
+		var y: float = BOUGHS[i]
+		var cut := [0.0, 0.0]
+		for s in 2:
+			var tooth := (rng.randf_range(0.0, 0.05) if i % 2 == 0 else rng.randf_range(0.08, 0.22)) if all or r[s] < half else 0.0
+			cut[s] = (half - r[s]) / (half * 2.0) + (r.x + r.y) / (half * 2.0) * (tooth + (y * 0.2 if all else 0.0))
+		rows.append([cut[0], 1.0 - cut[1], y])
+	var a := Vector3(p.x - d.x * half, -0.05, p.y - d.y * half)
+	var b := Vector3(p.x + d.x * half, -0.05, p.y + d.y * half)
+	_ragged(st, a, b, Vector3(0, h, 0), px, (px.end.x if mirror else px.position.x) / 512.0, (px.position.x if mirror else px.end.x) / 512.0, c, rows)
+
+static func _ragged(st: SurfaceTool, a: Vector3, b: Vector3, up: Vector3, px: Rect2, u0: float, u1: float, c: Color, rows: Array) -> void:
 	for i in rows.size() - 1:
 		var lo: Array = rows[i]
 		var hi: Array = rows[i + 1]

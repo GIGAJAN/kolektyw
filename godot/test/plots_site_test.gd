@@ -75,7 +75,8 @@ func _look() -> void:
 			lights += 1
 	_check(lights == 1, "%d lamps, only the one by the gate should burn outside the lean-to (#830), the two sheds (#832), the anvil (#1049), the watchman's hut (#833), the elevator (#831) and the torches beyond the fence (#835)" % lights)
 
-# By day the closed brush of the wood edge gives way to ragged plants (#996), and at night the accepted wood is back, triangle for triangle.
+# By day the closed brush of the wood edge gives way to ragged plants (#996; since #1189 they stand there at night too, with the brush behind them), and at
+# night the wood of the night is back, triangle for triangle.
 func _undergrowth() -> void:
 	var wood := _scene.get_node("DarkEdge/Wood") as MeshInstance3D
 	var night := wood.mesh.get_faces()
@@ -92,7 +93,7 @@ func _undergrowth() -> void:
 	print("PLOTS_SITE: wood by day %d triangles, %d plants of undergrowth; by night %d triangles" % [uv.size() / 3, plants, night.size() / 3])
 	state["minutes"] = 23.0 * 60.0
 	light.call("_look_at_the_clock")
-	_check(wood.mesh.get_faces() == night and ((wood.material_override as ShaderMaterial).get_shader_parameter("sheet") as Texture2D).resource_path.ends_with("forest_sheet.png"), "the wood at night is not the same after a day")
+	_check(wood.mesh.get_faces() == night and ((wood.material_override as ShaderMaterial).get_shader_parameter("sheet") as Texture2D).resource_path.ends_with("forest_sheet_day.png"), "the wood at night is not the same after a day")
 	await process_frame
 
 # The player's own body pushed along every path, first of all the main one; nothing may stand in the way.
