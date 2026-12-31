@@ -10,13 +10,15 @@
     "patches": [["tin", "n", 8.2], ["bedhead", "n", 24.4], ["slats", "n", 33.4], ["tin", "n", 47.1], ["rag", "n", 54.6], ["door", "e", 7.6], ["rag", "e", 29.8], ["bedhead", "e", 40.3],
       ["slats", "s", 5.4], ["tin", "s", 19.2], ["rag", "s", 38.7], ["bedhead", "s", 49.0], ["door", "w", 13.1], ["tin", "w", 24.6], ["slats", "w", 36.8]]
   },
-  "gate": {"_comment": "leaves hang on the posts at the two ends of the gap; the east one has lost its top hinge. Open, swung out to the south (#1189). chainAt = x, z where the chain and padlock hang now (the west post). body = thickness and height of the invisible part of each leaf. After a change of ry, rz or chainAt: the layout and the scene are rebuilt, see _comment above.", "leaf": 1.47, "ry": [-95, 278], "rz": [0.6, 6.5], "chainAt": [0.43, 22.51], "body": [0.1, 1.7]},
+  "gate": {"_comment": "leaves hang on the posts at the two ends of the gap; the east one has lost its top hinge. Open, swung out to the south (#1189). chainAt = x, z where the chain and padlock hang now (the west post). body = thickness and height of the invisible part of each leaf. After a change of ry, rz or chainAt: the layout and the scene are rebuilt, see _comment above.", "leaf": 1.47, "ry": [-82, 274], "rz": [0.6, 6.5], "chainAt": [0.43, 22.51], "body": [0.1, 1.7]},
   "woodWall": {"_comment": "Invisible wall along the whole edge.line (scripts/plots/plots_wood_wall.gd, #1189): its middle this far inside the line, so that you stop at the brush (edge.brush), never among the trunks.", "inside": 1.0, "height": 4.0, "thick": 0.4},
   "ground": {
     "_comment": "tiles: x, z of the first corner, size of one picture (512 px = 40 px per metre), how many across and down. skirt = the coarse pictures round them (four quarters, 8 px per metre), far = plain ground beyond, under the wood. relief is only seen: the player walks on a flat floor at y = 0.",
     "corner": [-32.0, -25.6], "tile": 12.8, "count": [5, 4], "cells": 31, "skirt": [-64.0, -64.0, 128.0], "far": 400, "bed_height": 0.12,
     "_more": "fine tiles outside the gate (#1189): x, z of the corner, cells of the mesh (0 = as the others; twice as many under the road). fine = boxes x, z, x, z that cover all fine tiles together; at their rim the fine ground breaks up into the coarse.",
     "more": [[-32.0, 25.6, 0], [-19.2, 25.6, 0], [-6.4, 25.6, 62], [6.4, 25.6, 0], [19.2, 25.6, 0], [-6.4, 38.4, 62], [6.4, 38.4, 62], [1.6, 51.2, 0]],
+    "_strip": "the way round outside the fence: flat pictures half as fine as the garden's (20 px per metre), x, z of the corner; the coarse skirt begins under the trees.",
+    "strip": [[-38.4, -38.4], [-12.8, -38.4], [12.8, -38.4], [-38.4, -12.8], [12.8, -12.8], [-38.4, 12.8], [12.8, 12.8]], "strip_size": 25.6,
     "fine": [[-32.0, -25.6, 32.0, 38.4], [-6.4, -25.6, 19.2, 51.2], [1.6, -25.6, 14.4, 64.0]]
   },
   "paths": [
@@ -60,7 +62,7 @@
   ],
   "weeds": {"_comment": "tries = spots thrown over the garden; open = how likely one grows far from fences, boards and things; tall = share of high grass where it is thick", "tries": 13000, "open": 0.06, "tall": 0.9},
   "sample_beds": 2,
-  "puddles": [{"at": [-9.7, 16.35], "r": [1.05, 0.72]}, {"at": [2.6, 11.4], "r": [0.75, 1.15]}, {"at": [1.0, -10.6], "r": [0.9, 0.6]}, {"at": [-13.4, 7.3], "r": [1.0, 0.45]}, {"at": [10.2, -8.1], "r": [1.15, 0.5]}, {"at": [3.4, 24.6], "r": [1.0, 0.6]}, {"at": [1.0, 3.2], "r": [0.42, 0.85]}, {"at": [2.4, -3.6], "r": [0.4, 0.7]},
+  "puddles": [{"at": [-9.7, 16.35], "r": [1.05, 0.72]}, {"at": [2.6, 11.4], "r": [0.75, 1.15]}, {"at": [1.0, -10.6], "r": [0.9, 0.6]}, {"at": [-13.4, 7.3], "r": [1.0, 0.45]}, {"at": [10.2, -8.1], "r": [1.15, 0.5]}, {"at": [3.4, 24.6], "r": [1.0, 0.6], "ry": 9}, {"at": [1.0, 3.2], "r": [0.42, 0.85]}, {"at": [2.4, -3.6], "r": [0.4, 0.7]},
     {"_comment": "on the road (#1189); ry = turned the way the rut runs", "at": [3.75, 31.3], "r": [0.40, 1.15], "ry": 12}, {"at": [3.5, 36.6], "r": [0.34, 0.80], "ry": 14}, {"at": [5.4, 41.1], "r": [0.80, 0.60], "ry": 20}, {"at": [7.5, 44.9], "r": [0.36, 0.95], "ry": 18}, {"at": [1.75, 28.6], "r": [0.30, 0.75], "ry": 8}],
   "water": -0.04,
   "things": [
@@ -187,7 +189,7 @@
       "close": {
         "_comment": "You can walk and ride right up to this wood (#1189, scripts/outdoor/dark_edge_clear.gd). It lies in 'day' because the title screen leaves that out and keeps its own wood. wall = woodWall.inside; over = how far a card may reach past that line; road = paths[1] and the metres kept free beside it; spots = x, z, radius (where the bike turns). At night the plants of 'rows' stand here too: lift = how little the foot of the first trees and of the plants is darkened (0-0.5), brush_d = how deep the closed black brush stands behind them, brush_deep and thicket_deep = the metres of wood that must lie between those black cards and the open ground.",
         "wall": 1.0, "over": 0.3, "road": {"line": [[2.0, 21.8], [2.4, 28], [4.5, 38], [8.5, 50]], "by": 2.7}, "spots": [[7.7, 47.3, 5.1]],
-        "lift": [0.5, 0.25], "brush_d": 5.5, "brush_deep": 2.5, "thicket_deep": 5.0
+        "lift": [0.5, 0.32], "brush_d": 5.5, "brush_deep": 2.5, "thicket_deep": 5.0
       },
       "rows": [
         {"d": 10.8, "step": 3.2, "jitter": 0.5, "w": [5.0, 7.5], "h": [2.0, 3.6], "turn": 0.2, "tiles": [0, 1]},

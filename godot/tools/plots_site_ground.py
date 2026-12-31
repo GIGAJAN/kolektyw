@@ -75,7 +75,7 @@ def road(x, z, cfg):
     brim = np.exp(-((np.abs(np.abs(u) - half) - 0.33) / 0.10) ** 2) * (0.3 + w(307, 0.6)) * on * (1 - rut)
     churned = ss(c["r"] + g["track"] + 0.9, c["r"] + 0.6, q)
     mud = np.maximum(ss(1.45, 1.0, np.abs(u) + 0.5 * (w(308, 0.7) - 0.5)), churned * 0.9) * on
-    mid = ss(half - wide * 0.7, half - wide * 1.6, np.abs(u) + 0.10 * (w(309, 0.25) - 0.5)) * ss(0.30, 0.46, w(310, 1.7)) * (1 - churned) * on
+    mid = ss(half - wide * 0.7, half - wide * 1.6, np.abs(u) + 0.10 * (w(309, 0.25) - 0.5)) * ss(0.22, 0.36, w(310, 1.7)) * (1 - 0.8 * churned) * on
     ditch = np.exp(-((np.abs(s + 0.7 * (w(311, 3.0) - 0.5)) - g["ditch"][0]) / g["ditch"][1]) ** 2) * ss(6.5, 9.5, al) * ss(23.0, 19.5, al) * (1 - rut) * (0.55 + 0.45 * ss(0.3, 0.5, w(312, 2.4)))
     hole = zero
     for h in g["holes"]:
@@ -172,7 +172,7 @@ def paint(cfg, box):
     P = np.stack([x, np.zeros_like(x), z], -1)
     N = lambda s, cell, o=2: n3(P, cell, s, o)
     y, bed, path, flat, water, wet, pd = shape(x, z, cfg)
-    coarse = box[2] > 20
+    coarse = box[2] > 30
     fine = np.kron(np.random.default_rng(int(9000 + box[0] * 7 + box[1] * 131)).random((PX, PX)), np.ones((SS, SS)))
     clod = N(211, 0.075, 3)
     relief = y + 0.030 * clod * (1 - 0.4 * flat) + 0.012 * N(212, 0.03, 1)
@@ -270,7 +270,8 @@ def paint(cfg, box):
     rgb = mix(rgb, ramp((lf * 7.3) % 1, "BRICK_SOOT RUST WOOD VARNISH WOOL_DARK STRAW WOOD_DARK".split()), m * 0.92)
     chip = (N(218, 0.045, 1) > 0.86) * ss(0.2, 0.8, path + 0.3 * N(219, 1.0) + 0.35 * flat + 0.9 * R["hole"] + 0.35 * R["mud"] * (N(228, 2.6) > 0.5))
     rgb = mix(rgb, ramp(fine, ["CONCRETE_DARK", "SILICATE_DARK", "BRICK_SOOT"]), chip * 0.85)
-    rgb = rgb * (1 - 0.55 * ss(-0.5, 3.0, deep + 1.2 * (N(229, 0.9) - 0.5)))[..., None]   # under the trees: black needles, no light
+    rgb = rgb * (1 - 0.62 * ss(-3.2, 2.2, deep + 2.4 * (N(229, 0.9) - 0.5)))[..., None]   # under the trees: black needles, no light
+    rgb = rgb * (1 - 0.65 * ss(1.5, 5.0, deep))[..., None]
     rgb = rgb * (1 - 0.42 * ss(1.7, 0.9, wet))[..., None]
 
     # damp black under everything that stands here
@@ -288,8 +289,8 @@ def paint(cfg, box):
     return np.dstack([resize(rgb[..., i], PX, PX, Image.BOX) for i in range(3)])
 
 
-def dissolve(cfg, box, pic, coarse):
-    """The last two metres of the fine ground break up into the coarse picture round it, texel by texel in ragged clumps (#1189): no straight join."""
+def dissolve(cfg, box, pic, coarse, strips):
+    """The last two metres of the fine ground break up into the coarser picture round it, texel by texel in ragged clumps (#1189): no straight join."""
     g = cfg["ground"]
     X0, Z0, S = g["skirt"]
     c = (np.arange(PX) + 0.5) / PX * box[2]
@@ -302,7 +303,12 @@ def dissolve(cfg, box, pic, coarse):
         return pic
     m = e / 2.1 < 0.12 + 0.95 * (0.6 * n3(P, 0.7, 241, 2) + 0.4 * np.random.default_rng(242).random((2 * PX, 2 * PX))[np.clip(i, 0, 2 * PX - 1), np.clip(j, 0, 2 * PX - 1)]) - 0.08
     all4 = np.concatenate([np.concatenate(coarse[:2], 1), np.concatenate(coarse[2:], 1)], 0)
-    return np.where(m[..., None], all4[np.clip(i, 0, 2 * PX - 1), np.clip(j, 0, 2 * PX - 1)], pic)
+    out = all4[np.clip(i, 0, 2 * PX - 1), np.clip(j, 0, 2 * PX - 1)]
+    for (a, b, s), p in strips:
+        u, v = np.floor((x - a) / s * PX).astype(int), np.floor((z - b) / s * PX).astype(int)
+        q = (u >= 0) & (v >= 0) & (u < PX) & (v < PX)
+        out[q] = p[v[q], u[q]]
+    return np.where(m[..., None], out, pic)
 
 
 def water(cfg):
@@ -314,13 +320,17 @@ def water(cfg):
         a = np.radians(p.get("ry", 0))
         x, z = p["at"][0] + x * np.cos(a) + z * np.sin(a), p["at"][1] - x * np.sin(a) + z * np.cos(a)
         P = np.stack([x, np.zeros_like(x), z], -1)
-        y = shape(x, z, cfg)[0]
+        q = shape(x, z, cfg)
+        y, wet = q[0], q[5]
         fine = np.random.default_rng(3 + i).random((n, n))
         t = 0.52 + 0.8 * (n3(P, (0.5, 1, 0.10), 231, 3) - 0.5) + 0.12 * (fine - 0.5)
         rgb = ramp(t, "COAL DITCH_WATER FLOOR_DARK GLASS_DIRTY FLOOR_DARK ETERNIT_DARK ETERNIT".split())
         rgb = mix(rgb, "MUD", ss(-0.030, 0.0, y - cfg["water"]) * 0.8)
-        pics.append(mix(rgb, ramp(fine, ["BRICK_SOOT", "WOOL_DARK", "RUST"]), (n3(P, 0.07, 232) > 0.80) * 0.9))
-    pics += [np.zeros((n, n, 3))] * (-len(pics) % 8)
+        if "ry" in p:                                          # on the road: black water, its shore cut pixel by pixel out of the picture
+            rgb = ramp(0.52 + 0.9 * (n3(P, (0.55, 1, 0.17), 233, 3) - 0.5) + 0.10 * (fine - 0.5), "COAL DITCH_WATER COAL DITCH_WATER FLOOR_DARK GLASS_DIRTY GLASS_DIRTY ETERNIT_DARK".split())
+        a_ = np.where(("ry" not in p) | (y < -0.030) & (wet < 1.25), 1.0, 0.0)[..., None]
+        pics.append(np.concatenate([mix(rgb, ramp(fine, ["BRICK_SOOT", "WOOL_DARK", "RUST"]), (n3(P, 0.07, 232) > (0.80 if "ry" not in p else 0.88)) * 0.9), a_], 2))
+    pics += [np.zeros((n, n, 4))] * (-len(pics) % 8)
     return np.concatenate([np.concatenate(pics[i:i + 8], 1) for i in range(0, len(pics), 8)], 0)
 
 

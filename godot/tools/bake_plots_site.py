@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bakes the whole allotment garden (#828): everything the accepted sample (bake_plots_sample.py, #827) does not have yet.
 
-  python godot/tools/bake_plots_site.py [mesh] [gate] [tinshed] [ruin] [stead] [green] [trees] [wrecks] [heaps] [grown] [ground] [layout] [roadside]     (Pillow + numpy; no name = all)
+  python godot/tools/bake_plots_site.py [mesh] [gate] [tinshed] [ruin] [stead] [green] [trees] [wrecks] [heaps] [grown] [ground] [puddles] [layout] [roadside]     (Pillow + numpy; no name = all)
   godot --headless --path godot --import
   godot --headless --path godot -s res://tools/build_plots_site.gd
 
@@ -78,6 +78,11 @@ def open_mean(cfg, box, pic):
     return pic[ground.wood_depth(x, z, cfg) < -0.5].mean(0)
 
 
+def bake_puddles(cfg):
+    w = ground.water(cfg)
+    save_png(np.dstack([sample.few_colours(w[..., :3], 0.012), (w[..., 3] * 255).astype(np.uint8)]), os.path.join(MATS, "site_puddles.png"))
+
+
 def bake_ground(cfg, pool):
     """All tiles share one set of 24 colours, or the seams would show."""
     t0, g = time.time(), cfg["ground"]
@@ -85,12 +90,16 @@ def bake_ground(cfg, pool):
     boxes = [ground.tile_box(cfg, i, k) for i in range(g["count"][1]) for k in range(g["count"][0])] + quarters(g)
     names[-4:-4] = ["ground_m%d" % i for i in range(len(g["more"]))]          # the ground outside the gate (#1189)
     boxes[-4:-4] = [(x, z, g["tile"]) for x, z, _ in g["more"]]
+    names[-4:-4] = ["strip_%d" % i for i in range(len(g["strip"]))]           # the way round the fence, half as fine
+    boxes[-4:-4] = [(x, z, g["strip_size"]) for x, z in g["strip"]]
     pics = pool.map(tile, [(cfg, b) for b in boxes], 1)
     small = len(names) - 4
     edge = np.mean([pics[names.index("ground_%d%d" % (i, k))][a] for i, k, a in ((0, 2, np.s_[:80]), (g["count"][1] - 1, 1, np.s_[-80:]))], axis=(0, 1, 2))
     for q in range(4):                                         # the coarse pictures take the tone of the fine ones they meet
         pics[small + q] = np.clip(pics[small + q] * edge / open_mean(cfg, boxes[small + q], pics[small + q]), 0, 1)
-    pics[:small] = pool.starmap(ground.dissolve, [(cfg, b, p, pics[small:]) for b, p in zip(boxes, pics)], 1)
+    strips = list(zip(boxes[small - len(g["strip"]):small], pics[small - len(g["strip"]):small]))
+    tiles = small - len(strips)
+    pics[:tiles] = pool.starmap(ground.dissolve, [(cfg, b, p, pics[small:], strips) for b, p in zip(boxes[:tiles], pics)], 1)
     count = {}
     for p in pics:
         c, n = np.unique(sample._all_colours(p, 0.012).reshape(-1, 3), axis=0, return_counts=True)
@@ -102,10 +111,9 @@ def bake_ground(cfg, pool):
         img = sample._all_colours(p, 0.012)
         save_png(np.dstack([img, np.full(img.shape[:2], 255, np.uint8)]), os.path.join(MATS, "site_%s.png" % n))
     kit.NOT_USED = keep
-    w = sample.few_colours(ground.water(cfg), 0.012)
-    save_png(np.dstack([w, np.full(w.shape[:2], 255, np.uint8)]), os.path.join(MATS, "site_puddles.png"))
+    bake_puddles(cfg)
     cells = {"ground_m%d" % i: q[2] for i, q in enumerate(g["more"])}
-    meshes = {(n, "solid"): ground.tile_mesh(cfg, b, cells.get(n, 0)) for n, b in zip(names[:small], boxes)}
+    meshes = {(n, "solid"): ground.tile_mesh(cfg, b, cells.get(n, 0)) for n, b in zip(names[:tiles], boxes)}
     info, size = save_meshes(meshes, os.path.join(DATA, "site_ground"), NOTE)
     print("PLOTS SITE OK: ground, %d tiles, %d triangles, bin %d B, %.0f s" % (len(info), sum(i["corners"] for i in info) // 3, size, time.time() - t0))
 
@@ -237,7 +245,7 @@ def roadside(cfg):
             continue
         clump = float(kit.n3(np.array([[x, 0.0, z]]), 1.6, 321, 2)[0])
         edge = np.exp(-((deep + 0.4) / 0.9) ** 2)
-        want = max(0.9 * edge, 0.75 * m["mid"], 0.8 * m["ditch"], 0.10 * (1 - m["mud"])) * (0.1 + 1.6 * max(clump - 0.25, 0))
+        want = max(1.2 * edge, 1.5 * m["mid"], 0.8 * m["ditch"], 0.10 * (1 - m["mud"])) * (0.1 + 1.6 * max(clump - 0.25, 0))
         if r.random() > want:
             continue
         tall = m["mid"] < 0.2 and r.random() < g["grass"]["tall"] * (0.35 + edge)
@@ -258,6 +266,8 @@ def main():
             print(line, flush=True)
         if "ground" in asked:
             bake_ground(cfg, pool)
+        elif "puddles" in asked:
+            bake_puddles(cfg)
     if "layout" in asked:
         layout(cfg)
     if "roadside" in asked or "layout" in asked:

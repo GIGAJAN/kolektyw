@@ -172,12 +172,13 @@ func _material(title: String) -> Material:
 	if _made.has(title):
 		return _made[title]
 	var mat: Material
-	if title.begins_with("site_ground") or title.begins_with("site_skirt"):
+	if title.begins_with("site_ground") or title.begins_with("site_strip") or title.begins_with("site_skirt"):
 		mat = (load(MATS + "ground.tres") as ShaderMaterial).duplicate()
 		(mat as ShaderMaterial).set_shader_parameter("tex", load(MATS + title + ".png"))
 	elif title == "site_puddles":
 		mat = (load(MATS + "puddle.tres") as StandardMaterial3D).duplicate()
 		(mat as StandardMaterial3D).albedo_texture = load(MATS + title + ".png")
+		(mat as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 		(mat as StandardMaterial3D).emission_enabled = true  # still water gives the sky back: a dull shine of its own streaks (#949)
 		(mat as StandardMaterial3D).emission = Color.BLACK
 		(mat as StandardMaterial3D).emission_texture = load(MATS + title + ".png")
@@ -237,21 +238,28 @@ func _skirt() -> void:
 	var g: Dictionary = _cfg["ground"]
 	var k: Array = g["skirt"]
 	var near := Rect2(k[0], k[1], k[2], k[2])
+	var strips := {}
+	for i in (g["strip"] as Array).size():
+		strips["strip_%d" % i] = Rect2(Vector2(g["strip"][i][0], g["strip"][i][1]), Vector2.ONE * float(g["strip_size"]))
+		_flat_part("strip_%d" % i, strips["strip_%d" % i], _tiles().values())
 	var far := near.grow((float(g["far"]) - near.size.x) * 0.5)
 	for i in 4:
 		var half := near.size * 0.5
 		var part := Rect2(near.position + Vector2(i % 2, i / 2) * half, half)
 		var title := "skirt_%d%d" % [i / 2, i % 2]
-		var pts := []
-		for r: Rect2 in _round_the_tiles(part):
-			pts.append_array([r.position, Vector2(r.end.x, r.position.y), r.end, r.position, r.end, Vector2(r.position.x, r.end.y)])
-		_flat(title.to_pascal_case(), pts, func(p: Vector2) -> Vector2: return (p - part.position) / part.size, "site_" + title, -0.012)
+		_flat_part(title, part, _tiles().values() + strips.values())
 	_ring("FarGround", near, far, far)
 
-# What is left of a rectangle when all fine tiles are cut out of it.
-func _round_the_tiles(part: Rect2) -> Array[Rect2]:
+func _flat_part(title: String, part: Rect2, finer: Array) -> void:
+	var pts := []
+	for r: Rect2 in _round(part, finer):
+		pts.append_array([r.position, Vector2(r.end.x, r.position.y), r.end, r.position, r.end, Vector2(r.position.x, r.end.y)])
+	_flat(title.to_pascal_case(), pts, func(p: Vector2) -> Vector2: return (p - part.position) / part.size, "site_" + title, -0.012)
+
+# What is left of a rectangle when all the finer pictures are cut out of it.
+func _round(part: Rect2, finer: Array) -> Array[Rect2]:
 	var left: Array[Rect2] = [part]
-	for t: Rect2 in _tiles().values():
+	for t: Rect2 in finer:
 		var next: Array[Rect2] = []
 		for r in left:
 			var h := r.intersection(t)
@@ -299,7 +307,8 @@ func _puddles() -> void:
 		var turn := deg_to_rad(float(all[i].get("ry", 0.0)))
 		var half := Vector2(all[i]["r"][0], all[i]["r"][1]) * 1.6
 		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
-			v.append(Vector3(all[i]["at"][0], _cfg["water"], all[i]["at"][1]) + Vector3((c.x * 2 - 1) * half.x, 0, (c.y * 2 - 1) * half.y).rotated(Vector3.UP, turn))
+			var y := float(_cfg["water"]) if not all[i].has("ry") else -0.016  # on the road the picture itself has the shore, so it lies over the ground
+			v.append(Vector3(all[i]["at"][0], y, all[i]["at"][1]) + Vector3((c.x * 2 - 1) * half.x, 0, (c.y * 2 - 1) * half.y).rotated(Vector3.UP, turn))
 			n.append(Vector3.UP)
 			uv.append(Vector2((i % 8 + c.x) / 8.0, (i / 8 + c.y) / rows))
 	var arrays := []
