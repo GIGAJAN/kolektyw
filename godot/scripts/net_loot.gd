@@ -646,9 +646,7 @@ func _away_op(from: int, op: String, data: Dictionary) -> void:
 			return
 	home["holder"] = holder
 	(gs.state["cart"] as Dictionary)[HOME] = e
-	var out := e.duplicate(true)
-	out.merge({"holder": holder, "hitched": home["hitched"], "place": HOME})
-	cart_broadcast(out)
+	_away_tell(e)
 
 func _away_roll_back() -> void:
 	var e: Dictionary = (_net.state_sync.gs.state["cart"] as Dictionary).get(HOME, {})
@@ -658,6 +656,13 @@ func _away_roll_back() -> void:
 	var p: Array = e["pos"]
 	var to := Vector3(p[0], p[1], p[2]) - Basis(Vector3.UP, float(e["yaw"])) * Vector3(0.0, 0.0, back)
 	e["pos"] = [to.x, to.y, to.z]
+	_away_tell(e)   # or a friend still there would go on seeing it on the hook, where it was
+
+# Host away: the home cart as his save now has it, to everybody.
+func _away_tell(e: Dictionary) -> void:
+	var out := e.duplicate(true)
+	out.merge({"holder": int(home["holder"]), "hitched": bool(home["hitched"]), "place": HOME})
+	cart_broadcast(out)
 
 func _away_pose(e: Dictionary, data: Dictionary) -> void:
 	if sane_pose(data):
