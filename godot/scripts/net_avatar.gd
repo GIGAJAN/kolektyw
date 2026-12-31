@@ -7,7 +7,7 @@ class_name NetAvatar
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
-const RIDING_NAME_Y := 2.2  # his head is higher in the saddle
+const RIDING_NAME_UP := 0.45  # in the saddle the name hangs this far above the middle of his head, wherever the bike leans it
 const STILL_SPEED := 0.15   # m/s: slower than this he stands, and the figure aims at the pose itself (a friend as a step must not jitter)
 const FRIEND_LAYER := 4   # physics layer 4: only the local player's mask has it, so guards' rays and the navmesh ignore friends
 ## Name colour by colour index: brass, good green, fire orange (the same three as in the JS game).
@@ -32,6 +32,8 @@ var _turn := 0.0          # radians a second, the same way
 var _step := false        # the next pose is a step into or out of the saddle, not a speed
 var _speed := 0.0
 var _label: Label3D
+var _name_y := 2.05       # the name's height on foot, eased
+var _name_ride := 0.0     # 0 = over his feet, 1 = over his head in the saddle
 var _body: StaticBody3D
 var _shape: CollisionShape3D
 
@@ -159,8 +161,16 @@ func _process(delta: float) -> void:
 	# Never trap me: if he walked into me and my feet are low (I am not climbing onto him), he is empty this frame.
 	if not _shape.disabled and _overlaps_my_feet():
 		_shape.disabled = true
-	var name_y := RIDING_NAME_Y if riding else (1.55 if crouched else 2.05)
-	_label.position.y = lerpf(_label.position.y, name_y, 1.0 - exp(-10.0 * delta))
+	_name_y = lerpf(_name_y, 1.55 if crouched else 2.05, 1.0 - exp(-10.0 * delta))
+	_name_ride = move_toward(_name_ride, 1.0 if riding else 0.0, 5.0 * delta)
+	place_name()
+
+## The name over him as he is drawn now; bike_remote.gd calls it again once the bike has leaned him this frame.
+func place_name() -> void:
+	_label.position = Vector3(0.0, _name_y, 0.0)
+	if _name_ride > 0.0:
+		var head := figure.global_transform.affine_inverse() * (figure.parts["head"] as Node3D).global_position
+		_label.position = _label.position.lerp(figure.transform * head + Vector3.UP * RIDING_NAME_UP, _name_ride)
 
 # True when my body already overlaps his box sideways and my feet are well below his top (he walked into me).
 func _overlaps_my_feet() -> bool:

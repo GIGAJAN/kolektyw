@@ -10,9 +10,9 @@ const G := preload("res://scripts/npc/guard_gfx.gd")
 const Bike := preload("res://scripts/folding_bike.gd")
 const GameData := preload("res://scripts/game_data.gd")
 
-const HIP := Vector3(-0.355, 0.975, 0.122)     # the right hip joint: half a thigh above the leather
-const THIGH := 0.40
-const SHIN := 0.39
+const HIP := Vector3(-0.35, 1.0, 0.122)      # the right hip joint: the seat of the trousers, 0.115 below it, is on the leather
+const THIGH := 0.41
+const SHIN := 0.40
 const THIGH_R := 0.082
 const CRANK := 0.15                          # from the bottom bracket to the pedal
 const CRANK_DEG := -35.0                     # where the right one points when the cranks have not turned (as built)
@@ -84,10 +84,11 @@ func _seat(coat: Color, rng: RandomNumberGenerator) -> void:
 	var seat := Node3D.new()
 	seat.transform = Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), HIP * Vector3(1, 1, 0))   # its +Z is the bike's +X, as in the figure
 	var hips := G.ball(0.10, Palette.BUM_TROUSERS, 10, 8)
-	hips.scale = Vector3(1.92, 0.94, 1.35)
+	hips.scale = Vector3(1.55, 1.0, 1.30)
+	hips.position.y = -0.018
 	seat.add_child(hips)
 	# The vent is open: two short tails, the back of the saddle seen between them.
-	for q: Array in [[108.0, 166.0], [190.0, 252.0]]:
+	for q: Array in [[130.0, 168.0], [188.0, 230.0]]:
 		seat.add_child(_cloth(q[0], q[1], 4, [[-0.17, 0.222, 0.196], [-0.06, 0.212, 0.180], [0.09, 0.200, 0.150]], 0.05, coat, rng))
 		seat.add_child(_cloth(q[0] + 3.0, q[1] - 3.0, 4, [[-0.19, 0.217, 0.191], [-0.12, 0.213, 0.184]], 0.04, coat.darkened(0.30), rng))
 	add_child(seat)
