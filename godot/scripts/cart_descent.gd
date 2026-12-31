@@ -8,12 +8,15 @@
 #   4. going straight on, the cart comes to stand with all of it on one floor (_level) within LOOK_M, every
 #      pose on the way passing 1-3, and from there rolls on another RUN_M of ordinary floor (_runs_on). So it never
 #      noses out over stairs or a drop it cannot finish, never onto a tread, and never into a pocket of its own length.
+# The box: its bottom (13 cm) may touch a ledge it is leaving (_box_ok), and nothing else. Once down, a box that still
+# rests against that ledge never keeps the cart from rolling or turning on level ground (ground(), no look ahead).
 # Nothing it decides by is remembered between ticks: a cart left half way down (let go, or unhitched from the bike astride an edge)
 # goes on down the same way. First try, reverted, and why: issue #1234. Test: test/cart_ledge_test.gd.
 extends RefCounted
 
 const TOL := 0.005        # metres: a ledge of exactly maxDropM still counts
-const BOX_LIFT := 0.006   # metres the box's bottom is raised on the way down: at 13 cm it only touches the edge it leaves
+const BOX_LIFT := 0.006   # metres of the box's bottom that may rest on a ledge it leaves: at 13 cm it only touches that edge
+const TOUCHES := 8        # things looked for under that bottom at once
 const LOOK_STEP := 0.11   # metres between two poses of the look ahead: half the spacing of the floor points
 const LOOK_M := 2.4       # metres looked ahead: enough to get all of the cart over an edge met at up to about 55 degrees
 const RUN_M := 1.5        # metres of free, ordinary floor the cart must have beyond where it comes to stand below
@@ -30,15 +33,23 @@ static func ground(cart: CharacterBody3D, body: CharacterBody3D, at: Vector3, ya
 	var cfg: Dictionary = cart.get("cfg")
 	if float(cfg.get("maxDropM", 0.0)) <= float(cfg["maxStepM"]):
 		return null   # also on the bike's hook, where the step is the bike's own
-	var was: Variant = cart.call("_heights", body, cart.global_position, cart.rotation.y)
 	var now: Variant = cart.call("_heights", body, at, yaw)
-	if was == null or now == null:
+	if now == null:
+		return null
+	# Never wedged by its own box: an ordinary floor, and under the box only what it rests against already.
+	var flat: Variant = cart.call("_flat", now, cart.global_position.y)
+	if flat != null:
+		var on := Vector3(at.x, flat, at.z)
+		if bool(cart.call("_clear", body, on, yaw, BOX_LIFT)) and _under_new(cart, body, cart.global_position, cart.rotation.y, on, yaw).is_empty():
+			return flat
+	var was: Variant = cart.call("_heights", body, cart.global_position, cart.rotation.y)
+	if was == null:
 		return null
 	var y: Variant = _step(cart, was, cart.global_position.y, now, absf(dist))
 	if y == null:
 		return null
 	var to := Vector3(at.x, y, at.z)
-	if not bool(cart.call("_clear", body, to, yaw, _lift(cart, body, now, to, yaw))):
+	if not _box_ok(cart, body, cart.global_position, cart.rotation.y, to, yaw):
 		return null
 	if _on_known_way(cart, to, yaw, dist):
 		return y
@@ -155,7 +166,7 @@ static func _lands(cart: CharacterBody3D, body: CharacterBody3D, h: Array, at: V
 		if y == null:
 			return null
 		next.y = y
-		if not bool(cart.call("_clear", body, next, yaw, _lift(cart, body, hn, next, yaw))):
+		if not _box_ok(cart, body, at, yaw, next, yaw):
 			return null
 		h = hn
 		at = next
@@ -178,26 +189,59 @@ static func _runs_on(cart: CharacterBody3D, body: CharacterBody3D, at: Vector3, 
 		at = Vector3(next.x, flat, next.z)
 	return true
 
-# How much the box's bottom is raised at this pose: only where the cart's body really hangs over the ledge it is
-# leaving (a floor point, or the floor under the box's two ends, above the wheels). Anywhere else the box is the
-# ordinary one, so a thing of 13 cm between the floor points stops it as always.
-static func _lift(cart: CharacterBody3D, body: CharacterBody3D, h: Array, at: Vector3, yaw: float) -> float:
+# May the cart's box be at `at`, coming from `from_at`? Free as it is; or free but for its lowest BOX_LIFT, and all
+# that is in there is a ledge it knows: one that bottom rests against where it comes from already, or one a floor point
+# finds under the wheels' level here or there (what it stands on and is coming off, or still hangs over). Asked of the
+# box's whole footprint, so an edge met at any angle counts; anything else, a 13 cm block on flat ground, stops it.
+static func _box_ok(cart: CharacterBody3D, body: CharacterBody3D, from_at: Vector3, from_yaw: float, at: Vector3, yaw: float) -> bool:
+	if bool(cart.call("_clear", body, at, yaw)):
+		return true
+	if not bool(cart.call("_clear", body, at, yaw, BOX_LIFT)):
+		return false
+	var news := _under_new(cart, body, from_at, from_yaw, at, yaw)
+	if news.is_empty():
+		return true
 	var over := at.y + float((cart.get("cfg") as Dictionary)["maxStepM"])
-	for row: Array in h:
-		for v: float in row:
-			if v > over:
-				return BOX_LIFT
+	var stands := _high_floor(cart, body, from_at, from_yaw, over)
+	stands.merge(_high_floor(cart, body, at, yaw, over))
+	return news.all(func(k: Array) -> bool: return stands.has(k))
+
+# What the box's bottom would rest against at `at` that it does not already at `from_at`.
+static func _under_new(cart: CharacterBody3D, body: CharacterBody3D, from_at: Vector3, from_yaw: float, at: Vector3, yaw: float) -> Array:
+	var rests := _bottom(cart, body, from_at, from_yaw)
+	return _bottom(cart, body, at, yaw).keys().filter(func(k: Array) -> bool: return not rests.has(k))
+
+# What is in the lowest BOX_LIFT of the box at this pose, as keys [body, shape].
+static func _bottom(cart: CharacterBody3D, body: CharacterBody3D, at: Vector3, yaw: float) -> Dictionary:
 	var size: Vector3 = cart.get("BOX_SIZE")
 	var mid: Vector3 = cart.get("BOX_AT")
+	var slab := BoxShape3D.new()
+	slab.size = Vector3(size.x, BOX_LIFT, size.z)
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = slab
+	q.transform = Transform3D(Basis(Vector3.UP, yaw), at) * Transform3D(Basis.IDENTITY, mid + Vector3(0.0, (BOX_LIFT - size.y) * 0.5, 0.0))
+	q.collision_mask = cart.get("MASK")
+	q.exclude = [cart.get_rid(), body.get_rid()]
+	var out := {}
+	for hit: Dictionary in cart.get_world_3d().direct_space_state.intersect_shape(q, TOUCHES):
+		out[[hit["rid"], hit["shape"]]] = true
+	return out
+
+# The floor points (scrap_cart.gd _heights) that find something higher than `over` at this pose, keys as in _bottom.
+static func _high_floor(cart: CharacterBody3D, body: CharacterBody3D, at: Vector3, yaw: float, over: float) -> Dictionary:
 	var space := cart.get_world_3d().direct_space_state
 	var turned := Basis(Vector3.UP, yaw)
-	for z: float in [mid.z - size.z * 0.5, mid.z + size.z * 0.5]:
+	var q := PhysicsRayQueryParameters3D.create(at, at, 1, [cart.get_rid(), body.get_rid()])
+	var out := {}
+	for z: float in cart.get("SAMPLE_Z"):
 		for x: float in cart.get("SAMPLE_X"):
 			var p := at + turned * Vector3(x, 0.0, z)
-			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p + Vector3.DOWN * 0.6, 1, [cart.get_rid(), body.get_rid()]))
+			q.from = p + Vector3.UP * 0.8
+			q.to = p + Vector3.DOWN * 0.6
+			var hit := space.intersect_ray(q)
 			if not hit.is_empty() and (hit["position"] as Vector3).y > over:
-				return BOX_LIFT
-	return 0.0
+				out[[hit["rid"], hit["shape"]]] = true
+	return out
 
 # All of the cart on one floor: no two neighbouring points a step apart. (The ordinary rule's slack for a slope lets a
 # ledge of 8 cm pass between two points, so by it alone a cart astride such a ledge would count as down.)
