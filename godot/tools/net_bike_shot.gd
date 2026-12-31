@@ -132,7 +132,7 @@ func _run() -> void:
 	carrier.set_riding(true)
 	usual.visible = false
 	await _frames(3)
-	await _shoot(figure, Vector3(-2.0, 1.3, 2.6), folder + "/net_bike_bag.png")
+	await _shoot(figure, Vector3(-2.2, 1.35, 3.0), folder + "/net_bike_bag.png")
 	usual.visible = true
 	figure.figure = usual
 	carrier.queue_free()

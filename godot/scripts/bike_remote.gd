@@ -1,7 +1,7 @@
 # The bike in a room with friends (#1186), owned by ride_bike.gd. It tells the room when this computer's player gets on
 # or off, and while a FRIEND rides it draws the bike under his figure (net_avatar.gd), every frame, from nothing but the
 # way the figure moves: it stands where the local ride would put it for that body (ride_bike.gd mount()), leans by
-# atan(speed x turn rate / 9.81), its wheels and cranks turn by the metres the figure covered, the lamp burns by the
+# atan(speed x turn rate / 9.81), its bar is turned as that turn needs, its wheels and cranks turn by the metres the figure covered, the lamp burns by the
 # same speed. The bike is then no solid thing and cannot be got on; the figure's box stays the solid one.
 # Numbers: data/bike.json "net". Test: test/net_bike_seat_test.gd.
 extends Node3D
@@ -16,6 +16,7 @@ var rider := 0                # the friend who rides it, 0 = nobody (or I do)
 var speed := 0.0              # m/s of his figure along the way it points, eased; minus = backwards
 var yaw_rate := 0.0           # radians a second, plus = left
 var lean := 0.0               # radians, plus = left
+var steer := 0.0              # radians the bar is turned, plus = left
 var _net: NetBike = null
 var _figure: NetAvatar = null # the figure that sits on the bike
 var _was_at := Vector3.ZERO
@@ -105,6 +106,7 @@ func _take(pos: Vector3, way: float) -> void:
 	speed = 0.0
 	yaw_rate = 0.0
 	lean = 0.0
+	steer = 0.0
 
 func _release() -> void:
 	if rider == 0:
@@ -113,6 +115,7 @@ func _release() -> void:
 	_unseat()
 	speed = 0.0
 	lean = 0.0
+	steer = 0.0
 	(ride.get("seat") as Node).set("enabled", true)
 	(ride.get("look") as Node3D).physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_INHERIT
 	_lamp().set_physics_process(true)   # it goes out by its own rule; stand_at() parks the parts
@@ -165,6 +168,10 @@ func _process(delta: float) -> void:
 	var bike: Dictionary = ride.get("cfg")
 	var most := atan(float(bike["maxLateralAccel"]) / G)   # the ridden bike's own largest lean
 	lean = 0.0 if absf(speed) < still else clampf(atan(speed * yaw_rate / G), -most, most)
+	# The bar as it must be turned for the turn he is seen to make (ride_bike.gd: yaw rate = speed / wheelbase x tan(steer)).
+	var bar := deg_to_rad(float(bike["maxSteerDeg"]))
+	var want := 0.0 if absf(speed) < still else clampf(atan(float(bike["wheelbase"]) * yaw_rate / speed), -bar, bar)
+	steer = lerpf(steer, want, k)
 	_turn_wheels(went, went > 0.0 and speed > still)
 	_place(at, way, float(bike["seatBackM"]))
 
@@ -174,6 +181,7 @@ func _turn_wheels(went: float, pedalling: bool) -> void:
 	spins["front"].roll(went)
 	spins["rear"].roll(went)
 	spins["cranks"].roll(went if pedalling else 0.0)
+	front.call("turn", steer)   # fork, bar, front wheel and lamp
 	front.call("_place", 1.0)
 
 # As ride_bike.gd puts the model on the rider's body: leaned about the line the tyres stand on, its middle seatBackM ahead.
@@ -183,5 +191,5 @@ func _place(at: Vector3, way: float, back: float) -> void:
 			* Transform3D(Basis(Vector3.UP, QUARTER), Vector3(0.0, 0.0, -back)))
 	_yaw = way + QUARTER
 	_figure.figure.transform = Transform3D(tipped, Vector3.ZERO)
-	_figure.figure.ride_pose((_front().get("spins") as Dictionary)["cranks"].angle, 0.0)
+	_figure.figure.ride_pose((_front().get("spins") as Dictionary)["cranks"].angle, steer)
 	_figure.place_name()
