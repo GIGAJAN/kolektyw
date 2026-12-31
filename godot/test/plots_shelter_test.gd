@@ -153,7 +153,7 @@ func _walk() -> void:
 	var p := _place.get_node("Player") as CharacterBody3D
 	var bed: Array = _cfg["bed"]["at"]
 	var box: Array = _cfg["stash"]["at"]
-	for stop: Array in [[[Vector3(2.4, 0, 16.0), Vector3(6.6, 0, 15.6), _in * Vector3(-0.9, 0, 0.35)], _in * Vector3(bed[0], 0.45, bed[2] + 0.2), "Bed"],
+	for stop: Array in [[[Vector3(2.4, 0, 14.4), Vector3(6.6, 0, 15.6), _in * Vector3(-0.9, 0, 0.35)], _in * Vector3(bed[0], 0.45, bed[2] + 0.2), "Bed"],
 			[[_in * Vector3(0.75, 0, 0.6)], _in * Vector3(box[0], 1.2, box[2]), "Stash"]]:
 		Input.action_press("move_forward")
 		for goal: Vector3 in stop[0]:
