@@ -4,7 +4,9 @@
 # 35 degrees either way: no point of a hand is inside the rubber, the nearest skin is at most 6 mm from it, the hand goes
 # at least half way round it, the wrist bends at most 20 degrees (40 with the bar hard over); each of the four fingers is
 # closed as far round the grip as the walking view's fist is round the torch, its tip on the other side of the grip from the
-# back of the hand, and the four sit in the middle of the rubber; in the default view both
+# back of the hand, and the four sit in the middle of the rubber, 8 mm of it showing on both sides;
+# with the bar turned the fist is as closed, its knuckles on top, its thumb round by the stem and in sight, and both
+# fists are wholly in the picture with the mouse left level; in the default view both
 # forearms come in slantwise from below and end outside the picture, and their cloth is closed; the torch's and the dynamo lamp's light look where the
 # FRONT WHEEL points; the bar's turn is blended between ticks without a step; off the bike all of it is gone, the
 # bike stands in its parts with the front turned as on the kickstand, the walking arms are back and the light is back with the view. Also the triangle count.
@@ -28,6 +30,10 @@ const CLOSED_DEG := [147.0, 159.0, 143.0, 115.0]
 const MIDDLE := 0.002          # metres: the four fingers may sit this far off the middle of the rubber
 const RUBBER := 0.008          # metres of rubber that show on both sides of them, at least
 const LOCK := 35.0
+const LOOSER_DEG := 5.0        # with the bar turned a finger may go this much less far round the grip than with it straight
+const TOP_DEG := 35.0          # the front of the fist (between knuckles and second joints) looks at most this far from "up, or back at the rider"
+const THUMB_SEEN := 0.25       # the rider sees at least this share of the thumb's skin past the hand
+const FIST_PX := 140.0         # at 1280x720 with the mouse left level: the middle of a fist above the bottom edge, riding straight
 const SLANT_DEG := 25.0        # the forearms on the screen, from upright
 const FIST := [0.085, 0.10]    # metres across the knuckles
 const AIM_DEG := 2.0
@@ -120,6 +126,30 @@ func _closed_on(fingers: Array, rings: Array, sign: float) -> Dictionary:
 			least = minf(least, (p - from).dot(axis))
 	return {"wrap": wrap, "far_side": far_side, "beyond": [least, from.distance_to(rings[2][0]) - most]}
 
+# Degrees from the way the front of the fist looks (off the grip's line, half way between the row of knuckles and the row of
+# second joints) to the nearest way between straight up and straight back at the rider. Bike space.
+func _off_top(fingers: Array, grip: Array) -> float:
+	var axis := ((grip[1] as Vector3) - (grip[0] as Vector3)).normalized()
+	var way := Vector3.ZERO
+	for f: Array in fingers:
+		way += ((f[0][0] as Vector3) - (grip[0] as Vector3)).slide(axis) + ((f[0][1] as Vector3) - (grip[0] as Vector3)).slide(axis)
+	way = way.normalized()
+	var near := Vector3(minf(way.x, 0.0), maxf(way.y, 0.0), 0.0)
+	return rad_to_deg(way.angle_to(near)) if near.length() > 0.001 else 180.0
+
+# The share of `points` that the eye sees past the triangles of `skin`.
+func _seen(points: PackedVector3Array, eye: Vector3, skin: PackedVector3Array) -> float:
+	var n := 0
+	for p in points:
+		var free := true
+		var to := p.move_toward(eye, 0.002)   # its own faces do not hide a point: those of the far side of the thumb do
+		for i in range(0, skin.size(), 3):
+			if Geometry3D.segment_intersects_triangle(eye, to, skin[i], skin[i + 1], skin[i + 2]) != null:
+				free = false
+				break
+		n += int(free)
+	return float(n) / points.size()
+
 func _flat_angle(a: Vector3, b: Vector3) -> float:
 	return rad_to_deg(Vector2(a.x, a.z).angle_to(Vector2(b.x, b.z)))
 
@@ -207,7 +237,11 @@ func _check() -> String:
 	print("the finger joints lie at most %.2f mm from where the walking torch hand has them" % (worst_joint * 1000.0))
 	bar.set_process(false)   # the bar is turned by hand here
 	bar.set_physics_process(false)
-	for steer_deg: float in [0.0, LOCK, -LOCK]:
+	root.size = Vector2i(1280, 720)
+	await _frames(20)   # the gaze has come to rest
+	bar.set_process(false)
+	var straight_wrap := []
+	for steer_deg: float in [0.0, LOCK, -LOCK, LOCK / 2.0, -LOCK / 2.0]:
 		bar.call("turn", deg_to_rad(steer_deg))
 		hands.call("follow")
 		for i in 2:
@@ -240,6 +274,36 @@ func _check() -> String:
 				return "%s does not hold the grip" % who
 			if wrist > most:
 				return "%s: the wrist is bent %.1f degrees" % [who, wrist]
+			# turned, the fist is as closed as before and on top; the thumb goes round by the stem, in sight
+			if steer_deg == 0.0:
+				straight_wrap.append(wrap)
+			for f in 4:
+				if wrap[f] < straight_wrap[i][f] - LOOSER_DEG:
+					return "%s: finger %d goes %.0f degrees round the grip, with the bar straight %.0f" % [who, f + 1, wrap[f], straight_wrap[i][f]]
+			var grip := Arms.grip(i).map(func(p: Vector3) -> Vector3: return bar.transform * p)
+			var off_top := _off_top(arms.call("fingers", i), grip)
+			var to_stem := INF   # how far along the grip, from its inner end, the thumb's tip lies: minus = past it, on the stem's side
+			var thumb: Array = arms.call("thumb", i)
+			for p: Vector3 in thumb[1]:
+				to_stem = minf(to_stem, (p - (grip[0] as Vector3)).dot(((grip[1] as Vector3) - (grip[0] as Vector3)).normalized()))
+			var eye := model.global_transform.affine_inverse() * cam.global_position
+			var lie: Dictionary = arms.call("lying", i)
+			var seen := _seen(thumb[2], eye, lie["skin"])
+			var in_sight := steer_deg * (1.0 if i == 0 else -1.0) >= 0.0   # a hand brought back hides its thumb behind itself
+			var frame := Rect2(cam.unproject_position(model.global_transform * (thumb[1][0] as Vector3)), Vector2.ZERO)
+			for p: Vector3 in lie["hand"]:
+				frame = frame.expand(cam.unproject_position(model.global_transform * p))
+			var middle := 720.0 - cam.unproject_position(model.global_transform * (((grip[0] as Vector3) + (grip[1] as Vector3)) * 0.5)).y
+			print("%s: the front of the fist looks %.1f deg off up-or-at-the-rider (at most %.0f); the thumb's tip lies %.1f mm from the grip's inner end (the index finger %.1f), %.0f%% of it in sight; on the screen the fist fills %.0f..%.0f x %.0f..%.0f of 1280 x 720, its middle %.0f px above the edge" % [
+					who, off_top, TOP_DEG, to_stem * 1000.0, beyond[0] * 1000.0, seen * 100.0, frame.position.x, frame.end.x, frame.position.y, frame.end.y, middle])
+			if off_top > TOP_DEG:
+				return "%s: the knuckles are not on top (%.1f degrees off)" % [who, off_top]
+			if to_stem > beyond[0]:
+				return "%s: the thumb is not on the stem's side of the fist" % who
+			if in_sight and seen < THUMB_SEEN:
+				return "%s: only %.0f%% of the thumb is in sight" % [who, seen * 100.0]
+			if not Rect2(0, 0, 1280, 720).encloses(frame) or (steer_deg == 0.0 and middle < FIST_PX):
+				return "%s: the fist is not in the picture (%s, its middle %.0f px above the edge)" % [who, frame, middle]
 	if worst_joint > 0.0005:
 		return "the fingers are not bent as in the walking torch hand"
 	# all the way over, a degree at a time: the wrist never breaks on the way, and the fists roll smoothly round the grips

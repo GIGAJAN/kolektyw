@@ -3,7 +3,7 @@
 # in the world. In the saddle they are hidden, and these arms stand in the WORLD instead: a child of the bike's model,
 # drawn by the main camera, so they lean, turn and glide between ticks with the bike for free.
 #   - The arms (bike_arms.gd) are the walking rig's own hand, forearm and jacket sleeve, the left one its mirror image. The
-#     fists are closed round the grips and go with the bar; each forearm points at a place that stays with the rider.
+#     fists are closed round the grips, go with the bar and roll over it with the turn; each forearm points at a place that stays with the rider.
 #   - "Front" copies the turn of the bike's bar (bike_front.gd) on every drawn frame: the torch stands on it, the arms follow it.
 #   - The torch (scenes/torch.tscn, the very object you hold when walking) lies across the bar beside the stem, lens
 #     forward; its strap of inner tube and wire is part of the bike add-ons' picture (bike_hitch_art.gd). The player's
