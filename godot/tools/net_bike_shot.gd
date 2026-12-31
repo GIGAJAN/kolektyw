@@ -3,7 +3,9 @@
 # carries a plastic bag on foot. A soft fill light hangs by the camera, ONLY in this tool, so that every place where he
 # touches the bike can be judged; in the game he is as dark as the place. A host and a guest in one process: the place's own bike is the watcher's, a second, hidden
 # one is what the rider drives, so the watcher's bike is moved only by what comes over the line.
-#   python godot/tools/quiet.py --fixed-fps 60 --resolution 1280x720 -s res://tools/net_bike_shot.gd -- <folder, full path>
+#   python godot/tools/quiet.py --rendering-method forward_plus --rendering-driver vulkan --fixed-fps 60 --resolution 1280x720 -s res://tools/net_bike_shot.gd -- <folder, full path>
+# The game draws with Forward+; without those two switches a machine with no graphics card falls back to OpenGL, which is
+# brighter and less foggy than what players see (in the cloud box also set VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json).
 # Writes <folder>/net_bike_*.png. With "cart" after the folder: only the two pictures with the scrap cart on the hook
 # (net_bike_cart_side.png, net_bike_cart_turn.png). Needs a window (not --headless). The person's save is not written.
 extends SceneTree
