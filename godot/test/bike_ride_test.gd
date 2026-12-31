@@ -2,7 +2,9 @@
 # speeds, the circle and the lean at cruise, the tight circle at walking pace, braking, the wall, getting off and on, the head;
 # and how it meets things (#1183, scripts/bike_ground.gd): squarely and at a glance, while leaning, low things and a kerb;
 # ramps it rides and one too steep, and a slanted thing it must not come to rest on (#1185).
-#   godot --headless --path godot -s res://test/bike_ride_test.gd --fixed-fps 60
+#   godot --headless --path godot -s res://test/bike_ride_test.gd --fixed-fps 60 [-- part=a | b | c | d]
+# The check on GitHub runs it in four parts side by side (part=a: checks 1-18, b: 19-21, c: 22, d: 23): in one piece it ran
+# past the runner's time limit there. Without `part` all checks run.
 # Prints the measured numbers and "BIKE RIDE OK" (exit 0) or "BIKE RIDE FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -12,6 +14,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
 
 const WALL_Z := -30.0   # the wall's face
+const FAR_Z := -2.5     # the far edge of the lying thing of check 19
 
 var _world: Node3D
 var _player: CharacterBody3D
@@ -19,10 +22,14 @@ var _head: Node3D
 var _bike: Node3D
 var _cfg: Dictionary
 var _failed := false
+var _part := ""   # "a" = checks 1-18, "b" = 19-21, "c" = 22, "d" = 23, "" = all of them
 
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://save.json")
 	Input.use_accumulated_input = false
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("part="):
+			_part = a.substr(5)
 	_run.call_deferred()
 
 func _fail(why: String) -> void:
@@ -152,10 +159,281 @@ func _circle() -> Dictionary:
 		radius += p.distance_to(mid) / pts.size()
 	return {"radius": radius, "pull": pull, "seconds": pts.size() / 60.0, "whole": absf(turned) >= TAU}
 
+# A thing lying across the way, its top `high` over the floor, `deep` along the ride, its far edge at `far`.
+func _lying(high: float, far: float, deep := 0.5) -> void:
+	_box(Vector3(0, high * 0.5, far + deep * 0.5), Vector3(6, high, deep))
+
+# Stops the rider's body `past` metres beyond the far edge of a thing `high`: ridden there over it at 1 m/s (braking or
+# coasting to a stand), or set down there by hand, lowered until it touches. Returns where it really stands.
+func _stop_past(high: float, past: float, how: String) -> float:
+	await _make()
+	_lying(high, FAR_Z)
+	await _ticks(2)
+	if how == "hand":
+		_player.global_position = Vector3(0, high + 0.05, FAR_Z - past)
+		var down := KinematicCollision3D.new()
+		if _player.test_move(_player.global_transform, Vector3.DOWN * (high + 0.1), down):
+			_player.global_position += down.get_travel()
+	else:
+		var cfg: Dictionary = _bike.get("cfg")
+		cfg["cruiseSpeed"] = 1.0
+		cfg["coastDecel"] = 1.5
+		var slowing := float(cfg["brakeDecel"] if how == "brake" else cfg["coastDecel"])
+		var aim := 0.03 + (past - 0.03) * 0.33   # (off the thing the bike drops further on than it was braked for)
+		_key(KEY_W, true)
+		for i in 600:
+			await physics_frame
+			if _player.global_position.z <= FAR_Z - aim + _speed() * _speed() / (2.0 * slowing):
+				break
+		_key(KEY_W, false)
+		_key(KEY_S, how == "brake")
+		for i in 180:
+			await physics_frame
+			if _speed() <= 0.0:
+				break
+		_key(KEY_S, false)
+		cfg.merge(_cfg, true)   # the real speeds again for what follows
+	await _ticks(30)
+	return FAR_Z - _player.global_position.z
+
+# The rider's body `before` metres short of a thing's near edge, at rest, the front wheel over or past it. So close
+# that the body would be in the thing, it is lowered onto its edge (and rolls back off it by itself).
+func _rest_before(high: float, deep: float, before: float) -> void:
+	await _make()
+	_player.global_position = Vector3(0, high + 0.05, FAR_Z + deep + before)
+	_lying(high, FAR_Z, deep)
+	await _ticks(1)
+	var down := KinematicCollision3D.new()
+	if _player.test_move(_player.global_transform, Vector3.DOWN * (high + 0.05), down):
+		_player.global_position += down.get_travel()
+	else:
+		_player.global_position.y = 0.001
+	await _ticks(30)
+
+# Rides at `v` (held by W) at a lying thing whose near edge is `ahead` metres from the body. Did the body get past it?
+func _ride_at(high: float, deep: float, v: float, ahead: float) -> bool:
+	await _make()
+	var cfg: Dictionary = _bike.get("cfg")
+	cfg["cruiseSpeed"] = v
+	cfg["coastDecel"] = 0.0
+	var far := _player.global_position.z - ahead - deep
+	_lying(high, far, deep)
+	_bike.set("speed", v)
+	_key(KEY_W, true)
+	for i in int((ahead + deep + 1.0) / v * 60.0) + 60:
+		await physics_frame
+		if _player.global_position.z < far:
+			break
+	_key(KEY_W, false)
+	return _player.global_position.z < far
+
+# Rides at `v` at a lying thing `high` too tall for the bike, W held on for 3 s after it should have stopped there.
+# What the body and the front tyre did.
+func _ride_into(high: float, deep: float, v: float, ahead: float, key := KEY_W) -> Dictionary:
+	await _make()
+	var cfg: Dictionary = _bike.get("cfg")
+	var back := key == KEY_S
+	cfg["cruiseSpeed"] = v
+	cfg["coastDecel"] = 0.0
+	if back:
+		cfg["reverseSpeed"] = v
+	var near := _player.global_position.z + (ahead if back else -ahead)
+	_lying(high, near if back else near - deep, deep)
+	await _ticks(1)
+	_bike.set("speed", -v if back else v)
+	_key(key, true)
+	var top := 0.0
+	for i in int(ahead / v * 60.0) + 180:
+		await physics_frame
+		top = maxf(top, _player.global_position.y)
+	var tyre := (_bike.get("look") as Node3D).to_global(Vector3(0.755, 0.255, 0)).z - near
+	var out := {"top": top, "speed": _speed(), "tyre": tyre, "body": _player.global_position.z - near}
+	_keys_up()
+	return out
+
+# Holds the keys for 2 s; how far the body went forward (the way of -z) in them.
+func _go(keys: Array) -> float:
+	var from := _player.global_position.z
+	for k: Key in keys:
+		_key(k, true)
+	await _ticks(120)
+	_keys_up()
+	return from - _player.global_position.z
+
+# 22. A thing's height is judged against the ground under the FRONT wheel: a low thing (8 or 12 cm, 0.5 m long) just
+# behind a high one (14 to 20 cm) must not let the bike over the high one (the drum hung on the body rose with it).
+# `rest`: "" = ridden at `v`; else at rest on the low thing ("wheel" = the front wheel on it, "body" = the rider's end).
+const LOW_DEEP := 0.5
+
+func _after_low(low: float, high: float, gap: float, v: float, rest := "") -> Dictionary:
+	await _make()
+	var cfg: Dictionary = _bike.get("cfg")
+	var low_far := -3.0
+	var near := low_far - gap
+	_lying(low, low_far, LOW_DEEP)
+	_lying(high, near - 0.5)
+	if rest.is_empty():
+		await _ticks(1)
+		cfg["cruiseSpeed"] = v
+		cfg["coastDecel"] = 0.0
+		_bike.set("speed", v)
+	else:
+		# The front tyre reaches 1.455 m ahead of the body, its axle 1.2 m.
+		var z := low_far + LOW_DEEP * 0.5 + 1.2 if rest == "wheel" else maxf(near + 1.455 + 0.03, low_far + 0.25)
+		_player.global_position = Vector3(0, low + 0.06, z)
+		var down := KinematicCollision3D.new()
+		if _player.test_move(_player.global_transform, Vector3.DOWN * (low + 0.08), down):
+			_player.global_position += down.get_travel()
+		await _ticks(30)
+	var top := 0.0
+	var nearest := 99.0
+	_key(KEY_W, true)
+	var ticks := int(4.5 / maxf(v, 1.0) * 60.0) + 120
+	var held := 0.0   # where the body was a second before the end
+	for i in ticks:
+		await physics_frame
+		top = maxf(top, _player.global_position.y)
+		nearest = minf(nearest, _player.global_position.z - near)
+		if i == ticks - 60:
+			held = _player.global_position.z
+	var tyre := (_bike.get("look") as Node3D).to_global(Vector3(0.755, 0.255, 0)).z - near
+	# (Standing with W held, the speed is what the feet have just added again: a few cm/s that move nothing.)
+	var out := {"top": top, "speed": _speed(), "moved": absf(_player.global_position.z - held), "tyre": tyre, "body": nearest}
+	_keys_up()
+	return out
+
+# Two low things, both ridden over.
+func _two_low(high: float, gap: float, v: float) -> Dictionary:
+	await _make()
+	var cfg: Dictionary = _bike.get("cfg")
+	var far := -3.0
+	_lying(high, far, LOW_DEEP)
+	_lying(high, far - gap - LOW_DEEP, LOW_DEEP)
+	await _ticks(1)
+	cfg["cruiseSpeed"] = v
+	cfg["coastDecel"] = 0.0
+	_bike.set("speed", v)
+	_key(KEY_W, true)
+	var top := 0.0
+	var end := far - gap - LOW_DEEP - 0.2
+	for i in int(9.0 / v * 60.0) + 120:
+		await physics_frame
+		top = maxf(top, _player.global_position.y)
+		if _player.global_position.z < end:
+			break
+	_keys_up()
+	return {"top": top, "past": _player.global_position.z < end}
+
+func _check_after_low() -> void:
+	var wrong: Array[String] = []
+	var tried := 0
+	for low: float in [0.08, 0.12]:
+		for high: float in [0.14, 0.16, 0.20]:
+			for gap: float in [0.3, 0.5, 0.8, 1.0, 1.5]:
+				var ways := [[1.0, ""], [3.8, ""], [5.5, ""], [0.0, "wheel"]]
+				if gap >= 0.8:
+					ways.append([0.0, "body"])   # nearer, the front wheel would stand inside the high one
+				for way: Array in ways:
+					var r := await _after_low(low, high, gap, way[0], way[1])
+					tried += 1
+					if float(r["speed"]) > 0.11 or float(r["moved"]) > 0.005 or float(r["top"]) > low + 0.02 or float(r["body"]) < 0.0 or absf(float(r["tyre"])) > 0.05:
+						wrong.append("%.0f then %.0f cm, gap %.1f, %s: speed %.2f, moved %.3f in the last second, rose %.3f, tyre %.2f, body %.2f" % [low * 100.0, high * 100.0, gap,
+								("%.1f m/s" % way[0]) if (way[1] as String).is_empty() else "rest, " + str(way[1]) + " on the low one", r["speed"], r["moved"], r["top"], r["tyre"], r["body"]])
+	var over := 0
+	var pairs := 0
+	for gap: float in [0.3, 0.5, 0.8, 1.0, 1.5]:
+		for v: float in [1.0, 3.8]:
+			var r := await _two_low(0.12, gap, v)
+			pairs += 1
+			over += int(bool(r["past"]) and float(r["top"]) <= 0.14)
+	print("22. a high thing behind a low one: stopped at it %d of %d; two 12 cm things ridden over %d of %d" % [tried - wrong.size(), tried, over, pairs])
+	if wrong.size() > 0 or over < pairs:
+		return _fail("22. %d of %d wrong: %s" % [wrong.size(), tried, "; ".join(wrong.slice(0, 8))])
+	print("22. OK: behind an 8 or 12 cm thing, a 14, 16 or 20 cm one still stops the front wheel; two 12 cm things are both ridden over")
+
+# 23. Ridden over two palings, braked just past: S backs away from every place (the nose dipped on a paling's rounded
+# edge and the drum caught the other one). And the same after a low thing in front of a wall.
+func _back_out(high: float, gap: float, past: float) -> float:
+	await _make()
+	var cfg: Dictionary = _bike.get("cfg")
+	var deep := 0.3
+	var far := -3.0 - deep
+	_lying(high, far, deep)
+	_lying(high, far - gap - deep, deep)
+	cfg["cruiseSpeed"] = 1.0
+	cfg["coastDecel"] = 1.5
+	var aim := 0.03 + (past - 0.03) * 0.33
+	_key(KEY_W, true)
+	for i in 900:
+		await physics_frame
+		if _player.global_position.z <= far - aim + _speed() * _speed() / (2.0 * float(cfg["brakeDecel"])):
+			break
+	_key(KEY_W, false)
+	_key(KEY_S, true)
+	for i in 180:
+		await physics_frame
+		if _speed() <= 0.0:
+			break
+	_key(KEY_S, false)
+	cfg.merge(_cfg, true)
+	await _ticks(30)
+	var from := _player.global_position.z
+	_key(KEY_S, true)
+	await _ticks(180)
+	_keys_up()
+	return _player.global_position.z - from
+
+func _check_between_palings() -> void:
+	var stuck: Array[String] = []
+	var tried := 0
+	for high: float in [0.12, 0.13]:
+		for gap: float in [0.5, 0.8, 1.2]:
+			for past: float in [0.03, 0.06, 0.09, 0.12, 0.16, 0.2, 0.25, 0.32, 0.4, 0.5]:
+				var back := await _back_out(high, gap, past)
+				tried += 1
+				if back < 0.5:
+					stuck.append("%.0f cm, gap %.1f, %.2f past: %.2f m" % [high * 100.0, gap, past, back])
+	# (The auditor's find: a 13 cm thing 1.45 m before a wall, met at 0.5 m/s.)
+	var walls := 0
+	for gap: float in [1.35, 1.45, 1.6]:
+		for v: float in [0.5, 2.0]:
+			await _make()
+			var cfg: Dictionary = _bike.get("cfg")
+			_lying(0.13, -4.5, 0.5)
+			_box(Vector3(0, 1.0, -4.5 - gap - 0.5), Vector3(12, 2, 1))
+			cfg["cruiseSpeed"] = v
+			cfg["coastDecel"] = 0.0
+			_bike.set("speed", v)
+			_key(KEY_W, true)
+			await _ticks(int((6.0 / v + 2.0) * 60))
+			_keys_up()
+			cfg.merge(_cfg, true)
+			await _ticks(30)
+			var from := _player.global_position.z
+			_key(KEY_S, true)
+			await _ticks(240)
+			_keys_up()
+			walls += 1
+			if _player.global_position.z - from < 1.0:
+				stuck.append("wall %.2f behind a 13 cm thing, %.1f m/s: %.2f m" % [gap, v, _player.global_position.z - from])
+	print("23. between two palings and before a wall: S backs away %d of %d" % [tried + walls - stuck.size(), tried + walls])
+	if stuck.size() > 0:
+		return _fail("23. S held, stuck %d times: %s" % [stuck.size(), "; ".join(stuck.slice(0, 8))])
+	print("23. OK: stopped past two 12 or 13 cm palings, or at a wall behind one, S backs away from every place")
+
 func _run() -> void:
 	root.get_node("Places").autostart = false
 	root.get_node("GameState").reset_state()
 	_cfg = GameData.load_data("bike")["BIKE"]
+	if _part == "b":
+		await _low_things()
+		return _done()
+	if _part == "c":
+		await _check_after_low()
+		return _done()
+	if _part == "d":
+		await _check_between_palings()
+		return _done()
 	var cruise := float(_cfg["cruiseSpeed"])
 	var sprint := float(_cfg["sprintSpeed"])
 	var pull_max := float(_cfg["maxLateralAccel"])
@@ -571,7 +849,110 @@ func _run() -> void:
 		return _fail("18. pocket: stopped at z %.2f, S backed %.2f m (the stump is 0.25 m behind), W + bar away for 5 s: %.2f m away (at least 2), %d ticks turning on the spot, the rider inside something on %d ticks" % [
 				nose_at.z, went_back, got_away, turned_on_spot, in_thing])
 	print("18. OK: a pocket (wall ahead, a stump 0.25 m behind, a wall on the right): S backs %.2f m and no further; W with the bar turned away: the bike turns on the spot for %d ticks and rides off, %.2f m away after 5 s, the rider never inside anything" % [went_back, turned_on_spot, got_away])
+
+	if _part != "a":
+		await _low_things()
+		if not _failed:
+			await _check_after_low()
+		if not _failed:
+			await _check_between_palings()
+	_done()
+
+func _done() -> void:
 	_keys_up()
 	if not _failed:
 		print("BIKE RIDE OK")
 		quit(0)
+
+# Checks 19-21: one low thing (hundreds of rides; 22 and 23, two things in a row, are parts c and d).
+func _low_things() -> void:
+	# 19. Stopped just past a lying thing (the body 3-25 cm beyond its far edge, resting on it or on the floor): W goes on,
+	# with A or D too, and S goes back. (It froze there: only S moved it.)
+	var all_stuck := 0
+	var short_of := 0
+	for high: float in [0.05, 0.08, 0.12]:
+		var ways := [[KEY_W]] + ([[KEY_W, KEY_A], [KEY_W, KEY_D]] if high == 0.08 else []) + [[KEY_S]]
+		var stuck: Array[int] = []
+		var at_min := 9.0
+		var at_max := -9.0
+		for keys: Array in ways:
+			var n := 0
+			for i in 30:
+				var how: String = ["brake", "coast", "hand"][i % 3]
+				var at := await _stop_past(high, 0.03 + 0.22 * i / 29.0, how)
+				short_of += int(at < 0.0)
+				at_min = minf(at_min, at)
+				at_max = maxf(at_max, at)
+				var went := await _go(keys)
+				n += int(went > -0.3 if keys == [KEY_S] else went < 0.5)
+			stuck.append(n)
+			all_stuck += n
+		print("19. a %.0f cm thing, stopped %.3f..%.3f m past it, 30 places each: stuck with %s" % [
+				high * 100.0, at_min, at_max, "W %d, W+A %d, W+D %d, S %d" % stuck if stuck.size() == 4 else "W %d, S %d" % stuck])
+	if all_stuck > 0 or short_of > 0:
+		return _fail("19. stuck past a lying thing %d times; %d places never got past it" % [all_stuck, short_of])
+	print("19. OK: stopped past a 5, 8 or 12 cm thing: W (and W with a turn) goes on and S goes back from every place")
+
+	# 20. Starting close to a lying paling (12 and 13 cm, 0.5 m), the front wheel already over or past it: W takes the
+	# bike over from every place, and so does an approach at any speed from 0.15 m/s up.
+	var short := 0
+	for high: float in [0.12, 0.13]:
+		var stayed: Array[String] = []
+		for i in 30:
+			var before := 0.05 + 0.9 * i / 29.0
+			await _rest_before(high, 0.5, before)
+			_key(KEY_W, true)
+			await _ticks(180)
+			_key(KEY_W, false)
+			if _player.global_position.z > FAR_Z:
+				stayed.append("%.2f" % before)
+		var slow: Array[String] = []
+		# (A crawl too: there the bike hangs on the paling's edge for many ticks, and only that shows a lost start.)
+		for v: float in [0.15, 0.3]:
+			for i in 2:
+				if not await _ride_at(high, 0.5, v, 1.6 + 0.137 * i):
+					slow.append("%.2f m/s from %.2f" % [v, 1.6 + 0.137 * i])
+		for v: float in [0.5, 1.0, 2.0, 3.0, 4.0, 5.5]:
+			for i in 5:
+				if not await _ride_at(high, 0.5, v, 2.0 + 0.137 * i):
+					slow.append("%.1f m/s from %.2f" % [v, 2.0 + 0.137 * i])
+		# And with the body's round foot on the far edge, the thing just left behind: there the start is lost if the
+		# tyre is pressed down harder than the speed allows.
+		var hung: Array[String] = []
+		for i in 11:
+			var past := 0.2 + 0.01 * i
+			await _stop_past(high, past, "hand")
+			if await _go([KEY_W]) < 0.5:
+				hung.append("%.2f" % past)
+		if not hung.is_empty():
+			print("20. a %.0f cm paling: W did not go on from %s m past it" % [high * 100.0, ", ".join(hung)])
+		short += stayed.size() + slow.size() + hung.size()
+		print("20. a %.0f cm paling: from rest 0.05..0.95 m before it, did not get over: %d/30 [%s]; approaches at 0.15..5.5 m/s that stopped: %d/34 [%s]" % [
+				high * 100.0, stayed.size(), ", ".join(stayed), slow.size(), ", ".join(slow)])
+	if short > 0:
+		return _fail("20. stopped by a 12 or 13 cm paling %d times" % short)
+	print("20. OK: a 12 or 13 cm paling is ridden over from rest close to it and at 0.15 m/s and up")
+
+	# 21. The limit: a thing of rollOverM (13 cm) is ridden over, one a centimetre higher stops the front wheel at it,
+	# with no hop and no climbing onto it bit by bit, W held on. Backing up, the same goes for the rider's end.
+	var limit_h := float(_cfg["rollOverM"])
+	var wrong: Array[String] = []
+	for deep: float in [0.03, 0.5]:
+		for v: float in [1.0, 3.8, 5.5]:
+			for i in 3:
+				var ahead := 2.0 + 0.137 * i
+				if not await _ride_at(limit_h, deep, v, ahead):
+					wrong.append("%.0f cm (%.2f deep) at %.1f m/s from %.2f: did not get over" % [limit_h * 100.0, deep, v, ahead])
+				var r := await _ride_into(limit_h + 0.01, deep, v, ahead)
+				if float(r["speed"]) != 0.0 or float(r["top"]) > 0.02 or absf(float(r["tyre"])) > 0.05:
+					wrong.append("%.0f cm (%.2f deep) at %.1f m/s from %.2f: speed %.2f, rose %.3f m, tyre %.3f m from it" % [(limit_h + 0.01) * 100.0, deep, v, ahead, r["speed"], r["top"], r["tyre"]])
+	var backed: Array[float] = []
+	for v: float in [0.3, 0.8]:
+		for i in 3:
+			var r := await _ride_into(limit_h + 0.01, 0.5, v, 0.8 + 0.137 * i, KEY_S)
+			backed.append(float(r["body"]))
+			if float(r["top"]) > 0.02:
+				wrong.append("backing at %.1f m/s into %.0f cm: rose %.3f m" % [v, (limit_h + 0.01) * 100.0, r["top"]])
+	if wrong.size() > 0:
+		return _fail("21. the %.0f cm limit: %d wrong: %s" % [limit_h * 100.0, wrong.size(), "; ".join(wrong)])
+	print("21. OK: %.0f cm is ridden over at 1, 3.8 and 5.5 m/s, %.0f cm stops the front wheel there (rose at most 2 cm), and the rider backing into it stays on the ground" % [limit_h * 100.0, (limit_h + 0.01) * 100.0])

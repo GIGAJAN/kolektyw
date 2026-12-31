@@ -25,8 +25,8 @@ def pick(agent, text):
                 and agent not in LOOK_AGENTS and not re.search(HIGH, first)):
             return "medium", "Effort: high ignored: no hard topic in the task line"
         return level, "brief says so"
-    if agent == "zlomiarz-plan":
-        return "medium", "planning drafts need medium"
+    if agent in ("zlomiarz-plan", "zlomiarz-audit"):
+        return "medium", "planning drafts and audits need medium"
     if agent in CHEAP_AGENTS:
         return "low", f"{agent} is a cheap agent"
     # Only the task line counts: briefs mention colliders etc. as pointers.
