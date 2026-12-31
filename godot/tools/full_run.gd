@@ -1083,10 +1083,13 @@ func _seg_finale() -> void:
 	if await d.use(lever, 1.5, 3.0):
 		log.note("lever pulled: '%s'" % lever.get("prompt_text") if is_instance_valid(lever) else "lever pulled")
 		log.skip(60)
-		for i in 90:
+		# The film (#867) ends under the lean-to and you play on: wait for it to come and to go, watching it to the end.
+		var film := false
+		for i in 240:
 			await d.wait(1.0)
-			var menu := root.get_node("Menu")
-			if str(menu.get("_mode")) == "title":
+			var running: bool = d.place.has_node("Ending")
+			film = film or running
+			if film and not running:
 				over = true
 				break
 		_state("after the ending")
