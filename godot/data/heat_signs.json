@@ -43,7 +43,7 @@
     "day": {"spots": [[14.4, -29.8], [-38.3, -8.4], [36.7, 11.1], [-19.8, -29.8]], "far_m": 22.0, "stay": 40.0, "away": 55.0},
     "car": {"at": [10.3, 55.8], "yaw": 28.0, "sink": -0.05, "tilt": [0.6, -1.4], "lamps": {"at": [[-0.54, 0.557, -2.0], [0.535, 0.564, -2.0]], "size": 0.42, "weak": 0.25, "far": [10.0, 34.0, 2.3]}},
     "dog": {"every": [14.0, 32.0], "first": 4.0, "volume": 0.5, "unit": 9.0, "from": [[-38.0, -30.0], [42.0, -12.0], [-40.0, 30.0], [20.0, -36.0]]},
-    "note": {"at": [0.52, 1.38, 22.42], "size": [0.32, 0.245], "say": "„Działkowcy! Dym z waszych pieców widać z osiedla. Obcy na działkach będą zgłaszani. Zarząd”"},
+    "note": {"at": [3.95, 1.38, 22.42], "size": [0.32, 0.245], "say": "„Działkowcy! Dym z waszych pieców widać z osiedla. Obcy na działkach będą zgłaszani. Zarząd”"},
     "say": ["", "Ktoś chodzi za siatką.", "Na bramie wisi kartka.", "Ktoś stoi na drodze. Milicja?"],
     "sayCalm": "Za siatką znowu cisza.",
     "raid": {

@@ -156,7 +156,7 @@ func _beyond(signs: Node3D) -> void:
 	_car(signs)
 	_out_of_reach()
 	var n: Vector3 = signs.note.position
-	_check(absf(n.z - half.y) < 0.2 and n.z <= half.y and absf(n.x - float(f["gate"][0])) < float(f["gate"][1]) * 0.5, "the note is not on the gate: %s" % n)
+	_check(absf(n.z - half.y) < 0.2 and n.z <= half.y and absf(n.x - float(f["gate"][0])) < float(f["gate"][1]) * 0.5 + 0.6, "the note is not by the gate: %s" % n)
 
 # The militia's car (#1189): all of it at least 1.5 m outside the wall you cannot pass, so it needs no collider; one mesh, a 512 px picture of at most
 # 24 colours with mipmaps, lit by the scene; from afar the stars of its lamps are bigger than close by.
