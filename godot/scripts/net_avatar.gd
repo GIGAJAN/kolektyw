@@ -6,6 +6,7 @@ class_name NetAvatar
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
+const RIDING_NAME_Y := 2.2  # his head is higher in the saddle
 const FRIEND_LAYER := 4   # physics layer 4: only the local player's mask has it, so guards' rays and the navmesh ignore friends
 ## Name colour by colour index: brass, good green, fire orange (the same three as in the JS game).
 const NAME_COLOURS := [Palette.BRASS, Palette.GOOD_GREEN, Palette.FIRE]
@@ -15,6 +16,7 @@ var display_name := ""
 var place := ""          # the place he reported last
 var in_my_place := false # set by NetAvatars each frame
 var figure: BumFigure
+var riding := false      # on the folding bike (bike_remote.gd sets it): seated, no walking legs, the name higher up
 
 var _cfg: Dictionary
 var _boost: Dictionary   # net.json BOOST: box half width and top heights (standing / crouching)
@@ -72,12 +74,19 @@ func apply_pose(new_place: String, pos: Vector3, yaw: float, crouch: bool) -> vo
 	_target = pos
 	_yaw = yaw
 	_age = 0.0
-	figure.set_crouched(crouch)
+	figure.set_crouched(crouch and not riding)
 	if not _have_pose:
 		_have_pose = true
 		position = pos
 		rotation.y = yaw
 		figure.snap()
+
+## On or off the folding bike. The box stays where his feet are.
+func set_riding(on: bool) -> void:
+	riding = on
+	figure.set_riding(on)
+	if not on:
+		figure.transform = Transform3D.IDENTITY   # no lean left over
 
 func is_lost() -> bool:
 	return _age > float(_cfg["forgetAfter"])
@@ -100,7 +109,7 @@ func _process(delta: float) -> void:
 	# His walking speed is what we see him cover: the legs follow it.
 	var flat := Vector2(position.x - before.x, position.z - before.z).length() / maxf(delta, 0.0001)
 	_speed = lerpf(_speed, flat, 1.0 - exp(-8.0 * delta))
-	figure.set_speed(_speed if _speed > 0.15 else 0.0)
+	figure.set_speed(_speed if _speed > 0.15 and not riding else 0.0)
 	var crouched := figure.is_crouch_goal()
 	_top = lerpf(_top, float(_boost["crouchTop"] if crouched else _boost["standTop"]), 1.0 - exp(-12.0 * delta))
 	(_shape.shape as BoxShape3D).size.y = _top
@@ -114,7 +123,8 @@ func _process(delta: float) -> void:
 	# Never trap me: if he walked into me and my feet are low (I am not climbing onto him), he is empty this frame.
 	if not _shape.disabled and _overlaps_my_feet():
 		_shape.disabled = true
-	_label.position.y = lerpf(_label.position.y, 1.55 if crouched else 2.05, 1.0 - exp(-10.0 * delta))
+	var name_y := RIDING_NAME_Y if riding else (1.55 if crouched else 2.05)
+	_label.position.y = lerpf(_label.position.y, name_y, 1.0 - exp(-10.0 * delta))
 
 # True when my body already overlaps his box sideways and my feet are well below his top (he walked into me).
 func _overlaps_my_feet() -> bool:

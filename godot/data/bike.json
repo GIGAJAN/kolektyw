@@ -253,6 +253,15 @@
     "fillRangeM": 1.1,
     "_fill": "A weak warm light that touches only the arms and the torch (the walking hands have one too): where it hangs, how strong, how far."
   },
+  "net": {
+    "_comment": "The bike a friend rides, on the others' screens (#1186, scripts/bike_remote.gd): all of it is measured from the way his figure moves. Test: test/net_bike_seat_test.gd.",
+    "ease": 8.0,
+    "_ease": "Per second: how fast the measured speed and turn rate follow the figure; the lean comes from the two.",
+    "stillSpeed": 0.3,
+    "_stillSpeed": "m/s: slower than this the friend's bike stands upright and its cranks are still.",
+    "settleS": 0.4,
+    "_settleS": "Seconds after he gets on in which the figure is still gliding into the saddle: no lean, no wheels."
+  },
   "WHEELS": {
     "_comment": "What turns on the bike you ride (#1178, scripts/bike_front.gd, wheel_spin.gd). The wheels turn by the ground that passes under them over their radius (0.255 m, from the model). Test: test/wheel_spin_test.gd.",
     "metresPerCrankTurn": 4.5,

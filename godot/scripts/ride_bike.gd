@@ -5,7 +5,8 @@
 # so the faster you go the gentler it turns, and the lean is what that turn needs: atan(speed * turn rate / 9.81).
 # After each move the speed is read back from the ground really covered, so a wall stops the bike.
 # The mouse turns the head only. E when slow enough stands you beside it and the bike is a solid thing again, where it stopped.
-# Numbers: data/bike.json. Test: test/bike_ride_test.gd. Not here yet: sound, noise, friends seeing it, luggage, falls.
+# In a room with friends (#1186): they see it ridden, bike_remote.gd and net_bike.gd.
+# Numbers: data/bike.json. Test: test/bike_ride_test.gd. Not here yet: sound, noise, luggage, falls.
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -16,6 +17,7 @@ const BikeTow := preload("res://scripts/bike_tow.gd")
 const BikeHands := preload("res://scripts/bike_hands.gd")
 const BikeGround := preload("res://scripts/bike_ground.gd")
 const LookBack := preload("res://scripts/bike_look_back.gd")
+const BikeRemote := preload("res://scripts/bike_remote.gd")
 const MenuKeys := preload("res://scripts/menu_keys.gd")
 
 const GROUP := "ride_bike"
@@ -34,6 +36,8 @@ var hands: Node3D = null    # both hands on the bar and the torch strapped to it
 var tow: RefCounted = null  # the scrap cart on the hook (#1179, bike_tow.gd); null = none
 var ground: RefCounted = null   # walls, low obstacles, the floor while ridden (#1183, bike_ground.gd)
 var look_back := LookBack.new()  # the look over the shoulder (#1185, bike_look_back.gd)
+var remote: Node3D = null   # the room's side of it: friends see me ride, I see them (#1186, bike_remote.gd)
+var net_bike: Node = null   # tests: the NetBike to use (net_bike.gd shared)
 var view_drop := 0.0        # metres the view and the bike's model still lag behind a step of the body (eased away)
 var speed := 0.0            # m/s along where the bike points; minus = pushed back with the feet
 var steer := 0.0            # radians the bar is turned, plus = left
@@ -105,6 +109,10 @@ func _ready() -> void:
 	seat.set_meta(BikeTow.HITCH_META, true)   # the cart lets hands on its handle use this (scrap_cart.gd may_use)
 	add_child(seat)
 	seat.used.connect(_on_used)
+	remote = BikeRemote.new()
+	remote.name = "BikeRemote"
+	remote.set("ride", self)
+	add_child(remote)
 	process_priority = -1   # before the player's _process: it copies the camera to the hands' camera, so the head must be set by then
 	set_process(false)
 
@@ -138,7 +146,7 @@ func ahead() -> Vector3:
 	return Vector3(way.x, 0.0, way.z).normalized()
 
 func hitch(cart: CharacterBody3D, player: CharacterBody3D) -> bool:
-	if rider != null or tow != null or cart == null:
+	if rider != null or tow != null or cart == null or int(remote.get("rider")) != 0:
 		return false
 	tow = BikeTow.hitch(self, cart, player)
 	_quiet_until = Engine.get_physics_frames() + _quiet_ticks()   # the same E must not sit you on the bike
@@ -156,6 +164,8 @@ func mount(player: Node3D) -> bool:
 	var body := player as CharacterBody3D
 	if body == null or rider != null or body.get("hands_free") == false or body.get("ladder_active") == true:
 		return false
+	if int(remote.get("rider")) != 0:
+		return false   # a friend is on it
 	_head = body.get_node_or_null("Head") as Node3D
 	if _head == null:
 		return false
@@ -221,6 +231,7 @@ func mount(player: Node3D) -> bool:
 	pose_view(0.0)
 	set_process(true)
 	_note(String(cfg["text"]["riding"]).format({"look": MenuKeys.key_name("crouch_hold")}))
+	remote.call("got_on", at)
 	return true
 
 # Off the bike: beside it, on the left as people do, else on the right. `forced` (a guard has you): even with no room.
@@ -244,17 +255,12 @@ func dismount(forced := false) -> bool:
 			tow.ride(body, true)
 		_note(String(cfg["text"]["noRoom"]))
 		return false
-	var size := RaidVehicle.size("bike")
 	var ahead := -body.global_basis.z
 	var at := Transform3D(Basis(Vector3.UP, body.rotation.y + QUARTER), body.global_position + ahead * float(cfg["seatBackM"]))
 	if is_instance_valid(hands):
 		hands.call("take_off")
 	look.reparent(_look_home, false)
-	look.global_transform = at
-	_dress(false)
-	solid.global_transform = at * Transform3D(Basis.IDENTITY, Vector3.UP * size.y * 0.5)
-	_solid_shape().disabled = false
-	global_transform = at
+	stand_at(at)
 	seat.reparent(self, false)
 	seat.transform = Transform3D.IDENTITY
 	seat.prompt_text = String(cfg["text"]["mount"])
@@ -275,7 +281,22 @@ func dismount(forced := false) -> bool:
 	lean = 0.0
 	_quiet_until = Engine.get_physics_frames() + _quiet_ticks()
 	set_process(false)
+	remote.call("got_off", at)
 	return true
+
+# The bike on its stand at `at`, solid: where a rider has left it, this computer's or a friend's.
+func stand_at(at: Transform3D) -> void:
+	look.global_transform = at
+	_dress(false)
+	solid.global_transform = at * Transform3D(Basis.IDENTITY, Vector3.UP * RaidVehicle.size("bike").y * 0.5)
+	_solid_shape().disabled = false
+	global_transform = at
+
+# The place is left while I ride: for friends the bike stays where I last was.
+func _exit_tree() -> void:
+	if rider != null:
+		var ahead := Vector3.FORWARD.rotated(Vector3.UP, _now_yaw)
+		remote.call("got_off", Transform3D(Basis(Vector3.UP, _now_yaw + QUARTER), _now_at + ahead * float(cfg["seatBackM"])))
 
 # Free air all the way to the spot, and ground under it.
 func _can_stand(body: CharacterBody3D, motion: Vector3) -> bool:

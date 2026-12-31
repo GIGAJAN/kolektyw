@@ -7,6 +7,7 @@
 #   var f := BumFigure.create(jacket_colour, look_seed)   # same seed = same man; other seeds vary the details
 #   f.set_crouched(true)       # eases into a crouch (snap() jumps there at once)
 #   f.set_speed(1.8)           # m/s: drives the shuffling walk
+#   f.set_riding(true)         # sits on the folding bike: the figure's origin is the rider's body (ride_bike.gd)
 #   f.head_height()            # world height of the head, for the name label and for tests
 #
 # Faces -Z (Godot's forward), like the guards: the model is built in the JS frame (+Z forward) and turned
@@ -16,6 +17,8 @@ class_name BumFigure
 extends Node3D
 
 const G := preload("res://scripts/npc/guard_gfx.gd")
+const Bike := preload("res://scripts/folding_bike.gd")
+const GameData := preload("res://scripts/game_data.gd")
 
 const HIP_Y := 0.80
 const LEG_LEN := 0.76
@@ -33,6 +36,15 @@ const CROUCH_KNEE := 1.7
 const CROUCH_UPPER := 0.55
 const CROUCH_EASE := 9.0     # how fast the crouch weight follows its goal (per second)
 
+# Seated on the folding bike, in the bike's own space (folding_bike.gd: +X forward, y up, +Z the rider's right).
+const RIDE_HIP := Vector3(-0.30, 0.95, 0.0)     # the hip joints, just above the leather of the saddle
+const RIDE_GRIP := Vector3(0.173, 1.02, 0.25)   # the middle of a grip of the bar (the left one is its mirror)
+const RIDE_CRANK := 0.15                        # the crank, from the bottom bracket to the pedal
+const RIDE_CRANK_DEG := -35.0                   # the right one forward and down, as the parked bike's are built
+const RIDE_PEDAL_Z := 0.135
+const RIDE_ANKLE := Vector3(-0.05, 0.125, 0.0)  # from the middle of a pedal to the ankle: the ball of the foot on it
+const RIDE_UPPER := 0.20                        # the trunk tipped to the bar
+
 ## Skin pairs (face, shade) by seed: the guards' three skins, nothing new.
 const SKINS := [
 	[Palette.GUARD_SKIN_DRIED, Palette.GUARD_SKIN_DRIED_SHADE],
@@ -44,6 +56,7 @@ var parts := {}
 var _crouch_goal := 0.0
 var _crouch := 0.0
 var _speed := 0.0
+var _riding := false
 var _phase := 0.0
 var _t := 0.0
 var _model: Node3D
@@ -63,6 +76,24 @@ func is_crouch_goal() -> bool:
 ## Walking speed in m/s (0 = standing): the legs swing and the body bobs by it.
 func set_speed(mps: float) -> void:
 	_speed = mps
+
+## In the saddle of the folding bike: hips on it, feet at the pedals, hands on the bar, nothing swings.
+## The legs do not follow the turning cranks yet (a polished rider is a later art task).
+func set_riding(on: bool) -> void:
+	if on == _riding:
+		return
+	_riding = on
+	_speed = 0.0
+	(parts["body"] as Node3D).transform = Transform3D.IDENTITY
+	for limb: String in ["legL", "legR", "armL", "armR"]:
+		(parts[limb] as Node3D).rotation = Vector3.ZERO
+	if on:
+		_crouch_goal = 0.0
+		_crouch = 0.0
+	_apply()
+
+func is_riding() -> bool:
+	return _riding
 
 ## Jumps to the goal crouch weight now (no easing): for a figure that has just appeared, and for tests.
 func snap() -> void:
@@ -84,6 +115,9 @@ func _process(delta: float) -> void:
 # --- pose -------------------------------------------------------------------------------------------
 
 func _apply() -> void:
+	if _riding:
+		_apply_riding()
+		return
 	var c := _crouch
 	var walk := clampf(_speed / 1.8, 0.0, 1.6) * (1.0 - c * 0.45)
 	var s := sin(_phase)
@@ -112,6 +146,35 @@ func _apply() -> void:
 	(parts["armR"] as Node3D).rotation.x = s * 0.30 * walk - c * 0.55
 	(parts["head"] as Node3D).rotation.x = 0.26 - c * 0.45 + sin(_t * 0.8) * 0.02
 	(parts["head"] as Node3D).rotation.z = sin(_t * 1.1 - 0.6) * 0.04
+
+# A point of the bike in the model's space (+Z forward, +X the rider's LEFT): the figure's origin is the rider's body,
+# which is seatBackM behind the middle of the bike (bike.json).
+static func _on_bike(at: Vector3) -> Vector3:
+	return Vector3(-at.z, at.y, at.x + float(GameData.load_data("bike")["BIKE"]["seatBackM"]))
+
+# Legs by the two bones reaching from the hip to the pedal (knee forward), arms aimed from the shoulder at the grips.
+func _apply_riding() -> void:
+	var half := LEG_LEN / 2.0
+	var body := parts["body"] as Node3D
+	var hip := _on_bike(RIDE_HIP)
+	body.position = hip - Vector3(0.0, HIP_Y, 0.0)
+	var upper := parts["upper"] as Node3D
+	upper.rotation.x = RIDE_UPPER
+	var crank := Vector3(cos(deg_to_rad(RIDE_CRANK_DEG)), sin(deg_to_rad(RIDE_CRANK_DEG)), 0.0) * RIDE_CRANK
+	for side: float in [-1.0, 1.0]:   # -1 ("L" in the model) is the rider's right: the forward pedal
+		var tag := "L" if side < 0.0 else "R"
+		var pedal := Bike.BB - crank * side + Vector3(0.0, 0.0, -side * RIDE_PEDAL_Z)
+		var reach := _on_bike(pedal + RIDE_ANKLE) - hip
+		var toward := atan2(reach.z, -reach.y)
+		var bend := acos(clampf(Vector2(reach.z, reach.y).length() / (half * 2.0), 0.0, 1.0))
+		(parts["leg" + tag] as Node3D).rotation.x = -(toward + bend)
+		(parts["knee" + tag] as Node3D).rotation.x = bend * 2.0
+		(parts["foot" + tag] as Node3D).rotation.x = toward - bend   # the boot flat on the pedal
+		var arm := parts["arm" + tag] as Node3D
+		var trunk := arm.get_parent() as Node3D
+		var grip := (body.transform * upper.transform * trunk.transform).affine_inverse() * _on_bike(RIDE_GRIP * Vector3(1.0, 1.0, -side))
+		arm.basis = Basis(Quaternion(Vector3.DOWN, (grip - arm.position).normalized()))
+	(parts["head"] as Node3D).rotation = Vector3(-0.05, 0.0, 0.0)   # up and looking where he rides
 
 # --- build ------------------------------------------------------------------------------------------
 
