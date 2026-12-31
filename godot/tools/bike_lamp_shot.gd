@@ -3,7 +3,7 @@
 # so that nothing but the light differs between the pictures:
 #   python godot/tools/quiet.py --rendering-method forward_plus --fixed-fps 60 --resolution 1280x720 -s res://tools/bike_lamp_shot.gd -- <folder, full path>
 # Writes <folder>/bike_lamp_rest.png, _slow.png, _fast.png (hand torch off), _rest_torch.png, _slow_torch.png, _both.png
-# (the same with the torch on), _slow_a.png, _b, _c (a few frames apart: the flicker) and _model.png (the parked bike's
+# (the same with the torch on), _slow_a.png, _b, _c (the darkest, the typical and the brightest of the slow samples: the flicker) and _model.png (the parked bike's
 # dynamo and lamp close up from outside: a white lamp at the camera for this picture only, and the lamp made to glow
 # as at full speed so that its glass can be judged). Prints the mean luminance (0..255) of PATCH in each, and the
 # ratios the lamp was tuned by. Needs a window. The person's save is not written.
@@ -13,7 +13,7 @@ const START := Vector3(1.9, 0.02, 21.0)   # on the main path just inside the gat
 const PATCH := Rect2i(540, 434, 200, 60)   # of a 1280 x 720 picture: the path about 3 m ahead of the front wheel
 const SLOW := 2.5
 const FAST := 5.5
-const SLOW_SAMPLES := 9     # the light wavers when slow: one frame says little, so the mean of these counts
+const SLOW_SAMPLES := 15    # the light wavers when slow: one frame says little, so the mean of these counts
 const SAMPLE_EVERY := 7     # frames
 
 func _initialize() -> void:
@@ -88,8 +88,10 @@ func _measure(folder: String, lamp: Node, torch_on: bool) -> Array:
 			typical = i
 	(pics[typical] as Image).save_png(folder + "/bike_lamp_slow%s.png" % tail)
 	if not torch_on:
+		# the flicker's proof: the darkest, the typical and the brightest of the samples
+		var picks := [lumas.find(lumas.min()), typical, lumas.find(lumas.max())]
 		for i in 3:
-			(pics[i] as Image).save_png(folder + "/bike_lamp_slow_%s.png" % ["a", "b", "c"][i])
+			(pics[picks[i]] as Image).save_png(folder + "/bike_lamp_slow_%s.png" % ["a", "b", "c"][i])
 	print("| slow%s: mean of %d = %.2f, from %.2f to %.2f; the picture is number %d" % [said, SLOW_SAMPLES, mean, lumas.min(), lumas.max(), typical])
 	await _feed(lamp, FAST, 30)
 	img = await _grab()

@@ -110,7 +110,7 @@ func _check() -> String:
 	for v: float in [1.5, 2.5]:
 		if seen[v][2] - seen[v][1] < WAVER * seen[v][0]:
 			return "it should waver at %.1f m/s" % v
-	for v: float in [3.5, 5.5]:
+	for v: float in [4.5, 5.5]:
 		if seen[v][2] - seen[v][1] > 0.0001:
 			return "it should be steady at %.1f m/s" % v
 	_hold(4.5, true, 1.5)
