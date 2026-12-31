@@ -4,12 +4,14 @@
 # touches the bike can be judged; in the game he is as dark as the place. A host and a guest in one process: the place's own bike is the watcher's, a second, hidden
 # one is what the rider drives, so the watcher's bike is moved only by what comes over the line.
 #   python godot/tools/quiet.py --fixed-fps 60 --resolution 1280x720 -s res://tools/net_bike_shot.gd -- <folder, full path>
-# Writes <folder>/net_bike_*.png. Needs a window (not --headless). The person's save is not written.
+# Writes <folder>/net_bike_*.png. With "cart" after the folder: only the two pictures with the scrap cart on the hook
+# (net_bike_cart_side.png, net_bike_cart_turn.png). Needs a window (not --headless). The person's save is not written.
 extends SceneTree
 
 const NetScript := preload("res://scripts/net.gd")
 const GameStateScript := preload("res://scripts/save_state.gd")
 const RideBike := preload("res://scripts/ride_bike.gd")
+const Cart := preload("res://scripts/scrap_cart.gd")
 const FILL := 1.6
 const BAG_SEED := 2 * 7919 + 1   # as net_avatar.gd dresses the second friend: he carries the bag on foot
 const START := Vector3(1.9, 0.02, 21.0)   # on the main path just inside the gate, looking north along it
@@ -46,10 +48,10 @@ func _make(label: String) -> Node:
 	return n
 
 # From the friend's figure: `off` = metres to its right (minus = left), up, ahead of it.
-func _shoot(figure: Node3D, off: Vector3, path: String) -> void:
+func _shoot(figure: Node3D, off: Vector3, path: String, aim := 0.55) -> void:
 	var ahead := Vector3.FORWARD.rotated(Vector3.UP, figure.rotation.y)
 	var right := ahead.cross(Vector3.UP)
-	var middle := figure.global_position + ahead * 0.55 + Vector3.UP * 1.12
+	var middle := figure.global_position + ahead * aim + Vector3.UP * (1.12 if aim > 0.0 else 0.7)
 	_cam.global_position = figure.global_position + ahead * off.z + right * off.x + Vector3.UP * off.y
 	_cam.look_at(middle)
 	_cam.make_current()
@@ -86,6 +88,9 @@ func _run() -> void:
 	var ridden := RideBike.stand(scene, (seen.get("look") as Node3D).global_transform)
 	ridden.set("net_bike", host.bike)
 	host.get_node("NetView").send_local = true
+	var with_cart := OS.get_cmdline_user_args().has("cart")
+	if with_cart:
+		await _hitch(scene, player, seen, ridden, host, guest)
 	if not ridden.call("mount", player):
 		print("SHOT FAIL: could not get on")
 		quit(1)
@@ -109,6 +114,12 @@ func _run() -> void:
 	_cam.add_child(fill)
 	fill.position = Vector3(0.8, 0.9, 0.0)
 	var remote: Node = seen.get("remote")
+	if with_cart:
+		await _cart_shots(figure, folder)
+		guest.leave()
+		host.leave()
+		quit(0)
+		return
 	Input.action_press("move_forward")
 	await _frames(200)
 	Input.action_release("move_forward")
@@ -156,3 +167,54 @@ func _run() -> void:
 	guest.leave()
 	host.leave()
 	quit(0)
+
+# The rider takes a cart of his own and hooks it on, at the start; the watcher gets his own copy of it from the room.
+# Two computers in one world: the watcher's cart is no solid thing here, the rider's is not seen.
+func _hitch(scene: Node, player: CharacterBody3D, seen: Node3D, ridden: Node3D, host: Node, guest: Node) -> void:
+	var at := Transform3D(Basis(Vector3.UP, PI / 2.0), START + Vector3.FORWARD * 3.0)
+	for bike: Node3D in [seen, ridden]:
+		bike.call("stand_at", at)
+	(seen.call("_solid_shape") as CollisionShape3D).disabled = true
+	var carts := []
+	for net: Node in [host, guest]:
+		var cart := Cart.placed("plots") as CharacterBody3D
+		cart.set("net_loot", net.loot)
+		cart.set("gs_node", net.state_sync.gs)
+		net.state_sync.gs.state["cart"] = {}
+		cart.set("spot_override", {"pos": [at.origin.x, 0.02, at.origin.z + 2.3], "yawDeg": 0.0})
+		scene.add_child(cart)
+		carts.append(cart)
+	var driven: CharacterBody3D = carts[0]
+	(carts[1] as CharacterBody3D).collision_layer = 0
+	driven.visible = false
+	(driven.get("_load_view") as Node3D).visible = false
+	await _frames(20)
+	player.global_position = driven.call("handle_spot")
+	player.rotation.y = 0.0
+	await _frames(10)
+	driven.call("_on_handle")
+	await _frames(10)
+	ridden.call("_on_used")
+	await _frames(30)
+	if driven.get("hitch") != ridden or (carts[1] as Node).get("hitch") != seen:
+		print("SHOT FAIL: not hitched (%s / %s, %s)" % [driven.get("hitch"), (carts[1] as Node).get("hitch"), ridden.get("last_note")])
+		quit(1)
+
+# From the side while he rides straight (whichever side nothing stands on), and from behind and above in a turn.
+func _cart_shots(figure: Node3D, folder: String) -> void:
+	Input.action_press("move_forward")
+	await _frames(230)   # the riding hint has faded by now
+	var side := 3.8
+	var ahead := Vector3.FORWARD.rotated(Vector3.UP, figure.rotation.y)
+	var right := ahead.cross(Vector3.UP)
+	var from := figure.global_position - ahead * 0.9 + Vector3.UP * 1.0
+	var ray := PhysicsRayQueryParameters3D.create(from, from + right * side + Vector3.UP * 0.6, 1)
+	if not root.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
+		side = -side
+	await _shoot(figure, Vector3(side, 1.7, -0.7), folder + "/net_bike_cart_side.png", -0.55)
+	Input.action_press("move_left")
+	await _frames(130)
+	print("SHOT turn: friend's bike leans %.1f deg" % rad_to_deg(float(current_scene.get_node("BikeRide").get("remote").get("lean"))))
+	await _shoot(figure, Vector3(0.3, 4.3, -4.6), folder + "/net_bike_cart_turn.png", -0.7)
+	Input.action_release("move_left")
+	Input.action_release("move_forward")
