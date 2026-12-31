@@ -297,6 +297,8 @@ func _far_pose() -> void:
 		var where := "host away" if away else "host at home"
 		for bad: Array in [["50 m away", CART_AT + Vector3(50.0, 0.0, 0.0)], ["past the fence", Vector3(31.0, 0.0, CART_AT.z)], ["NaN", Vector3(NAN, 0.0, NAN)]]:
 			await _take_handle(g)
+			_drive(null)   # his own honest poses stop, so that only the bad one arrives
+			await _ticks(20)
 			var before := _v(_saved(h)["pos"]) if away else _cart(h).global_position
 			if bad[0] == "past the fence":
 				# Within a step of the last accepted pose, so only the fence can refuse it.
@@ -306,13 +308,17 @@ func _far_pose() -> void:
 				else:
 					_cart(h).position = before
 			g["net"].loot.cart_send("pose", _msg(bad[1], 0.0))
-			await _ticks(40)
+			var moved := 0.0
+			for t in 40:
+				await process_frame
+				var now := _v(_saved(h)["pos"]) if away else _cart(h).global_position
+				moved = maxf(moved, now.distance_to(before))
 			var after := _v(_saved(h)["pos"]) if away else _cart(h).global_position
 			var holds: bool = _cart(g).get("pusher") != null
 			var apart := _cart(g).global_position.distance_to(after)
-			_check(after.distance_to(before) < 0.001, "4a: %s, %s: the host's cart went from %s to %s" % [where, bad[0], before, after])
+			_check(moved < 0.001, "4a: %s, %s: the host's cart went %.2f m from %s" % [where, bad[0], moved, before])
 			_check(not holds and apart < 0.02, "4a: %s, %s: the sender is not corrected: still holds %s, %.3f m from the host's" % [where, bad[0], holds, apart])
-			print("4a: %s, pose %s: host's cart %s -> %s; the sender holds it: %s, %.4f m from the host's" % [where, bad[0], before, after, holds, apart])
+			print("4a: %s, pose %s: host's cart %s -> %s (moved at most %.3f m); the sender holds it: %s, %.4f m from the host's" % [where, bad[0], before, after, moved, holds, apart])
 			_cart(g).call("release")
 			await _ticks(20)
 		await _close()
@@ -331,6 +337,16 @@ func _unknown_bike() -> void:
 	_check(_off_hook(g) and _cart(g).global_position.distance_to(after) < 0.02, "4b: the sender is not corrected")
 	print("4b: bike unknown, hitch: host's cart %s -> %s, hitched %s; sender off the hook %s, %.4f m from the host's" % [
 			before, after, _cart(h).get("hitched"), _off_hook(g), _cart(g).global_position.distance_to(after)])
+	# The same by the game's own way (the handle, then E on the bike): refused, and nobody is left "pushing".
+	_cart(h).position = Vector3(2.0, 0.0, 2.5)
+	_cart(h).call("_changed")
+	await _ticks(30)
+	await _take_handle(g)
+	_bike(g).call("_on_used")
+	await _ticks(40)
+	_check(_off_hook(g) and not bool(_cart(h).get("hitched")) and _cart(h).get("holder") == 0 and _cart(g).get("holder") == 0 and _cart(g).global_position.distance_to(_cart(h).global_position) < 0.02,
+			"4b: by the bike itself: off the hook %s, the host's hitched %s, holder %s / %s" % [_off_hook(g), _cart(h).get("hitched"), _cart(h).get("holder"), _cart(g).get("holder")])
+	print("4b: handle and E on the unknown bike: hitched host %s guest %s, holder %s / %s" % [_cart(h).get("hitched"), _cart(g).get("hitched"), _cart(h).get("holder"), _cart(g).get("holder")])
 	await _close()
 
 # 4c: the bike: a pose that is not a number or jumps, getting on from far off, or with the bike far off.
@@ -348,7 +364,10 @@ func _bike_numbers() -> void:
 	for bad: Array in [["NaN", Vector3(NAN, 0.0, NAN)], ["50 m on", player.global_position + Vector3(50.0, 0.0, 0.0)]]:
 		var before := bike.spot
 		for i in 3:
-			g["net"].send_pose("", bad[1], 0.0, false)
+			if bad[0] == "NaN":   # straight into the bike's ear: over the line it would poison his figure too (net_avatar.gd)
+				bike._on_pose(g["net"].my_id(), "", bad[1], 0.0, false)
+			else:
+				g["net"].send_pose("", bad[1], 0.0, false)
 			await _ticks(5)
 		_check(bike.spot.is_finite() and bike.spot.distance_to(before) < 0.001 and bike.rider == g["net"].my_id(),
 				"4c: bike pose %s: the host's bike went from %s to %s" % [bad[0], before, bike.spot])

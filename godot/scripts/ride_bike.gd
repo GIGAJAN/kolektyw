@@ -299,8 +299,11 @@ func dismount(forced := false) -> bool:
 	remote.call("got_off", at)
 	return true
 
-# The room is gone and I was its guest (net_bike.gd): off the saddle, and the bike back where my own game had it.
+# The room is gone and I was its guest (net_bike.gd): the bike goes back where my own game had it, and with the room's
+# cart on the hook I am put off first. Riding without one I ride on: it is my own bike under me now.
 func go_home() -> void:
+	if rider != null and tow == null:
+		return
 	var at := own_spot
 	dismount(true)
 	stand_at(at)

@@ -770,9 +770,11 @@ func net_op(from: int, op: String, data: Dictionary) -> void:
 			# A hitched cart has no holder: whoever rides the bike moves it.
 			if holder != from and not (op == "pose" and hitched and loot.bike_rider() == from):
 				return
-			if NetLoot.sane_pose(data):
-				var pos: Array = data["pos"]
-				_follow(data, Vector3(pos[0], pos[1], pos[2]), float(data["yaw"]))
+			if not NetLoot.near_pose(data, global_position, place_id):
+				_refuse(from, loot)
+				return
+			var pos: Array = data["pos"]
+			_follow(data, Vector3(pos[0], pos[1], pos[2]), float(data["yaw"]))
 			_mark(from)
 			if op == "release":
 				holder = 0
@@ -811,6 +813,19 @@ func net_op(from: int, op: String, data: Dictionary) -> void:
 			pass
 		_:
 			return
+	_changed()
+
+# Host: a pose he cannot have moved it to. His hands and his hook are emptied and he is given my cart, or he would go on
+# pushing one that is somewhere else, every pose after this one refused too.
+func _refuse(from: int, loot: Node) -> void:
+	if holder == from:
+		holder = 0
+	if hitched and loot.bike_rider() == from:
+		_unhook()
+	_mark(from)
+	var no := entry()
+	no["refused"] = true
+	loot.cart_to(from, "sync", no)
 	_changed()
 
 # My bike.gd has hooked the cart on or taken it off (#1186). The host's own is already the truth; a guest asks him.
@@ -884,6 +899,10 @@ func net_down(op: String, data: Dictionary) -> void:
 		return
 	if not _valid(data):
 		return
+	if bool(data.get("refused", false)):   # the host will not have my pose: hands off, off the hook, his cart is the one
+		_unhook()
+		release()
+		_asks = 0
 	var who := int(data.get("holder", 0))
 	var hooked := bool(data.get("hitched", false))
 	# I drive (by hand or behind the bike), or a wish of mine is still on its way: only the load is news.

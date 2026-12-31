@@ -572,6 +572,20 @@ static func sane_pose(data: Dictionary) -> bool:
 	var pos: Variant = data.get("pos")
 	return pos is Array and (pos as Array).size() == 3 and (pos as Array).all(number) and number.call(data.get("yaw"))
 
+## Host: is `data` a pose the one who holds or tows the cart can have moved it to from `at`, the last one accepted?
+## Not further than netMaxStepM (cart.json), and at home not past the fence (data/plots/site.json).
+static func near_pose(data: Dictionary, at: Vector3, place: String) -> bool:
+	if not sane_pose(data):
+		return false
+	var pos: Array = data["pos"]
+	var to := Vector3(pos[0], pos[1], pos[2])
+	if to.distance_to(at) > float(GameData.load_data("cart")["CART"]["netMaxStepM"]):
+		return false
+	if place != HOME:
+		return true
+	var half: Array = GameData.load_data("plots/site")["fence"]["half"]
+	return absf(to.x) <= float(half[0]) and absf(to.z) <= float(half[1])
+
 ## Host: may player `from` hook the cart on (`on`) or take it off? By the host's own data: who holds it, who rides, where
 ## the bike stands. `at`, `yaw`: the cart as the host has it; `data`: where the asker says it is afterwards.
 func may_hitch(from: int, on: bool, at: Vector3, yaw: float, data: Dictionary, holder: int, hitched: bool) -> bool:
@@ -580,11 +594,13 @@ func may_hitch(from: int, on: bool, at: Vector3, yaw: float, data: Dictionary, h
 	var tow: Dictionary = GameData.load_data("bike")["TOW"]
 	var pos: Array = data["pos"]
 	var to := Vector3(pos[0], pos[1], pos[2])
+	if absf(to.y - at.y) > float(GameData.load_data("cart")["CART"]["netMaxStepM"]):
+		return false
 	if not on:
 		return _flat(at, to) <= float(tow["unhitchBackM"]) + 1.0
 	var bike: NetBike = _net.bike
 	if bike == null or not bike.known:
-		return true   # nobody has said where the bike is: each has it where his place built it
+		return false   # I do not know where the bike is, so not how near the cart he is either
 	var reach := float(tow["hitchReachM"]) + 0.5
 	var ahead := Basis(Vector3.UP, bike.yaw) * Vector3.RIGHT
 	var hook: Vector3 = bike.spot - ahead * float(tow["hitchBackM"])
@@ -615,7 +631,16 @@ func _away_op(from: int, op: String, data: Dictionary) -> void:
 		"release", "pose":
 			if holder != from and not (op == "pose" and bool(home["hitched"]) and bike_rider() == from):
 				return
-			_away_pose(e, data)
+			var last: Array = e["pos"]
+			if near_pose(data, Vector3(last[0], last[1], last[2]), HOME):
+				_away_pose(e, data)
+			else:   # as scrap_cart.gd _refuse
+				holder = 0 if holder == from else holder
+				if bike_rider() == from:
+					home["hitched"] = false
+				var no := e.duplicate(true)
+				no.merge({"holder": holder, "hitched": home["hitched"], "place": HOME, "refused": true})
+				cart_to(from, "sync", no)
 			if op == "release":
 				holder = 0
 		"add":

@@ -92,6 +92,17 @@ func _drive(side: Variant) -> void:
 		else:
 			p.remove_from_group("player")
 
+# A friend can only get on a bike he stands by (the host looks, #1186): he is put beside it, and the host is told.
+func _by_bike(side: Dictionary, beside := 0.9) -> void:
+	var ahead: Vector3 = side["bike"].call("ahead")
+	var mid: Vector3 = side["bike"].call("middle")
+	var player := side["player"] as CharacterBody3D
+	player.global_position = Vector3(mid.x, 0.02, mid.z) + ahead.cross(Vector3.UP) * beside
+	player.velocity = Vector3.ZERO
+	if not side["net"].is_host:
+		side["net"].send_pose("", player.global_position, player.rotation.y, false)
+	await _ticks(20)
+
 func _avatar(net: Node, id: int) -> NetAvatar:
 	return net.get_node("NetView").avatars.get(id) as NetAvatar
 
@@ -134,7 +145,7 @@ func _ride(rider: Dictionary, watcher: Dictionary, what: String) -> void:
 	var theirs: Node3D = watcher["bike"]
 	var player := rider["player"] as CharacterBody3D
 	_drive(rider)
-	await _ticks(20)
+	await _by_bike(rider)
 	_check(mine.call("mount", player), "%s: could not get on (%s)" % [what, mine.get("last_note")])
 	var ok := await _until(func(): return theirs.get("remote").get("rider") == id and _avatar(watcher["net"], id) != null and _avatar(watcher["net"], id).riding)
 	_check(ok, "%s: the watcher's bike was not taken over" % what)
@@ -266,6 +277,8 @@ func _both_at_once(h: Dictionary, g: Dictionary) -> void:
 		await _ticks(30)
 		var a: Dictionary = first[0]
 		var b: Dictionary = first[1]
+		await _by_bike(a, -0.9)
+		await _by_bike(b, 0.9)
 		var got_a: bool = a["bike"].call("mount", a["player"])
 		var got_b: bool = b["bike"].call("mount", b["player"])
 		await _ticks(60)
@@ -336,7 +349,7 @@ func _gone(h: Dictionary, g: Dictionary, port: int) -> void:
 	var host: Node = h["net"]
 	# Leaving the place: the rider's whole bike goes away with it.
 	_drive(g)
-	await _ticks(10)
+	await _by_bike(g)
 	_check(g["bike"].call("mount", g["player"]), "gone: the guest could not get on")
 	_keys(["move_forward"])
 	await _ticks(90)
@@ -359,7 +372,7 @@ func _gone(h: Dictionary, g: Dictionary, port: int) -> void:
 	_sides = [h, g2]
 	await _ticks(30)
 	_drive(g2)
-	await _ticks(10)
+	await _by_bike(g2)
 	_check(g2["bike"].call("mount", g2["player"]), "gone: the guest could not get on again")
 	_keys(["move_forward"])
 	await _ticks(120)

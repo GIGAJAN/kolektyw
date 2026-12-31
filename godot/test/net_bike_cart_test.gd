@@ -266,6 +266,21 @@ func _part_away(h: Dictionary, g: Dictionary) -> void:
 			"away: moved %.2f m, holder %s, loads %s / %s" % [went, _cart(h).get("holder"), _cart(h).get("load_ids"), _cart(g).get("load_ids")])
 	_same(h, g, "away: after %.2f m pushed while the host was elsewhere" % went)
 
+# A friend can only get on a bike he stands by (the host looks, #1186): he is put beside it first.
+func _by_bike(s: Dictionary) -> void:
+	var ahead: Vector3 = _bike(s).call("ahead")
+	var mid: Vector3 = _bike(s).call("middle")
+	var player := s["player"] as CharacterBody3D
+	player.global_position = Vector3(mid.x, 0.02, mid.z) + ahead.cross(Vector3.UP) * 0.9
+	player.velocity = Vector3.ZERO
+	await _ticks(20)
+
+# The bike is stood back at its start, so that no ride ends past the allotments' fence (this floor has none, the host
+# refuses a cart out there).
+func _bike_home() -> void:
+	(_sides[0]["net"].bike as Node).call("_free", BIKE_AT.origin, BIKE_AT.basis.get_euler().y)
+	await _ticks(20)
+
 # ---- the hitch ----
 
 func _bike(s: Dictionary) -> Node3D:
@@ -396,6 +411,7 @@ func _seated(rider: Dictionary, watcher: Dictionary) -> bool:
 func _part_ride(rider: Dictionary, watcher: Dictionary) -> void:
 	var h: Dictionary = _sides[0]
 	var who := "host rides" if rider == h else "guest rides"
+	await _bike_home()
 	_behind(h)
 	await _ticks(30)
 	_check(await _hitch(rider), "f: %s: cannot hitch: %s" % [who, _bike(rider).get("last_note")])
@@ -536,12 +552,13 @@ func _hook_off(s: Dictionary) -> float:
 func _part_g(a: Dictionary, b: Dictionary) -> void:
 	var h: Dictionary = _sides[0]
 	var who := "%s hitches" % ("host" if a == h else "guest")
+	await _bike_home()
 	_behind(h)
 	await _ticks(30)
 	_check(await _hitch(a), "g: %s: cannot: %s" % [who, _bike(a).get("last_note")])
 	await _until(func(): return _hooked(a) and _hooked(b))
 	_drive(b)
-	await _ticks(20)
+	await _by_bike(b)
 	_check(_bike(b).call("mount", b["player"]), "g: %s: the other cannot get on: %s" % [who, _bike(b).get("last_note")])
 	_check(await _seated(b, a), "g: %s: the first never saw him on the bike" % who)
 	var first := _cart(a).global_position
@@ -554,7 +571,7 @@ func _part_g(a: Dictionary, b: Dictionary) -> void:
 	await _until(func(): return int(_bike(a).get("remote").get("rider")) == 0)
 	await _ticks(60)
 	_drive(a)
-	await _ticks(20)
+	await _by_bike(a)
 	_check(_bike(a).call("mount", a["player"]), "g: %s: the first cannot get on again: %s" % [who, _bike(a).get("last_note")])
 	_check(await _seated(a, b), "g: %s: the second never saw him" % who)
 	var second := _cart(b).global_position
@@ -585,6 +602,7 @@ func _part_h(h: Dictionary, g: Dictionary, port: int) -> void:
 	(third["net"] as Node).join("127.0.0.1:%d" % port, "Trzeci")
 	_check(await _until(func(): return third["net"].online and (third["gs"] as Node).net_guest), "h: the third did not join")
 	_build(third)
+	await _bike_home()
 	_behind(h)
 	await _ticks(60)
 	_check(await _hitch(g), "h: the guest cannot hitch: %s" % _bike(g).get("last_note"))

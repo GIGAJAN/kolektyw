@@ -258,6 +258,10 @@
   },
   "net": {
     "_comment": "The bike a friend rides, on the others' screens (#1186, scripts/bike_remote.gd): all of it is measured from the way his figure moves. Test: test/net_bike_seat_test.gd.",
+    "maxStepM": 3,
+    "_maxStepM": "The host takes a friend's word for where the bike is only this near (metres) to the last it accepted, plus what a sprint covers in the time since (poses can be lost). Test: test/net_cart_leave_test.gd.",
+    "mountSpareM": 1.5,
+    "_mountSpareM": "A friend may get on when the host last saw him this much further (metres) from the bike than mountReach: what he walks while his pose is on the way.",
     "ease": 8.0,
     "_ease": "Per second: how fast the measured speed and turn rate follow the figure; the lean comes from the two.",
     "stillSpeed": 0.3,
