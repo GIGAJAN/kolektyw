@@ -147,7 +147,7 @@ def layout(cfg):
     put("site_gate", "arch", gx, hz, 0)
     put("site_gate", "leafa", gx - gw / 2, hz, g["ry"][0], rz=g["rz"][0])
     put("site_gate", "leafb", gx + gw / 2, hz, g["ry"][1], rz=g["rz"][1], y=-0.02)
-    put("site_gate", "chain", gx, hz, 0)
+    put("site_gate", "chain", g["chainAt"][0], g["chainAt"][1], 0)  # off the open gate, round the west post (#1189)
 
     def boards(x0, z0, x1, z1, step, gone, keep):
         c = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
