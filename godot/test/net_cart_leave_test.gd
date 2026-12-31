@@ -392,7 +392,7 @@ func _bike_numbers() -> void:
 			bike.rider, spot, bike.spot, _bike(g).get("rider") != null, shown.distance_to(spot)])
 	# He stands by it and says it is 20 m off (getting on, and getting off).
 	g["net"].send_pose("", spot + Vector3(1.0, 0.0, 0.0), 0.0, false)
-	await _ticks(20)
+	await _ticks(300)   # the bike has stood a while: that must not widen what he may claim
 	(g["net"].bike as Node).rpc_id(1, "_mount", spot + Vector3(20.0, 0.0, 0.0), 0.0)
 	await _ticks(30)
 	_check(bike.rider == 0 and bike.spot.distance_to(spot) < 0.001, "4c: got on a bike '20 m off': rider %d, %s -> %s" % [bike.rider, spot, bike.spot])

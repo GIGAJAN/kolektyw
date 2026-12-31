@@ -153,9 +153,11 @@ func _near(to: Vector3) -> bool:
 # home ("": a scene with no file, the tests') and within reach. And the spot he names must be the one I have, if I have one.
 func _may_mount(id: int, pos: Vector3) -> bool:
 	var figure: Array = _figures.get(id, [])
-	if figure.is_empty() or not (String(figure[0]) in [NetLoot.HOME, ""]) or (known and not _near(pos)):
+	if figure.is_empty() or not (String(figure[0]) in [NetLoot.HOME, ""]):
 		return false
 	var data := GameData.load_data("bike")
+	if known and pos.distance_to(spot) > float(data["net"]["maxStepM"]):   # a standing bike does not move: no time allowance
+		return false
 	var off: Vector3 = (figure[1] as Vector3) - (spot if known else pos)
 	return Vector2(off.x, off.z).length() <= float(data["BIKE"]["mountReach"]) + float(data["net"]["mountSpareM"])
 
