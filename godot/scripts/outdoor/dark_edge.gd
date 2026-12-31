@@ -132,9 +132,37 @@ static func _wood_mesh(cfg: Dictionary, by_day: bool) -> ArrayMesh:
 		if clear != null:
 			_birches(st, clear, a, b, into, day_rng, near)
 			st.set_uv2(Vector2.ZERO)
+	if clear != null:
+		_planted(st, cfg, clear, near, by_day)
+		st.set_uv2(Vector2.ZERO)
 	if cfg.has("far"):
 		_far(st, cfg["far"], line)
 	return st.commit()
+
+# Single trees and plants that somebody put there by hand (day.close.planted, #1189), with their own dice, so the rest of the wood stays where it stands.
+# stem = one of the five near trees, plant = one of the eight plants of the near sheet, bush = a big shrub of the day sheet with a tone of its own;
+# y = its foot is so high: twigs growing out of a stem.
+static func _planted(st: SurfaceTool, cfg: Dictionary, clear: Clear, near: Dictionary, by_day: bool) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(cfg["seed"]) + 2
+	for n: Dictionary in near.get("planted", []):
+		var p := Vector2(n["at"][0], n["at"][1])
+		var into := (p - Vector2(near["spots"][0][0], near["spots"][0][1])).normalized()
+		var d := into.orthogonal().rotated(deg_to_rad(float(n.get("turn", 0.0))))
+		var c := Color(rng.randf_range(0.4, 1.0), 0.0, 0.0, rng.randf() * 0.3)
+		var mirror := rng.randf() < 0.5
+		if n.has("stem"):
+			_near_tree(st, clear, p, into, d, rng.randf_range(-0.3, 0.3), n["h"], int(n["stem"]), c, mirror, rng, near)
+			continue
+		var small := n.has("plant")
+		c.b = float(near["lift"][2 if by_day else 1]) if small else 0.0
+		st.set_uv2(Vector2(1.0, n["near"]) if small else Vector2(0, -float(near["haze"][0]) if not by_day else 0.0))
+		var half := float(n["w"]) * 0.5
+		for i in 60:
+			if clear.reach(p, d, half) == Vector2(half, half):
+				_card(st, p, d, half, n["h"], Rect2(int(n["plant"]) * 64, 384, 64, 128) if small else DAY_TILES[int(n["bush"])], c, mirror, -1.0, null, float(n.get("y", -0.05)))
+				break
+			p += into * 0.1
 
 # The undergrowth by day, row by row: single plants of random size, close enough to overlap, none of them with a straight side or foot.
 static func _day_brush(st: SurfaceTool, cfg: Dictionary, a: Vector2, b: Vector2, into: Vector2, rng: RandomNumberGenerator, clear: Clear, lift: float) -> void:
@@ -158,7 +186,12 @@ static func _day_brush(st: SurfaceTool, cfg: Dictionary, a: Vector2, b: Vector2,
 			elif row.has("near"):  # by day it keeps its own colour too, and the pale sky does not lie on it
 				c.g = 0.0
 				c.b = float(cfg["day"]["close"]["lift"][2])
-			if not _in_gap(cfg, p):
+			var low := 1.0
+			if clear != null:  # a smaller plant, not a squashed one, and no big shrub that would shrink to a pale stub
+				low = minf(1.0, clear.low(p, half) / h)
+				h *= low
+				half *= low
+			if not _in_gap(cfg, p) and (low > 0.6 or row.has("near")):
 				if clear == null:
 					_card(st, p, d.rotated(turn), half, h, px, c, mirror)
 				else:  # a plant is moved back, never cut

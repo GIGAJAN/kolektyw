@@ -57,6 +57,7 @@ func _run() -> void:
 	_day_figure(signs)
 	_dog(signs)
 	_beyond(signs)
+	await _car_in_the_dark(signs)
 	_gs.state["minutes"] = 23.0 * 60.0
 	await create_timer(0.6).timeout
 	await _raid()
@@ -187,9 +188,45 @@ func _car(signs: Node3D) -> void:
 	var lamp := signs.car.get_node("Lamps/Lamp0") as Node3D
 	CarScript.look(signs.car, _cfg["car"]["lamps"], signs.car.position + Vector3(0, 1.7, 5.0))
 	var close := lamp.scale.x
+	_check(not (lamp.get_node("Star") as Node3D).visible, "from 5 m the star is still bigger than the glass")
 	CarScript.look(signs.car, _cfg["car"]["lamps"], signs.car.position + Vector3(0, 1.7, 37.0))
 	_check(is_equal_approx(close, 1.0) and lamp.scale.x > 1.5, "the lamps' stars: %.2f close by, %.2f from the gate" % [close, lamp.scale.x])
 	print("PLOTS_HEAT: the car %d triangles, %d colours, %.2f m outside the wood wall at its nearest" % [tris, colours.size(), least])
+
+# It keeps to real darkness, not to the lamps that burn at dusk already, and never comes or goes on the screen (#1189): whoever stands before it at dawn
+# sees only its lamps go out, and it is gone when they have been back in the garden.
+func _car_in_the_dark(signs: Node3D) -> void:
+	var player := _place.get_node("Player") as Node3D
+	_gs.state["heat"] = 100.0
+	var look := func(at: Vector3, yaw: float) -> void:
+		player.rotation.y = yaw
+		_stand(at)
+		player.force_update_transform()
+		signs.hold(3.0)
+	var clock := func(hour: float) -> void:
+		_gs.state["minutes"] = hour * 60.0
+		_place.get_node("Daylight").call("_look_at_the_clock")
+	var garden := Vector3(2, 0.05, 0)
+	var before := Vector3(9.6, 0.05, 51.0)
+	for q: Array in [[23.0, true], [2.0, true], [5.75, false], [6.417, false], [13.0, false], [18.333, false], [20.0, false], [21.0, true]]:
+		clock.call(q[0])
+		look.call(garden, 0.0)
+		_check(signs.car.visible == q[1], "at %.2f the car %s" % [q[0], "is missing" if q[1] else "stands in the light"])
+	clock.call(6.417)
+	look.call(before, PI)
+	_check(signs.car.visible and not signs.car.get_node("Lamps").visible, "the car goes out before your eyes, or its lamps burn by day")
+	look.call(before, 0.0)
+	_check(signs.car.visible, "the car goes the moment you turn round, 8 m from it")
+	look.call(garden, PI)
+	_check(signs.car.visible, "the car goes while you look through the gateway")
+	look.call(garden, 0.0)
+	_check(not signs.car.visible, "the car still stands there when you are back in the garden")
+	clock.call(23.0)
+	look.call(before, PI)
+	_check(not signs.car.visible, "the car comes before your eyes")
+	look.call(garden, 0.0)
+	_check(signs.car.visible, "the car does not come back at night")
+	await process_frame
 
 # The gate stands open: everybody (and the whole of each torch's walk) is beyond the wall you cannot pass (#1189).
 func _out_of_reach() -> void:

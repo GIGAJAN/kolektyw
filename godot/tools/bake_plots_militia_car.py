@@ -71,20 +71,25 @@ def livery(c, x, y, z, tag, spec, name, **o):
 
 
 def pane(c, x, y, z, **_):
-    """Dark glass; behind the windscreen two men in flat caps, sitting still."""
+    """Dark glass; behind the windscreen the outlines of two men in flat caps, sitting still."""
     front = abs(c.N[..., 2]).mean() > 0.4 and z.mean() > 1.5
 
     def cabin(rgb):
         if not front:
             return mix(rgb, "CINDER", (np.abs(z - 1.47 - 0.25 * (y - 0.9)) < 0.09) * (y < 1.03) * 0.4)
-        for px, tall in ((0.50, 0.0), (1.12, 0.022)):
-            q, h = np.abs(x - px), y - tall
-            coat = (h < 1.0 - 0.45 * np.maximum(q - 0.05, 0)) & (q < 0.23)
-            face = (q / 0.058) ** 2 + ((h - 1.065) / 0.085) ** 2 < 1
-            cap = (h > 1.085 + 0.10 * np.maximum(q - 0.03, 0)) & (h < 1.165 - 2.5 * q ** 2 * 4) & (q < 0.085)      # pulled down over the eyes
-            rgb = mix(rgb, "GUARD_OLD_COAT_DARK", coat * 0.9)
-            rgb = mix(rgb, "MORTAR_DARK", face * 0.75)
-            rgb = mix(rgb, "NEAR_BLACK", cap * 1.0)
+        # They are only shapes: the pane behind them is a little paler (the light of the sky through the rear window), a man is one black outline of cap, ears,
+        # neck and collar, and of his face there is a dull edge on one cheek.
+        rgb = mix(rgb, ramp(0.5 + 0.3 * (c.fine - 0.5), ["GUARD_BOOTS", "CINDER"]), ss(0.88, 0.98, y) * 0.55)
+        for px, tall, look in ((0.50, 0.0, 1), (1.12, 0.022, -1)):
+            q, h = x - px, y - tall
+            a = np.abs(q)
+            man = (h < 1.005 - 0.55 * np.maximum(a - 0.05, 0) - 0.6 * np.maximum(a - 0.17, 0)) & (a < 0.25)
+            man |= (a < 0.050) & (h < 1.04)
+            head = (q / 0.076) ** 2 + ((h - 1.068) / 0.090) ** 2 < 1
+            cap = (((q - 0.008 * look) / 0.088) ** 2 + ((h - 1.132) / 0.030) ** 2 < 1) | ((np.abs(q + 0.05 * look) < 0.06) & (np.abs(h - 1.106) < 0.008))
+            rgb = mix(rgb, "NEAR_BLACK", (man | head | cap) * 1.0)
+            cheek = head & (q * look < -0.026) & (q * look > -0.056) & (h < 1.092) & (h > 1.045)
+            rgb = mix(rgb, "MORTAR_DARK", cheek * 0.8)
         return rgb
 
     def wipers(film):

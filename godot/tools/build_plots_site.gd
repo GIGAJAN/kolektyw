@@ -249,7 +249,10 @@ func _skirt() -> void:
 		var part := Rect2(near.position + Vector2(i % 2, i / 2) * half, half)
 		var title := "skirt_%d%d" % [i / 2, i % 2]
 		_flat_part(title, part, _tiles().values() + strips.values())
-	_ring("FarGround", near, far, far)
+	# Beyond the pictures there is only the black floor of the wood: the outer strip of the picture, stretched. The whole picture stretched is as pale as the
+	# garden, and showed as a pale bar between the trees (#1189).
+	var floor_of_wood := Rect2(0.01, 0.01, 0.1, 0.1)
+	_ring("FarGround", near, far, func(p: Vector2) -> Vector2: return floor_of_wood.position + (p - far.position) / far.size * floor_of_wood.size)
 	_underlay()
 
 # One flat sheet a little under all the ground: two meshes that share an edge can still leave a single pixel open between them, and the pale sky must not
@@ -283,14 +286,14 @@ func _round(part: Rect2, finer: Array) -> Array[Rect2]:
 		left = next
 	return left
 
-func _ring(title: String, inner: Rect2, outer: Rect2, picture: Rect2) -> void:
+func _ring(title: String, inner: Rect2, outer: Rect2, uv_of: Callable) -> void:
 	var a := [inner.position, Vector2(inner.end.x, inner.position.y), inner.end, Vector2(inner.position.x, inner.end.y)]
 	var b := [outer.position, Vector2(outer.end.x, outer.position.y), outer.end, Vector2(outer.position.x, outer.end.y)]
 	var pts := []
 	for i in 4:
 		var j := (i + 1) % 4
 		pts.append_array([b[i], b[j], a[j], b[i], a[j], a[i]])
-	_flat(title, pts, func(p: Vector2) -> Vector2: return (p - picture.position) / picture.size, "site_skirt_00", -0.012)
+	_flat(title, pts, uv_of, "site_skirt_00", -0.012)
 
 func _flat(title: String, pts: Array, uv_of: Callable, mat: String, y: float) -> void:
 	var arrays := []

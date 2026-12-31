@@ -34,6 +34,7 @@ var _cfg: Dictionary
 var _gs: Node
 var _t := 0.0
 var _held := false
+var _settled := false  # the car's first look: nobody has seen the place yet
 var _said_for := 0.0
 var _bark_in := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -96,6 +97,11 @@ func _ready() -> void:
 func night() -> bool:
 	var d := get_parent().get_node_or_null("Daylight")
 	return d == null or bool(d.get("lamps_lit"))
+
+# 1 = the place's own night, 0 = no star in the sky: how far one light has gone over into the other (plots_daylight.gd).
+func darkness() -> float:
+	var d := get_parent().get_node_or_null("Daylight")
+	return 1.0 if d == null else float(d.now["sky_stars"]) / float(d.at_hour(0.0)["sky_stars"])
 
 func refresh(aloud := true) -> void:
 	var now := int(HeatLogic.mood(roundf(HeatLogic.heat_of(_gs)))["tier"])
@@ -188,12 +194,23 @@ func _show() -> void:
 	var spot: Array = (d["spots"] as Array)[int(_t / period) % (d["spots"] as Array).size()]
 	far.position = Vector3(spot[0], 0.0, spot[1])
 	far.visible = bool(l["day"]) and not dark and fposmod(_t, period) < float(d["stay"]) and _flat_dist(eye, far.position) > float(d["far_m"])
-	car.visible = dark and bool(l["car"])
-	if car.visible:
-		Car.look(car, _cfg["car"]["lamps"], eye)
+	_militia(bool(l["car"]), eye)
 	note.visible = bool(l["note"])
 	(note.get_node("Read") as InteractableScript).enabled = note.visible
 	_after_the_launch(eye, near)
+
+# The car keeps to real darkness, not to the garden's lamps, which burn at dusk already; and nobody sees it come or go (#1189). Whoever stands before it when the
+# light comes sees only that its lamps are out, until they turn their back on it and are far enough away.
+func _militia(wanted: bool, eye: Vector3) -> void:
+	var c: Dictionary = _cfg["car"]
+	var dark := darkness() >= float(c["dark"])
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or not _settled or (_flat_dist(eye, car.position) > float(c["far_m"]) and not Car.on_screen(car, cam)):
+		car.visible = wanted and dark
+		_settled = true
+	(car.get_node("Lamps") as Node3D).visible = dark
+	if car.visible:
+		Car.look(car, c["lamps"], eye)
 
 func _after_the_launch(eye: Vector3, near: float) -> void:
 	note_after.visible = Aftermath.note_up(_gs)
