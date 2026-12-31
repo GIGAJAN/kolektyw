@@ -1,6 +1,7 @@
 # Headless test of the depot 6 loot (#404, data/depot6/loot.json + loot_roll.json, loot_roll.gd, pickup_spawner.gd, cable_run.gd).
 #   godot --headless --path godot -s res://test/depot6_loot_test.gd
-# Checks: today's roll (#1101) is what lies under place "depot", enough cables and loose pieces; EVERY candidate spot of the
+# Checks: the day 1 rolls of 300 seeds keep enough cables and loose pieces, each area gets at least the summed minimum of its wall, table and floor groups (#1187); today's roll (#1101) of one fixed seed is
+# what lies under place "depot"; EVERY candidate spot of the
 # roll, not only today's, is put into the built place: a cable snaps to a wall, the spot is inside a building, clear of the
 # hall props, the piece rests on the floor under it (#666) and a player can get there (the walkable mesh from the gate; on
 # the upper floors a walk from today's fixed spots); the new ones are not under wagons, machines or furniture. Tearing a
@@ -14,9 +15,12 @@ const SpawnerScript := preload("res://scripts/pickup_spawner.gd")
 const LootRoll := preload("res://scripts/loot_roll.gd")
 const GATE := Vector3(31.5, 0, 33)
 const CELL := 0.25   # m, the walk over the upper floors
-const SEED := 1          # a fixed world seed: a new save draws a random one, and the roll depends on it (#1187)
-const CABLES_MIN := 19   # measured over seeds 1..5000, day 1 (#1187): 19-24 wall cables
-const CABLES_MAX := 24
+# A new save draws its worldSeed with randi(): the scene part takes this one, the limits are swept over SWEEP (#1187).
+const SEED := 4242
+const SWEEP := 300
+const CABLES := [20, 25]   # the fewest and the most the wall groups of loot_roll.json add up to
+const LOOSE := [115, 140]  # the sweep's 120-135 with 5 to spare on each side
+const BAGS := [2.0, 5.0]   # weight of all the cables, in full bags
 
 var _fails: Array[String] = []
 
@@ -27,6 +31,51 @@ func _initialize() -> void:
 func _check(ok: bool, why: String) -> void:
 	if not ok:
 		_fails.append(why)
+
+func _limits(cables: int, loose: int, kg: float, bag: float, tag: String) -> void:
+	_check(cables >= CABLES[0] and cables <= CABLES[1], "%s%d cables (want %d-%d)" % [tag, cables, CABLES[0], CABLES[1]])
+	_check(loose >= LOOSE[0] and loose <= LOOSE[1], "%s%d loose pieces (want %d-%d)" % [tag, loose, LOOSE[0], LOOSE[1]])
+	_check(kg > BAGS[0] * bag and kg < BAGS[1] * bag, "%scables weigh %.1f kg (bag %.1f): want %d-%d bags" % [tag, kg, bag, BAGS[0], BAGS[1]])
+
+# The roll alone, no scene: a sample of SWEEP seeds, each on day 1 (not a proof for every seed or day).
+func _sweep(items: Dictionary, bag: float) -> void:
+	var d := LootRoll.data()
+	var spot_of := {}
+	for c: Dictionary in LootRoll.candidates(d):
+		spot_of[c["id"]] = c
+	var wanted := {}  # "area kind" -> {min: fewest pieces of its groups, items}; heavy and floor spots are one kind.
+	# Groups that share an area and a kind are counted together, so one of them rolling high can hide another one short.
+	for g: Dictionary in d["rules"]["groups"]:
+		var key: String = "%s %s" % [g["area"], "floor" if g["on"] == "heavy" else g["on"]]
+		var w: Dictionary = wanted.get_or_add(key, {"min": 0, "items": {}})
+		w["min"] += int(g["n"][0])
+		(w["items"] as Dictionary).merge(g["items"])
+	var low := [INF, INF, INF]
+	var high := [-INF, -INF, -INF]
+	for world_seed in range(1, SWEEP + 1):
+		var cables := 0
+		var loose := 0
+		var kg := 0.0
+		var placed := {}
+		for e: Dictionary in LootRoll.roll(d, world_seed, 1):
+			if not e.has("box"):
+				var c: Dictionary = spot_of[String(e["id"]).get_slice("@", 0)]
+				var key: String = "%s %s" % [c["area"], "wall" if c["wall"] else ("table" if c["table"] else "floor")]
+				if wanted.has(key) and (wanted[key]["items"] as Dictionary).has(e["item"]):
+					placed[key] = int(placed.get(key, 0)) + 1
+			if e.has("spot"):
+				cables += 1
+				kg += float(items[e["item"]]["weightKg"])
+			elif not e.has("box"):
+				loose += 1
+		_limits(cables, loose, kg, bag, "seed %d: " % world_seed)
+		for key: String in wanted:
+			_check(int(placed.get(key, 0)) >= int(wanted[key]["min"]), "seed %d: %d pieces for the %s groups (want %d)" % [world_seed, placed.get(key, 0), key, wanted[key]["min"]])
+		var got := [float(cables), float(loose), kg]
+		for i in 3:
+			low[i] = minf(low[i], got[i])
+			high[i] = maxf(high[i], got[i])
+	print("DEPOT6 LOOT sweep of %d seeds: %d-%d cables, %d-%d loose, cables %.1f-%.1f kg = %.2f-%.2f bags" % [SWEEP, low[0], high[0], low[1], high[1], low[2], high[2], low[2] / bag, high[2] / bag])
 
 func _load() -> Node3D:
 	var b: Node3D = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
@@ -231,7 +280,7 @@ func _upper_walk(b: Node3D, spots: Array, fixed: Dictionary) -> Dictionary:
 
 func _run() -> void:
 	var gs := root.get_node("GameState")
-	gs.state["worldSeed"] = SEED  # the same roll on every run (#1187)
+	gs.state["worldSeed"] = SEED
 	var b := await _load()
 	var items: Dictionary = GameData.load_data("items")["ITEMS"]
 	var runs: Dictionary = GameData.load_data("cableSpots")["CABLE_SPOTS"]["runLength"]
@@ -242,23 +291,14 @@ func _run() -> void:
 			cables.append(n)
 		elif n is PickupScript:
 			loose.append(n)
-	_check(cables.size() >= CABLES_MIN and cables.size() <= CABLES_MAX, "%d cables (want %d-%d)" % [cables.size(), CABLES_MIN, CABLES_MAX])
-	# other seeds, straight from the roll (no scene needed): none may leave the measured bounds
-	var roll_data := LootRoll.data()
-	for s in range(1, 201):
-		var n := 0
-		for e: Dictionary in LootRoll.roll(roll_data, s, 1):
-			if e.has("spot"):
-				n += 1
-		_check(n >= CABLES_MIN and n <= CABLES_MAX, "seed %d rolls %d cables (want %d-%d)" % [s, n, CABLES_MIN, CABLES_MAX])
-	_check(loose.size() >= 80 and loose.size() <= 140, "%d loose pieces (want 80-140)" % loose.size())
 	_check(LootRoll.floor_list().size() == cables.size() + loose.size(), "a piece of the roll was not spawned")
 	var kg := 0.0
 	var bag: float = gs.bag_capacity()
 	for c in cables:
 		kg += float(items[c.item_id]["weightKg"])
-	_check(kg > 2.0 * bag and kg < 5.0 * bag, "cables weigh %.1f kg (bag %.1f): want 2-5 bags" % [kg, bag])
+	_limits(cables.size(), loose.size(), kg, bag, "")
 	print("DEPOT6 LOOT: %d cables (%.1f kg = %.1f bags), %d loose" % [cables.size(), kg, kg / bag, loose.size()])
+	_sweep(items, bag)
 
 	# tearing one cable: into the bag, gone after a new visit
 	var pick = cables[0]
@@ -287,6 +327,7 @@ func _run() -> void:
 	b3.queue_free()
 	await process_frame
 	gs.reset_state()
+	gs.state["worldSeed"] = SEED   # the boxes are rolled too
 	Depot6Doors.start_open = true   # the player opens them with E; the walks go through
 	await _every_candidate(await _load(), runs)
 	DirAccess.remove_absolute("user://save.json")
