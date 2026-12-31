@@ -8,6 +8,7 @@ The main Claude session is the **conductor**. Hands-on work goes to the shared w
 - **`zlomiarz-stealth`**: anything about how bots notice the player (noise, visibility, light, line of sight, the HAŁAS / WIDOCZNOŚĆ bars).
 - **`zlomiarz-art`** (Opus, decided 2026-12-19: textures made on Sonnet looked too weak): how things look: shaders, textures and wear (dirt, soot, rust), atlases, materials, light and fog, simple geometry from sizes the conductor gives. Checks its work with before/after screenshots. Collisions, stairs and rotations stay with the conductor.
 - **`zlomiarz-quick`** (Haiku, low effort): tiny exact jobs from a precise brief (one number in `godot/data/`, a typo, a moodboard line, a lookup, running the Godot smoke test). The cheapest worker: use it whenever the brief can say exactly what to change.
+- **`zlomiarz-audit`** (Sonnet, read-only): the independent auditor. Checks every worker PR by itself and returns PASS / FAIL / CANNOT VERIFY. It never edits, fixes or merges.
 - **`zlomiarz-plan`** (Sonnet): planning drafts: splitting an issue or feature into stages and small issues, issue texts, a stage plan for a place in words, comparing options. It creates issues only when the brief says "approved: create issues".
 
 ## Briefs and delegation
@@ -27,6 +28,12 @@ The main Claude session is the **conductor**. Hands-on work goes to the shared w
 - **Review:** `git diff --stat main...origin/<branch>`, then only the diff of the risky files. Fix small things yourself on the branch (a number, a missing collider) instead of sending the worker back. Workers run in their own worktree (#516), so git won't check out their branch here while that folder exists: edit in the worker's folder (`git worktree list`), or `git worktree remove <folder>` first once it has pushed. Check what the report says it could **not** test or found marginal.
 - **Preview before playing** (decided 2026-12-21): when the result can be seen, make screenshots or renders and look at them yourself before asking a person to test. Hand over with the full paths of the pictures, what they prove, what they do **not** show, and what is left to check in the game. What a person accepts from the pictures counts as confirmed; ask them to play only for the rest. The one sample surface under "How things look" is still accepted in the game.
 - **How things look** (decided 2026-12-20, after a week of redoing depot 6 textures): always `zlomiarz-art`, never a Sonnet or Haiku worker. First **one sample surface**, which a person accepts in the game; only then the rest. If a person rejects the same surface twice, stop: agree on a different approach before trying again.
+
+## Independent audit
+- **Automatic (decided 2026-12-31, Maciej): every worker PR goes to `zlomiarz-audit` before a person is asked to test it.** The conductor starts it as soon as the worker's report passes the quality gate, without waiting to be asked. Docs-only PRs and the conductor's own one-line edits are exempt.
+- **Independent means:** the audit brief holds only the issue number, the PR number and branch, and the pass condition from the worker's brief. Never the worker's report, never the conductor's opinion ("looks fine, confirm"). The auditor re-runs the proof and the tests itself.
+- **What the conductor does with the verdict:** posts it as a comment on the PR (so the people see it), then: `PASS`: hand over to the people with **How to test**. `FAIL`: send the worker back **once** with the auditor's findings, then audit again with a fresh auditor; a second `FAIL` goes to the people with both reports. `CANNOT VERIFY`: say plainly what nobody checked and ask a person to test exactly that.
+- **The auditor never fixes and the worker never audits its own work.** An audit does not replace a person playing, and `PASS` is not permission to merge.
 
 ## Watchdog
 - **Watchdog (decided 2026-12-22, #656): no worker spins or hangs unseen.** Hooks do the watching for every session and worker (`.claude/hooks/watchdog.py`, `report_gate.py`, `quiet_godot.py`; self-test `python .claude/hooks/test_hooks.py`):
