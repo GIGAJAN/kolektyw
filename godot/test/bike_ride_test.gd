@@ -190,6 +190,37 @@ func _stop_past(high: float, past: float, how: String) -> float:
 	await _ticks(30)
 	return FAR_Z - _player.global_position.z
 
+# The rider's body `before` metres short of a thing's near edge, at rest, the front wheel over or past it. So close
+# that the body would be in the thing, it is lowered onto its edge (and rolls back off it by itself).
+func _rest_before(high: float, deep: float, before: float) -> void:
+	await _make()
+	_player.global_position = Vector3(0, high + 0.05, FAR_Z + deep + before)
+	_lying(high, FAR_Z, deep)
+	await _ticks(1)
+	var down := KinematicCollision3D.new()
+	if _player.test_move(_player.global_transform, Vector3.DOWN * (high + 0.05), down):
+		_player.global_position += down.get_travel()
+	else:
+		_player.global_position.y = 0.001
+	await _ticks(30)
+
+# Rides at `v` (held by W) at a lying thing whose near edge is `ahead` metres from the body. Did the body get past it?
+func _ride_at(high: float, deep: float, v: float, ahead: float) -> bool:
+	await _make()
+	var cfg: Dictionary = _bike.get("cfg")
+	cfg["cruiseSpeed"] = v
+	cfg["coastDecel"] = 0.0
+	var far := _player.global_position.z - ahead - deep
+	_lying(high, far, deep)
+	_bike.set("speed", v)
+	_key(KEY_W, true)
+	for i in int((ahead + deep + 1.0) / v * 60.0) + 60:
+		await physics_frame
+		if _player.global_position.z < far:
+			break
+	_key(KEY_W, false)
+	return _player.global_position.z < far
+
 # Holds the keys for 2 s; how far the body went forward (the way of -z) in them.
 func _go(keys: Array) -> float:
 	var from := _player.global_position.z
@@ -645,6 +676,31 @@ func _run() -> void:
 	if all_stuck > 0 or short_of > 0:
 		return _fail("19. stuck past a lying thing %d times; %d places never got past it" % [all_stuck, short_of])
 	print("19. OK: stopped past a 5, 8 or 12 cm thing: W (and W with a turn) goes on and S goes back from every place")
+
+	# 20. Starting close to a lying paling (12 and 13 cm, 0.5 m), the front wheel already over or past it: W takes the
+	# bike over from every place, and so does an approach at any speed from 0.5 m/s up.
+	var short := 0
+	for high: float in [0.12, 0.13]:
+		var stayed: Array[String] = []
+		for i in 30:
+			var before := 0.05 + 0.9 * i / 29.0
+			await _rest_before(high, 0.5, before)
+			_key(KEY_W, true)
+			await _ticks(180)
+			_key(KEY_W, false)
+			if _player.global_position.z > FAR_Z:
+				stayed.append("%.2f" % before)
+		var slow: Array[String] = []
+		for v: float in [0.5, 1.0, 2.0, 3.0, 4.0, 5.5]:
+			for i in 5:
+				if not await _ride_at(high, 0.5, v, 2.0 + 0.137 * i):
+					slow.append("%.1f m/s from %.2f" % [v, 2.0 + 0.137 * i])
+		short += stayed.size() + slow.size()
+		print("20. a %.0f cm paling: from rest 0.05..0.95 m before it, did not get over: %d/30 [%s]; approaches at 0.5..5.5 m/s that stopped: %d/30 [%s]" % [
+				high * 100.0, stayed.size(), ", ".join(stayed), slow.size(), ", ".join(slow)])
+	if short > 0:
+		return _fail("20. stopped by a 12 or 13 cm paling %d times" % short)
+	print("20. OK: a 12 or 13 cm paling is ridden over from rest close to it and at 0.5 m/s and up")
 	_keys_up()
 	if not _failed:
 		print("BIKE RIDE OK")
