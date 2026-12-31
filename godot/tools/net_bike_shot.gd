@@ -11,7 +11,7 @@ const NetScript := preload("res://scripts/net.gd")
 const GameStateScript := preload("res://scripts/save_state.gd")
 const RideBike := preload("res://scripts/ride_bike.gd")
 const FILL := 1.6
-const BAG_SEED := 7921   # the first friend's figures by seed: this one carries the bag
+const BAG_SEED := 2 * 7919 + 1   # as net_avatar.gd dresses the second friend: he carries the bag on foot
 const START := Vector3(1.9, 0.02, 21.0)   # on the main path just inside the gate, looking north along it
 
 var _cam: Camera3D
@@ -49,7 +49,7 @@ func _make(label: String) -> Node:
 func _shoot(figure: Node3D, off: Vector3, path: String) -> void:
 	var ahead := Vector3.FORWARD.rotated(Vector3.UP, figure.rotation.y)
 	var right := ahead.cross(Vector3.UP)
-	var middle := figure.global_position + ahead * 0.55 + Vector3.UP * 0.95
+	var middle := figure.global_position + ahead * 0.55 + Vector3.UP * 1.12
 	_cam.global_position = figure.global_position + ahead * off.z + right * off.x + Vector3.UP * off.y
 	_cam.look_at(middle)
 	_cam.make_current()
@@ -100,7 +100,7 @@ func _run() -> void:
 		if not (ridden.get("look") as Node).is_ancestor_of(mesh):
 			(mesh as MeshInstance3D).visible = false
 	_cam = Camera3D.new()
-	_cam.fov = 40.0
+	_cam.fov = 46.0
 	scene.add_child(_cam)
 	var fill := OmniLight3D.new()   # this tool only: see the head of the file
 	fill.light_energy = FILL
@@ -117,22 +117,23 @@ func _run() -> void:
 	Input.action_release("move_back")
 	await _frames(90)
 	# Standing on both sides; the cranks are turned by hand here, a quarter at a time.
-	await _shoot(figure, Vector3(-3.4, 1.15, 0.55), folder + "/net_bike_side.png")
-	await _shoot(figure, Vector3(3.4, 1.15, 0.55), folder + "/net_bike_far_side.png")
-	await _shoot(figure, Vector3(1.7, 0.75, -2.2), folder + "/net_bike_rear34.png")
+	await _shoot(figure, Vector3(-3.3, 1.15, 0.55), folder + "/net_bike_side.png")
+	await _shoot(figure, Vector3(3.3, 1.15, 0.55), folder + "/net_bike_far_side.png")
+	await _shoot(figure, Vector3(1.6, 0.6, -2.3), folder + "/net_bike_rear34.png")
 	var cranks: RefCounted = (seen.get("look") as Node).get_node("Look/Front").get("spins")["cranks"]
 	for quarter in 4:
 		cranks.set("angle", deg_to_rad(-35.0) + quarter * PI / 2.0)   # 0: the right pedal straight ahead
 		await _frames(2)
-		await _shoot(figure, Vector3(3.4, 1.05, 0.55), folder + "/net_bike_crank_%d.png" % quarter)
+		await _shoot(figure, Vector3(3.3, 1.05, 0.55), folder + "/net_bike_crank_%d.png" % quarter)
 	var usual := figure.figure
-	var carrier := BumFigure.create(Palette.BRICK, BAG_SEED)
+	var jackets: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/net.json"))["PLAYER_COLOURS"]
+	var carrier := BumFigure.create(Palette.from_rgb_int(int(jackets[1]["jacket"])), BAG_SEED)   # the second friend's green
 	figure.add_child(carrier)
 	figure.figure = carrier
 	carrier.set_riding(true)
 	usual.visible = false
 	await _frames(3)
-	await _shoot(figure, Vector3(-2.2, 1.35, 3.0), folder + "/net_bike_bag.png")
+	await _shoot(figure, Vector3(-2.1, 1.35, 2.7), folder + "/net_bike_bag.png")
 	usual.visible = true
 	figure.figure = usual
 	carrier.queue_free()

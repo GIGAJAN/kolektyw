@@ -334,18 +334,23 @@ func _grid(g: Dictionary, figure: NetAvatar) -> void:
 						var key := "%s in %s, bar %.0f" % [part[0].get_index(), where, rad_to_deg(steer)]
 						inside[key] = int(inside.get(key, 0)) + 1
 	var bags := 0
+	var carriers := 0
 	for look_seed in 8:   # every second man carries the bag: in the saddle it must not be seen at all
 		var man := BumFigure.create(Palette.BRICK, look_seed)
 		_world.add_child(man)
+		for n: Node in man.find_children("*", "MeshInstance3D", true, false):   # on foot he does carry it
+			if (n as MeshInstance3D).material_override.albedo_color == Palette.CONCRETE:
+				carriers += 1
+				break
 		man.set_riding(true)
 		for n: Node in man.find_children("*", "MeshInstance3D", true, false):
 			var src := (n as MeshInstance3D).material_override as StandardMaterial3D
 			if src != null and src.albedo_color == Palette.CONCRETE and (n as MeshInstance3D).is_visible_in_tree():
 				bags += 1
 		man.queue_free()
-	_check(count == 0 and bags == 0 and off <= 0.02, "e: %d points of him inside the bike %s, %d bag pieces seen, limbs %.4f m off" % [count, inside, bags, off])
-	print("OK e: 16 crank angles x 3 bar angles (+-%.0f deg), %d points of legs, boots, hips and coat tails each: %d inside the bike's %d boxes and two wheel discs; bag pieces seen in the saddle: %d; limbs at most %.4f m off pedal and grip" % [
-			rad_to_deg(lock), total, count, _boxes["body"].size() + _boxes["front"].size() + _boxes["cranks"].size(), bags, off])
+	_check(count == 0 and bags == 0 and carriers > 0 and off <= 0.02, "e: %d points of him inside the bike %s, %d bag pieces seen, limbs %.4f m off" % [count, inside, bags, off])
+	print("OK e: 16 crank angles x 3 bar angles (+-%.0f deg), %d points of legs, boots, hips and coat tails each: %d inside the bike's %d boxes and two wheel discs; bag pieces seen in the saddle: %d (%d of 8 men carry one on foot); limbs at most %.4f m off pedal and grip" % [
+			rad_to_deg(lock), total, count, _boxes["body"].size() + _boxes["front"].size() + _boxes["cranks"].size(), bags, carriers, off])
 
 # f: off the bike he is the very man he was: every node where it is on one who never rode, at the same moment of his walk.
 func _off(h: Dictionary, figure: NetAvatar) -> void:
