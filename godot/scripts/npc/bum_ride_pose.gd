@@ -25,6 +25,7 @@ const GRIP := Vector3(0.173, 1.02, 0.25)     # the middle of the right grip of t
 const GRIP_WAY := Vector3(0.906, 0.026, -0.421)   # along that grip towards the stem: where the thumb lies
 const ELBOW_WAY := Vector3(-0.35, -0.6, 0.75)     # the elbows hang down and out
 const SHOULDER_SHARE := 0.35                 # the shoulders follow the bar by this share
+const SPREAD := 0.75                         # radians the raised knee swings out, at the bar's lock
 const TRUNK_LEAN := 0.42                     # from the hip to the bar, radians
 const TRUNK_REL := 0.80                      # the hip's height in the figure's trunk (BumFigure.HIP_Y)
 
@@ -98,6 +99,7 @@ func _arm(look: Dictionary, side: float) -> Array:
 	fore.add_child(G.ball(0.080, coat, 8, 6))    # the elbow, its patch on the outside of the bend
 	fore.add_child(G.at(G.cyl(0.078, 0.066, 0.27, coat, 8), 0.0, -0.135, 0.0))
 	fore.add_child(G.at(G.cyl(0.074, 0.076, 0.05, coat.darkened(0.30), 8), 0.0, -0.265, 0.0))   # the frayed cuff, over the wrist
+	fore.add_child(G.at(G.cyl(0.034, 0.036, 0.09, look["skin"], 7), 0.0, -0.315, 0.0))   # the wrist, in line with it
 	var elbows: Dictionary = look["elbows"]
 	if elbows.has(-side):
 		var patch := G.at(G.box(0.09, 0.10, 0.025, elbows[-side][0]), 0.0, -0.02, 0.072)
@@ -110,7 +112,7 @@ func _arm(look: Dictionary, side: float) -> Array:
 	fist.add_child(G.rod(0.030, 0.030, 0.078, shade, 8))   # what is seen between the fingers
 	for i in 4:   # four fingers shut round the grip
 		fist.add_child(G.at(G.rod(0.036, 0.036, 0.016, skin, 8), 0.0, -0.001 * absf(i - 1.0), -0.030 + i * 0.020))
-	fist.add_child(G.at(G.box(0.046, 0.075, 0.074, skin), 0.0, 0.048, 0.0))    # the back of the hand, to the wrist
+	fist.add_child(G.at(G.box(0.050, 0.026, 0.076, skin), 0.0, 0.034, 0.0))    # the back of the hand over the knuckles
 	var thumb := G.at(G.box(0.022, 0.026, 0.060, skin), -side * 0.030, 0.012, 0.030)   # laid over the grip on the inner side
 	thumb.rotation.y = side * 0.25
 	fist.add_child(thumb)
@@ -197,9 +199,10 @@ func _pose_leg(side: float) -> void:
 	var bend := two_bones(flat.length(), THIGH, SHIN)
 	var along := flat.normalized()
 	var ahead := Vector2(-along.y, along.x)   # square to the leg, forwards and up
-	var bent := along * bend.x + ahead * bend.y
-	var knee := Vector3(hip.x + bent.x, hip.y + bent.y, lerpf(hip.z, ankle.z, 0.5))
-	var front := Vector3(ahead.x, ahead.y, 0.0)
+	# With the bar hard over, its grip on this side comes back to where the knee rises: the knee goes out past it.
+	var spread := SPREAD * smoothstep(0.12, 0.45, -side * steer) * smoothstep(0.30, 0.46, ankle.y)
+	var front := Vector3(ahead.x, ahead.y, 0.0) * cos(spread) + Vector3(0.0, 0.0, side) * sin(spread)
+	var knee := Vector3(hip.x + along.x * bend.x, hip.y + along.y * bend.x, lerpf(hip.z, ankle.z, 0.5)) + front * bend.y
 	var leg: Array = _legs[side]
 	(leg[0] as Node3D).transform = bone(hip, knee, front)
 	(leg[1] as Node3D).transform = bone(knee, ankle, front)

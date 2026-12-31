@@ -153,16 +153,12 @@ func _ride(rider: Dictionary, watcher: Dictionary, what: String) -> void:
 	_check(_solid_off(watcher) and not theirs.get("seat").enabled and not theirs.call("mount", watcher["player"]),
 			"%s: the watcher's bike is solid %s or can be got on" % [what, not _solid_off(watcher)])
 	var m: BumFigure = figure.figure
-	var legs := func() -> Array:
-		return ["legL", "legR", "kneeL", "kneeR"].map(func(n: String) -> float: return (m.parts[n] as Node3D).rotation.x)
-	var seated: Array = legs.call()
 	var worst := 0.0
 	var path := 0.0
 	var went := 0.0
 	var peak := [0.0, 0.0]   # the most lean left, right
 	var agree := [0, 0]      # frames that lean clearly: with the turn he is seen to make, all
 	var walked := 0.0
-	var moved := 0.0
 	var lamp := 0.0
 	var was := figure.position
 	var yaws: Array = []
@@ -188,9 +184,6 @@ func _ride(rider: Dictionary, watcher: Dictionary, what: String) -> void:
 			if signf(angle_difference(yaws[-9], yaws[-1])) == signf(lean):
 				agree[0] += 1
 		walked = maxf(walked, float(m.get("_speed")))
-		var now: Array = legs.call()
-		for i in 4:
-			moved = maxf(moved, absf(float(now[i]) - float(seated[i])))
 		lamp = maxf(lamp, float(_look(watcher).get_node("Look/Lamp").call("energy")))
 	_check(worst < 0.05, "%s: the watcher's bike is up to %.3f m from where it belongs under the figure" % [what, worst])
 	print("OK a: %s: every frame of the ride the watcher's bike is at most %.4f m from the local formula at his figure; not solid, cannot be got on" % [what, worst])
@@ -205,8 +198,9 @@ func _ride(rider: Dictionary, watcher: Dictionary, what: String) -> void:
 	_check(peak[0] > deg_to_rad(3.0) and peak[1] < deg_to_rad(-3.0) and share >= 0.9,
 			"%s: lean %.1f / %.1f deg, with the turn in %d of %d frames" % [what, rad_to_deg(peak[0]), rad_to_deg(peak[1]), agree[0], agree[1]])
 	print("OK b: %s: lean peaks +%.1f / %.1f deg, its sign is the turn's in %d of %d frames that lean over 3 deg" % [what, rad_to_deg(peak[0]), rad_to_deg(peak[1]), agree[0], agree[1]])
-	_check(m.is_riding() and walked == 0.0 and moved < 0.001, "%s: the figure walks in the saddle: riding %s, speed %.2f, legs moved %.3f rad" % [what, m.is_riding(), walked, moved])
-	print("OK c: %s: figure seated, walk speed fed to it %.2f, legs moved %.4f rad during the ride" % [what, walked, moved])
+	# (That his feet follow the pedals: net_bike_pose_test.gd.)
+	_check(m.is_riding() and walked == 0.0, "%s: the figure walks in the saddle: riding %s, speed %.2f" % [what, m.is_riding(), walked])
+	print("OK c: %s: figure seated, walk speed fed to it %.2f" % [what, walked])
 	_check(lamp > 0.5 and float(_look(watcher).get_node("Look/Lamp").call("energy")) == 0.0, "%s: the watcher's lamp peaked at %.2f, at rest %.2f" % [what, lamp, _look(watcher).get_node("Look/Lamp").call("energy")])
 	print("OK: %s: the watcher's lamp burns while he rides (up to %.2f) and is dark at rest" % [what, lamp])
 	_check(mine.call("dismount"), "%s: could not get off (%s)" % [what, mine.get("last_note")])
