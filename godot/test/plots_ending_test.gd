@@ -8,6 +8,7 @@
 extends SceneTree
 
 const Aftermath := preload("res://scripts/elevator_aftermath.gd")
+const WoodWall := preload("res://scripts/plots/plots_wood_wall.gd")
 
 var _bad := 0
 var _gs: Node
@@ -245,12 +246,37 @@ func _note_place(signs: Node3D, day: int) -> void:
 	_check(off <= 0.15, "the second note is %.2f m off the fence face" % off)
 	_check(at.x + wide * 0.5 <= post + 0.05, "the second note reaches into the opening: east edge %.2f, post %.2f" % [at.x + wide * 0.5, post])
 	_check(at.x + wide * 0.5 <= signs.note.position.x - wide * 0.5, "the two notes overlap")
+	# each sheet has its own place to aim at: one prompt never lies across both
+	var areas: Array = [signs.note, signs.note_after].map(_area)
+	_check(not (areas[0] as AABB).intersects(areas[1]), "the two notes' prompts overlap: %s and %s" % areas)
+	print("PLOTS_ENDING: the notes' prompt areas x %.2f..%.2f and %.2f..%.2f" % [areas[1].position.x, areas[1].end.x, areas[0].position.x, areas[0].end.x])
 	var ray := PhysicsRayQueryParameters3D.create(Vector3(at.x, 1.6, 21.3), at, 0xffffffff)
 	ray.collide_with_areas = true
 	await physics_frame
 	var hit := signs.get_world_3d().direct_space_state.intersect_ray(ray)
 	_check(not hit.is_empty() and hit["collider"] == signs.note_after.get_node("Read"), "the second note cannot be aimed at: %s" % [hit.get("collider")])
 	print("PLOTS_ENDING: second note at x %.2f..%.2f (post %.2f), %.2f m off the fence, readable %s" % [at.x - wide * 0.5, at.x + wide * 0.5, post, off, not hit.is_empty() and hit["collider"] == signs.note_after.get_node("Read")])
+
+# The box E is aimed at, in the site's frame.
+func _area(sheet: Node3D) -> AABB:
+	var shape := sheet.get_node("Read").find_children("*", "CollisionShape3D", true, false)[0] as CollisionShape3D
+	var size := (shape.shape as BoxShape3D).size
+	return shape.global_transform * AABB(-size * 0.5, size)
+
+# The gate stands open (#1189): the watchers are beyond the wall you cannot pass, not only beyond the fence.
+func _watchers_out_of_reach(signs: Node3D) -> void:
+	var site: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/plots/site.json"))
+	var loop := WoodWall.loop(site["edge"]["line"], float(site["woodWall"]["inside"]))
+	var out := []
+	for one: Node3D in signs.watchers:
+		var q := Vector2(one.position.x, one.position.z)
+		var d := INF
+		for i in loop.size():
+			d = minf(d, q.distance_to(Geometry2D.get_closest_point_to_segment(q, loop[i], loop[(i + 1) % loop.size()])))
+		d = -d if Geometry2D.is_point_in_polygon(q, loop) else d
+		_check(d >= 1.5, "the watcher at %s is within reach: %.2f m outside the wall" % [q, d])
+		out.append(snappedf(d, 0.01))
+	print("PLOTS_ENDING: the watchers stand %s m outside the wood wall" % [out])
 
 # Which of the new items the bulletin carries (by its headline), -1 none.
 func _which(said: String) -> int:
@@ -305,6 +331,7 @@ func _aftermath() -> void:
 	_check(shown.call() >= 2 and shown.call() <= 3, "%d look at dawn" % shown.call())
 	for one: Node3D in signs.watchers:
 		_check(maxf(absf(one.position.x) - half[0], absf(one.position.z) - half[1]) > 0.5, "%s is inside the fence" % one.position)
+	_watchers_out_of_reach(signs)
 	_gs.state["minutes"] = 11.9 * 60.0
 	await _frames(2)
 	_check(shown.call() >= 2, "gone before noon")

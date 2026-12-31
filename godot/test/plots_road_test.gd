@@ -1,9 +1,8 @@
-# The open gate and the old road (#1189, sample): the bike rides from its spot through the gate along the road to the end
-# of the clearing, turns round and comes back inside the fence, alone and with the cart on the hook; the wood round the
-# site lets nothing through, on foot or in the saddle. The pilot here only presses the game's own keys.
-# The cart runs twice: "from the real spot" (the bike where the game puts it, the cart pushed over from where it is
-# repaired, hooked on and mounted with E) and "set facing the gate" (the pair put there, the short old run).
-# The yard itself is too small to turn the pair round: that run goes up the main path to the side paths and turns there.
+# The open gate and the old road (#1189, sample): the bike stands facing the gate, so W alone takes it from its spot out
+# through the gate on to the road at cruise speed; it rides to the end of the clearing, turns round (once to the right,
+# once to the left) and comes back inside the fence, alone and with the cart on the hook (pushed over from where it is
+# repaired, hooked on and mounted with E). The walk from the main path to the watchman's hut door stays free. The wood
+# round the site lets nothing through, on foot or in the saddle. The pilot here only presses the game's own keys.
 #   godot --headless --path godot -s res://test/plots_road_test.gd --fixed-fps 60        prints "PLOTS ROAD OK"
 extends SceneTree
 
@@ -49,10 +48,13 @@ func _keys_up() -> void:
 	for a in ["move_forward", "move_back", "move_left", "move_right", "sprint"]:
 		Input.action_release(a)
 
-# A fresh visit: the real allotments, you on the bike (and the cart behind), the bike standing at `at` heading `yaw` (radians, 0 = north).
-func _visit(at: Variant = null, yaw := 0.0, with_cart := false) -> void:
+# A fresh visit: the real allotments, the bike where the game puts it (or moved to `at`, heading
+# `yaw` radians, 0 = north), you on it. With `repaired` the cart stands where it was repaired and you are left on foot.
+func _visit(at: Variant = null, yaw := 0.0, repaired := false) -> void:
 	_keys_up()
-	root.get_node("GameState").reset_state()
+	var gs := root.get_node("GameState")
+	gs.reset_state()
+	gs.state["cart_repaired"] = repaired
 	if _scene != null:
 		root.remove_child(_scene)
 		_scene.free()
@@ -60,20 +62,16 @@ func _visit(at: Variant = null, yaw := 0.0, with_cart := false) -> void:
 	_scene = (load("res://scenes/places/plots.tscn") as PackedScene).instantiate() as Node3D
 	root.add_child(_scene)
 	current_scene = _scene
-	await _ticks(30)
+	await _ticks(40)
 	_player = _scene.get_node("Player") as CharacterBody3D
 	_bike = _scene.get_node("BikeRide") as Node3D
+	if repaired:
+		_cart = get_first_node_in_group("scrap_cart") as CharacterBody3D
+		return
 	if at != null:
 		_stand(at, yaw)
 	var ahead: Vector3 = _bike.call("ahead")
 	_player.global_position = _bike.call("middle") + ahead.cross(Vector3.UP) * -1.0
-	if with_cart:
-		_cart = Cart.placed("plots")
-		_cart.position = (_bike.call("middle") as Vector3) - ahead * 2.6
-		_cart.rotation.y = atan2(-ahead.x, -ahead.z)
-		_scene.add_child(_cart)
-		await _ticks(20)
-		_check(_cart.grab(_player) and _bike.call("hitch", _cart, _player), "could not hitch the cart: %s" % _bike.get("last_note"))
 	await _ticks(20)
 	_check(_bike.call("mount", _player), "could not get on the bike at %s" % _bike.global_position)
 	await _ticks(5)
@@ -166,17 +164,37 @@ func _reset_ride() -> void:
 	_still = 0
 	_worst = 0
 
-# Out along the road to about [8, 48], round, and back through the gate into the yard.
-func _there_and_back(who: String) -> void:
+# Straight out from the spot: W and nothing else, through the gate until past the first stretch of the road.
+func _straight_out(who: String) -> void:
+	var half_z := float(_cfg["fence"]["half"][1])
+	var top := 0.0
+	var at_gate := 0.0
+	var t := 15 * HZ
+	while _player.global_position.z < _road()[1].y and t > 0 and _still < 3 * HZ:
+		_keys_up()
+		Input.action_press("move_forward")
+		await _tick()
+		top = maxf(top, _speed())
+		if _player.global_position.z < half_z:
+			at_gate = _speed()
+		t -= 1
+	_keys_up()
+	_check(_player.global_position.z >= _road()[1].y, "%s: W alone did not take you out of the gate, at %s" % [who, _player.global_position])
+	_check(_worst < HZ, "%s: stuck for %.1f s on the way out" % [who, float(_worst) / HZ])
+	_check(_near > 0.0, "%s: beyond the wall at %s" % [who, _where])
+	# the hooked cart holds the pair below the bike's own cruise
+	_check(top > (5.4 if _cart == null else 4.5), "%s: only %.2f m/s on the straight" % [who, top])
+	print("PLOTS ROAD: %s: straight out with W alone to (%.1f, %.1f): %.2f m/s in the gate, top %.2f, longest stand %.2f s, nearest the wall %.2f m" % [who,
+			_player.global_position.x, _player.global_position.z, at_gate, top, float(_worst) / HZ, _near])
+
+# From the road on to about [8, 48], round (side: +1 left, -1 right), and back through the gate into the yard.
+func _there_and_back(who: String, side: float) -> void:
 	var road := _road()
-	var far := Vector2(8.0, 48.0)
 	var at := "%s: "  % who
-	var out := [road[0], road[1], road[2], far]
-	var z := _player.global_position.z
-	var ok := await _follow(out.filter(func(p: Vector2) -> bool: return p.y > z))  # only what lies ahead
+	var ok := await _follow([road[2], Vector2(8.0, 48.0)])
 	_check(ok, at + "never reached the end of the road, at %s" % _player.global_position)
 	var turn_at := _player.global_position
-	ok = await _turn_round(-1.0, road[2])
+	ok = await _turn_round(side, road[2])
 	_check(_turn_near > 0.2, at + "%.2f m from the wall while turning round" % _turn_near)
 	print("PLOTS ROAD: %s: nearest the wall while turning round at the road's end %.2f m" % [who, _turn_near])
 	_check(ok, at + "could not turn round, at %s heading %.0f deg" % [_player.global_position, rad_to_deg(_player.rotation.y)])
@@ -198,30 +216,19 @@ func _run() -> void:
 	_loop = WoodWall.loop(_cfg["edge"]["line"], float(_cfg["woodWall"]["inside"]))
 	_gate()
 
-	# (a) The bike alone, from its spot: it stands pointing up the yard, so it is pushed back out through the gate,
-	# turned round on the road and ridden from there.
-	await _visit()
-	_reset_ride()
-	var road := _road()
-	var ok := await _follow([Vector2(2.0, 22.5), road[1]], true)
-	_check(ok, "from the spot: could not push back out through the gate, at %s" % _player.global_position)
-	ok = await _turn_round(1.0, road[2])
-	_check(ok, "from the spot: could not turn round outside the gate, at %s" % _player.global_position)
-	_check(_worst < HZ, "from the spot: stuck for %.1f s" % (float(_worst) / HZ))
-	print("PLOTS ROAD: from the spot, out backwards and round at (%.1f, %.1f), longest stand %.2f s" % [_player.global_position.x, _player.global_position.z, float(_worst) / HZ])
-	await _there_and_back("bike alone")
-
-	# Forwards out through the gate as well, from up the main path.
-	await _visit(Vector3(2.0, 0.0, 16.0), PI)
-	_reset_ride()
-	ok = await _follow([Vector2(2.0, 22.5), road[1]])
-	_check(ok and _worst < HZ, "forwards out through the gate: at %s, stood %.1f s" % [_player.global_position, float(_worst) / HZ])
-
-	# (b) The cart on the hook. First as a player gets there, then the old short run with the pair set facing the gate.
-	await _from_real_spot()
-	await _visit(Vector3(2.0, 0.0, 16.0), PI, true)
-	_reset_ride()
-	await _there_and_back("with the cart, set facing the gate")
+	for side: float in [-1.0, 1.0]:
+		var way := "right" if side < 0.0 else "left"
+		# (a) the bike alone
+		await _visit()
+		_reset_ride()
+		await _straight_out("bike alone, turning " + way)
+		await _there_and_back("bike alone, turning " + way, side)
+		# (b) with the cart, the way a player gets there
+		if await _hitched():
+			_reset_ride()
+			await _straight_out("with the cart, turning " + way)
+			await _there_and_back("with the cart, turning " + way, side)
+	await _hut_door()
 
 	_wood_off_road()
 	await _walls()
@@ -231,45 +238,42 @@ func _run() -> void:
 		print("PLOTS ROAD OK")
 	quit(0 if _bad == 0 else 1)
 
-# The bike stands where the game puts it, the repaired cart where it was repaired: push it over, hook it on and get on with
-# E, ride up the main path to where there is room, turn, ride out of the gate, turn in the clearing and come home.
-func _from_real_spot() -> void:
-	_keys_up()
-	var gs := root.get_node("GameState")
-	gs.reset_state()
-	gs.state["cart_repaired"] = true
-	root.remove_child(_scene)
-	_scene.free()
-	_scene = (load("res://scenes/places/plots.tscn") as PackedScene).instantiate() as Node3D
-	root.add_child(_scene)
-	current_scene = _scene
-	await _ticks(40)
-	_player = _scene.get_node("Player") as CharacterBody3D
-	_bike = _scene.get_node("BikeRide") as Node3D
-	_cart = get_first_node_in_group("scrap_cart") as CharacterBody3D
+# The bike stands where the game puts it, the repaired cart where it was repaired: push it over behind the bike, hook it on
+# and get on with E. False: did not come to sitting on the bike with the cart behind.
+func _hitched() -> bool:
+	await _visit(null, 0.0, true)
 	var stands := _bike.call("middle") as Vector3
+	var behind := _flat(stands - (_bike.call("ahead") as Vector3) * 2.4)
 	_player.global_position = _cart.call("handle_spot")
 	_check(_cart.call("grab", _player), "real spot: could not take the cart: %s" % _cart.get("last_note"))
-	for to: Vector2 in [Vector2(15.6, 6.6), Vector2(11.4, 6.6), Vector2(6.6, 8.8), Vector2(2.8, 10.4), Vector2(1.8, 14.0), Vector2(1.9, 16.4), _flat(stands)]:
-		if not await _push(to, 2.9 if to == _flat(stands) else 0.0):
+	for to: Vector2 in [Vector2(15.6, 6.6), Vector2(11.4, 6.6), Vector2(6.6, 8.8), Vector2(2.8, 10.4), Vector2(2.3, 12.4), behind]:
+		if not await _push(to, 0.0):
 			_check(false, "real spot: the cart is stuck on the way to %s, at %s (player %s, yaw %.0f)" % [to, _cart.global_position, _player.global_position, _cart.rotation_degrees.y])
-			return
+			return false
 	var seat := _bike.get("seat") as Node3D
 	await _use(seat)
 	_check(_bike.get("tow") != null, "real spot: E did not hook the cart on: %s" % _bike.get("last_note"))
 	await _use(seat)
 	_check(_bike.get("rider") == _player, "real spot: E did not sit you on the bike: %s" % _bike.get("last_note"))
-	if _bike.get("rider") != _player:
-		return
-	_reset_ride()
-	var ok := await _follow([Vector2(2.0, 9.5)])
-	ok = ok and await _turn_round(1.0, Vector2(2.0, 24.0))
-	var turned := _player.global_position
-	ok = ok and await _follow([Vector2(-1.0, 9.0), Vector2(1.8, 12.0), Vector2(1.9, 17.0), Vector2(2.0, 22.5), _road()[1]])
-	_check(ok, "real spot: could not turn round in the garden and ride out of the gate, at %s" % _player.global_position)
-	print("PLOTS ROAD: from the real spot: cart pushed over, hooked on and mounted with E at (%.1f, %.1f); turned round at (%.1f, %.1f), %.1f m up the path from the bike's spot" % [stands.x, stands.z, turned.x, turned.z, stands.z - turned.z])
-	if ok:
-		await _there_and_back("from the real spot, with the cart")
+	print("PLOTS ROAD: cart pushed over from where it is repaired to %.1f m behind the bike at (%.1f, %.1f), hooked on and mounted with E" % [_flat(stands).distance_to(behind), stands.x, stands.z])
+	return _bike.get("rider") == _player
+
+# On foot from the main path to the watchman's doorway, past the bike as it stands (the cart hooks on 2.5 m further north, far from this walk).
+func _hut_door() -> void:
+	await _visit()
+	_bike.call("dismount")
+	await _ticks(60)
+	_player.global_position = Vector3(1.5, 0.05, 19.6)
+	var door := Vector2(5.6, 19.6)
+	var t := 6 * HZ
+	while _flat(_player.global_position).distance_to(door) > 0.3 and t > 0:
+		_player.rotation.y = atan2(-(door.x - _player.global_position.x), -(door.y - _player.global_position.z))
+		Input.action_press("move_forward")
+		await physics_frame
+		t -= 1
+	_keys_up()
+	_check(t > 0, "the walk to the watchman's door is shut, at %s" % _player.global_position)
+	print("PLOTS ROAD: on foot from the main path to the watchman's door in %.1f s" % (6.0 - float(t) / HZ))
 
 # Pushes the cart towards `to` with W and the mouse, until it is within 0.9 m of it (or you within `reach` m). False: stuck.
 func _push(to: Vector2, reach: float) -> bool:
