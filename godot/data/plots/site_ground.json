@@ -18,5 +18,13 @@
   {"piece": "ground_31", "layer": "solid", "at": 598400, "vertices": 1024, "corners": 5766},
   {"piece": "ground_32", "layer": "solid", "at": 635800, "vertices": 1024, "corners": 5766},
   {"piece": "ground_33", "layer": "solid", "at": 673200, "vertices": 1024, "corners": 5766},
-  {"piece": "ground_34", "layer": "solid", "at": 710600, "vertices": 1024, "corners": 5766}
+  {"piece": "ground_34", "layer": "solid", "at": 710600, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_m0", "layer": "solid", "at": 748000, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_m1", "layer": "solid", "at": 785400, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_m2", "layer": "solid", "at": 822800, "vertices": 3969, "corners": 23064},
+  {"piece": "ground_m3", "layer": "solid", "at": 970622, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_m4", "layer": "solid", "at": 1008022, "vertices": 1024, "corners": 5766},
+  {"piece": "ground_m5", "layer": "solid", "at": 1045422, "vertices": 3969, "corners": 23064},
+  {"piece": "ground_m6", "layer": "solid", "at": 1193244, "vertices": 3969, "corners": 23064},
+  {"piece": "ground_m7", "layer": "solid", "at": 1341066, "vertices": 1024, "corners": 5766}
 ]}
