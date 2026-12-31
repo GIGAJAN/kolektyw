@@ -443,11 +443,13 @@ func _clear(body: CharacterBody3D, at: Vector3, yaw: float) -> bool:
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 # The floor height under the axle at this pose; null when there is a step, a kerb, too steep a slope or no floor.
+# Down it takes a higher ledge than up (maxDropM): what the bike took it up, the hands can always take down (#1185).
 func _ground(body: CharacterBody3D, at: Vector3, yaw: float) -> Variant:
 	var space := get_world_3d().direct_space_state
 	var basis_at := Basis(Vector3.UP, yaw)
 	var slope := tan(deg_to_rad(float(cfg["maxSlopeDeg"])))
 	var step := float(cfg["maxStepM"])
+	var drop := maxf(step, float(cfg.get("maxDropM", step)))   # max: on the hook the step is already the bike's
 	var h: Array = []
 	for z: float in SAMPLE_Z:
 		var row: Array = []
@@ -461,12 +463,13 @@ func _ground(body: CharacterBody3D, at: Vector3, yaw: float) -> Variant:
 		h.append(row)
 	for i in SAMPLE_Z.size():
 		for j in SAMPLE_X.size():
-			if i > 0 and absf(h[i][j] - h[i - 1][j]) > step + slope * (SAMPLE_Z[i] - SAMPLE_Z[i - 1]):
+			if i > 0 and absf(h[i][j] - h[i - 1][j]) > drop + slope * (SAMPLE_Z[i] - SAMPLE_Z[i - 1]):
 				return null
-			if j > 0 and absf(h[i][j] - h[i][j - 1]) > step + slope * (SAMPLE_X[j] - SAMPLE_X[j - 1]):
+			if j > 0 and absf(h[i][j] - h[i][j - 1]) > drop + slope * (SAMPLE_X[j] - SAMPLE_X[j - 1]):
 				return null
 	var axle: float = h[3][1]
-	if absf(axle - global_position.y) > step + slope * 0.1:
+	var rise := axle - global_position.y
+	if rise > step + slope * 0.1 or -rise > drop + slope * 0.1:
 		return null
 	return axle
 
