@@ -133,10 +133,10 @@
     "seatBoxGrowM": [0.1, 0.15, 0.2],
     "_seatBoxGrowM": "The 'look here and press E' box is this much bigger than the bike's solid box (along, up, across).",
     "frontWheel": {
-      "_comment": "An upright drum on the player's body while riding, so that the front wheel stops at a wall and not the rider. Its front is the tyre's front. Its underside (height - tall / 2 = 0.14 m) hangs just above what the bike rides over (rollOverM), so everything higher stops the front wheel, not the rider 1.4 m later. Ground rising more than about 6 degrees ahead also touches it and stops the bike: the allotments are flat, a place with slopes needs more work here.",
+      "_comment": "An upright drum on the player's body while riding, so that the front wheel stops at a wall and not the rider. Its front is the tyre's front. Its underside (height - tall / 2 = 0.132 m) hangs just above what the bike rides over (rollOverM, 0.13) and low enough for a 14 cm thing to meet it, so everything higher stops the front wheel, not the rider 1.4 m later. Ground rising more than about 6 degrees ahead also touches it and stops the bike: the allotments are flat, a place with slopes needs more work here.",
       "radius": 0.22,
       "tall": 0.44,
-      "height": 0.36
+      "height": 0.352
     },
     "text": {
       "mount": "Wsiądź na rower",

@@ -23,8 +23,6 @@ var _fine: Dictionary
 
 # Guards of the arithmetic and the geometry, not numbers to tune (those are in bike.json BIKE.ground).
 const NO_MOVE := 0.00001    # metres: a move shorter than this is no move, nothing ahead needs trying
-const RISE_SEEN := 0.001    # metres up in one tick before the body counts as climbing
-const SPEED_SEEN := 0.01    # m/s: tells rolling back off an edge (exactly -settleSpeed) from being ridden backwards
 const RISE_SLACK := 0.005   # metres over rollOverM a landing may measure and still be "rollOverM high"
 const FLAT_NORMAL := 0.05   # a touch whose normal is this near to straight up or down has no side to it
 const TOUCH_SLACK := 0.03   # metres round the front wheel's drum within which a touching point is the drum's
@@ -41,6 +39,7 @@ var _since_bump := 99.0     # metres rolled since the last one: one obstacle cos
 var _lost := 0              # ticks since Godot last saw floor under the body
 var pitch := Pitch.new()    # the nose up or down with the ground (slopes), and the front wheel's drum with it
 var slope_dy := 0.0         # metres this tick's move rises or falls by the slope alone: the rest of a change in height is a step
+var _settling := false      # this tick rolls back off an edge: that climbs nothing
 var _floor_known := true    # Godot's floor flags are from this tick (they are stale after a tick that did not use move_and_slide)
 var _base_y := 0.0          # the height of the real ground the bike last rolled on: it never gets more than rollOverM above that
 var _floor_angle_was := 0.0
@@ -77,7 +76,9 @@ func move(body: CharacterBody3D, delta: float, gravity: float) -> void:
 	if grounded and absf(float(bike.speed)) < float(_fine["stoppedSpeed"]) and _perched(body):
 		var asked: float = bike.speed
 		bike.speed = -SETTLE
+		_settling = true
 		_roll(body, ahead, ahead, delta, gravity)
+		_settling = false
 		bike.speed = asked
 		return
 	var along := _along(body, ahead)
@@ -149,11 +150,11 @@ func _roll(body: CharacterBody3D, ahead: Vector3, along: Vector3, delta: float, 
 	if body.is_on_floor():
 		if not grounded or _is_slope(body.get_floor_normal()):
 			_base_y = body.global_position.y   # landed, or rolling on real ground
-		elif rose > RISE_SEEN and bike.speed > -SETTLE + SPEED_SEEN:
+		elif rose > NO_MOVE and not _settling:
 			# Up the edge of something without a step (slowly enough, the round foot finds none): only onto a thing
 			# to ride over, and never more than rollOverM above the ground.
 			var way := (along * signf(bike.speed)).normalized()
-			if body.global_position.y - _base_y > float(bike.cfg["rollOverM"]) + STEP_SPARE \
+			if _too_tall(body) or body.global_position.y - _base_y > float(bike.cfg["rollOverM"]) + STEP_SPARE \
 					or (_since_bump >= float(bike.cfg["rollOverRearmM"]) and not _rollable(body, Transform3D(body.global_basis, before), way * LOOK)):
 				body.global_position = before
 				bike.speed = 0.0
@@ -166,6 +167,16 @@ func _roll(body: CharacterBody3D, ahead: Vector3, along: Vector3, delta: float, 
 		if _lost > 2:
 			grounded = false
 			body.velocity.y = 0.0
+
+# Is the edge the round foot climbs higher than a bike rides over? Asked of the edge itself, where the foot touches
+# it: by how high the body has got, a 14 cm thing was climbed bit by bit.
+func _too_tall(body: CharacterBody3D) -> bool:
+	for i in body.get_slide_collision_count():
+		var c := body.get_slide_collision(i)
+		var n := c.get_normal()
+		if n.y > FLAT_NORMAL and not _is_slope(n) and c.get_position().y - _base_y > float(bike.cfg["rollOverM"]) + RISE_SLACK:
+			return true
+	return false
 
 func near_bump() -> bool:
 	return _since_bump < float(_fine["nearBumpM"])
@@ -191,6 +202,8 @@ func _ride_over(body: CharacterBody3D, motion: Vector3, hit: KinematicCollision3
 	if _on_ball(hit, Vector3.UP * LOW):
 		return false   # the front wheel's drum met it: higher than a bike rides over
 	var most := float(bike.cfg["rollOverM"])
+	if hit.get_position().y - _base_y > most + RISE_SLACK:
+		return false   # its edge is higher than that: not even part of the way onto it
 	var from := body.global_transform
 	if not _rollable(body, from, motion.normalized() * maxf(LOOK, motion.length())):
 		return false   # no headroom, or it goes on up: not a thing to ride over

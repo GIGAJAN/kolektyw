@@ -221,6 +221,30 @@ func _ride_at(high: float, deep: float, v: float, ahead: float) -> bool:
 	_key(KEY_W, false)
 	return _player.global_position.z < far
 
+# Rides at `v` at a lying thing `high` too tall for the bike, W held on for 3 s after it should have stopped there.
+# What the body and the front tyre did.
+func _ride_into(high: float, deep: float, v: float, ahead: float, key := KEY_W) -> Dictionary:
+	await _make()
+	var cfg: Dictionary = _bike.get("cfg")
+	var back := key == KEY_S
+	cfg["cruiseSpeed"] = v
+	cfg["coastDecel"] = 0.0
+	if back:
+		cfg["reverseSpeed"] = v
+	var near := _player.global_position.z + (ahead if back else -ahead)
+	_lying(high, near if back else near - deep, deep)
+	await _ticks(1)
+	_bike.set("speed", -v if back else v)
+	_key(key, true)
+	var top := 0.0
+	for i in int(ahead / v * 60.0) + 180:
+		await physics_frame
+		top = maxf(top, _player.global_position.y)
+	var tyre := (_bike.get("look") as Node3D).to_global(Vector3(0.755, 0.255, 0)).z - near
+	var out := {"top": top, "speed": _speed(), "tyre": tyre, "body": _player.global_position.z - near}
+	_keys_up()
+	return out
+
 # Holds the keys for 2 s; how far the body went forward (the way of -z) in them.
 func _go(keys: Array) -> float:
 	var from := _player.global_position.z
@@ -701,6 +725,30 @@ func _run() -> void:
 	if short > 0:
 		return _fail("20. stopped by a 12 or 13 cm paling %d times" % short)
 	print("20. OK: a 12 or 13 cm paling is ridden over from rest close to it and at 0.5 m/s and up")
+
+	# 21. The limit: a thing of rollOverM (13 cm) is ridden over, one a centimetre higher stops the front wheel at it,
+	# with no hop and no climbing onto it bit by bit, W held on. Backing up, the same goes for the rider's end.
+	var limit_h := float(_cfg["rollOverM"])
+	var wrong: Array[String] = []
+	for deep: float in [0.03, 0.5]:
+		for v: float in [1.0, 3.8, 5.5]:
+			for i in 3:
+				var ahead := 2.0 + 0.137 * i
+				if not await _ride_at(limit_h, deep, v, ahead):
+					wrong.append("%.0f cm (%.2f deep) at %.1f m/s from %.2f: did not get over" % [limit_h * 100.0, deep, v, ahead])
+				var r := await _ride_into(limit_h + 0.01, deep, v, ahead)
+				if float(r["speed"]) != 0.0 or float(r["top"]) > 0.02 or absf(float(r["tyre"])) > 0.05:
+					wrong.append("%.0f cm (%.2f deep) at %.1f m/s from %.2f: speed %.2f, rose %.3f m, tyre %.3f m from it" % [(limit_h + 0.01) * 100.0, deep, v, ahead, r["speed"], r["top"], r["tyre"]])
+	var backed: Array[float] = []
+	for v: float in [0.3, 0.8]:
+		for i in 3:
+			var r := await _ride_into(limit_h + 0.01, 0.5, v, 0.8 + 0.137 * i, KEY_S)
+			backed.append(float(r["body"]))
+			if float(r["top"]) > 0.02:
+				wrong.append("backing at %.1f m/s into %.0f cm: rose %.3f m" % [v, (limit_h + 0.01) * 100.0, r["top"]])
+	if wrong.size() > 0:
+		return _fail("21. the %.0f cm limit: %d wrong: %s" % [limit_h * 100.0, wrong.size(), "; ".join(wrong)])
+	print("21. OK: %.0f cm is ridden over at 1, 3.8 and 5.5 m/s, %.0f cm stops the front wheel there (rose at most 2 cm), and the rider backing into it stays on the ground" % [limit_h * 100.0, (limit_h + 0.01) * 100.0])
 	_keys_up()
 	if not _failed:
 		print("BIKE RIDE OK")
