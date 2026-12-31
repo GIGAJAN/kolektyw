@@ -42,6 +42,7 @@ var _asks := 0              # guest: hitch wishes the host has not answered; wha
 var finished := false       # the raid is over: nothing is written to the save any more
 var _linked: Node = null     # the room I have told about myself (null = offline): see _check_room
 var _was_host := false
+var _borrowed := false       # guest: what I show is the room's cart, never into my save (until mine is back)
 var _quiet_pose := 0.0      # seconds a pose has been waiting to go out
 var _unsent := false
 var _left_early := false    # host: I walked out while a friend is still on the raid; the cart stays in use until he is out too
@@ -173,6 +174,7 @@ func _join_room(loot: Node) -> void:
 	_was_host = loot.is_host()
 	_asks = 0
 	if not loot.is_host():
+		_borrowed = true
 		_unhook()
 		release()
 		_wanted = false
@@ -195,8 +197,11 @@ func _leave_room() -> void:
 			holder = 0
 		return
 	_unhook()
-	release()
+	release()   # still borrowed: the room's cart let go of here is not written down
+	_let_in()
 	holder = 0
+	last_pusher = 0
+	_unsent = false
 	var mine: Dictionary = (_gs().state["cart"] as Dictionary).get(place_id, {})
 	if _valid(mine):
 		_apply(mine)
@@ -207,6 +212,7 @@ func _leave_room() -> void:
 		load_ids = []
 		_show_load()
 	_close_up()
+	_borrowed = false
 
 func _keep_home(loot: Node) -> void:
 	if place_id == NetLoot.HOME and loot is NetLoot:
@@ -656,8 +662,10 @@ func _apply(e: Dictionary) -> void:
 	_show_load()
 
 # Kept in the save the way thrown-out things are (in place; the game writes the file). Online the host tells the room.
+# A guest writes nothing while the cart is the room's. That lasts past the line going: the frame after, _link() is null
+# already, but the cart still stands where the host had it, with the host's load (_leave_room has not run yet).
 func _persist() -> void:
-	if finished:
+	if finished or _borrowed:
 		return
 	var loot := _link()
 	if loot != null and not loot.is_host():

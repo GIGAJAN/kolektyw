@@ -109,6 +109,8 @@ emptied the bar (#986). Add up `delta` instead (#991). The same went for a guard
 
 **A body moved by script is not where physics thinks it is until the next tick.** A friend's guest took the scrap cart off the bike's hook and asked the host for the handle: in that round trip his own player was shoved by the cart's old place into the bike, and the grab said "no room". A collision exception until the host answers (`scrap_cart.gd` `_hold_off`; `net_bike_cart_test.gd` part c).
 
+**"Offline" does not yet mean "mine again".** A guest's own save got the host's scrap cart, load included: the room closed, `net_state` restored the guest's state at once, but the cart still stood where the room had it, and its next write (a physics tick, or `release()` in `_leave_room`) took `_link() == null` for "my own cart" and saved it. What a guest borrows from a room needs its own flag, set on joining and cleared only after his own has been put back (`scrap_cart.gd` `_borrowed`; `net_cart_leave_test.gd` part 1).
+
 ## Decisions about the guard, as built
 
 The four questions that were open in `docs/NPC_RAILWAY_GUARD.md` were settled by the code:

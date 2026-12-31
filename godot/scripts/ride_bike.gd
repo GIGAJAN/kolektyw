@@ -61,6 +61,7 @@ var _now_drop := 0.0
 var _prev_eye := 0.0
 var _now_eye := 0.0
 var _cam: Node3D            # the camera under the head: the eyes' lean offset is put on it (_set_head)
+var own_spot: Transform3D    # where my own game has it standing (#1186): a room's word never changes this
 # The last two ticks, for the frames drawn between them (see _process).
 var _prev_at := Vector3.ZERO
 var _prev_yaw := 0.0
@@ -96,6 +97,7 @@ func _ready() -> void:
 	cfg = GameData.load_data("bike")["BIKE"]
 	add_to_group(GROUP)
 	_look_home = look.get_parent()
+	own_spot = look.global_transform
 	global_transform = look.global_transform
 	preload("res://scripts/bike_hitch_art.gd").attach(look)   # the home-made bracket the cart hooks onto (#1184)
 	preload("res://scripts/bike_lamp.gd").attach(look, self)   # the dynamo and the lamp it feeds (#1182)
@@ -292,8 +294,18 @@ func dismount(forced := false) -> bool:
 	set_process(false)
 	if tow != null:
 		tow.cart.call("flush_pose")   # where the cart stopped, while the room still has me as the rider
+	if not remote.call("_online"):
+		own_spot = at
 	remote.call("got_off", at)
 	return true
+
+# The room is gone and I was its guest (net_bike.gd): off the saddle, and the bike back where my own game had it.
+func go_home() -> void:
+	var at := own_spot
+	dismount(true)
+	stand_at(at)
+	own_spot = at
+	look.reset_physics_interpolation()
 
 # The bike on its stand at `at`, solid: where a rider has left it, this computer's or a friend's.
 func stand_at(at: Transform3D) -> void:

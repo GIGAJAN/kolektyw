@@ -18,6 +18,7 @@ var known := false           # false: nothing has been said about it in this roo
 var _net: Node
 var _here: Node = null       # the bike of the place I am in (bike_remote.gd)
 var _ride_place := ""        # host: the place a guest rides in; a pose from elsewhere means he has left the bike behind
+var _borrowed := false       # guest: the room has had its say about the bike, so on leaving it goes back where mine was
 
 func setup(net: Node) -> void:
 	_net = net
@@ -64,6 +65,7 @@ func mount(here: Node, pos: Vector3, way: float) -> void:
 	if _net.is_host:
 		_decide(_net.my_id(), pos, way)
 	else:
+		_borrowed = true
 		_mount.rpc_id(1, pos, way)
 
 ## This computer's player has got off (or left the place): the bike stands at `pos`.
@@ -135,6 +137,9 @@ func _on_left_room(_reason: String) -> void:
 	known = false
 	if _here != null and is_instance_valid(_here):
 		_here.room_gone()
+		if _borrowed:
+			_here.ride.call("go_home")
+	_borrowed = false
 
 func _show() -> void:
 	if _here != null and is_instance_valid(_here) and _here.is_inside_tree():
@@ -158,6 +163,7 @@ func _off(pos: Vector3, way: float) -> void:
 func _seat(who: int, pos: Vector3, way: float) -> void:
 	if who < 0 or not _sane(pos, way):
 		return
+	_borrowed = true
 	rider = who
 	spot = pos
 	yaw = way
