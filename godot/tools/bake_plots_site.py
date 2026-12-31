@@ -80,7 +80,13 @@ def open_mean(cfg, box, pic):
 
 def bake_puddles(cfg):
     w = ground.water(cfg)
-    save_png(np.dstack([sample.few_colours(w[..., :3], 0.012), (w[..., 3] * 255).astype(np.uint8)]), os.path.join(MATS, "site_puddles.png"))
+    img, a = sample.few_colours(w[..., :3], 0.012), (w[..., 3] * 255).astype(np.uint8)
+    for m, most in ((a == 255, sample.COLOURS - 4), (a == 178, 4)):  # water and wet mud share the 24 colours of the picture
+        c, back, n = np.unique(img[m], axis=0, return_inverse=True, return_counts=True)
+        best = c[np.argsort(-n)[:most]].astype(int)
+        img[m] = best[((c[:, None].astype(int) - best[None]) ** 2).sum(-1).argmin(1)][back.reshape(-1)]
+    img[a == 0] = 0
+    save_png(np.dstack([img, a]), os.path.join(MATS, "site_puddles.png"))
 
 
 def bake_ground(cfg, pool):
