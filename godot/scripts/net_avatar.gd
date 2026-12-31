@@ -139,7 +139,8 @@ func _process(delta: float) -> void:
 	var lead := minf(_age + 1.0 / float(_cfg["smoothing"]) - float(_cfg["predictHoldS"]), float(_cfg["predictMaxS"]))
 	if _vel.length() < STILL_SPEED:
 		lead = 0.0
-	position = position.lerp(_target + _vel * lead, k)
+	# Sideways only: guessing a fall ahead put a landing friend under the floor, and his box is a step others stand on.
+	position = position.lerp(_target + Vector3(_vel.x, 0.0, _vel.z) * lead, k)
 	rotation.y = lerp_angle(rotation.y, _yaw + _turn * lead, k)
 	# His walking speed is what we see him cover: the legs follow it.
 	var flat := Vector2(position.x - before.x, position.z - before.z).length() / maxf(delta, 0.0001)
