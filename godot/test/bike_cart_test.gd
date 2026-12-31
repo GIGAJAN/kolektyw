@@ -331,9 +331,9 @@ func _run() -> void:
 				bad = "not a number at tick %d of phase %d" % [i, phase]
 		if phase == 0 and (fold > limit or _speed() < 1.4):
 			return _fail("6. tight circle forward: drawbar up to %.1f deg at %.2f m/s" % [fold, _speed()])
-	if bad != "" or fold > limit + 0.01 or taken_back == 0 or moved_when_refused > 0.00001 or _gap() > 0.02:
+	if bad != "" or fold > limit + 0.01 or fold < limit - 1.0 or moved_when_refused > 0.00001 or _gap() > 0.02:
 		return _fail("6. %s; drawbar up to %.2f deg (limit %.0f), %d ticks taken back, moved %.6f in them, handle %.3f m off the hook" % [bad, fold, limit, taken_back, moved_when_refused, _gap()])
-	print("6. OK: 1.5 m/s, full bar 10 s, then backing up 3 s: drawbar never past %.2f deg (limit %.0f); backing up folded it to the limit and %d ticks were taken back, nothing moved in them (%.6f)" % [fold, limit, taken_back, moved_when_refused])
+	print("6. OK: 1.5 m/s, full bar 10 s, then backing up 3 s: drawbar never past %.2f deg (limit %.0f); backing up folded it to the limit, where it is pushed round (%d ticks taken back, nothing moved in them: %.6f)" % [fold, limit, taken_back, moved_when_refused])
 	# Forward again straightens it out.
 	_key(KEY_S, false)
 	_key(KEY_W, true)
@@ -517,10 +517,10 @@ func _run() -> void:
 	_key(KEY_W, true)
 	await _ticks(3 * 60)
 	var unfolded := rad_to_deg(float(_tow().get("angle")))
-	if at_limit < limit - 1.0 or took == 0 or int(_tow().get("refused")) > took or unfolded > 10.0 or _speed() < 2.0:
+	if at_limit < limit - 1.0 or took > 0 or int(_tow().get("refused")) > took or unfolded > 10.0 or _speed() < 2.0:
 		return _fail("12. full lock backwards folded to %.1f deg (%d ticks taken back); forward: %d more taken back, %.1f deg after 3 s at %.2f m/s" % [
 				at_limit, took, int(_tow().get("refused")) - took, unfolded, _speed()])
-	print("12. OK: full lock backwards folds the drawbar to %.1f deg; there it is held, then dragged round at the limit (%d ticks taken back in 4 s); riding forward: none taken back, %.1f deg after 3 s" % [at_limit, took, unfolded])
+	print("12. OK: full lock backwards folds the drawbar to %.1f deg; there it is pushed round at the limit (%d ticks taken back in 4 s); riding forward: none taken back, %.1f deg after 3 s" % [at_limit, took, unfolded])
 
 	# 16. A trap like the hut's door leaf (#1185 audit): stopped at a wall with the drawbar a little folded and a post
 	# close on each side of the cart's front corners. Easing the drawbar straight, or swinging the cart, would turn a
@@ -706,6 +706,84 @@ func _run() -> void:
 	var hooked: bool = _bike.call("hitch", _cart, _player)
 	if hooked or absf(float((_cart.get("cfg") as Dictionary)["maxStepM"]) - float(GameData.load_data("cart")["CART"]["maxStepM"])) > 0.0001:
 		return _fail("20. a refused hook-on: hooked %s, the cart's step left at %.2f m" % [hooked, (_cart.get("cfg") as Dictionary)["maxStepM"]])
+
+	# 21. Wedged, then free (#1185 audit): a gap the bike passes and the cart does not, for good (30 ticks refused in a row,
+	# the bike still). The bike is through the gap, so it must back out of it whole before it can turn away: S for 3 s
+	# (1 s or 2 s leave its front wheel between the posts and W wedges it again), then W and steering away: 3 m off after 5 s.
+	var half_w := Cart.BOX_SIZE.x * 0.5
+	var free_runs := []
+	var free_ok := true
+	for loaded: bool in [false, true]:
+		for side: float in [-1.0, 1.0]:
+			await _make()
+			if loaded:
+				_fill_cart()
+			_box(Vector3(side * (half_w - 0.04 + 0.1), 1.0, -14.0), Vector3(0.2, 2.0, 0.2))
+			_box(Vector3(-side * (half_w - 0.02 + 0.1), 1.0, -14.0), Vector3(0.2, 2.0, 0.2))
+			_key(KEY_W, true)
+			var in_row := 0
+			var ran: Array[Vector3] = []
+			for i in 9 * 60:
+				var n := int(_tow().get("refused"))
+				await physics_frame
+				in_row = in_row + 1 if int(_tow().get("refused")) > n else 0
+				ran.append(_player.global_position)
+			var stirred := 0.0
+			for i in range(ran.size() - 60, ran.size()):
+				stirred = maxf(stirred, _flat(ran[-61], ran[i]))
+			var wedged_at := _player.global_position
+			if in_row < 30 or stirred >= 0.05:
+				return _fail("21. no true wedge: %d ticks refused in a row, moved %.3f m in the last second" % [in_row, stirred])
+			_key(KEY_W, false)
+			_key(KEY_S, true)
+			await _ticks(3 * 60)
+			_key(KEY_S, false)
+			_key(KEY_W, true)
+			_key(KEY_A if side > 0.0 else KEY_D, true)
+			var gap_most := 0.0
+			for i in 5 * 60:
+				await physics_frame
+				gap_most = maxf(gap_most, _gap())
+			var got := _flat(wedged_at, _player.global_position)
+			free_ok = free_ok and got >= 3.0 and gap_most <= 0.02
+			free_runs.append("%.1f kg, post on the %s: %.2f m" % [_cart.load_kg(), "right" if side > 0.0 else "left", got])
+	if not free_ok:
+		return _fail("21. wedged in a gap, S 3 s, then W + steering away 5 s (at least 3 m): " + "; ".join(free_runs))
+	print("21. OK: wedged in a gap, S 3 s, then W + steering away 5 s: " + "; ".join(free_runs))
+
+	# 22. Full lock backwards goes on (#1185 audit): from rest S with A or D for 6 s, the drawbar never past its limit
+	# and the bike still moving in the last 2 s; then W for 3 s straightens it (under 10 deg; a full cart needs 2.3 s), no tick refused.
+	var lock_runs := []
+	var lock_ok := true
+	for loaded: bool in [false, true]:
+		for key: Key in [KEY_A, KEY_D]:
+			await _make()
+			if loaded:
+				_fill_cart()
+			_key(KEY_S, true)
+			_key(key, true)
+			var most_fold := 0.0
+			var marks: Array[Vector3] = [_player.global_position]
+			for i in 6 * 60:
+				await physics_frame
+				most_fold = maxf(most_fold, rad_to_deg(float(_tow().get("angle"))))
+				if i % 120 == 119:
+					marks.append(_player.global_position)
+			var taken_6s := int(_tow().get("refused"))
+			_key(KEY_S, false)
+			_key(key, false)
+			_key(KEY_W, true)
+			await _ticks(3 * 60)
+			var after := rad_to_deg(float(_tow().get("angle")))
+			var more := int(_tow().get("refused")) - taken_6s
+			var first_m := _flat(marks[0], marks[1])
+			var last_m := _flat(marks[2], marks[3])
+			lock_ok = lock_ok and most_fold <= limit + 0.01 and last_m >= 0.3 and after < 10.0 and more == 0
+			lock_runs.append("%.1f kg %s: fold up to %.2f deg, %.2f m in 0-2 s, %.2f m in 4-6 s, %d refused; W 3 s: %.1f deg, %d refused" % [
+					_cart.load_kg(), "S+A" if key == KEY_A else "S+D", most_fold, first_m, last_m, taken_6s, after, more])
+	if not lock_ok:
+		return _fail("22. full lock backwards: " + "; ".join(lock_runs))
+	print("22. OK: full lock backwards: " + "; ".join(lock_runs))
 
 	# 8. At home: the repaired cart is the real one, and it hooks onto the bike by the gate.
 	_keys_up()

@@ -32,6 +32,7 @@ var _own_cfg: Dictionary    # the cart's numbers off the hook (on it, its step l
 var _scraping := false      # the last tick was a scrape: one contact knocks once
 var _stuck := 0             # ticks taken back in a row
 var _wide := false          # held: wider swings are tried, and the fold limit drags instead of refusing (_seat)
+var _free_m := 0.0          # metres rolled without a swing since it was held: `_wide` ends after wideOffM of them
 var _since_cost := 99.0     # metres since a low thing last cost the pair speed
 var _bumps_seen := 0
 
@@ -192,13 +193,24 @@ func follow(body: CharacterBody3D, delta: float) -> bool:
 	cart.global_position = seat[0]
 	cart.rotation.y = seat[1]
 	angle = ahead.angle_to(Vector3(sin(float(seat[1])), 0.0, cos(float(seat[1]))))
-	var swung: bool = seat[2] != 0.0
+	# Dragged round at the fold limit (seat[2] is STILL): the tyres scrub sideways, so the pair only creeps, but it is
+	# no scrape past a thing: losing scrapeKeep every tick would stop it for good (#1185 audit).
+	var dragged: bool = seat[2] == STILL
+	var swung: bool = seat[2] != 0.0 and not dragged
 	_stuck = 0
-	if swung:
+	if dragged:
+		var creep := float(cfg["dragSpeed"])
+		bike.set("speed", clampf(float(bike.get("speed")), -creep, creep))
+	elif swung:
 		scraped += 1
+		_free_m = 0.0
 		bike.set("speed", float(bike.get("speed")) * float(cfg["scrapeKeep"]))
-	else:
-		_wide = false   # free again
+	elif _wide:
+		# Free again only after some way rolled freely: one free tick between two held ones used to end the wide
+		# search, and the cart was then refused wideAfterTicks more ticks, over and over (#1185 audit).
+		_free_m += went
+		if _free_m >= float(cfg["wideOffM"]):
+			_wide = false
 	_low_thing(stepped, went)
 	_heard(body, delta, went, swung and not _scraping)
 	_scraping = swung
@@ -210,7 +222,7 @@ func follow(body: CharacterBody3D, delta: float) -> bool:
 
 # Where the cart can stand with its handle on the hook: along one of `bars` (the wanted line first), else swung a little
 # about the hook past what is in its way. [place, yaw, degrees swung], or empty when no line and no swing is free.
-# A bar folded past the limit is no place. While the pair is held (`_wide`: refused for wideAfterTicks, either way)
+# A bar folded past the limit is no place; backing up, the cart is dragged round at the limit instead. While the pair is held (`_wide`: refused for wideAfterTicks, either way)
 # more is tried: wider swings, and at the fold limit the cart is dragged round at the limit rather than refused, so
 # that the way out is never refused as well.
 # `backing`: the last of `bars` is the cart held as it stands; before any real swing it is tried nudged by fineDeg,
@@ -220,9 +232,9 @@ func _seat(body: CharacterBody3D, hitch_at: Vector3, bars: Array[Vector3], ahead
 	var from := bars[0]
 	var dragged := false
 	if ahead.angle_to(from) > most:
-		if not _wide:
+		if not _wide and not backing:
 			return []   # folded to the limit: swinging the cart back by force is no way out, riding the other way is
-		dragged = true
+		dragged = true   # backing up it is pushed round at the limit at once: full lock backwards creeps on
 		from = ahead.rotated(Vector3.UP, signf(ahead.signed_angle_to(from, Vector3.UP)) * (most - deg_to_rad(float(cfg["limitBackDeg"]))))
 		bars = [from]
 	for b: Vector3 in bars:
@@ -269,6 +281,7 @@ func blocked(body: CharacterBody3D, delta: float, speed_was: float) -> void:
 	_stuck += 1
 	if _stuck >= int(cfg["wideAfterTicks"]):
 		_wide = true
+		_free_m = 0.0
 	_scraping = false
 	view.still()
 	_heard(body, delta, 0.0, absf(speed_was) >= float((cart.get("_noise") as Dictionary)["hitSpeed"]))
