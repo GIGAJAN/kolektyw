@@ -2,7 +2,8 @@
 # night, the torch on, the HUD as in the game:
 #   python godot/tools/quiet.py --fixed-fps 60 --resolution 1280x720 -s res://tools/bike_hands_shot.gd -- <folder, full path> [straight]
 # Writes <folder>/bike_hands_walk_ref.png (on foot at the same spot: the walking torch hand, to compare with),
-# bike_hands_straight.png (riding, the default view), bike_hands_glance.png (10 degrees down), bike_hands_down.png (looking 45 degrees down), bike_hands_side.png
+# bike_hands_straight.png (riding, the mouse left level: the gaze rests BIKE.restPitchDeg lower by itself, as in all of
+# these), bike_hands_glance.png (the mouse 10 degrees down), bike_hands_down.png (45 degrees down), bike_hands_side.png
 # (the head turned 90 degrees left, 20 down), bike_hands_turn.png (in a leaning left turn), bike_hands_lock_left.png and
 # bike_hands_lock_right.png (walking pace, the bar hard over, the default view). With `straight` only the first two.
 # Also prints how bright the skin of the hand is in the first two (mean luminance 0-255 of the pixels where a hand is

@@ -49,6 +49,8 @@
     "_cameraLeanShare": "The bike leans fully into a turn, the view by this share of it (0 = level head). The menu's 'no tilt' setting makes it 0.",
     "headYawLimitDeg": 110,
     "_headYawLimitDeg": "The mouse turns only the head: this far to each side of where the bike points.",
+    "restPitchDeg": 9,
+    "_restPitchDeg": "In the saddle the gaze rests this much lower than where the mouse points it, so that both hands on the bar are in the picture (#1181). It sinks and rises again within 0.3 s of getting on and off; over the shoulder there is none of it.",
     "lookBackDeg": 165,
     "_lookBackDeg": "A crouch key held in the saddle: the head turns this far round, over the shoulder on the side you last steered or looked to (left to begin with), so that the cart on the hook can be seen (#1185).",
     "lookBackPitchDeg": -15,
