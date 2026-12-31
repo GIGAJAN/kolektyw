@@ -368,7 +368,8 @@ func _build_note(title: String, look: Dictionary, at: Array, picture: String, te
 	var it := InteractableScript.new()
 	it.name = "Read"
 	it.prompt_text = "Przeczytaj kartkę"
-	it.add_box(Vector3(size.x + 0.08, size.y + 0.08, 0.1))
+	# in front of the fence's solid body (its garden face is 0.2 m inside the wire), or E only ever hits that
+	it.add_box(Vector3(size.x + 0.08, size.y + 0.08, 0.1), Vector3(0, 0, 0.16))
 	it.used.connect(say.bind(text))
 	sheet.add_child(it)
 	return sheet

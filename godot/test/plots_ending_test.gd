@@ -233,6 +233,25 @@ func _radio() -> Array:
 	r[0].call("close", true)
 	return [said]
 
+# The gate stands open (#1189): the second note hangs on the fence beside it, not in the gateway, and can be read from the garden.
+func _note_place(signs: Node3D, day: int) -> void:
+	_gs.state["day"] = day
+	await _frames(2)
+	var fence: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/plots/site.json"))["fence"]
+	var at: Vector3 = signs.note_after.position
+	var post := float(fence["gate"][0]) - float(fence["gate"][1]) * 0.5
+	var wide := float(JSON.parse_string(FileAccess.get_file_as_string("res://data/plots/gate_note.json"))["size"][0])
+	var off := absf(at.z - float(fence["half"][1]))
+	_check(off <= 0.15, "the second note is %.2f m off the fence face" % off)
+	_check(at.x + wide * 0.5 <= post + 0.05, "the second note reaches into the opening: east edge %.2f, post %.2f" % [at.x + wide * 0.5, post])
+	_check(at.x + wide * 0.5 <= signs.note.position.x - wide * 0.5, "the two notes overlap")
+	var ray := PhysicsRayQueryParameters3D.create(Vector3(at.x, 1.6, 21.3), at, 0xffffffff)
+	ray.collide_with_areas = true
+	await physics_frame
+	var hit := signs.get_world_3d().direct_space_state.intersect_ray(ray)
+	_check(not hit.is_empty() and hit["collider"] == signs.note_after.get_node("Read"), "the second note cannot be aimed at: %s" % [hit.get("collider")])
+	print("PLOTS_ENDING: second note at x %.2f..%.2f (post %.2f), %.2f m off the fence, readable %s" % [at.x - wide * 0.5, at.x + wide * 0.5, post, off, not hit.is_empty() and hit["collider"] == signs.note_after.get_node("Read")])
+
 # Which of the new items the bulletin carries (by its headline), -1 none.
 func _which(said: String) -> int:
 	var list: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/news.json"))["AFTERMATH"]
@@ -304,6 +323,7 @@ func _aftermath() -> void:
 			await _frames(2)
 			_check(signs.note_after.visible == (d < note_days), "second note on day +%d at Heat %d: %s" % [d, heat, signs.note_after.visible])
 	_gs.state["heat"] = 0.0
+	await _note_place(signs, first)
 	# the radio: one a day at most, in order, each once, also over save and load
 	var got := []
 	for d in 40:
