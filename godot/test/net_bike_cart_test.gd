@@ -561,6 +561,17 @@ func _part_g(a: Dictionary, b: Dictionary) -> void:
 	await _by_bike(b)
 	_check(_bike(b).call("mount", b["player"]), "g: %s: the other cannot get on: %s" % [who, _bike(b).get("last_note")])
 	_check(await _seated(b, a), "g: %s: the first never saw him on the bike" % who)
+	# The handle offers the first nothing while the other sits on the bike the cart hangs on.
+	await _ticks(10)
+	var handle := _cart(a).get_node("Handle") as Area3D
+	_cart(a).set("last_note", "")
+	var offered: bool = handle.get("enabled")
+	if offered:
+		_cart(a).call("_on_handle")
+	await _ticks(10)
+	_check(not offered and _hooked(a) and _hooked(b), "g: %s: the handle still offers '%s' while a friend rides with the cart (E: '%s', hitched %s / %s)" % [
+			who, handle.get("prompt_text"), _cart(a).get("last_note"), _cart(a).get("hitched"), _cart(b).get("hitched")])
+	print("OK: g: %s: while the other sits on the bike the handle offers nothing: %s" % [who, not offered])
 	var first := _cart(a).global_position
 	var top_b: float = await _go(b, 10.0)
 	await _ticks(60)
@@ -570,6 +581,7 @@ func _part_g(a: Dictionary, b: Dictionary) -> void:
 	_check(_bike(b).call("dismount"), "g: %s: the other cannot get off: %s" % [who, _bike(b).get("last_note")])
 	await _until(func(): return int(_bike(a).get("remote").get("rider")) == 0)
 	await _ticks(60)
+	_check(_cart(a).get_node("Handle").get("enabled"), "g: %s: the handle stayed dead after the other got off" % who)
 	_drive(a)
 	await _by_bike(a)
 	_check(_bike(a).call("mount", a["player"]), "g: %s: the first cannot get on again: %s" % [who, _bike(a).get("last_note")])

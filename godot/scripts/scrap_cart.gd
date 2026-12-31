@@ -357,8 +357,12 @@ func _pay_out(exit_at: Vector3, collect: bool) -> Array:
 
 # ---- holding ----
 
+# A friend sits on the bike I hang on (#1186): the handle is his business until he is off.
+func _friend_tows() -> bool:
+	return hitch != null and int(hitch.get("remote").get("rider")) != 0
+
 func _on_handle() -> void:
-	if Engine.get_physics_frames() == _let_go_frame or pusher != null or finished:
+	if Engine.get_physics_frames() == _let_go_frame or pusher != null or finished or _friend_tows():
 		return
 	var was_hooked := hitch != null
 	if was_hooked and not hitch.call("unhitch", get_tree().get_first_node_in_group("player")):
@@ -928,6 +932,7 @@ func net_down(op: String, data: Dictionary) -> void:
 func _physics_process(delta: float) -> void:
 	if _linked != null:
 		_match_hitch()   # the bike may have been built after the room's word arrived
+	(get_node("Handle") as InteractableScript).enabled = not _friend_tows()   # E there would only say "somebody pushes"
 	last_ago += delta
 	if holder != 0:
 		_mark(holder)
