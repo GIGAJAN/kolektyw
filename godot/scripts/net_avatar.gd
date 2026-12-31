@@ -1,12 +1,14 @@
 # One friend as seen in my game (#546): a temporary kloszard figure in his jacket colour, his name over the head,
 # a solid body. The position and crouch arrive ~10 times a second (NET.sendPerSecond); between them the figure
-# glides to the newest one (NET.smoothing), and a friend who has gone silent for NET.forgetAfter seconds
+# glides (NET.smoothing) to where he should be by now, judged from his last two poses (NET.predict*, #1186: gliding
+# to the pose itself trailed a rider by 1-2 m). A friend who has gone silent for NET.forgetAfter seconds
 # is hidden and walks through nothing. Only shown while we are in the same place (his place id comes with each pose).
 class_name NetAvatar
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
 const RIDING_NAME_Y := 2.2  # his head is higher in the saddle
+const STILL_SPEED := 0.15   # m/s: slower than this he stands, and the figure aims at the pose itself (a friend as a step must not jitter)
 const FRIEND_LAYER := 4   # physics layer 4: only the local player's mask has it, so guards' rays and the navmesh ignore friends
 ## Name colour by colour index: brass, good green, fire orange (the same three as in the JS game).
 const NAME_COLOURS := [Palette.BRASS, Palette.GOOD_GREEN, Palette.FIRE]
@@ -25,6 +27,9 @@ var _target := Vector3.ZERO
 var _yaw := 0.0
 var _have_pose := false
 var _age := 0.0
+var _vel := Vector3.ZERO  # m/s between his last poses, eased
+var _turn := 0.0          # radians a second, the same way
+var _step := false        # the next pose is a step into or out of the saddle, not a speed
 var _speed := 0.0
 var _label: Label3D
 var _body: StaticBody3D
@@ -68,8 +73,9 @@ func setup(id: int, player_name: String, colour_idx: int) -> void:
 	add_child(_body)
 	visible = false
 
-## A new pose from the network: the figure glides there.
+## A new pose from the network: the figure glides there, and a little past it while he is moving.
 func apply_pose(new_place: String, pos: Vector3, yaw: float, crouch: bool) -> void:
+	_measure(new_place, pos, yaw)
 	place = new_place
 	_target = pos
 	_yaw = yaw
@@ -81,9 +87,33 @@ func apply_pose(new_place: String, pos: Vector3, yaw: float, crouch: bool) -> vo
 		rotation.y = yaw
 		figure.snap()
 
+# His speed and turn rate from the last pose to this one. Called before the old pose is overwritten.
+func _measure(new_place: String, pos: Vector3, yaw: float) -> void:
+	var moved := pos - _target
+	var turned := angle_difference(_yaw, yaw)
+	# The first pose, a silence, another place, a teleport or the step onto the bike say nothing about how fast he goes.
+	var step := _step
+	_step = false
+	if step or not _have_pose or new_place != place or _age > float(_cfg["predictStaleS"]) or moved.length() > float(_cfg["predictSnapM"]):
+		_vel = Vector3.ZERO
+		_turn = 0.0
+		return
+	if _age <= 0.0:
+		return   # two poses in one frame
+	# Late and early packets come in pairs: the floor on the time and the easing keep the early one from kicking it.
+	var span := maxf(_age, 0.5 / float(_cfg["sendPerSecond"]))
+	var k := 1.0 - exp(-float(_cfg["predictEase"]) * _age)
+	var most := float(_cfg["predictMaxTurn"])
+	# The very same pose again means he has stopped: no easing, or he would creep on past the spot.
+	_vel = Vector3.ZERO if moved.length() < 0.001 else _vel.lerp(moved / span, k)
+	_turn = 0.0 if absf(turned) < 0.001 else clampf(lerpf(_turn, turned / span, k), -most, most)
+
 ## On or off the folding bike. The box stays where his feet are.
 func set_riding(on: bool) -> void:
 	riding = on
+	_vel = Vector3.ZERO
+	_turn = 0.0
+	_step = true
 	figure.set_riding(on)
 	if not on:
 		figure.transform = Transform3D.IDENTITY   # no lean left over
@@ -104,8 +134,13 @@ func _process(delta: float) -> void:
 		return
 	var k := 1.0 - exp(-float(_cfg["smoothing"]) * delta)
 	var before := position
-	position = position.lerp(_target, k)
-	rotation.y = lerp_angle(rotation.y, _yaw, k)
+	# Aim where he is by now: the pose's age, plus the glide's own trail (1 / smoothing), less predictHoldS kept back
+	# so a dead stop does not carry him far past. Capped: a friend whose line dropped stops a step further on.
+	var lead := minf(_age + 1.0 / float(_cfg["smoothing"]) - float(_cfg["predictHoldS"]), float(_cfg["predictMaxS"]))
+	if _vel.length() < STILL_SPEED:
+		lead = 0.0
+	position = position.lerp(_target + _vel * lead, k)
+	rotation.y = lerp_angle(rotation.y, _yaw + _turn * lead, k)
 	# His walking speed is what we see him cover: the legs follow it.
 	var flat := Vector2(position.x - before.x, position.z - before.z).length() / maxf(delta, 0.0001)
 	_speed = lerpf(_speed, flat, 1.0 - exp(-8.0 * delta))
