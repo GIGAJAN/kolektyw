@@ -55,7 +55,8 @@ func _go() -> void:
 	_saddle()
 	_standing()
 	_turning_on_the_spot()
-	_info()
+	_lossy_bike()
+	_landing()
 	if _fails.is_empty():
 		print("NET PREDICT OK")
 		quit(0)
@@ -170,9 +171,8 @@ func _turning_on_the_spot() -> void:
 	print("OK: a quarter turn on the spot: %.1f deg past" % rad_to_deg(past))
 	a.free()
 
-# Numbers only, nothing asked: the bike at full speed with the gaps the host's line had in net_bike_test (1 and 3
-# poses apart by turns), and a jump.
-func _info() -> void:
+# The bike at full speed with the gaps the host's line had in net_bike_test (1 and 3 poses apart by turns).
+func _lossy_bike() -> void:
 	var a := _figure()
 	var bike := func(f: int) -> Vector3: return Vector3(5.5 * DT * f, 0.0, 0.0)
 	var seen := _feed(a, 300, 7, 0, bike, func(n: int) -> bool: return n % 4 == 2 or n % 4 == 3)
@@ -180,6 +180,12 @@ func _info() -> void:
 	for f in range(60, seen.size()):
 		trail = maxf(trail, (bike.call(f) as Vector3).distance_to(seen[f]))
 	a.free()
+	_check(trail <= 0.8, "5.5 m/s with two of every four poses lost: the figure trails by %.3f m" % trail)
+	print("OK: 5.5 m/s with two of every four poses lost: trail up to %.2f m" % trail)
+
+# A jump on the spot, at every moment there is between two poses: his box is a step others stand on, so landing he must
+# not be guessed on down through the floor.
+func _landing() -> void:
 	var dip := 0.0
 	for phase in 7:
 		var j := _figure()
@@ -189,4 +195,5 @@ func _info() -> void:
 		for p: Vector3 in _feed(j, 200, 7, phase, hop):
 			dip = maxf(dip, -p.y)
 		j.free()
-	print("INFO: 5.5 m/s with two of every four poses lost: trail up to %.2f m; a jump on the spot: the figure dips %.2f m under the floor on landing" % [trail, dip])
+	_check(dip <= 0.02, "a jump on the spot: the figure dips %.3f m under the floor on landing" % dip)
+	print("OK: a jump on the spot: the figure dips %.3f m under the floor on landing" % dip)

@@ -173,6 +173,9 @@ func _ride(rider: Dictionary, watcher: Dictionary, what: String) -> void:
 	var lamp := 0.0
 	var was := figure.position
 	var yaws: Array = []
+	var apart := 0.0         # the watcher's drawn bike from the rider's real one, while it moves
+	var askew := 0.0         # ... and the two headings, degrees
+	var moving := 0
 	for t in 300 + 150 + 90:   # 5 s of W with the bar left and right by turns, then S, then rest
 		if t < 300:
 			_keys(["move_forward", "move_left" if (t / 75) % 2 == 0 else "move_right"])
@@ -182,6 +185,10 @@ func _ride(rider: Dictionary, watcher: Dictionary, what: String) -> void:
 			_keys([])
 		await process_frame
 		worst = maxf(worst, _flat(_look(watcher).global_position).distance_to(_flat(_where(figure))))
+		if t >= 60 and absf(float(mine.get("speed"))) > 0.3:
+			moving += 1
+			apart = maxf(apart, _flat(_look(watcher).global_position).distance_to(_flat(_look(rider).global_position)))
+			askew = maxf(askew, rad_to_deg(absf(_flat(_look(watcher).global_basis.x).angle_to(_flat(_look(rider).global_basis.x)))))
 		var step := figure.position - was
 		was = figure.position
 		path += _flat(step).length()
@@ -196,6 +203,8 @@ func _ride(rider: Dictionary, watcher: Dictionary, what: String) -> void:
 				agree[0] += 1
 		walked = maxf(walked, float(m.get("_speed")))
 		lamp = maxf(lamp, float(_look(watcher).get_node("Look/Lamp").call("energy")))
+	_check(moving > 150 and apart <= 0.5 and askew <= 15.0, "%s: while moving (%d frames) the watcher's bike is up to %.3f m and %.1f deg off the rider's own" % [what, moving, apart, askew])
+	print("OK a: %s: every moving frame after the first second (%d) the watcher's bike is at most %.3f m and %.1f deg off the rider's own bike" % [what, moving, apart, askew])
 	_check(worst < 0.05, "%s: the watcher's bike is up to %.3f m from where it belongs under the figure" % [what, worst])
 	print("OK a: %s: every frame of the ride the watcher's bike is at most %.4f m from the local formula at his figure; not solid, cannot be got on" % [what, worst])
 	var turned: float = spins["rear"].angle - rear0
