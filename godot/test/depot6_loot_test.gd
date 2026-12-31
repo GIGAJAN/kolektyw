@@ -1,6 +1,6 @@
 # Headless test of the depot 6 loot (#404, data/depot6/loot.json + loot_roll.json, loot_roll.gd, pickup_spawner.gd, cable_run.gd).
 #   godot --headless --path godot -s res://test/depot6_loot_test.gd
-# Checks: the day 1 rolls of 300 seeds keep enough cables and loose pieces, no group of loot_roll.json short (#1187); today's roll (#1101) of one fixed seed is
+# Checks: the day 1 rolls of 300 seeds keep enough cables and loose pieces, each area gets at least the summed minimum of its wall, table and floor groups (#1187); today's roll (#1101) of one fixed seed is
 # what lies under place "depot"; EVERY candidate spot of the
 # roll, not only today's, is put into the built place: a cable snaps to a wall, the spot is inside a building, clear of the
 # hall props, the piece rests on the floor under it (#666) and a player can get there (the walkable mesh from the gate; on
@@ -43,7 +43,8 @@ func _sweep(items: Dictionary, bag: float) -> void:
 	var spot_of := {}
 	for c: Dictionary in LootRoll.candidates(d):
 		spot_of[c["id"]] = c
-	var wanted := {}  # "area kind" -> {min: fewest pieces of its groups, items}; heavy and floor spots are one kind
+	var wanted := {}  # "area kind" -> {min: fewest pieces of its groups, items}; heavy and floor spots are one kind.
+	# Groups that share an area and a kind are counted together, so one of them rolling high can hide another one short.
 	for g: Dictionary in d["rules"]["groups"]:
 		var key: String = "%s %s" % [g["area"], "floor" if g["on"] == "heavy" else g["on"]]
 		var w: Dictionary = wanted.get_or_add(key, {"min": 0, "items": {}})
