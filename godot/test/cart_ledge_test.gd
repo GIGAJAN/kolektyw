@@ -4,6 +4,8 @@
 # 14 / 16 cm, no room below, and never up.
 #   godot --headless --path godot -s res://test/cart_ledge_test.gd --fixed-fps 60
 #   ... -- old    only the checks that must also hold without the way down (run on the code before #1234)
+#   ... -- wedge  only checks 14 and 15 (never wedged; while working on them)
+#   ... -- full   check 15 on its whole grid of 250 poses (the ordinary run takes every fifth and the known bad ones)
 # Prints "CART LEDGE OK" (exit 0) or "CART LEDGE FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -12,6 +14,10 @@ const Cart := preload("res://scripts/scrap_cart.gd")
 const NOSE := 0.66   # the cart's front floor points are this far ahead of the axle
 const TAIL := 0.45   # and its rear ones this far behind
 const TICK := 0.05   # metres: a bit more than one tick's roll at full speed
+# [deg, aside, along] of check 15 that could not be moved before the third try: always in the ordinary run.
+const BAD_POSES := [[20, -0.3, 0.4], [20, 0.3, -0.4], [25, -0.3, 0.4], [30, -0.3, 0.4], [30, 0.3, -0.4], [35, -0.3, 0.4],
+	[35, 0.0, -0.4], [35, 0.3, -0.4], [35, 0.3, 0.0], [40, -0.3, 0.4], [40, 0.0, -0.4], [40, 0.15, -0.2], [40, 0.3, -0.4],
+	[45, -0.3, 0.4], [45, 0.0, -0.4], [45, 0.3, -0.4]]
 
 var _world: Node3D
 var _player: CharacterBody3D
@@ -20,6 +26,8 @@ var _old := false
 var _low := 0.0      # the lowest and the highest the axle was during the last _drive
 var _high := 0.0
 var _worst_ms := 0.0
+const FREE_M := 1.0   # "not wedged": some key, or a turn and then a key, still rolls the axle this far ...
+const FREE_S := 4.0   # ... within this many seconds
 
 func _initialize() -> void:
 	_old = OS.get_cmdline_user_args().has("old")
@@ -112,10 +120,127 @@ func _down_and_free(what: String) -> String:
 		return "%s: down, then %.2f m on and %.2f m back; me %.2f m off the handle at height %.3f" % [what, on, back, (_player.global_position - _cart.handle_spot()).length(), _player.global_position.y]
 	return ""
 
+# Cart, heading and me put back (or somewhere new) in the same world, the handle still in my hands.
+func _put(at: Vector3, yaw: float, me: Vector3) -> void:
+	for k in [KEY_W, KEY_S, KEY_A, KEY_D]:
+		_key(k, false)
+	_cart.global_position = at
+	_cart.rotation.y = yaw
+	_cart.set("_speed", 0.0)
+	_cart.set("_want_yaw", yaw)
+	_player.global_position = me
+	_player.velocity = Vector3.ZERO
+	_player.rotation.y = yaw
+	await _ticks(3)
+
+# Where I stand at the handle of a cart at `at`, `yaw`: on whatever is under me there.
+func _me_at(at: Vector3, yaw: float) -> Vector3:
+	var p: Vector3 = at + Basis(Vector3.UP, yaw).z * Cart.HANDLE_Z
+	var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, 1.0, p.z), Vector3(p.x, -1.0, p.z), 1, [_cart.get_rid(), _player.get_rid()])
+	var hit := _world.get_world_3d().direct_space_state.intersect_ray(q)
+	return Vector3(p.x, (0.0 if hit.is_empty() else (hit["position"] as Vector3).y) + 0.02, p.z)
+
+# `turn_key` held for `turn_s`, then `key` until the axle is FREE_M from where it was, FREE_S in all.
+func _gets_away(turn_key: int, turn_s: float, key: int) -> bool:
+	var from := _cart.global_position
+	var went := false
+	for i in int(FREE_S * 60.0):
+		if i == 0 and turn_s > 0.0:
+			_key(turn_key as Key, true)
+		if i == int(turn_s * 60.0):
+			if turn_s > 0.0:
+				_key(turn_key as Key, false)
+			_key(key as Key, true)
+		await physics_frame
+		if Vector2(_cart.global_position.x - from.x, _cart.global_position.z - from.z).length() >= FREE_M:
+			went = true
+			break
+	for k: int in [KEY_W, KEY_S, KEY_A, KEY_D]:
+		_key(k as Key, false)
+	return went
+
+# Is there any way left to move the cart from where it is now? Everything is put back after each try.
+func _can_leave() -> bool:
+	var at := _cart.global_position
+	var yaw := _cart.rotation.y
+	var me := _player.global_position
+	var tries := [[0, 0.0, KEY_W], [0, 0.0, KEY_S]]
+	for turn_s: float in [0.57, 0.3]:   # about 45 and 20 degrees
+		for turn_key: int in [KEY_A, KEY_D]:
+			for key: int in [KEY_W, KEY_S]:
+				tries.append([turn_key, turn_s, key])
+	var went := false
+	for t: Array in tries:
+		await _put(at, yaw, me)
+		if await _gets_away(t[0], t[1], t[2]):
+			went = true
+			break
+	await _put(at, yaw, me)
+	return went
+
+# 14 and 15 (#1234, third try): never wedged. Returns false after _fail.
+func _wedges(full: bool) -> bool:
+	# 14. Off a 0.8 x 1.2 m pallet (lying along the way, or across it) of 12 and 13 cm, met at any angle, off to a
+	# side, pushed and pulled.
+	var cases := 0
+	var wedged: Array = []
+	for size: Vector2 in [Vector2(0.8, 1.2), Vector2(1.2, 0.8)]:
+		for h: float in [0.12, 0.13]:
+			if not await _make([[0.0, 0.0, Vector3(size.x, h, size.y)]], Vector3(0, h, 0), 0.0):
+				_fail("14. handle")
+				return false
+			for deg: int in [0, 5, 10, 15, 18, 25, 35]:
+				for off: float in [0.0, 0.15, 0.3]:
+					for key: int in [KEY_W, KEY_S]:
+						var at := Vector3(off, h, 0)
+						var yaw := deg_to_rad(float(deg))
+						await _put(at, yaw, _me_at(at, yaw))
+						await _drive([key], 3.0)
+						cases += 1
+						if not await _can_leave():
+							wedged.append("%d cm %s, %d deg, %.2f aside, %s: axle (%.2f, %.3f, %.2f) yaw %.1f" % [roundi(h * 100), "along" if size.y > size.x else "across", deg, off, "pushed" if key == KEY_W else "pulled",
+									_cart.global_position.x, _cart.global_position.y, _cart.global_position.z, rad_to_deg(_cart.rotation.y)])
+	print("14. %s: off a 0.8 x 1.2 m pallet of 12 / 13 cm at 0 to 35 deg, 0 to 0.3 m aside, pushed and pulled: %d of %d wedged" % ["OK" if wedged.is_empty() else "WEDGED", wedged.size(), cases])
+	for w: String in wedged:
+		print("    ", w)
+
+	# 15. Left astride as the bike may leave it: the axle on a 12 cm pallet, any way round, off to a side.
+	if not await _make([[0.0, 0.0, Vector3(0.8, 0.12, 1.2)]], Vector3(0, 0.12, 0), 0.0):
+		_fail("15. handle")
+		return false
+	var poses := 0
+	var stuck: Array = []
+	var n := 0
+	for deg: int in range(0, 50, 5):
+		for x: float in [-0.3, -0.15, 0.0, 0.15, 0.3]:
+			for z: float in [-0.4, -0.2, 0.0, 0.2, 0.4]:
+				n += 1
+				if not full and n % 5 != 1 and not [deg, x, z] in BAD_POSES:
+					continue
+				var at := Vector3(x, 0.12, z)
+				var yaw := deg_to_rad(float(deg))
+				await _put(at, yaw, _me_at(at, yaw))
+				poses += 1
+				if not await _can_leave():
+					stuck.append([deg, x, z])
+	print("15. %s: left on a 12 cm pallet at 0 to 45 deg, up to 0.3 m aside and 0.4 m along: %d of %d poses cannot be moved 1 m" % ["OK" if stuck.is_empty() else "STUCK", stuck.size(), poses])
+	if not stuck.is_empty():
+		print("    [deg, aside, along]: ", stuck)
+	if not wedged.is_empty() or not stuck.is_empty():
+		_fail("14/15. %d wedged, %d stuck" % [wedged.size(), stuck.size()])
+		return false
+	return true
+
 func _run() -> void:
 	root.get_node("Places").autostart = false
 	root.get_node("GameState").reset_state()
 	var pallet_sizes := {"across": Vector3(1.2, 0.0, 0.8), "along": Vector3(0.8, 0.0, 1.2), "big": Vector3(1.6, 0.0, 3.4)}
+	var full := OS.get_cmdline_user_args().has("full")
+	if OS.get_cmdline_user_args().has("wedge"):
+		if await _wedges(full):
+			print("CART LEDGE OK (wedge: checks 14 and 15 only)")
+			quit(0)
+		return
 
 	# 1. Off a pallet: 8, 12 and exactly 13 cm; across, along, and a big one I stand on too; pushing and pulling.
 	if not _old:
@@ -331,6 +456,8 @@ func _run() -> void:
 		if why != "":
 			return _fail(why)
 	print("11. OK: steering on the way down and edges met at an angle")
+	if not await _wedges(full):
+		return
 	print("worst tick while driving: %.2f ms" % _worst_ms)
 	print("CART LEDGE OK")
 	quit(0)
