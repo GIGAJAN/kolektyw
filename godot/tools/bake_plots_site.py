@@ -248,7 +248,7 @@ def roadside(cfg):
             continue
         clump = float(kit.n3(np.array([[x, 0.0, z]]), 1.6, 321, 2)[0])
         edge = np.exp(-((deep + 0.4) / 0.9) ** 2)
-        want = max(1.2 * edge, 1.5 * m["mid"], 0.8 * m["ditch"], 0.10 * (1 - m["mud"])) * (0.1 + 1.6 * max(clump - 0.25, 0))
+        want = max(1.2 * edge, 1.5 * m["mid"], 0.8 * m["ditch"], g["grass"]["verge"] * m["verge"], 0.10 * (1 - m["mud"])) * (0.1 + 1.6 * max(clump - 0.25, 0))
         if r.random() > want:
             continue
         tall = m["mid"] < 0.2 and r.random() < g["grass"]["tall"] * (0.35 + edge)
@@ -256,6 +256,8 @@ def roadside(cfg):
         size = r.uniform(0.6, 1.15) if tall else r.uniform(0.45, 0.75) if m["mid"] > 0.2 else r.uniform(0.8, 1.4)
         out.append({"set": name[0], "piece": name[1], "at": [round(x, 3), -0.03, round(z, 3)], "ry": round(r.uniform(0, 360), 1), "rz": 0.0, "stretch": 1.0, "scale": round(size, 3),
                     "flip": bool(r.random() < 0.5), "tint": round(r.uniform(0.6, 1.1), 3), "sway": False, "road": True})
+    for x, z, ry, thick, far in g["sticks"]:                   # boughs the wind broke off, lying where nobody drives
+        out.append({"set": "site_heaps", "piece": "trunk", "at": [x, -0.04, z], "ry": ry, "rz": 0.0, "stretch": far, "scale": thick, "flip": False, "tint": 0.7, "sway": False, "road": True})
     with open(path, "w", encoding="utf8", newline="\n") as f:
         f.write('{"_comment": "%s", "pieces": [\n' % NOTE + ",\n".join(json.dumps(o) for o in old + out) + "\n]}\n")
     print("PLOTS SITE OK: roadside, %d weeds" % len(out))

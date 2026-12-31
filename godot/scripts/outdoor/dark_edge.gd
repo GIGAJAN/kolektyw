@@ -19,8 +19,9 @@ const DAY_SHEET := "res://textures/photo/forest_sheet_day.png"  # the same and t
 const NEAR_SHEET := "res://textures/photo/forest_sheet_near.png"  # 1024 x 512, so its x counts half in the rects below
 const BARK := "res://textures/photo/growth_bark.png"  # tools/bake_photo_old.py
 const NEAR_TREES := [0, 1, 1, 0, 2, 3, 3, 4, 3, 2]  # which of its five trees stands in for each of the ten
-const STEMS := [[0.30, -0.003, -0.034, 0.44], [0.30, -0.003, 0.016, 0.40], [0.30, 0.0, -0.003, 0.32], [0.12, 0.031, 0.025, 0.12], [0.18, 0.023, -0.010, 0.18]]  # of
-# those five: the round stem's height, where it stands and ends beside the middle, where the second card of a pair begins; in shares of the tree
+const STEMS := [[0.30, -0.003, -0.034, 0.44, 0.0], [0.30, -0.003, 0.016, 0.40, 0.0], [0.30, 0.0, -0.003, 0.32, 0.0], [0.12, 0.031, 0.025, 0.12, 2.8], [0.18, 0.023, -0.010, 0.18, 1.6]]
+# of those five: the round stem's height, where it stands and ends beside the middle, where the second card of a pair begins; in shares of the tree. Last: so many
+# metres deeper it stands, because it forks low and its boughs are only a picture
 const STEM_THICK := 0.028  # half of its foot, in shares of the tree
 const TREE := Vector2(96, 192)
 const THICKET := Rect2(0, 384, 256, 128)
@@ -106,7 +107,7 @@ static func _wood_mesh(cfg: Dictionary, by_day: bool) -> ArrayMesh:
 					p = clear.stand(p, into)
 				if clear != null and r_at == 0:
 					if not _in_gap(cfg, p):
-						_near_tree(st, clear, clear.stand(p, into, float(near["stem_deep"])), d, yaw, h, NEAR_TREES[last], c, mirror, day_rng, near)
+						_near_tree(st, clear, clear.stand(p, into, float(near["stem_deep"]) + float(STEMS[NEAR_TREES[last]][4])), d, yaw, h, NEAR_TREES[last], c, mirror, day_rng, near)
 					t += float(row["step"]) * rng.randf_range(0.75, 1.25)
 					continue
 				if clear != null:
@@ -324,6 +325,7 @@ static func _band(st: SurfaceTool, cfg: Dictionary, a: Vector2, b: Vector2, off:
 		if clear == null:
 			_card(st, p, way, half, h, px, c, mirror, -1.0, torn)
 		else:
+			c.r = 0.25  # one tone, or their long cut sides show by day as pale slabs
 			p = clear.stand(p, off.normalized(), deep)
 			_clear_card(st, clear, p, clear.turned(p, way, d, half, deep), half, h, px, c, mirror, torn, true, deep)
 		t += float(n["step"])

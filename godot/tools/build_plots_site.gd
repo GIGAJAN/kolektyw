@@ -176,13 +176,14 @@ func _material(title: String) -> Material:
 		mat = (load(MATS + "ground.tres") as ShaderMaterial).duplicate()
 		(mat as ShaderMaterial).set_shader_parameter("tex", load(MATS + title + ".png"))
 	elif title == "site_puddles":
-		mat = (load(MATS + "puddle.tres") as StandardMaterial3D).duplicate()
-		(mat as StandardMaterial3D).albedo_texture = load(MATS + title + ".png")
-		(mat as StandardMaterial3D).transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		(mat as StandardMaterial3D).emission_enabled = true  # still water gives the sky back: a dull shine of its own streaks (#949)
-		(mat as StandardMaterial3D).emission = Color.BLACK
-		(mat as StandardMaterial3D).emission_texture = load(MATS + title + ".png")
-		(mat as StandardMaterial3D).emission_energy_multiplier = float(_cfg["night"]["puddle"])
+		mat = ShaderMaterial.new()
+		(mat as ShaderMaterial).shader = load("res://shaders/plots_puddle.gdshader")
+		(mat as ShaderMaterial).set_shader_parameter("tex", load(MATS + title + ".png"))
+		(mat as ShaderMaterial).set_shader_parameter("glow", float(_cfg["night"]["puddle"]))  # still water gives the sky back (#949)
+		var look: Dictionary = _cfg["water_look"]
+		(mat as ShaderMaterial).set_shader_parameter("sky", float(look["sky"]))
+		(mat as ShaderMaterial).set_shader_parameter("gaps", float(look["gaps"]))
+		(mat as ShaderMaterial).set_shader_parameter("tops", Vector2(look["tops"][0], look["tops"][1]))
 	elif title.ends_with("_cut"):
 		mat = load(MATS + title + ".tres") if not title.begins_with("site_") else (load(MATS + "fence_cut.tres") as ShaderMaterial).duplicate()
 		if title.begins_with("site_"):
@@ -302,7 +303,8 @@ func _puddles() -> void:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var uv := PackedVector2Array()
-	var rows := (all.size() + 7) / 8  # eight to a row in the picture
+	var col := PackedColorArray()
+	const ROW := 4  # so many to a row and a column of the picture
 	for i in all.size():
 		var turn := deg_to_rad(float(all[i].get("ry", 0.0)))
 		var half := Vector2(all[i]["r"][0], all[i]["r"][1]) * 1.6
@@ -310,10 +312,12 @@ func _puddles() -> void:
 			var y := float(_cfg["water"]) if not all[i].has("ry") else -0.016  # on the road the picture itself has the shore, so it lies over the ground
 			v.append(Vector3(all[i]["at"][0], y, all[i]["at"][1]) + Vector3((c.x * 2 - 1) * half.x, 0, (c.y * 2 - 1) * half.y).rotated(Vector3.UP, turn))
 			n.append(Vector3.UP)
-			uv.append(Vector2((i % 8 + c.x) / 8.0, (i / 8 + c.y) / rows))
+			uv.append(Vector2(i % ROW + c.x, i / ROW + c.y) / ROW)
+			col.append(Color.WHITE if all[i].has("ry") else Color.BLACK)  # on the road: real water (shaders/plots_puddle.gdshader)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = v
 	arrays[Mesh.ARRAY_NORMAL] = n
 	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_COLOR] = col
 	_node("Puddles", arrays, _material("site_puddles"), false)

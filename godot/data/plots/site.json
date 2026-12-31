@@ -37,7 +37,9 @@
   ],
   "road": {
     "_comment": "The look of the old road outside the gate, the path with 'road' (#1189, tools/plots_site_ground.py road()); only seen, you ride on a flat floor. track = metres between the two wheel ruts, rut = half width of one, deep = of ruts and holes, of the ditch; ditch = metres from the middle, half width; turn = where the cars turned round; grass.none = x, z, x, z without high weeds: the things of the title screen stand there (data/menu.json gate.world); holes = x, z, half width, half length (some hold water: puddles with ry).",
-    "track": 1.36, "rut": 0.24, "deep": [0.062, 0.075], "ditch": [2.35, 0.34], "turn": {"at": [7.3, 47.2], "r": 1.9}, "grass": {"tries": 9000, "tall": 0.5, "none": [0.0, 23.0, 7.0, 30.5]},
+    "track": 1.36, "rut": 0.24, "deep": [0.062, 0.075], "ditch": [2.35, 0.34], "turn": {"at": [7.3, 47.2], "r": 1.9}, "grass": {"tries": 14000, "tall": 0.5, "verge": 0.9, "none": [0.0, 23.0, 7.0, 30.5]},
+    "_sticks": "fallen boughs beside the road, only seen (ankle high): x, z, ry, thickness and length as shares of the trunk of site_heaps",
+    "sticks": [[5.4, 32.6, 62, 0.34, 1.9], [2.2, 36.4, 118, 0.26, 1.8], [5.9, 37.9, 20, 0.22, 2.2], [3.4, 41.9, 74, 0.36, 1.7], [7.9, 42.0, 131, 0.28, 2.3], [1.0, 31.4, 95, 0.24, 1.6]],
     "holes": [[2.9, 26.4, 0.5, 0.4], [3.75, 31.3, 0.55, 1.2], [2.9, 34.2, 0.45, 0.55], [3.5, 36.6, 0.5, 0.9], [5.4, 41.1, 1.0, 0.75], [4.4, 39.3, 0.4, 0.5], [7.5, 44.9, 0.5, 1.0]]
   },
   "spots": [
@@ -65,6 +67,7 @@
   "puddles": [{"at": [-9.7, 16.35], "r": [1.05, 0.72]}, {"at": [2.6, 11.4], "r": [0.75, 1.15]}, {"at": [1.0, -10.6], "r": [0.9, 0.6]}, {"at": [-13.4, 7.3], "r": [1.0, 0.45]}, {"at": [10.2, -8.1], "r": [1.15, 0.5]}, {"at": [3.4, 24.6], "r": [1.0, 0.6], "ry": 9}, {"at": [1.0, 3.2], "r": [0.42, 0.85]}, {"at": [2.4, -3.6], "r": [0.4, 0.7]},
     {"_comment": "on the road (#1189); ry = turned the way the rut runs", "at": [3.75, 31.3], "r": [0.40, 1.15], "ry": 12}, {"at": [3.5, 36.6], "r": [0.34, 0.80], "ry": 14}, {"at": [5.4, 41.1], "r": [0.80, 0.60], "ry": 20}, {"at": [7.5, 44.9], "r": [0.36, 0.95], "ry": 18}, {"at": [1.75, 28.6], "r": [0.30, 0.75], "ry": 8}],
   "water": -0.04,
+  "water_look": {"_comment": "The puddles of the road (shaders/plots_puddle.gdshader, #1189): sky = how strongly the sky lies in the black water, gaps = share of it between the trunks, tops = how high the mirrored tree tops stand (sine: lowest, how much more the highest).", "sky": 0.5, "gaps": 0.4, "tops": [0.18, 0.42]},
   "things": [
     {"_comment": "The accepted sample (#827) stands here whole, shifted by 'at'. body: box = [w, h, d] (turned with the thing, off = its middle) or post = [r, h].", "set": "shed", "at": [-7.8, 14.6], "sample": true, "body": {"box": [2.26, 2.6, 3.06], "off": [-3.2, -2.6], "ry": -5}},
     {"set": "roof", "at": [-7.8, 14.6], "sample": true, "body": {"post": [0.3, 0.88], "off": [-1.59, -1.35]}},
