@@ -1,7 +1,7 @@
 # Headless test of the hands on the bike's bar and the torch strapped to it (#1181, scripts/bike_hands.gd,
 # bike_front.gd), on its own flat floor: in the saddle the walking arms are hidden, the bike is five meshes (the front
 # turns with the bar, the wheels and the cranks on their axles) and two fists are closed round the bar's grips (measured from the bike's own mesh) with the bar turned
-# 35 degrees either way: no point of a hand is inside the rubber, the nearest skin is at most 6 mm from it, the hand goes
+# by the full 35 degrees of steering either way (drawn turned less, never past BIKE.shownSteerDeg): no point of a hand is inside the rubber, the nearest skin is at most 6 mm from it, the hand goes
 # at least half way round it, the wrist bends at most 20 degrees (40 with the bar hard over); each of the four fingers is
 # closed as far round the grip as the walking view's fist is round the torch, its tip on the other side of the grip from the
 # back of the hand, and the four sit in the middle of the rubber, 8 mm of it showing on both sides;
@@ -19,6 +19,7 @@ const RideBike := preload("res://scripts/ride_bike.gd")
 const Bike := preload("res://scripts/folding_bike.gd")
 const Hands := preload("res://scripts/bike_hands.gd")
 const Arms := preload("res://scripts/bike_arms.gd")
+const Front := preload("res://scripts/bike_front.gd")
 const HitchArt := preload("res://scripts/bike_hitch_art.gd")
 
 const GAP := 0.006             # metres: the nearest skin may be this far from the rubber, and what counts as holding it
@@ -29,7 +30,7 @@ const WRIST_DEG := [20.0, 40.0]   # the bar straight, the bar hard over
 const CLOSED_DEG := [147.0, 159.0, 143.0, 115.0]
 const MIDDLE := 0.002          # metres: the four fingers may sit this far off the middle of the rubber
 const RUBBER := 0.008          # metres of rubber that show on both sides of them, at least
-const LOCK := 35.0
+const LOCK := 35.0            # degrees the bike steers; the bar is drawn turned less (bike_front.gd shown())
 const LOOSER_DEG := 5.0        # with the bar turned a finger may go this much less far round the grip than with it straight
 const TOP_DEG := 35.0          # the front of the fist (between knuckles and second joints) looks at most this far from "up, or back at the rider"
 const THUMB_SEEN := 0.25       # the rider sees at least this share of the thumb's skin past the hand
@@ -257,7 +258,7 @@ func _check() -> String:
 	bar.set_process(false)
 	var straight_wrap := []
 	for steer_deg: float in [0.0, LOCK, -LOCK, LOCK / 2.0, -LOCK / 2.0]:
-		bar.call("turn", deg_to_rad(steer_deg))
+		bar.call("turn", Front.shown(deg_to_rad(steer_deg)))
 		hands.call("follow")
 		for i in 2:
 			var at_rest := bar.transform.affine_inverse()
@@ -267,7 +268,7 @@ func _check() -> String:
 			var hold := _hold(skin, grips[i])
 			var wrist: float = arms.call("wrist_deg", i)
 			var most: float = WRIST_DEG[0 if steer_deg == 0.0 else 1]
-			var who := "bar %+.0f, %s hand" % [steer_deg, ["right", "left"][i]]
+			var who := "steering %+.0f, %s hand" % [steer_deg, ["right", "left"][i]]
 			print("%s: %d points inside the grip, nearest skin %.1f mm from it, %d points within %.0f mm going %.0f deg round it; the wrist bends %.1f deg (at most %.0f)" % [
 					who, hold["inside"], hold["gap"] * 1000.0, hold["touching"], GAP * 1000.0, hold["round"], wrist, most])
 			var closed := _closed_on((arms.call("fingers", i) as Array).map(func(f: Array) -> Array: return f.map(func(q: PackedVector3Array) -> PackedVector3Array: return at_rest * q)),
@@ -326,7 +327,7 @@ func _check() -> String:
 	var jump := 0.0
 	var was := []
 	for deg in range(-int(LOCK), int(LOCK) + 1):
-		bar.call("turn", deg_to_rad(float(deg)))
+		bar.call("turn", Front.shown(deg_to_rad(float(deg))))
 		hands.call("follow")
 		var now := [arms.get_bone_pose_rotation(arms.find_bone("handR")), arms.get_bone_pose_rotation(arms.find_bone("handL"))]
 		for i in 2:
@@ -399,19 +400,19 @@ func _check() -> String:
 	# the lights look where the front wheel points, whatever the head does
 	_bike.set("head_yaw", deg_to_rad(90.0))
 	var lamp_light := model.get_node("Look/Lamp").get("light") as SpotLight3D
-	for steer_deg: float in [20.0, -20.0]:
-		bar.call("turn", deg_to_rad(steer_deg))
+	for steer_deg: float in [LOCK, -LOCK]:
+		bar.call("turn", Front.shown(deg_to_rad(steer_deg)))
 		await _frames(2)
-		bar.call("turn", deg_to_rad(steer_deg))
+		bar.call("turn", Front.shown(deg_to_rad(steer_deg)))
 		hands.call("follow")
 		var wheel := bar.global_basis.x
 		var torch_off := absf(_flat_angle(-light.global_basis.z, wheel))
 		var lamp_off := absf(_flat_angle(-lamp_light.global_basis.z, wheel))
-		print("bar %+.0f, head turned 90: the front wheel points %.1f deg from the bike's line; the torch light is %.2f deg from the wheel, the lamp light %.2f deg; the view %.1f deg from the bike's line" % [
+		print("steering %+.0f, head turned 90: the front wheel points %.1f deg from the bike's line; the torch light is %.2f deg from the wheel, the lamp light %.2f deg; the view %.1f deg from the bike's line" % [
 				steer_deg, absf(_flat_angle(wheel, _bike.call("ahead"))), torch_off, lamp_off, absf(_flat_angle(-cam.global_basis.z, _bike.call("ahead")))])
 		if torch_off > AIM_DEG or lamp_off > AIM_DEG:
 			return "a light looks %.1f degrees away from where the front wheel points" % maxf(torch_off, lamp_off)
-		if absf(_flat_angle(wheel, _bike.call("ahead"))) < 15.0:
+		if absf(_flat_angle(wheel, _bike.call("ahead"))) < 10.0:
 			return "the front did not turn"
 	if (model.get_node("Look/Lamp/Dynamo") as MeshInstance3D).mesh != HitchArt._mesh("dynamo_strap"):
 		return "no strap round the torch"
@@ -437,6 +438,9 @@ func _check() -> String:
 	print("turning in 2 deg a tick, drawn at 144 a second: %d frames, each %.3f to %.3f deg further (0.833 would be even)" % [drawn.size(), least, most])
 	if least <= 0.0 or most > 1.2:
 		return "the bar steps between ticks (%.3f to %.3f degrees a frame)" % [least, most]
+	var why := _shown_turn(bar)
+	if why != "":
+		return why
 	_bike.set("steer", 0.0)
 	bar.set_process(true)
 	bar.set_physics_process(true)
@@ -460,4 +464,35 @@ func _check() -> String:
 		return "the light did not come back to the hand"
 	if dynamo != HitchArt._mesh("dynamo"):
 		return "the torch's strap stayed on the bar"
+	return ""
+
+# Steering all the way from right to left through the real tick: the drawn front follows, one way only, as good as the
+# same for small turns and never past BIKE.shownSteerDeg; the bike itself still steers by the full angle.
+func _shown_turn(bar: Node3D) -> String:
+	var limit := float((_bike.get("cfg") as Dictionary)["shownSteerDeg"])
+	var full := rad_to_deg(float(_bike.call("max_steer", 1.0)))
+	var last := -INF
+	var most := 0.0
+	var at_five := 0.0
+	for half in range(-int(LOCK) * 2, int(LOCK) * 2 + 1):
+		var steer_deg := half / 2.0
+		_bike.set("steer", deg_to_rad(steer_deg))
+		bar.call("_physics_process", 1.0 / 60.0)
+		bar.call("turn", bar.call("angle_at", 1.0))
+		var angle := rad_to_deg(float(bar.call("angle_at", 1.0)))
+		if absf(rad_to_deg(float(_bike.get("steer"))) - steer_deg) > 0.01:
+			return "drawing the bar changed the steering"
+		if angle <= last:
+			return "steering %.1f degrees the drawn bar goes back" % steer_deg
+		last = angle
+		most = maxf(most, absf(angle))
+		if steer_deg == 5.0:
+			at_five = angle
+	print("steering -%.0f to %.0f deg: the bar is drawn turned at most %.2f deg (limit %.0f), %.2f at 5" % [full, full, most, limit, at_five])
+	if absf(full - LOCK) > 0.01:
+		return "at walking pace the bike steers %.1f degrees, not %.0f" % [full, LOCK]
+	if most > limit:
+		return "the bar is drawn turned %.1f degrees, past %.0f" % [most, limit]
+	if absf(at_five - 5.0) >= 0.5:
+		return "steering 5 degrees the bar is drawn at %.2f" % at_five
 	return ""

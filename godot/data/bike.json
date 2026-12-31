@@ -17,6 +17,8 @@
     "_wheelbase": "Metres between the axles. Turning: degrees a second = speed / wheelbase x tan(how far the bar is turned).",
     "maxSteerDeg": 35,
     "_maxSteerDeg": "The bar's limit at walking pace: the tightest circle is wheelbase / tan(this) = 1.4 m.",
+    "shownSteerDeg": 22,
+    "_shownSteerDeg": "What you SEE of maxSteerDeg: bar, front wheel, lamps and hands are drawn turned softly up to this many degrees, never past it (bike_front.gd). Past about this a fist on the bar looks broken. The bike steers by the full angle.",
     "steerEase": 2.5,
     "_steerEase": "Per second: how fast the bar follows A / D (higher = twitchier).",
     "maxLateralAccel": 3.5,
