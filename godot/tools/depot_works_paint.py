@@ -293,12 +293,20 @@ def gravel(P):
     return own, second - near > 0.16, rise > 0.22
 
 
-def concrete(c, tone=0.0, skin=0.6, dark=0.0, weak=0.0):
+def skinless(P, drift, weak=0.0):
+    """How badly the skin of the concrete held at a spot: above concrete()'s `skin` it is gone."""
+    return kit.n3(P + drift, 0.46, 804, 2) + 0.07 * (kit.n3(P + drift, 0.07, 805, 1) - 0.5) + weak
+
+
+def concrete(c, tone=0.0, skin=0.6, dark=0.0, weak=0.0, cap=None):
     """Old cast concrete of the piers, sills and beams: no marks of boards and no air holes (by flashlight those read as planks and nails,
     #1177), but cloudy patches in hard steps and, where the skin has come off, the gravel. skin = how much of it is left,
-    weak = where more of it is gone, dark = damper."""
+    weak = where more of it is gone, dark = damper, cap = (where only small pockets may be bare, pocket(dy) = those pockets)."""
     drift = np.array([c.o["place"].drift, 0.0, c.o["place"].drift * 0.7])
-    worn = lambda dy: kit.n3(c.P + drift + np.array([0.0, dy, 0.0]), 0.46, 804, 2) + 0.07 * (kit.n3(c.P + drift + np.array([0.0, dy, 0.0]), 0.07, 805, 1) - 0.5) + weak
+
+    def naked(dy):
+        out = skinless(c.P + np.array([0.0, dy, 0.0]), drift, weak) > skin
+        return np.where(cap[0], cap[1](dy), out) if cap else out
     cloud = c.n(0.55, 801, 4) + 0.14 * (c.n(0.13, 802, 1) - 0.5) + tone
     rgb = mix(ramp(0.5 + 0.5 * (c.fine - 0.5), ["CONCRETE_DARK", "MORTAR_GREY"]), "MORTAR_GREY", (cloud > 0.50) * 0.55)
     rgb = mix(rgb, "SILICATE", (cloud > 0.66) * 0.34)
@@ -307,13 +315,17 @@ def concrete(c, tone=0.0, skin=0.6, dark=0.0, weak=0.0):
     rgb = mix(rgb, "TAR", (soil > 0.58) * 0.24)
     rgb = mix(rgb, "TAR", (soil > 0.70) * 0.26)
     rgb = rgb * (0.80 + 0.07 * (c.n(0.19, 807, 2) > 0.5) + 0.05 * (c.n(0.33, 808, 2) > 0.52))[..., None]      # duller than the brick beside it
-    bare = worn(0.0) > skin
+    bare, above = naked(0.0), naked(0.018)
     own, stone, lit = gravel(c.P)
     raw = mix(ramp(own, ["MORTAR_DARK", "CONCRETE_DARK", "MORTAR_GREY", "DIRT", "SILICATE"]), "SILICATE_LIGHT", lit * 0.22)
     raw = np.where(stone[..., None], raw, mix(ramp(c.fine, ["MORTAR_DARK", "TAR"]), "CONCRETE_DARK", np.full(c.u.shape, 0.25)))
+    if cap:                                                        # a pocket: small dull stones, never paler than the skin round them
+        own, stone, _ = gravel(c.P * 1.35)
+        small = mix(ramp(own, ["MORTAR_DARK", "CONCRETE_DARK", "DIRT", "CONCRETE_DARK"]), "TAR", ~stone * 0.40)
+        raw = np.where(cap[0][..., None], small * 0.92, raw)
     rgb = np.where(bare[..., None], mix(rgb, raw, np.full(c.u.shape, 0.85)), rgb)
-    rgb = mix(rgb, "TAR", (bare & (worn(0.018) <= skin)) * 0.45)     # the skin left above throws its shadow into the hollow
-    return mix(rgb, "SILICATE", (~bare & (worn(0.018) > skin)) * 0.30)
+    rgb = mix(rgb, "TAR", (bare & ~above) * 0.45)     # the skin left above throws its shadow into the hollow
+    return mix(rgb, "SILICATE", (~bare & above) * 0.30)
 
 
 def hairline(c, rgb, pts):
@@ -350,19 +362,64 @@ def scabs(c, rgb, u, y, spots):
     return rgb
 
 
+RUBBLE = 0.55        # metres of a pier bare from edge to edge: longer than this it reads as a column of stones, not as old concrete (#1177)
+
+
+def rubble(at, x0, wide, skin, weak):
+    """Height of the top of the longest stretch of a pier's front that is bare from edge to edge, or None if it is shorter than RUBBLE.
+    Measured on a grid of its own, so that the front and both sides of a pier get the same answer. weak = as post() lays it, by place."""
+    step = 0.01
+    u, y = np.meshgrid(x0 + wide * (np.arange(24) + 0.5) / 24, np.arange(at.foot, at.top, step))
+    P = np.stack([u, y, np.full(u.shape, at.look["piers"]["cast"])], -1)
+    full = (skinless(P, np.array([at.drift, 0.0, at.drift * 0.7]), weak(P)) > skin).mean(1) > 0.9
+    run = best = end = 0
+    for i, hit in enumerate(full):
+        run = run + 1 if hit else 0
+        if run > best:
+            best, end = run, i
+    return y[end, 0] if best * step > RUBBLE else None
+
+
+def pockets(c, e, x0, wide, r):
+    """What may be bare on such a pier below its pour line (e = metres above the line): one ragged pocket hanging from it, under half the
+    pier's width and 0.4 m, skin left on both sides. Wide at the top: a tall one floating free looked like a little man, a second small one
+    like a nail hole."""
+    a = x0 + wide * (0.5 + r.choice([-0.14, 0.14]))
+
+    def pocket(dy):
+        P = c.P + np.array([0.0, dy, 0.0])
+        out = np.hypot((P[..., 0] - a) / (0.25 * wide), (e + dy + 0.03) / 0.20) + 0.7 * (kit.n3(P, 0.06, 839, 2) - 0.5) < 0.85
+        return out & (e + dy < 0) & (np.abs(c.N[..., 0]) < 0.5)
+    return e < 0, pocket
+
+
 def post(c, box=None, x0=0.0, lo=None, hi=None, spots=(), **_):
     """A cast pier, each with its own story: how dark, how much of its skin is left, how far the eave has soaked it, where the pouring
     stopped for the night, where it cracked."""
     at, u, y = c.o["place"], c.P[..., 0], c.P[..., 1]
     r = np.random.default_rng(int(round(c.o["x0"] * 100)) + 7)
     tone, skin, dark, high = r.uniform(-0.09, 0.05), r.uniform(0.55, 0.66), r.uniform(-0.05, 0.07), at.top - at.foot
-    weak, seams = np.zeros(c.u.shape), []
+    lines = []
     for k in range(r.choice([0, 1, 2], p=[0.3, 0.5, 0.2])):        # under a pour's edge the gravel was never rammed tight: pockets of bare stones
         level, tilt = at.foot + high * (0.20 + 0.42 * k + r.uniform(0, 0.25)), r.uniform(-0.15, 0.15)
-        e = y - level - tilt * (u - x0) - 0.11 * (c.n((0.17, 9, 0.17), 832 + k, 2) - 0.5)
-        weak += 0.34 * ss(-0.34, -0.02, e) * (e < 0) * c.n((0.20, 0.5, 0.20), 834 + k, 1)
-        seams.append(e)
-    rgb = concrete(c, tone, skin, dark, weak)
+        lines.append((level, tilt))
+    drift = np.array([at.drift, 0.0, at.drift * 0.7])
+    over = lambda P, k: P[..., 1] - lines[k][0] - lines[k][1] * (P[..., 0] - x0) - 0.11 * (kit.n3(P + drift, (0.17, 9, 0.17), 832 + k, 2) - 0.5)
+
+    def weak(P):
+        out = np.zeros(P.shape[:-1])
+        for k in range(len(lines)):
+            e = over(P, k)
+            out += 0.34 * ss(-0.34, -0.02, e) * (e < 0) * kit.n3(P + drift, (0.20, 0.5, 0.20), 834 + k, 1)
+        return out
+    seams, cap = [over(c.P, k) for k in range(len(lines))], None
+    wide = next(2 * h for m, h in at.look["piers"]["at"] if abs(abs(m - at.start) - h - x0) < 0.01)      # the sides are not told it
+    top = rubble(at, x0, wide, skin, weak)
+    if top is not None:                                            # hung from the pour line nearest to it, if there is one
+        near = min(range(len(lines)), key=lambda k: abs(lines[k][0] - top), default=None)
+        e = y - top if near is None else seams[near]
+        cap = pockets(c, e, x0, wide, np.random.default_rng(int(round(x0 * 100)) + 11))
+    rgb = concrete(c, tone, skin, dark, weak(c.P), cap)
     for e in seams:
         rgb = mix(rgb, "TAR", ((e < 0) & (e > -0.45)) * 0.14)
         rgb = mix(rgb, "COAL", (np.abs(e) < 0.022 * c.n(0.10, 838, 1)) * 0.60)
