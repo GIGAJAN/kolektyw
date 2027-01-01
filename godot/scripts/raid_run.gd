@@ -1,4 +1,5 @@
-# One raid in one place (port of src/raid/raidTimer.js + driveHome/failRaid in raidLocation.js, without the world clock).
+# One raid in one place (port of src/raid/raidTimer.js + driveHome/failRaid in raidLocation.js). Every ending but a
+# knock-out drives home, which takes as long as the way out did (#1304: the world clock, the loading screen).
 # Placed by bake_place.gd into every place that has "raid": true in data/place_setup.json. It
 #  - counts the raid down from the moment the place loads (depot: RAID.realMinutes 15 min, else RAID.seconds) and shows it on your own
 #    watch (raid_watch.gd, #676: hold a key, near the end the arm comes up by itself),
@@ -95,7 +96,8 @@ static func settle_quit(gs: Node) -> String:
 		return ""
 	var lost := lose_share(gs, float(GameData.load_data("raid")["RAID"]["failDropShare"]))
 	ScrapCart.forget(gs, place)
-	mark_raid(gs, "")
+	WorldClock.advance(gs, NetRaid.home_minutes(place, gs))  # closing the game is no quicker way home (#1304)
+	mark_raid(gs, "")  # saves: the time is spent and the mark gone together, so it is paid once
 	RadioKnows.record(gs, place, gs.state["bag"])
 	gs.save_game()
 	return lost_text("Wyszedłeś w środku wyprawy", lost)
@@ -282,7 +284,7 @@ func knocked_out(player: Node3D) -> void:
 	_gs.save_game()
 	Knockout.play(player, lost, func(note: String) -> bool:
 		_set_pending_note(note)
-		return _net_finish("caught"))
+		return _net_finish("caught", false))  # the night he lay there includes the way home
 
 # Heaviest pieces first until the data's share of the bag's weight is gone. They lie where you fell, to be picked up on
 # a later visit (the same "dropped" list as throwing things out of the bag); a place without floor items just loses them.
@@ -313,12 +315,24 @@ func _leave_behind(player: Node3D) -> Array:
 	return lost
 
 # Online, a joint raid (net_raid.gd) may keep me on a waiting screen until my friends are done: true = it did.
-func _net_finish(outcome: String) -> bool:
+func _net_finish(outcome: String, drives := true) -> bool:
+	var net := get_node_or_null("/root/Net")
+	# Before mark_raid, which saves: quitting during the fade is then no shortcut. Not on a joint raid: the host moves
+	# the clock when the last one is out (net_raid.gd), now it would bring the friends' dawn.
+	if drives and (net == null or not net.online or net.raid.raid_place == ""):
+		_drive_home()
 	# Every ending passes here, after its losses: the bag is what really came home (the radio may name it, #1134).
 	RadioKnows.record(_gs, place_id, _gs.state["bag"])
 	mark_raid(_gs, "")
-	var net := get_node_or_null("/root/Net")
 	return net != null and net.online and net.raid.finish(outcome, remaining)
+
+# The way home: on the clock now, and on the loading screen that follows (places.gd).
+func _drive_home() -> void:
+	var minutes := NetRaid.home_minutes(place_id, _gs)
+	WorldClock.advance(_gs, minutes)
+	var places := get_node_or_null("/root/Places")
+	if places != null:
+		places.way_home = minutes
 
 func _set_pending_note(text: String) -> void:
 	var places := get_node_or_null("/root/Places")

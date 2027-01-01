@@ -144,7 +144,7 @@ func _show(id: String) -> void:
 		"here": lines += "Jesteś tutaj."
 		"shut": lines += "Dojazd: %d min. Zamknięte: %s." % [TravelScript.minutes_for(p, gs), _block(p)]
 		_:
-			lines += "Bez dojazdu: otwiera ekran skupu." if String(p.get("screen", "")) != "" else "Dojazd: %d min." % TravelScript.minutes_for(p, gs)
+			lines += "Bez dojazdu: otwiera ekran skupu." if String(p.get("screen", "")) != "" else "Dojazd: %d min." % TravelScript.minutes_for(p, gs) + (" Powrót: %d min." % TravelScript.minutes_for(p, gs) if bool(p.get("raid", false)) else "")
 			var wait := NightGate.wait_text(String(p["id"]), gs, TravelScript.minutes_for(p, gs)) if gs != null else ""
 			if wait != "":
 				lines += " " + wait
