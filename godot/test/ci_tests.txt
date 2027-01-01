@@ -126,6 +126,7 @@ res://test/dismantle_test.gd | DISMANTLE OK | all
 res://test/station_looks_test.gd | STATION LOOKS OK | all
 res://test/manhole_art_test.gd | MANHOLE ART OK | all
 res://test/manhole_test.gd --fixed-fps 60 | MANHOLE OK | all
+res://test/crowbar_kiosk_test.gd --fixed-fps 60 | CROWBAR KIOSK OK | all
 res://test/scrap_station_test.gd | SCRAP_STATION OK | all
 res://test/bed_test.gd | BED OK | all
 res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
