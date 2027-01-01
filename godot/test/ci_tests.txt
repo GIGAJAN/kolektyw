@@ -225,6 +225,7 @@ res://test/bum_figure_test.gd | BUM FIGURE OK | script
 res://test/bum_coat_test.gd | BUM COAT OK | all
 res://test/bum_kit_test.gd | BUM KIT OK | all
 res://test/bum_ground_test.gd | BUM GROUND OK | all
+res://test/bum_walk_test.gd | BUM WALK OK | all
 res://test/worker_model_test.gd | WORKER MODEL OK | all
 res://test/net_test.gd | NET OK | script | lock=net
 res://test/raid_vote_test.gd | RAID VOTE OK | script | lock=net

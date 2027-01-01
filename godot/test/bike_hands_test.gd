@@ -317,7 +317,7 @@ func _check() -> String:
 		return "the riding hands are still there after getting off"
 	var stood := (_bike.get("look") as Node3D).get_node("Look/Front") as Node3D
 	if bike_meshes.call() != 7 or not stood.transform.is_equal_approx(Bike.front_turn(Bike.TURN)):
-		return "parked again, the bike keeps its 5 parts (wheels as they stopped) with the front turned as on the kickstand"
+		return "parked again, the bike keeps its 7 parts (wheels and pedals as they stopped) with the front turned as on the kickstand"
 	if not walking.visible:
 		return "the walking arms did not come back"
 	if light.get_parent() != cam or back > AIM_DEG or light.global_position.distance_to(cam.global_position) > 0.6:

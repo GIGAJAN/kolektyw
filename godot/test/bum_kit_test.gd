@@ -87,6 +87,7 @@ func _hem_slanted() -> void:
 	var seen := 0
 	for moment in 5:
 		man.set_speed(0.0 if moment == 0 else 4.0)
+		man.snap()
 		man.set("_phase", (moment - 1) * PI / 2.0 + 0.3)
 		man.call("_apply")
 		var cloth := []    # every triangle near the hem: [a, b, c, normal, their places on the picture or null]

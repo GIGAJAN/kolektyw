@@ -27,8 +27,18 @@ const LEG_R := 0.095
 const LEG_SPREAD := 0.12
 const BOOT := Vector2(0.165, 0.31)   # the sole, width and length
 const LIFT := 0.0725                 # on foot the whole man stands this much higher than he is built: a boot is taller than HIP_Y - LEG_LEN (#1237)
-const SINK_WALK := 0.006             # walking: the lowest point of his soles may dip this far into the ground...
-const FLOAT := Vector2(0.004, 0.008) # ...and hang this far over it, standing and walking
+const FLOAT := 0.004                 # at rest the soles may hang this far over the ground
+# Walking, his body sinks and rises evenly, the same on both steps, however uneven the legs are (#1237). Upright and crouched:
+const DIP_LATE := Vector2(0.1444, 0.70)   # how long after the legs are furthest apart he is lowest (radians of the step)
+const DIP_LEAST := Vector2(0.215, 0.0)   # how much of the dip is left at his highest
+const DIP_SHARP := Vector2(1.317, 2.0)
+const ANKLE_FLAT := 0.742              # a boot passing under him is kept this much level, or its toe would dig into the ground
+const ANKLE_GIVE := 0.215             # the ankle of the leg behind gives by this much of the swing
+const PACE_EASE := 10.0              # m/s per second: how fast his stride follows his speed, so that his head never jumps
+const DIP_EASE := 10.0               # (per second) ...and the sinking and rising follows the stride and the crouch
+const WALK_MOST := 1.6
+const WALK_CROUCHED := 0.55          # so much of the stride is left in a crouch
+const STEP_TILT := 0.03              # how far he tips over the leg he stands on
 const SHOULDER_Y := 1.40
 const SHOULDER_X := 0.33
 const ARM_LEN := 0.62
@@ -52,6 +62,7 @@ var parts := {}
 var _crouch_goal := 0.0
 var _crouch := 0.0
 var _speed := 0.0
+var _pace := 0.0             # the speed his legs have got to: eases after _speed
 var _riding := false
 var _phase := 0.0
 var _t := 0.0
@@ -61,6 +72,10 @@ var _on_foot: Array[Node3D] = []   # the long coat, the straight arms (with the 
 var _ride: Node3D            # bum_ride_pose.gd, built on the first ride
 var _ride_torso: Node3D
 var _tread := PackedVector3Array()   # the corners of the two soles that can touch the ground, in the foot's space
+var _stride := 0.0           # the stride and the crouch his sinking and rising have got to
+var _sunk := 0.0
+var _dip := Vector2.ZERO     # how far the body goes down (or up) with each step, upright and crouched...
+var _dip_for := -1.0         # ...worked out for this stride
 
 ## Builds one figure. `look_seed` picks hat, skin, beard, patches and tatters; `jacket` is the oversized jacket.
 static func create(jacket: Color, look_seed := 0) -> BumFigure:
@@ -74,7 +89,7 @@ func set_crouched(on: bool) -> void:
 func is_crouch_goal() -> bool:
 	return _crouch_goal > 0.5
 
-## Walking speed in m/s (0 = standing): the legs swing and the body bobs by it.
+## Walking speed in m/s (0 = standing): the legs swing and the body bobs by it, easing into it (snap() jumps there).
 func set_speed(mps: float) -> void:
 	_speed = mps
 
@@ -84,6 +99,9 @@ func set_riding(on: bool) -> void:
 		return
 	_riding = on
 	_speed = 0.0
+	_pace = 0.0
+	_stride = 0.0
+	_sunk = 0.0
 	(parts["body"] as Node3D).transform = Transform3D.IDENTITY
 	(parts["upper"] as Node3D).rotation = Vector3.ZERO
 	for limb: String in ["legL", "legR", "armL", "armR"]:
@@ -112,9 +130,12 @@ func ride_pose(crank: float, steer: float) -> void:
 		_ride.steer = steer
 		_apply_riding()
 
-## Jumps to the goal crouch weight now (no easing): for a figure that has just appeared, and for tests.
+## Jumps to the goal crouch weight and stride now (no easing): for a figure that has just appeared, and for tests.
 func snap() -> void:
 	_crouch = _crouch_goal
+	_pace = _speed
+	_stride = _walk()
+	_sunk = _crouch
 	_apply()
 
 ## World height of the middle of the head: lower when he crouches.
@@ -128,55 +149,91 @@ func _process(delta: float) -> void:
 		return   # posed by the bike, ride_pose()
 	_t += delta
 	_crouch = move_toward(_crouch, _crouch_goal, CROUCH_EASE * delta)
-	_phase += delta * (4.0 + _speed * 2.2)
+	_pace = move_toward(_pace, _speed, PACE_EASE * delta)
+	_phase += delta * (4.0 + _pace * 2.2)
+	_stride = lerpf(_stride, _walk(), 1.0 - exp(-DIP_EASE * delta))
+	_sunk = lerpf(_sunk, _crouch, 1.0 - exp(-DIP_EASE * delta))
 	_apply()
 
 # --- pose -------------------------------------------------------------------------------------------
+
+# How hard he walks: 0 standing, 1 at 1.8 m/s.
+func _walk() -> float:
+	return clampf(_pace / 1.8, 0.0, WALK_MOST)
 
 func _apply() -> void:
 	if _riding:
 		_apply_riding()
 		return
 	var c := _crouch
-	var walk := clampf(_speed / 1.8, 0.0, 1.6) * (1.0 - c * 0.45)
+	var walk := _walk() * lerpf(1.0, WALK_CROUCHED, c)
+	var calm := 1.0 - walk / WALK_MOST   # the faster he goes, the less the slow sway and breath show between his steps
 	var s := sin(_phase)
-	var cs := cos(_phase)
 	var half := LEG_LEN / 2.0
 	var drop := LEG_LEN - half * (cos(CROUCH_HIP) + cos(CROUCH_HIP + CROUCH_KNEE))
 	var breath := sin(_t * 1.6)
 
-	# A shuffle: the left leg swings further than the right (a bad hip), knees barely lift.
-	var hip_l := s * 0.50 * walk + c * CROUCH_HIP
-	var hip_r := -s * 0.38 * walk + c * CROUCH_HIP
-	var knee_l := maxf(0.0, -cs) * 0.40 * walk + c * CROUCH_KNEE
-	var knee_r := maxf(0.0, cs) * 0.32 * walk + c * CROUCH_KNEE
-	(parts["legL"] as Node3D).rotation.x = hip_l
-	(parts["legR"] as Node3D).rotation.x = hip_r
-	(parts["kneeL"] as Node3D).rotation.x = knee_l
-	(parts["kneeR"] as Node3D).rotation.x = knee_r
-	(parts["footL"] as Node3D).rotation.x = -(hip_l + knee_l) * c   # boot flat on the floor while crouching
-	(parts["footR"] as Node3D).rotation.x = -(hip_r + knee_r) * c
+	var legs := _legs_at(_phase, walk, c)
+	for i in 2:
+		var tag: String = ["L", "R"][i]
+		(parts["leg" + tag] as Node3D).rotation.x = legs[i].x
+		(parts["knee" + tag] as Node3D).rotation.x = legs[i].y
+		(parts["foot" + tag] as Node3D).rotation.x = legs[i].z
 
 	var body := parts["body"] as Node3D
-	body.position.y = -c * drop - absf(s) * 0.025 * walk + breath * 0.004
-	body.rotation.z = sin(_t * 1.1) * 0.025 + s * 0.03 * walk   # the slow sway of someone tired
-	(parts["upper"] as Node3D).rotation.x = STOOP + c * CROUCH_UPPER + breath * 0.01
+	var sway := sin(_t * 1.1) * 0.025 * calm   # the slow sway of someone tired
+	body.position.y = -c * drop + breath * 0.004 * calm
+	body.rotation.z = sway + s * STEP_TILT * walk
+	(parts["upper"] as Node3D).rotation.x = STOOP + c * CROUCH_UPPER + breath * 0.01 * calm
 	(parts["armL"] as Node3D).rotation.x = -s * 0.40 * walk - c * 0.55
 	(parts["armR"] as Node3D).rotation.x = s * 0.30 * walk - c * 0.55
 	(parts["head"] as Node3D).rotation.x = 0.26 - c * 0.45 + sin(_t * 0.8) * 0.02
 	(parts["head"] as Node3D).rotation.z = sin(_t * 1.1 - 0.6) * 0.04
-	_stand_on_ground(minf(walk, 1.0))
 
-# The model is raised so that his soles are on the ground. Mid-step the legs reach less far down, and a boot tipped on its toe
-# further: then the whole of him goes as much lower or higher as it takes, never one joint against another.
-func _stand_on_ground(walk: float) -> void:
+	# At rest his soles are on the ground to a few mm, whatever the breath, the sway and the crouch do...
+	var rest := _lowest(_legs_at(0.0, 0.0, c), sway) + body.position.y
+	_model.position.y = clampf(LIFT, -rest, -rest + FLOAT) + _dip_now()
+
+# Hip, knee and ankle of the left and the right leg at a moment of the step.
+func _legs_at(phase: float, walk: float, c: float) -> Array[Vector3]:
+	var s := sin(phase)
+	var cs := cos(phase)
+	# A shuffle: the left leg swings further than the right (a bad hip), knees barely lift.
+	var swing := [s * 0.50 * walk, -s * 0.38 * walk]
+	var bend := [maxf(0.0, -cs) * 0.40 * walk, maxf(0.0, cs) * 0.32 * walk]
+	var level := c + (1.0 - c) * ANKLE_FLAT * pow(cs, 4.0)   # boot flat on the floor while crouching
+	var out: Array[Vector3] = []
+	for i in 2:
+		var hip: float = swing[i] + c * CROUCH_HIP
+		var knee: float = bend[i] + c * CROUCH_KNEE
+		out.append(Vector3(hip, knee, -(hip + knee) * level - (1.0 - c) * ANKLE_GIVE * maxf(0.0, swing[i])))
+	return out
+
+# The lowest point of his soles in such a pose, the body tilted to the side by `tilt`, its own height left out.
+func _lowest(legs: Array[Vector3], tilt: float) -> float:
 	var low := INF
-	for tag: String in ["L", "R"]:
-		var foot := ((parts["body"] as Node3D).transform * (parts["leg" + tag] as Node3D).transform
-				* (parts["knee" + tag] as Node3D).transform * (parts["foot" + tag] as Node3D).transform)
+	var body := Basis(Vector3.BACK, tilt)
+	var shin := Vector3.DOWN * LEG_LEN / 2.0
+	for i in 2:
+		var at := Transform3D(body, Vector3.ZERO) * Transform3D(Basis(Vector3.RIGHT, legs[i].x), Vector3(LEG_SPREAD * (i * 2 - 1), HIP_Y, 0.0))
+		at = at * Transform3D(Basis(Vector3.RIGHT, legs[i].y), shin) * Transform3D(Basis(Vector3.RIGHT, legs[i].z), shin)
 		for p: Vector3 in _tread:
-			low = minf(low, (foot * p).y)
-	_model.position.y = clampf(LIFT, -low - SINK_WALK * walk, -low + lerpf(FLOAT.x, FLOAT.y, walk))
+			low = minf(low, (at * p).y)
+	return low
+
+# ...and each step takes him down and up again in one smooth curve, the same for the left and the right one. How far is the mean
+# of what the two would need with the legs apart: following the lowest sole exactly made him limp and hop (#1237).
+func _dip_now() -> float:
+	var out := Vector2.ZERO
+	for c in 2:
+		if _dip_for != _stride:
+			var walk := _stride * (WALK_CROUCHED if c == 1 else 1.0)
+			_dip[c] = _lowest(_legs_at(0.0, 0.0, c), 0.0)
+			for apart: float in [PI / 2.0 + DIP_LATE[c], -PI / 2.0 + DIP_LATE[c]]:
+				_dip[c] -= 0.5 * _lowest(_legs_at(apart, walk, c), sin(apart) * STEP_TILT * walk)
+		out[c] = _dip[c] * lerpf(DIP_LEAST[c], 1.0, pow(absf(sin(_phase - DIP_LATE[c])), 2.0 * DIP_SHARP[c]))
+	_dip_for = _stride
+	return lerpf(out.x, out.y, _sunk)
 
 # The hips on the saddle, the trunk leaning from them to the bar; the rest is posed on the bike (bum_ride_pose.gd).
 func _apply_riding() -> void:

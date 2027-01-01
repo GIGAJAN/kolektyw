@@ -411,7 +411,7 @@ func _off(h: Dictionary, figure: NetAvatar) -> void:
 			f.set("_t", 3.0)
 			f.set("_phase", i * TAU / 16.0)
 			f.set_speed(1.8)
-			f.call("_apply")
+			f.snap()
 		var leg := (m.parts["legL"] as Node3D).rotation.x
 		swing = [minf(swing[0], leg), maxf(swing[1], leg)]
 		var a := _shown(m)
