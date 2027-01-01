@@ -44,6 +44,7 @@ func _run() -> void:
 		for j in i:
 			_check(not (pieces[i] as Rect2i).intersects(pieces[j]), "pieces %s and %s overlap" % [pieces[i], pieces[j]])
 	_hem()
+	_hem_slanted()
 	_legs()
 	var seen := [0, 0, 0, 0]
 	for look: int in [1, 3, 4, 15839]:
@@ -72,6 +73,93 @@ func _hem() -> void:
 			for y in Coat.BODY.size.y:
 				holes += 1 if cloth.get_pixel(x, y).a < 0.5 else 0
 	_check(holes == 0, "%d holes in the hem where his hands hang" % holes)
+
+# The same from every side: from points all over the skin of his hands a line goes to the eye of somebody behind him or before him,
+# up to 60 degrees to either side, level with the hem (lower than anybody's eyes are when he crouches) or above it, while he stands and at four moments of the swing of his arms. It may reach the eye past the
+# coat, but not through a gap in the hem: behind a gap there must be cloth. Faces turned away from the eye are not drawn, so they hide nothing.
+func _hem_slanted() -> void:
+	var man := BumFigure.create(Palette.BRICK, 7919)
+	root.add_child(man)
+	man.set_process(false)
+	var holes: Image = (load(Coat.CLOTH) as Texture2D).get_image()
+	var lines := 0
+	var gaps := 0
+	var seen := 0
+	for moment in 5:
+		man.set_speed(0.0 if moment == 0 else 4.0)
+		man.set("_phase", (moment - 1) * PI / 2.0 + 0.3)
+		man.call("_apply")
+		var cloth := []    # every triangle near the hem: [a, b, c, normal, their places on the picture or null]
+		var skin := []
+		for mi: MeshInstance3D in man.find_children("*", "MeshInstance3D", true, false):
+			var at := man.global_transform.affine_inverse() * mi.global_transform
+			var a := mi.mesh.surface_get_arrays(0)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var hand := false
+			for tag: String in ["armL", "armR"]:
+				var arm := man.parts[tag] as Node3D
+				hand = hand or arm.is_ancestor_of(mi) and mi.get_parent() != arm and not mi.material_override.albedo_color == Palette.CONCRETE
+			var coat: bool = (mi.material_override as StandardMaterial3D).albedo_texture == load(Coat.CLOTH)
+			for i in range(0, v.size(), 3):
+				var t := [at * v[i], at * v[i + 1], at * v[i + 2]]
+				var n: Vector3 = (at.basis * a[Mesh.ARRAY_NORMAL][i]).normalized()
+				if hand:
+					for p: Vector3 in [(t[0] + t[1]) / 2.0, (t[1] + t[2]) / 2.0, (t[0] + t[2]) / 2.0, (t[0] + t[1] + t[2]) / 3.0, t[0] * 0.9 + t[1] * 0.05 + t[2] * 0.05, t[1] * 0.9 + t[0] * 0.05 + t[2] * 0.05, t[2] * 0.9 + t[1] * 0.05 + t[0] * 0.05, t[0] * 0.6 + t[1] * 0.2 + t[2] * 0.2, t[1] * 0.6 + t[0] * 0.2 + t[2] * 0.2]:
+						skin.append([p, n])
+				elif minf(minf(t[0].y, t[1].y), t[2].y) < 1.15:
+					var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
+					var on_body := coat and uv[i].y * Coat.SIZE < Coat.BODY.end.y and absf(n.y) < 0.7
+					cloth.append([t[0], t[1], t[2], n, [uv[i], uv[i + 1], uv[i + 2]] if on_body else null])
+		var frayed := cloth.filter(func(t: Array) -> bool: return t[4] != null)
+		var whole := cloth.filter(func(t: Array) -> bool: return t[4] == null)
+		for way in 2:
+			for turn in range(-60, 61, 10):
+				for up: float in [0.0, 12.0, 25.0, 40.0]:
+					var eye := Vector3.BACK.rotated(Vector3.RIGHT, deg_to_rad(-up)).rotated(Vector3.UP, deg_to_rad(turn) + way * PI)
+					for q: Array in skin:
+						if (q[1] as Vector3).dot(eye) <= 0.01:
+							continue
+						lines += 1
+						var gap := false
+						var shut := false
+						for t: Array in frayed:
+							var hit := _through(q[0], eye, t)
+							if hit != Vector3.INF:
+								var px := ((t[4][0] * hit.x + t[4][1] * hit.y + t[4][2] * hit.z) as Vector2) * Coat.SIZE
+								if holes.get_pixelv(Vector2i(px.posmod(Coat.SIZE))).a < 0.5:
+									gap = true
+								else:
+									shut = true
+									break
+						if not gap or shut:
+							continue
+						gaps += 1
+						if not whole.any(func(t: Array) -> bool: return _through(q[0], eye, t) != Vector3.INF):
+							seen += 1
+	man.queue_free()
+	print("the torn hem: %d lines from the skin of his hands to an eye, %d cross a gap, %d of them see the skin" % [lines, gaps, seen])
+	_check(gaps > 50 and seen == 0, "the skin of his hands is seen through the torn hem on %d of %d lines" % [seen, gaps])
+
+# Where a line from `from` to an eye that way crosses a triangle turned towards the eye: its three shares, or INF.
+func _through(from: Vector3, eye: Vector3, t: Array) -> Vector3:
+	if (t[3] as Vector3).dot(eye) <= 0.0001:
+		return Vector3.INF
+	var a: Vector3 = t[0]
+	var e1: Vector3 = t[1] - a
+	var e2: Vector3 = t[2] - a
+	var h := eye.cross(e2)
+	var d := e1.dot(h)
+	if absf(d) < 1e-9:
+		return Vector3.INF
+	var s := from - a
+	var u := s.dot(h) / d
+	if u < 0.0 or u > 1.0:
+		return Vector3.INF
+	var q := s.cross(e1)
+	var v := eye.dot(q) / d
+	if v < 0.0 or u + v > 1.0 or e2.dot(q) / d < 0.0005:
+		return Vector3.INF
+	return Vector3(1.0 - u - v, u, v)
 
 # Each sole: the old box to 1 cm, flat, at the old height, wider than the upper, 2.5 cm thick; the toe low, the heel a step; the
 # leg thick at the hip, thin over the boot. [what, sole's width and length, radius, length of a bone]

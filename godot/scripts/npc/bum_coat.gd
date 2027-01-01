@@ -149,6 +149,14 @@ static func flap(u: float, middle: float, per_rad: float, low: float, next: floa
 		var y := low if p.y < next - 0.001 else p.y
 		return Vector2((u + angle_difference(middle, atan2(p.x, p.z)) * per_rad) * BODY.size.x / ROUND, (TOP - HEM - (y - low)) * PPM)
 
+## The inside of the skirt on foot: cloth black with soot, as inside a cuff; nothing is cut out there.
+static func inside() -> Callable:
+	var middle := Vector2(SLEEVES[0].get_center().x, SLEEVES[0].position.y + 158.0)
+	return func(p: Vector3, n: Vector3, _mid: Vector3) -> Vector2:
+		if absf(n.y) > 0.85:
+			return middle + Vector2(p.x * 200.0, p.z * 90.0)
+		return middle + Vector2((p.x if absf(n.z) > 0.5 else p.z) * 200.0, (0.745 - p.y) * 200.0)
+
 static func lining(middle: float, low: float, next: float) -> Callable:
 	return func(p: Vector3, _n: Vector3, _mid: Vector3) -> Vector2:
 		var y := low if p.y < next - 0.001 else p.y

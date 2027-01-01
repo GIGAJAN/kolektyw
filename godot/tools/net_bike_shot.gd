@@ -426,11 +426,7 @@ func _foot_polish(scene: Node, rider: Node3D, jackets: Array, far: Callable) -> 
 	for deg: float in [0.0, 35.0, -35.0, 55.0]:
 		var away := deg_to_rad(deg)
 		await _view("hem_stand_%d" % deg, hem, (far.call(Vector3(sin(away), 0.0, -cos(away))) as Vector3) * 2.0 + Vector3.UP * 0.45)
-	man.set_crouched(true)
-	man.snap()
-	for deg: float in [0.0, 35.0, -35.0, 55.0]:
-		var away := deg_to_rad(deg)
-		await _view("hem_crouch_%d" % deg, hem + Vector3.DOWN * 0.30, (far.call(Vector3(sin(away), 0.0, -cos(away))) as Vector3) * 1.2 + Vector3.UP * 0.45)
+		await _view("hem_crouched_%d" % deg, hem, (far.call(Vector3(sin(away), 0.0, -cos(away))) as Vector3) * 1.2 + Vector3.UP * 0.25)   # the one who looks is crouching
 	man.queue_free()
 
 func _stand(scene: Node, rider: Node3D, jacket: Color, look_seed: int, spot: Vector3) -> BumFigure:

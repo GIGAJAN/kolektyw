@@ -263,7 +263,8 @@ func _legs(body: Node3D, rng: RandomNumberGenerator) -> void:
 func _jacket(trunk: Node3D, col: Color, rng: RandomNumberGenerator) -> void:
 	var dark := col.darkened(0.30)
 	trunk.add_child(Coat.dress(G.at(G.box(0.60, 0.66, 0.38, col), 0.0, 1.12, 0.0), Coat.box_body(0.60, 0.38)))
-	trunk.add_child(Coat.dress(G.at(G.box(0.66, 0.26, 0.42, col), 0.0, 0.86, 0.0), Coat.skirt(0.66, 0.42, 0.99, 0.73)))   # the skirt of the jacket, wider than him
+	trunk.add_child(Coat.dress(_open_box(Vector3(0.66, 0.0, 0.42), 0.73, 0.99, col), Coat.skirt(0.66, 0.42, 0.99, 0.73)))   # the skirt of the jacket, wider than him
+	_lining(trunk, col)
 	# The hem is torn: a few strips hang lower than the rest.
 	for i in 4:
 		var x := -0.24 + i * 0.16 + rng.randf_range(-0.03, 0.03)
@@ -287,6 +288,38 @@ func _jacket(trunk: Node3D, col: Color, rng: RandomNumberGenerator) -> void:
 	var tail := G.at(G.box(0.09, 0.30, 0.03, Palette.BUM_SCARF), 0.06, 1.34, 0.21)
 	tail.rotation.z = 0.12
 	trunk.add_child(Kit.box(tail, Kit.SCARF_TAIL, Kit.RAG, Kit.RAG))
+
+# A box without its bottom.
+func _open_box(size: Vector3, low: float, top: float, col: Color) -> MeshInstance3D:
+	var ring := [Vector3(-1, 0, 1), Vector3(1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, -1)].map(func(q: Vector3) -> Vector3: return q * size / 2.0)
+	var pts := ring.map(func(q: Vector3) -> Vector3: return q + Vector3.UP * low) + ring.map(func(q: Vector3) -> Vector3: return q + Vector3.UP * top)
+	var tris := [4, 5, 6, 4, 6, 7]
+	for i in 4:
+		var j := (i + 1) % 4
+		tris.append_array([i, j, j + 4, i, j + 4, i + 4])
+	return G.tri_mesh(pts, tris, col)
+
+# What is seen under the skirt and through the gaps of its torn hem: its dark inside. A cloth hangs on each side between his leg and
+# his hand, the insides of the front and the back are there too, all turned inwards, so a gap itself stays open.
+func _lining(trunk: Node3D, col: Color) -> void:
+	const TOP := 0.785      # just under the coat's body
+	const SIDE := 0.232     # his thigh ends at 0.22, his hand begins at 0.245
+	var pts := [Vector3(-0.329, TOP, 0.209), Vector3(0.329, TOP, 0.209), Vector3(0.329, TOP, -0.209), Vector3(-0.329, TOP, -0.209)]
+	var tris := [0, 2, 1, 0, 3, 2]
+	# from, to, its lower edge in even steps: uneven, like any old lining
+	for q: Array in [[Vector3(-0.329, 0, 0.208), Vector3(0.329, 0, 0.208), [0.752, 0.744, 0.755]], [Vector3(0.329, 0, -0.208), Vector3(-0.329, 0, -0.208), [0.746, 0.757, 0.749]],
+			[Vector3(SIDE, 0, 0.208), Vector3(SIDE, 0, -0.208), [0.712, 0.700, 0.708, 0.698, 0.710]], [Vector3(-SIDE, 0, -0.208), Vector3(-SIDE, 0, 0.208), [0.709, 0.702, 0.696, 0.708, 0.712]],
+			# ...and it hangs out a little before and behind his fingers
+			[Vector3(0.329, 0, 0.207), Vector3(SIDE, 0, 0.207), [0.722, 0.702, 0.709, 0.700, 0.712]], [Vector3(-SIDE, 0, 0.207), Vector3(-0.329, 0, 0.207), [0.709, 0.698, 0.711, 0.703, 0.724]],
+			[Vector3(SIDE, 0, -0.207), Vector3(0.329, 0, -0.207), [0.710, 0.699, 0.706, 0.712, 0.720]], [Vector3(-0.329, 0, -0.207), Vector3(-SIDE, 0, -0.207), [0.725, 0.708, 0.697, 0.710, 0.712]]]:
+		var low: Array = q[2]
+		for k in low.size():
+			var at: Vector3 = (q[0] as Vector3).lerp(q[1], float(k) / (low.size() - 1))
+			pts.append_array([at + Vector3.UP * float(low[k]), at + Vector3.UP * TOP])
+			if k > 0:
+				var i := pts.size() - 4
+				tris.append_array([i, i + 1, i + 2, i + 2, i + 1, i + 3])
+	trunk.add_child(Coat.dress(G.tri_mesh(pts, tris, col.darkened(0.5)), Coat.inside()))
 
 # A raffia sack on his back (always) with a bottle neck out of it (sometimes), held by two worn straps.
 func _sack(trunk: Node3D, rng: RandomNumberGenerator) -> void:
