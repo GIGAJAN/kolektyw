@@ -13,7 +13,7 @@
     "soot": 1.0,
     "damp": 1.0,
     "walls": {
-      "N": {"belt_gaps": 1, "letters": {"at": -8.5, "lines": [["КОТЕЛЬНЫЙ", 9.42, 0.36, 0.105], ["ЦЕХ", 8.42, 0.4, 0.115]]}},
+      "N": {"letters": {"at": -8.5, "lines": [["КОТЕЛЬНЫЙ", 9.42, 0.36, 0.105], ["ЦЕХ", 8.42, 0.4, 0.115]]}},
       "S": {"seed": 2210, "glass": {"smashed": 0.14, "cracked": 0.2, "papered": 0.1, "tin": 0.7}, "coping": {"t": 0.13, "gone": 0.2}, "gone": 1.0},
       "W": {"seed": 3307, "glass": {"smashed": 0.26, "cracked": 0.12, "papered": 0.04, "tin": 0.45}, "gone": 0.7},
       "E": {"seed": 4412, "from": 10.6, "piers": null, "glass": {"smashed": 0.3, "cracked": 0.2, "papered": 0.0, "tin": 0.5}}
