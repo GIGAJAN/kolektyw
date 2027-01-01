@@ -471,7 +471,7 @@ func _process(_delta: float) -> void:
 # cart it is about. While the host is not on the allotments there is no cart node of his there: he answers from his save.
 
 const HOME := "plots"   # the allotments: the only place outside a raid with a shared cart
-const CART_HANDLE_Z := 1.1   # scrap_cart.gd HANDLE_Z (no preload: the cart preloads things that preload me)
+const CartDims := preload("res://scripts/cart_dims.gd")
 
 var cart: Node   # the cart in my scene (set by it)
 var home := {"holder": 0, "hitched": false}   # host: what of the home cart is not in the save, kept while he is elsewhere
@@ -604,8 +604,8 @@ func may_hitch(from: int, on: bool, at: Vector3, yaw: float, data: Dictionary, h
 	var reach := float(tow["hitchReachM"]) + 0.5
 	var ahead := Basis(Vector3.UP, bike.yaw) * Vector3.RIGHT
 	var hook: Vector3 = bike.spot - ahead * float(tow["hitchBackM"])
-	var handle := at + Basis(Vector3.UP, yaw) * Vector3(0.0, 0.0, CART_HANDLE_Z)
-	var handle_after := to + Basis(Vector3.UP, float(data["yaw"])) * Vector3(0.0, 0.0, CART_HANDLE_Z)
+	var handle := at + Basis(Vector3.UP, yaw) * Vector3(0.0, 0.0, CartDims.HANDLE_Z)
+	var handle_after := to + Basis(Vector3.UP, float(data["yaw"])) * Vector3(0.0, 0.0, CartDims.HANDLE_Z)
 	return minf(_flat(handle, hook), _flat(handle, bike.spot)) <= reach and _flat(handle_after, hook) <= 0.5
 
 static func _flat(a: Vector3, b: Vector3) -> float:

@@ -16,7 +16,7 @@ const Throwing := preload("res://scripts/throwing.gd")
 const MenuKeys := preload("res://scripts/menu_keys.gd")
 
 const GROUP := "scrap_cart"
-const HANDLE_Z := 1.1       # where your feet are, behind the axle
+const HANDLE_Z := preload("res://scripts/cart_dims.gd").HANDLE_Z
 const BOX_SIZE := Vector3(0.84, 0.67, 1.2)
 const BOX_AT := Vector3(0.0, 0.465, -0.1)  # bottom at 0.13: kerbs are judged by the floor rays, not by the box
 const SAMPLE_X := [-0.38, 0.0, 0.38]

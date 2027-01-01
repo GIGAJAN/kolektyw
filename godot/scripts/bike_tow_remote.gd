@@ -9,7 +9,7 @@
 extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
-const HANDLE_Z := 1.1     # scrap_cart.gd: the drawbar, axle to hook
+const HANDLE_Z := preload("res://scripts/cart_dims.gd").HANDLE_Z
 const AGREED := 0.05      # metres: a correction stops once the two drawbars are this close
 const STILL_AFTER := 0.2  # seconds of standing still before the picture closes onto the body
 

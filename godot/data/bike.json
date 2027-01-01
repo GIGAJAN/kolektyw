@@ -149,7 +149,7 @@
     }
   },
   "TOW": {
-    "_comment": "The scrap cart hitched behind the bike (#1179, scripts/bike_tow.gd). The cart's handle hangs on the hook, so the drawbar is as long as the cart's handle is from its axle (1.1 m, scrap_cart.gd HANDLE_Z). Test: test/bike_cart_test.gd.",
+    "_comment": "The scrap cart hitched behind the bike (#1179, scripts/bike_tow.gd). The cart's handle hangs on the hook, so the drawbar is as long as the cart's handle is from its axle (scripts/cart_dims.gd HANDLE_Z). Test: test/bike_cart_test.gd.",
     "hitchBackM": 0.8,
     "_hitchBackM": "The hook: metres behind the middle of the bike, on its line. The rear tyre ends at 0.755 and the mudguard's reflector at about 0.79, so this is just behind them.",
     "maxHitchAngleDeg": 70,
