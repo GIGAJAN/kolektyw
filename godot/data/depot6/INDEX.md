@@ -200,6 +200,13 @@ volume@10 0.4 · unit@11 6 · max@12 80 · pitchJitter@13 0.1 · lift@14 0.1 · 
 - odlewnia · L25 · x -46…-22 · z 109…140
 - warsztaty · L24 · x -88…-42 · z 73.2…95.2
 
+## hall_voices.json (20 lines)
+_note@1 "Hall voices (#1…" · chance@2 0.3 · startS@3 L2 · lengthS@4 L2 · hallNearM@5 45 · startFarM@6 18 · breakM@7 12 · breakFadeS@8 0.1
+guardNearM@9 20 · guardFadeS@10 0.8 · calmStates@11 L2 · volume@12 0.5 · unit@13 6 · max@14 45 · halls@15 D2
+### halls (2)
+- halaLok · L18 · x -88…-34 · z 57.2…73.2
+- halaWag · L17 · x -88…-34 · z 31.5…52.3
+
 ## halls/halaLok/buildings.json (42 lines)
 ITEMS@1 L1
 ### ITEMS (1)
