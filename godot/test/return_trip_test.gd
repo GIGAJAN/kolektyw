@@ -479,6 +479,21 @@ func _room() -> void:
 	_places.way_home = -1
 	print("room closed: waiting host paid 19, guest inside and waiting guest kept their own day 70 10:00")
 
+	# The host quits the game from the waiting wall (Net leaves the tree, and the room with it): the drive is on disk.
+	if not await _join(port):
+		return
+	if not await _both_go(150, LATE, "kolkhoz"):
+		return
+	run = await _raid("kolkhoz")
+	_check(run.leave_clean(), "the host did not wait")
+	await physics_frame
+	root.remove_child(_host)
+	var disk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
+	_check(int(disk["day"]) == 150 and float(disk["minutes"]) == LATE + 19.0, "quit from the waiting wall: day %d, %.0f min on disk" % [disk["day"], disk["minutes"]])
+	await _quiet()
+	root.add_child(_host)
+	print("quit from the waiting wall: the 19 min are in the save")
+
 # ---- (c) ----
 
 func _midnight_militia() -> void:

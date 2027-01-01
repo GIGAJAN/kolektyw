@@ -363,7 +363,7 @@ func _pay_way_home() -> void:
 
 # The number for the loading screen home (places.gd).
 func _show_way_home() -> void:
-	var places := get_node_or_null("/root/Places")
+	var places := get_node_or_null("/root/Places") if is_inside_tree() else null   # the game is closing: no screen
 	if places != null:
 		places.way_home = way_home
 
