@@ -48,7 +48,7 @@ The main Claude session is the **conductor**. Hands-on work goes to the shared w
 
 ## Push, merge and merge conflicts
 - **Push after every commit** (decided 2026-12-21), workers too, always to the issue's own branch and never to `main`: unpushed work exists on one computer only, and nobody else can see it or continue it.
-- **Merge** (only when a person says so): `gh pr ready <n>`, wait for the `godot` check with `gh pr checks <n> --watch` (it runs when `godot/` changes, about 5 minutes; a docs-only PR has no check; auto-merge is off in this repo; the `smoke` check is only a stub the merge rule needs, it always passes), then `gh pr merge <n> --merge`, `git checkout main && git pull`.
+- **Merge** (only when a person says so): `gh pr ready <n>`, wait for the `godot` check with `gh pr checks <n> --watch` (it runs when `godot/` changes and turns green only after all four `tests` parts and the `build`; a docs-only PR has no check; auto-merge is off in this repo; the `smoke` check is only a stub the merge rule needs, it always passes), then `gh pr merge <n> --merge`, `git checkout main && git pull`.
 - **Merge conflicts: the newer solution replaces the older one** (decided 2026-12-18). When two branches change the same thing, the side whose work on it was made later (newest commit on that topic; if unclear, the later issue/PR) wins the overlapping part; the older version is removed, not kept next to it under a new name. Different features that only share a file are still both kept. Write in the merge commit which side won and why ("newer: #592"). If the newer side would throw away a bigger, still-wanted feature of the older one, don't pick: ask the people.
 
 ## Talking to people, and when to end a session
