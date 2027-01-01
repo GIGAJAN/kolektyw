@@ -4,7 +4,7 @@
 # taken only if the cart's box is free, the floor under it has no step, and you can walk to the handle. Down a ledge of
 # up to maxDropM it does roll, where it can get all the way down (#1234, cart_descent.gd).
 # Its load is not the bag: it is the take-home only if the cart stands at the exit when you leave (raid_run.gd).
-# Online the host's cart is the truth (net_loot.gd section 4). Numbers: data/cart.json. Test: test/cart_test.gd.
+# Online the host's cart is the truth: cart_room.gd and cart_room_host.gd. Numbers: data/cart.json. Test: test/cart_test.gd.
 extends CharacterBody3D
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -17,9 +17,11 @@ const Throwing := preload("res://scripts/throwing.gd")
 const MenuKeys := preload("res://scripts/menu_keys.gd")
 const Descent := preload("res://scripts/cart_descent.gd")
 const Tug := preload("res://scripts/cart_tug.gd")
+const Room := preload("res://scripts/cart_room.gd")
+const RoomHost := preload("res://scripts/cart_room_host.gd")
 
 const GROUP := "scrap_cart"
-const HANDLE_Z := 1.1       # where your feet are, behind the axle
+const HANDLE_Z := preload("res://scripts/cart_dims.gd").HANDLE_Z
 const BOX_SIZE := Vector3(0.84, 0.67, 1.2)
 const BOX_AT := Vector3(0.0, 0.465, -0.1)  # bottom at 0.13: kerbs are judged by the floor rays, not by the box
 const SAMPLE_X := [-0.38, 0.0, 0.38]
@@ -40,7 +42,9 @@ var net_loot: Node = null   # tests only, as in pickup_item.gd
 var gs_node: Node = null    # tests only: each side of a room has its own save
 var slow := false           # crouch key held while pushing (#925): half speed, quieter
 var hitch: Node = null      # the bike that tows me (#1179, ride_bike.gd / bike_tow.gd): my handle hangs on its hook
+var hitched := false        # on that hook, the room's word (#1186): while true every computer has `hitch` (cart_room.gd match_hitch)
 var finished := false       # the raid is over: nothing is written to the save any more
+var room := Room.new(self)  # my line to the others in a room
 var _left_early := false    # host: I walked out while a friend is still on the raid; the cart stays in use until he is out too
 var _exit_at := Vector3.ZERO
 var cfg: Dictionary
@@ -48,12 +52,10 @@ var _speed := 0.0
 var _want_yaw := 0.0
 var _was_e := true
 var _let_go_frame := -1
-var _pose_left := 0.0
 var _load_view: Node3D
 var _shown_load: Array = []
 var _look: Node3D
 var _lag := Transform3D.IDENTITY  # where the picture still is behind a pose from the network (#852); it closes up at netSmooth
-var _wanted := false        # guest: I asked for the handle and wait for the host's yes (a late echo must not re-grab)
 var _clank_news := false    # a knock the others have not been told of yet
 var last_note := ""         # the last line said about the cart (tests)
 var sound: Node3D           # cart_sound.gd
@@ -139,15 +141,19 @@ func _ready() -> void:
 		rotation.y = deg_to_rad(float(spot["yawDeg"]))
 		_show_load()
 	if loot != null:
-		loot.cart = self
-		if not loot.is_host():
-			loot.cart_send("hello", {})
+		room.join(loot)
+	# The room may open or close while I stand here (at home, from the menu): looked at every frame, paused or not.
+	get_tree().process_frame.connect(room.check)
+
+func _exit_tree() -> void:
+	get_tree().process_frame.disconnect(room.check)
+	room.exit()
 
 func _gs() -> Node:
 	return gs_node if gs_node != null else get_node("/root/GameState")
 
 func _link() -> Node:
-	return net_loot if net_loot != null else NetLoot.shared(self)
+	return NetLoot.for_cart(self, place_id)
 
 func _my_id() -> int:
 	var loot := _link()
@@ -276,23 +282,36 @@ func _pay_out(exit_at: Vector3, collect: bool) -> Array:
 	load_ids.clear()
 	_changed()
 	finished = true
-	(_gs().state["cart"] as Dictionary).erase(place_id)
+	forget(_gs(), place_id)
 	return brought
+
+# The raid took the cart: next time it is empty by the vehicle again. Also what a quit mid-raid costs (#1207).
+static func forget(gs: Node, place: String) -> void:
+	(gs.state["cart"] as Dictionary).erase(place)
 
 # ---- holding ----
 
+# A friend sits on the bike I hang on (#1186): the handle is his business until he is off.
+func _friend_tows() -> bool:
+	return hitch != null and int(hitch.get("remote").get("rider")) != 0
+
 func _on_handle() -> void:
-	if Engine.get_physics_frames() == _let_go_frame or pusher != null or finished:
+	if Engine.get_physics_frames() == _let_go_frame or pusher != null or finished or _friend_tows():
 		return
-	if hitch != null and not hitch.call("unhitch", get_tree().get_first_node_in_group("player")):
+	var was_hooked := hitch != null
+	if was_hooked and not hitch.call("unhitch", get_tree().get_first_node_in_group("player")):
 		return  # "Odczep wózek": no room to take it off the hook (the bike says so)
 	var loot := _link()
+	if loot != null and hitched:
+		return  # on a hook I do not have here: nobody takes it by hand
 	if loot != null:
 		if holder != 0 and holder != _my_id():
 			_busy()  # a friend has it
 			return
 		if not loot.is_host():
-			_wanted = true
+			if was_hooked:
+				room.hold_off(get_tree().get_first_node_in_group("player") as CharacterBody3D)
+			room.wanted = true
 			loot.cart_send("grab", {})
 			return
 	grab(get_tree().get_first_node_in_group("player") as Node3D)
@@ -301,7 +320,7 @@ func handle_spot() -> Vector3:
 	return global_position + global_basis.z * HANDLE_Z
 
 func grab(player: Node3D) -> bool:
-	if player == null or pusher != null or player.get("hands_free") == false or player.get("ladder_active") == true:
+	if player == null or pusher != null or hitched or player.get("hands_free") == false or player.get("ladder_active") == true:
 		return false
 	var body := player as CharacterBody3D
 	add_collision_exception_with(body)
@@ -338,7 +357,7 @@ func grab(player: Node3D) -> bool:
 	return true
 
 func release() -> void:
-	_wanted = false
+	room.wanted = false
 	if pusher == null:
 		return
 	var body := pusher as CharacterBody3D
@@ -623,12 +642,13 @@ func ground_kind() -> String:
 				return "slabs"
 	return found
 
-# ---- save and the room ----
+# ---- the save, the picture and the room ----
 
 func entry() -> Dictionary:
 	var e := _pose()
 	e["load"] = load_ids.duplicate()
 	e["holder"] = holder
+	e["hitched"] = hitched
 	return e
 
 # Where it is, how it is pushed and whether it has just knocked: what the others need to see and hear it.
@@ -650,8 +670,10 @@ func _apply(e: Dictionary) -> void:
 	_show_load()
 
 # Kept in the save the way thrown-out things are (in place; the game writes the file). Online the host tells the room.
+# A guest writes nothing while the cart is the room's. That lasts past the line going: the frame after, _link() is null
+# already, but the cart still stands where the host had it, with the host's load (cart_room.gd _leave has not run yet).
 func _persist() -> void:
-	if finished:
+	if finished or room.borrowed:
 		return
 	var loot := _link()
 	if loot != null and not loot.is_host():
@@ -663,51 +685,25 @@ func _changed() -> void:
 	_persist()
 	var loot := _link()
 	if loot != null and loot.is_host():
+		room.keep_home(loot)
 		loot.cart_broadcast(entry())
 		_clank_news = false
 
+# Moved by hand or by the bike: saved, and told to the room.
 func _send_pose(delta: float) -> void:
 	_persist()
-	var loot := _link()
-	_pose_left -= delta
-	if loot == null or _pose_left > 0.0:
-		return
-	_pose_left = 1.0 / float(cfg["netPosesPerSecond"])
-	if loot.is_host():
-		loot.cart_broadcast(entry())
-	else:
-		loot.cart_send("pose", _pose())
-	_clank_news = false
+	room.send_pose(delta)
 
-# A friend pushes it and here is where to: the body goes there at once (guards, exit), the picture follows smoothly, and the
-# wheels are heard from here. A jump of over 2 m (a late joiner) is not rolled.
-func _follow(e: Dictionary, pos: Vector3, yaw: float) -> void:
-	var seen := global_transform * _lag
-	var from := global_position
-	position = pos
-	rotation.y = yaw
-	var went := Vector2(global_position.x - from.x, global_position.z - from.z).length()
-	_lag = global_transform.affine_inverse() * seen
-	slow = bool(e.get("slow", false))
-	if bool(e.get("clank", false)):
-		_clank_news = true  # the host passes it on
-		sound.clank(load_share())
-	if went > 2.0:
-		_close_up()
-		return
-	if went > 0.001:
-		_ground_left -= went
-		if ground == "" or _ground_left <= 0.0:
-			_ground_left = float(_noise["sampleM"])
-			ground = ground_kind()
-		rolled.emit(went, load_kg())
-	_show_lag()
+func flush_pose() -> void:
+	room.flush_pose()
 
 func _close_up() -> void:
 	_lag = Transform3D.IDENTITY
 	_show_lag()
 
 func _show_lag() -> void:
+	if _look.top_level:
+		return  # bike_tow_remote.gd is placing the picture: it has my _lag from there
 	_look.transform = _lag
 	_load_view.transform = _lag
 
@@ -721,88 +717,27 @@ func _process(delta: float) -> void:
 func _busy() -> void:
 	_note("Ktoś już pcha")
 
-# Host: a guest's wish (net_loot.gd has checked he is in the room).
+# The room's messages and the hitch (cart_room.gd, cart_room_host.gd).
 func net_op(from: int, op: String, data: Dictionary) -> void:
-	var loot := _link()
-	if loot == null or finished:
-		return
-	var id := String(data.get("item", ""))
-	var known: bool = (GameData.load_data("items")["ITEMS"] as Dictionary).has(id)
-	match op:
-		"grab":
-			if holder == 0:
-				holder = from
-				_mark(from)
-			elif holder != from:
-				loot.cart_to(from, "busy", {})
-		"release", "pose":
-			if holder != from:
-				return
-			var pos: Variant = data.get("pos")
-			if pos is Array and (pos as Array).size() == 3 and (pos as Array).all(func(c: Variant) -> bool: return (c is float or c is int) and is_finite(float(c))):
-				_follow(data, Vector3(pos[0], pos[1], pos[2]), float(data.get("yaw", rotation.y)))
-			_mark(from)
-			if op == "release":
-				holder = 0
-		"add":
-			if known:
-				load_ids.append(id)  # he has it off the floor already: never lose it, even a little over the limit
-		"take":
-			var i := load_ids.rfind(id)
-			if i >= 0:
-				load_ids.remove_at(i)
-				loot.cart_to(from, "give", {"item": id})
-		"lost":
-			load_ids.clear()
-			holder = 0
-		"caught":
-			if holder == from:
-				holder = 0
-				_mark(from)
-			_confiscate(from)
-			return
-		"hello":
-			pass
-		_:
-			return
-	_changed()
+	RoomHost.net_op(self, from, op, data)
 
-# Guest: what the host says.
 func net_down(op: String, data: Dictionary) -> void:
-	if op == "give":
-		var id := String(data.get("item", ""))
-		if not _gs().bag_add(id):
-			_link().cart_send("add", {"item": id})
-		return
-	if op == "busy":
-		_wanted = false
-		_busy()
-		return
-	if op != "sync" or not _valid(data):
-		return
-	var who := int(data.get("holder", 0))
-	if pusher != null and who == _my_id():
-		load_ids = (data["load"] as Array).duplicate()  # I drive: only the load is news
-		_show_load()
-		return
-	var p: Array = data["pos"]
-	load_ids = (data["load"] as Array).duplicate()
-	_show_load()
-	_follow(data, Vector3(p[0], p[1], p[2]), float(data.get("yaw", 0.0)))
-	holder = who
-	if who == _my_id() and _wanted:
-		_wanted = false
-		if not grab(get_tree().get_first_node_in_group("player") as Node3D):
-			_link().cart_send("release", _pose())
+	room.net_down(op, data)
+
+func tell_hitch(on: bool) -> void:
+	room.tell_hitch(on)
+
+func rider_lost() -> void:
+	RoomHost.rider_lost(self)
 
 func _physics_process(delta: float) -> void:
+	if room.linked != null:
+		room.match_hitch()   # the bike may have been built after the room's word arrived
+	(get_node("Handle") as InteractableScript).enabled = not _friend_tows()   # E there would only say "somebody pushes"
 	last_ago += delta
 	if holder != 0:
 		_mark(holder)
-	var loot := _link()
-	if loot != null and loot.is_host() and holder > 1 and not loot.has_player(holder):
-		holder = 0  # he left the room with it
-		_changed()
+	room.tick(delta)
 
 # A thing the bag could not take landed here (pickup_item.gd, cable_run.gd): say where it went.
 func tell_loaded(id: String) -> void:

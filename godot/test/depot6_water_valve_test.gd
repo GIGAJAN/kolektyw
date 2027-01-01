@@ -112,7 +112,8 @@ func _run() -> void:
 	for n: Node3D in _sunk():
 		_check(absf(n.global_position.y + 0.6) < 0.05, "piece at height %.2f" % n.global_position.y)
 
-	# down there he takes one
+	# down there he takes one (the roll may have put a thick cable here, #1211)
+	(root.get_node("GameState").state["tools"] as Array).append("angle_grinder")
 	var one: Node3D = _sunk()[0]
 	var id: String = one.spot_id
 	await _put(_beside(one.global_position), one.global_position + Vector3(0, 0.1, 0))

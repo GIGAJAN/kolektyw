@@ -493,7 +493,7 @@ func _put(body: CharacterBody3D, to: Vector3, yaw: float, spot: Vector3) -> void
 	cart.reset_physics_interpolation()
 	body.reset_physics_interpolation()
 	cart.call("_clank")
-	cart.set("_pose_left", 0.0)
+	(cart.get("room") as RefCounted).set("_pose_left", 0.0)   # sent at once (cart_room.gd)
 	cart.call("_send_pose", 0.0)
 	tugs += 1
 	rest()

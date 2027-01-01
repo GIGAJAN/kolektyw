@@ -1,0 +1,53 @@
+{
+  "_comment": "The roofs of the boiler works, the power station and its control room and the tall chimney as baked shapes (#1175, tools/depot_works_roofs_shapes.py; put in the game by scripts/depot6/depot6_works_roofs.gd). Only the look: footprints, eaves, ridge and the chimney's r and h stay in works.json. shapes = where each baked piece stands: [set, piece, x, y, z, the way its front looks]. inner = how thick the plain roof is that the game still draws under the shape, so that the ceiling stays shut. A change of anything but shapes and inner wants a new bake: python godot/tools/bake_depot_props.py - roofs_chimney roofs_kotlarnia roofs_elektrownia roofs_nastElek.",
+  "chimney": {
+    "_comment": "rTop = its radius at the top, sides = of the round. hoops = heights (m); every hoop hides the joint of two drums, so the bricks stay their size while the drum narrows. slipped: [which hoop, how far down, degrees askew, towards where]. crown: rings from the bottom [from, to, how far out]. rim = courses gone from the rim, side by side. soot = [where the black begins, where all is black] (m). rungs: at (degrees, 0 = east, 90 = south), from, every, gone and bent = which ones. foot = the outside begins here: below it the shaft stands in the hall, no rain and no soot.",
+    "seed": 3535, "rTop": 1.15, "sides": 20, "seam": 216,
+    "hoops": [2.9, 6.2, 9.6, 13.0, 16.6, 19.4, 22.0, 24.6, 27.2, 29.8, 32.4], "hoop": [0.13, 0.03],
+    "slipped": [7, 0.42, 6.5, 324],
+    "crown": [[33.05, 33.3, 0.05], [33.3, 33.6, 0.12], [33.6, 34.5, 0.2], [34.5, 35.0, 0.12]],
+    "rim": [0, 0, 1, 2, 2, 0, 0, 0, 1, 0, 0, 0, 3, 1, 0, 0, 0, 0, 1, 0], "wall": 0.36,
+    "soot": [23.5, 31.5], "foot": 17.25, "bricks": ["BRICK", 0.3],
+    "rungs": {"at": 324, "from": 18.0, "to": 34.6, "every": 0.4, "r": 0.016, "w": 0.4, "out": 0.17, "gone": [6, 7, 23], "bent": [5, 14, 31]},
+    "shapes": [["roofs_chimney", "low", -1.2, 8, 77.8, "N"], ["roofs_chimney", "high", -1.2, 26, 77.8, "N"]]
+  },
+  "kotlarnia": {
+    "_comment": "Sheets of old black roofing iron, lapped in rows, their standing seams down the slope. sheet = [width, rows from ridge to eave]; sag = [middle of the ridge, between the rafters] (m). gone: [slope W or E, first sheet from the south, row from the ridge (0..), how many side by side]: boards show there. rusty, tar (patched with tar paper): the same, with rows at the end. lifted: a corner that the wind bent up, [slope, sheet, row, how high]. gutter: runs [from z, to z, how far each end hangs down]; hooks = one every so many m, they stay where the gutter fell.",
+    "seed": 1301, "inner": 0.04, "sheet": [0.71, 4], "sag": [0.13, 0.025],
+    "gone": [["W", 21, 2, 1], ["E", 7, 1, 1]],
+    "rusty": [["W", 4, 1, 2, 2], ["W", 27, 0, 1, 1], ["E", 24, 2, 2, 1], ["W", 14, 3, 1, 1]],
+    "tar": [["W", 9, 0, 3, 2], ["W", 24, 2, 3, 1], ["E", 14, 1, 4, 2], ["E", 28, 0, 2, 2]],
+    "lifted": [["W", 22, 3, 0.16], ["W", 6, 3, 0.1], ["E", 27, 3, 0.12], ["W", 12, 1, 0.09]],
+    "cap_gone": [9.6, 10.8],
+    "gutter": {"runs": [[76.5, 88.7, 0.0, 0.1], [90.5, 99.45, 0.34, 0.0]], "hooks": 1.35, "r": 0.085},
+    "soot": [-1.2, 77.8, 9.0],
+    "shapes": [["roofs_kotlarnia", "roof", -8.65, 13, 88, "N"], ["roofs_kotlarnia", "eave", -14, 13, 88, "W"]]
+  },
+  "elektrownia": {
+    "_comment": "Tar paper in long rolls. dip = how uneven (m). patches: [x, z, width, length, degrees, 0 old .. 1 fresh]. puddles: dried up, [x, z, radius]. vents: [x, z, height, degrees askew, has it still its hat]. soot = how far the chimney's soot reaches (m) and which way the wind carries it [x, z]. cornice: the cast moulding round the slab, from below: [how far out of the wall (m), y]; tin = the same for the flashing that lies on it, from behind its drip edge to its last point on the roof; tin_gone: [side, from, to] (map metres), concrete shows there; tin_bent: [side, at, how far down]. dentils: small brackets under it, [width, from y, to y, how far out, about one every].",
+    "seed": 1717, "inner": 0.2, "dip": 0.03,
+    "patches": [[5.6, 79.3, 2.3, 1.5, 4, 0.9], [1.9, 85.0, 1.5, 2.6, -3, 0.35], [6.2, 88.7, 1.9, 1.2, 7, 0.7], [-1.4, 90.8, 1.8, 1.5, 2, 0.95], [3.4, 91.6, 1.1, 0.9, -8, 0.5], [2.8, 78.2, 0.9, 1.7, 12, 0.6]],
+    "puddles": [[3.6, 82.4, 1.35], [0.6, 88.0, 1.7], [6.3, 85.3, 0.8]],
+    "vents": [[4.9, 83.6, 0.5, 2, true], [1.2, 86.4, 0.42, -9, true], [4.6, 89.9, 0.34, 3, false]],
+    "soot": {"r": 5.2, "wind": [0.75, 0.66]},
+    "cornice": [[0.27, 16.998], [0.4, 16.998], [0.4, 17.09], [0.46, 17.12], [0.46, 17.2], [0.53, 17.235], [0.53, 17.32], [0.27, 17.325], [0.27, 17.24]],
+    "tin": [[0.528, 17.272], [0.55, 17.275], [0.555, 17.338], [0.26, 17.343], [-0.08, 17.285]],
+    "tin_gone": [["E", 86.1, 87.3], ["W", 80.2, 81.1]],
+    "tin_bent": [["E", 80.9, 0.05], ["S", 5.2, 0.045], ["W", 88.4, 0.05]],
+    "dentils": [0.12, 16.785, 16.99, 0.37, 0.38],
+    "shapes": [["roofs_elektrownia", "roof", 2.5, 17, 84.5, "N"]]
+  },
+  "nastElek": {
+    "_comment": "The power station's control room: low between higher walls. Keys as above, but the eave (cornice, tin) goes only along N and E; no brackets. butt = how far it runs past the wall's end, [N towards the boiler works' pier, E into the power station's wall] (m); end = the four-cornered pieces ([out, y], from the upper corner at the wall) that shut its end beside that pier. upturn = the way of the tar paper turned up the higher walls, from north to south, round the power station's pier, then east [x, z]. soot = blown over the wall from the big chimney: at [x, z].",
+    "seed": 2929, "inner": 0.2, "dip": 0.02,
+    "patches": [[1.9, 97.6, 1.7, 1.1, 5, 0.85], [-1.6, 95.2, 1.1, 1.9, -4, 0.4], [2.6, 94.6, 0.9, 0.8, 9, 0.65]],
+    "puddles": [[0.4, 98.3, 1.0], [-1.2, 97.6, 0.6]],
+    "soot": {"at": [-0.6, 92.6], "r": 3.0, "wind": [0.45, 0.89]},
+    "cornice": [[0.0, 10.345], [0.07, 10.35], [0.07, 10.42], [0.18, 10.43], [0.18, 10.495], [0.48, 10.515], [0.48, 10.625], [0.2, 10.75], [0.2, 10.7]],
+    "tin": [[0.478, 10.58], [0.5, 10.583], [0.505, 10.65], [0.3, 10.763], [0.05, 10.735]],
+    "tin_gone": [], "tin_bent": [["E", 95.4, 0.045], ["N", 1.6, 0.04]],
+    "butt": [0.044, 0.01], "end": [[[0.0, 10.75], [0.07, 10.75], [0.07, 10.35], [0.0, 10.345]], [[0.07, 10.75], [0.18, 10.75], [0.18, 10.43], [0.07, 10.42]], [[0.18, 10.75], [0.48, 10.625], [0.48, 10.515], [0.18, 10.495]]],
+    "upturn": [[-3, 99.98], [-3, 93.25], [-2.35, 93.25], [-2.35, 93], [3.98, 93]],
+    "shapes": [["roofs_nastElek", "roof", 0.25, 10.5, 96.5, "N"]]
+  }
+}

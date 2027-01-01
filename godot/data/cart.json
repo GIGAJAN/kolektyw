@@ -18,6 +18,8 @@
     "exitRadiusM": 6,
     "netPosesPerSecond": 10,
     "netSmooth": 14,
+    "netMaxStepM": 3,
+    "_netMaxStepM": "Online the host takes a friend's word for where the cart is only this near (metres) to the last pose it accepted, message by message (they are all delivered, 10 a second: a step is under 1 m), and at home never past the fence. Refused: his hands and hook are emptied and he gets the host's cart.",
     "guardSeesM": 8,
     "guardSeesDeg": 60,
     "caughtAfterPushS": 10,
