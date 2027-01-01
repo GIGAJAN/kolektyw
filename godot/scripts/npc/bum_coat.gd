@@ -26,6 +26,7 @@ const BODY := Rect2i(0, 0, 512, 230)
 const SLEEVES := [Rect2i(0, 234, 160, 190), Rect2i(164, 234, 160, 190)]   # his left, his right
 const SLEEVE_PAD := 12   # the cloth goes on past the seam, for triangles that cross it
 const SLEEVE_TOP := 0.10
+const CROWNS := [Rect2i(0, 462, 48, 48), Rect2i(52, 462, 48, 48)]   # the round top of a sleeve, seen from above
 const YOKE := Rect2i(330, 234, 170, 108)
 const LINING := Rect2i(330, 346, 94, 64)
 const POCKETS := [Rect2i(430, 346, 40, 40), Rect2i(430, 388, 40, 40)]
@@ -153,10 +154,21 @@ static func lining(middle: float, low: float, next: float) -> Callable:
 		var y := low if p.y < next - 0.001 else p.y
 		return Vector2(LINING.get_center().x + angle_difference(middle, atan2(p.x, p.z)) * 24.0, LINING.end.y - (y - low) * PPM)
 
+## What the flat end of a sleeve's part shows (a cylinder's lid, the top of a ball): laid on flat, never wrapped round its middle,
+## which would be a star of wedges. INSIDE = it is in the next part, only a dark rim can show; CROWN = the shoulder; ELBOW = cloth.
+enum End { INSIDE, CROWN, ELBOW }
+
 ## A sleeve hanging down -y; from = metres from the shoulder joint to this part's own, scale = its cloth to the coat's.
-static func sleeve(side: float, from := 0.0, scale := 1.0) -> Callable:
-	var r: Rect2i = SLEEVES[0 if side > 0.0 else 1]
-	return func(p: Vector3, _n: Vector3, mid: Vector3) -> Vector2:
+static func sleeve(side: float, from := 0.0, scale := 1.0, end := End.INSIDE) -> Callable:
+	var i := 0 if side > 0.0 else 1
+	var r: Rect2i = SLEEVES[i]
+	return func(p: Vector3, n: Vector3, mid: Vector3) -> Vector2:
+		if absf(n.y) > 0.85:
+			if end == End.INSIDE or n.y < 0.0:
+				return Vector2(r.get_center().x, r.position.y + 160.0) + Vector2(p.x, p.z) * PPM * 0.6      # the black of the cuff
+			if end == End.CROWN:
+				return Vector2(CROWNS[i].get_center()) + Vector2(p.x, p.z) * PPM
+			return Vector2(r.get_center().x + p.x * PPM, r.position.y + (from + SLEEVE_TOP + p.z) * PPM)
 		var a := atan2(mid.x, mid.z)
 		if Vector2(p.x, p.z).length() > 0.005:
 			a = _near(atan2(p.x, p.z), a, TAU)

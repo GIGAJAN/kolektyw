@@ -98,11 +98,11 @@ func _arm(look: Dictionary, side: float) -> Array:
 	var coat: Color = look["jacket"]
 	var upper := Node3D.new()
 	var on_upper := Coat.sleeve(-side)           # his left is the figure's +X
-	upper.add_child(Coat.dress(G.ball(0.092, coat, 7, 4), on_upper))   # the shoulder
+	upper.add_child(Coat.dress(G.ball(0.092, coat, 7, 4), Coat.sleeve(-side, 0.0, 1.0, Coat.End.CROWN)))   # the shoulder
 	upper.add_child(Coat.dress(G.at(G.cyl(0.090, 0.078, UPPER_ARM, coat, 8), 0.0, -UPPER_ARM / 2.0, 0.0), on_upper))
 	var fore := Node3D.new()
 	var on_fore := Coat.sleeve(-side, UPPER_ARM, 1.1)
-	fore.add_child(Coat.dress(G.ball(0.080, coat, 7, 4), on_fore))    # the elbow, its patch on the outside of the bend
+	fore.add_child(Coat.dress(G.ball(0.080, coat, 7, 4), Coat.sleeve(-side, UPPER_ARM, 1.1, Coat.End.ELBOW)))    # the elbow, its patch on the outside of the bend
 	fore.add_child(Coat.dress(G.at(G.cyl(0.078, 0.066, 0.27, coat, 8), 0.0, -0.135, 0.0), on_fore))
 	fore.add_child(Coat.dress(G.at(G.cyl(0.074, 0.076, 0.05, coat.darkened(0.30), 8), 0.0, -0.265, 0.0), on_fore))   # the frayed cuff, over the wrist
 	fore.add_child(Kit.round_it(G.at(G.cyl(0.034, 0.036, 0.09, look["skin"], 7), 0.0, -0.315, 0.0), Kit.SKIN, Kit.SKIN, 4))   # the wrist, in line with it

@@ -292,7 +292,7 @@ func _arms(trunk: Node3D, col: Color, skin: Color, shade: Color, rng: RandomNumb
 	_look.merge({"skin": skin, "shade": shade, "elbows": {}})
 	for side in [-1.0, 1.0]:
 		var arm := G.limb(ARM_R, ARM_LEN, col)
-		Coat.dress(arm.get_child(0), Coat.sleeve(side))
+		Coat.dress(arm.get_child(0), Coat.sleeve(side, 0.0, 1.0, Coat.End.CROWN))
 		arm.position = Vector3(side * SHOULDER_X, SHOULDER_Y, 0.0)
 		# Sleeves too long: the cuff is frayed and swallows half the hand.
 		arm.add_child(Coat.dress(G.at(G.cyl(ARM_R * 1.15, ARM_R * 1.15, 0.06, col.darkened(0.30), 7), 0.0, -ARM_LEN + 0.03, 0.0), Coat.sleeve(side)))
@@ -329,7 +329,7 @@ func _head(trunk: Node3D, skin: Color, shade: Color, rng: RandomNumberGenerator)
 		pivot.add_child(mesh)
 	# Eyes: small, dark, tired, under a heavy brow.
 	for s in [-1.0, 1.0]:
-		face.call(Kit.flat(G.box(0.045, 0.030, 0.03, Palette.GUARD_EYE_WHITE), Kit.EYE), s * 0.055, 0.025, R * 0.90)
+		face.call(Kit.eye(G.box(0.045, 0.030, 0.03, skin), Vector3(s * 0.055, 0.025, R * 0.90)), s * 0.055, 0.025, R * 0.90)
 		face.call(Kit.cut(G.box(0.022, 0.026, 0.03, Palette.GUARD_EYE), Kit.DARK), s * 0.052, 0.022, R * 0.93)
 		var brow: Node3D = Kit.cut(G.box(0.075, 0.025, 0.04, Palette.GUARD_BROW), Kit.BROW)
 		face.call(brow, s * 0.058, 0.062, R * 0.88)

@@ -34,7 +34,7 @@ func _run() -> void:
 					wrong += 1
 		_check(wrong == 0, "%s is not a fresh bake (%d pixels): run tools/bake_bum_coat.gd" % [pictures[i], wrong])
 
-	var pieces: Array = [Coat.BODY, Coat.YOKE, Coat.LINING, Coat.PATCH, Coat.COLLAR, Coat.ZIP] + Coat.SLEEVES + Coat.POCKETS
+	var pieces: Array = [Coat.BODY, Coat.YOKE, Coat.LINING, Coat.PATCH, Coat.COLLAR, Coat.ZIP] + Coat.CROWNS + Coat.SLEEVES + Coat.POCKETS
 	for i in pieces.size():
 		for j in i:
 			_check(not (pieces[i] as Rect2i).intersects(pieces[j]), "pieces %d and %d of the picture overlap" % [i, j])

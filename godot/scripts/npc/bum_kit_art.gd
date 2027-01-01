@@ -52,7 +52,7 @@ func _paint() -> void:
 	_each(Kit.DARK, _dark.bind(0.55))
 	_each(Kit.BROW, _brow)
 	_each(Kit.NOSE, _nose)
-	_each(Kit.NOSE_LOW, _dark.bind(0.45))
+	_each(Kit.NOSE_LOW, _nose_low)
 	_each(Kit.KNIT, _knitted.bind(Kit.KNIT, 80.0))
 	_each(Kit.BRIM, _brim)
 	_each(Kit.CAP, _cap)
@@ -276,11 +276,14 @@ func _hat_top(x: int, y: int) -> void:
 	var p := _at(x, y, Kit.HAT_TOP)
 	_v = 0.72
 	_old(p, 0.14)
-	_v += 0.10 if posmod(floori(off.angle() * 30.0 / TAU), 2) == 0 else -0.08
-	_v -= 0.16 if int(off.length()) % 9 < 2 else 0.0
-	_lay(Palette.CONCRETE_DARK, clampf(0.26 - off.length() / 150.0 + _mid.get_noise_3dv(p) * 0.3, 0.0, 0.3))
-	if off.length() < 5.0:
-		_lay(Palette.SOOT, 0.6)
+	# The ribs go over the top side by side, slipping; drawn to the middle they would be a star of wedges
+	var mid := _mid.get_noise_3dv(p * 0.8)
+	_v += [0.10, 0.08, 0.02, -0.06, -0.18, -0.15, -0.03, 0.05][posmod(floori(x + sin(y * 0.05) * 4.0 + mid * 5.0), 8)] * clampf(0.8 + mid, 0.3, 1.2)
+	_v += 0.05 if y % 3 == 0 else -0.02
+	_lay(Palette.CONCRETE_DARK, clampf(0.26 - off.length() / 150.0 + mid * 0.3, 0.0, 0.3))
+	for f: Array in [[14, 30, 62, 46, 5.0, 5.0], [30, 62, 66, 22, 4.0, -4.0]]:       # sunk in, as it was pulled off and on
+		_v += _fold(Vector2(x, -y) + Vector2(mid, mid) * 5.0, Vector2(f[0], -f[1]), Vector2(f[2], -f[3]), f[4], f[5]) * 0.8
+	_lay(Palette.SOOT, clampf(0.30 - Vector2((off.x + 6.0) / 26.0, (off.y - 4.0) / 17.0).length() * 0.3 + mid * 0.3, 0.0, 0.4))
 
 func _peak(x: int, y: int) -> void:
 	var p := _at(x, y, Kit.PEAK)
@@ -335,6 +338,7 @@ func _face(x: int, y: int) -> void:
 	var h := (0.5 - (y + 0.5) / 92.0) * 0.28    # up from the middle of the head
 	var p := Vector3(sin(a) * 0.14 + 30.0, h, cos(a) * 0.14)
 	_skin(p)
+	_lay(Palette.DIRT, 0.30)                    # the reddest of the three skins must not come out pink
 	var mid := _mid.get_noise_3dv(p * 1.6)
 	var fine := _fine.get_noise_3dv(p * 1.3)
 	var s := absf(a)
@@ -418,31 +422,44 @@ func _brow(x: int, y: int) -> void:
 	_lay(Palette.SOOT, 0.25)
 	_hole = absf(y - 5.5) > 2.0 and _run.get_noise_2d(x * 0.6, y * 0.3) > 0.25
 
-# The front of the eye over the whole piece; its rim is the lid, which the thin sides of the box take too.
+# The front of the eye: the yellowed white is paint here, the part's own colour is his skin, so the lids are skin like his face.
 func _eye(x: int, y: int) -> void:
+	_skin(_at(x, y, Kit.EYE))
+	_lay(Palette.DIRT, 0.30)
+	_lay(Palette.GUARD_STUBBLE, 0.50)    # lids as dark and dirty as the face round them
+	var lid := 3 if x > 3 and x < 12 else 4
+	if y < lid or y > 7 or x < 1 or x > 14:
+		if y == lid - 1 or y == 8:
+			_lay(Palette.SOOT, 0.55)     # lashes, the wet line
+		return
 	_v = 0.95
-	_lay(Palette.EYE_BAG, 0.14)
+	_over = Color(Palette.GUARD_EYE_WHITE, 1.0)
+	_lay(Palette.EYE_BAG, 0.45 if y == lid else 0.18)
 	if (x in [3, 12] and y > 4) or (x in [4, 11] and y == 5):
 		_lay(Palette.GUARD_VEINS, 0.6)
-	if y < 3 or y > 8 or x < 1 or x > 14:
-		_over = Color(Palette.EYE_CREASE, 0.95)      # heavy lid
-		_v = 0.5
-	elif y == 8:
-		_lay(Palette.EYE_LID_RIM, 0.6)
 
 func _nose(x: int, y: int) -> void:
 	var p := _at(x, y, Kit.NOSE)
 	_skin(p * 1.0)
 	_v -= 0.06
-	_lay(Palette.DIRT, 0.22)
+	var mid := _mid.get_noise_3dv(p * 2.2)
+	_lay(Palette.DIRT, 0.42)
+	_lay(Palette.GUARD_STUBBLE, clampf(0.30 + mid * 0.9, 0.0, 0.66))      # grime in patches, his red skin only shows through
+	_lay(Palette.SOOT, clampf(mid * 0.9 + _fine.get_noise_3dv(p * 1.2) * 0.5 - 0.10, 0.0, 0.42))
 	if _fine.get_noise_3dv(p * 1.8) > 0.25:
-		_lay(Palette.GUARD_MOUTH, 0.5)               # pores and veins
-	if y > 11:
-		_lay(Palette.GUARD_MOUTH, 0.35)
+		_lay(Palette.GUARD_STUBBLE, 0.5)             # pores
+	_lay(Palette.GUARD_MOUTH, clampf((y - 8) * 0.06 + mid * 0.2, 0.0, 0.30))      # red only towards the tip
 	if y > 14:
 		_lay(Palette.SOOT, 0.55)
 	if x < 15 or x > 28:
-		_lay(Palette.EYE_BAG, 0.32)                  # the sides in shade
+		_lay(Palette.GUARD_STUBBLE, 0.34)            # the sides in shade
+
+# The bridge between his eyes and the nostrils: its two small ends, in the shade and full of dirt.
+func _nose_low(x: int, y: int) -> void:
+	_skin(_at(x, y, Kit.NOSE_LOW))
+	_v -= 0.25
+	_lay(Palette.DIRT, 0.60)
+	_lay(Palette.SOOT, 0.34 + _fine.get_noise_3dv(_at(x, y, Kit.NOSE_LOW)) * 0.3)
 
 # ---- hands ----
 

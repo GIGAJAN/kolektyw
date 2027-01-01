@@ -69,6 +69,7 @@ func _paint() -> void:
 	for i in 2:
 		_each(Coat.SLEEVES[i], _sleeve.bind(i))
 		_each(Coat.POCKETS[i], _pocket.bind(i))
+		_each(Coat.CROWNS[i], _crown.bind(i))
 	_each(Coat.YOKE, _yoke)
 	_each(Coat.LINING, _lining)
 	_each(Coat.PATCH, _patch)
@@ -261,6 +262,21 @@ func _sleeve(x: int, y: int, i: int) -> void:
 		_v += 0.25
 		_lay(Palette.DIRT, 0.45)
 
+# The top of a sleeve: the same cloth as its side goes on over the edge (the same place in the noise), gone pale in the sun,
+# puckered and dirty where it is sewn to the coat.
+func _crown(x: int, y: int, i: int) -> void:
+	var at := (Vector2(x + 0.5, y + 0.5) - Vector2(Coat.CROWNS[i].size) / 2.0) / Coat.PPM
+	var p := Vector3(at.x + 4.0 + i * 3.0, 0.0, at.y)
+	_ground(p)
+	var mid := _mid.get_noise_3dv(p)
+	var fine := _fine.get_noise_3dv(p)
+	var inner := at.x * (-1.0 if i == 0 else 1.0)      # towards his neck
+	_lay(Palette.TEXT_GREY, clampf(0.16 + mid * 0.10 + fine * 0.16, 0.0, 0.30))
+	_lay(Palette.SOOT, clampf(0.10 + inner * 5.0 + mid * 0.30 + fine * 0.15, 0.0, 0.36))
+	_seam(inner - 0.020 + mid * 0.004, at.y, 1.0 / Coat.PPM)
+	for f: Array in [[0.018, -0.045, -0.050, -0.030, 0.008, 0.006], [0.016, 0.030 - i * 0.012, -0.030, 0.048, 0.008, -0.005]]:
+		_v += _fold(Vector2(inner, at.y) + Vector2(mid, fine) * 0.006, Vector2(f[0], f[1]), Vector2(f[2], f[3]), f[4], f[5]) * 0.7
+
 func _yoke(x: int, y: int) -> void:
 	var at := (Vector2(x + 0.5, y + 0.5) - Vector2(Coat.YOKE.size) / 2.0) / Coat.PPM
 	var p := Vector3(at.x, 1.45, at.y)
@@ -271,8 +287,7 @@ func _yoke(x: int, y: int) -> void:
 	_lay(Palette.TEXT_GREY, clampf(0.24 + mid * 0.08 + fine * 0.12, 0.0, 0.34))
 	# Dark where the cloth dips to the collar and behind it
 	var dip := 1.0 - Vector2(at.x / 0.26, at.y / 0.18).length() + mid * 0.3 + fine * 0.3
-	if dip > 0.0:
-		_lay(Palette.SOOT, 0.5 if dip > 0.3 else 0.28)
+	_lay(Palette.SOOT, clampf(0.08 + dip * 0.55 + fine * 0.10, 0.0, 0.5))
 	for s: float in [-1.0, 1.0]:
 		_v += _fold(at, Vector2(s * 0.12, 0.13), Vector2(s * 0.27, 0.02), 0.014, 0.02) + _fold(at, Vector2(s * 0.10, -0.08), Vector2(s * 0.28, -0.13), 0.014, 0.02)
 
@@ -328,11 +343,13 @@ func _collar(x: int, y: int) -> void:
 	_ground(p)
 	_v += 0.10
 	var mid := _mid.get_noise_3dv(p)
-	if y < 4 + mid * 3.0:                 # rubbed along the top
-		_v += 0.18
-		_lay(Palette.TEXT_GREY, 0.3)
-	elif y < 15 + mid * 9.0:
-		_lay(Palette.SOOT, 0.6)           # greasy from his neck
+	var fine := _fine.get_noise_3dv(p)
+	# Greasy from his neck: it has soaked down from the top, more here, less there, and ends nowhere in particular
+	var thread := _run.get_noise_2d(x * 0.55, y * 0.10 + 70.0)
+	_lay(Palette.SOOT, clampf(0.62 - absf(y - 6.0) / 30.0 + _big.get_noise_3dv(p * 1.6) * 0.40 + mid * 0.26 + fine * 0.20 + thread * 0.22, 0.10, 0.74))
+	var rubbed := clampf(1.0 - y / 6.0 + fine * 0.5, 0.0, 1.0)      # pale along the top
+	_v += rubbed * 0.16
+	_lay(Palette.TEXT_GREY, rubbed * 0.26)
 	_seam((y - 23) / Coat.PPM, a * 0.3, 1.0 / Coat.PPM)
 
 func _zip(x: int, y: int) -> void:

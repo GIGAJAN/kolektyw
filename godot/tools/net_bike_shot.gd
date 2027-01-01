@@ -9,7 +9,8 @@
 # Writes <folder>/net_bike_*.png. With "cart" after the folder: only the two pictures with the scrap cart on the hook
 # (net_bike_cart_side.png, net_bike_cart_turn.png). With "look" (#1237): the pictures to judge his clothes by: side, rear,
 # a turn, and the man on foot beside the bike from the front, from behind and close. With "night" as well: 23:30, no fill
-# light, only the watcher's own hand torch, as in the game. With "nofill": by day without the fill light. Needs a window (not --headless). The person's save is not written.
+# light, only the watcher's own hand torch, as in the game. With "nofill": by day without the fill light. With "close" (#1237): all three friends on foot and in the saddle from
+# 0.8 to 1.5 m, shoulders, heads and collars, each with and without the fill light (close_*.png; add "night" for the torch). Needs a window (not --headless). The person's save is not written.
 extends SceneTree
 
 const NetScript := preload("res://scripts/net.gd")
@@ -109,6 +110,7 @@ func _run() -> void:
 	for mesh in player.find_children("*", "MeshInstance3D", true, false):
 		if not (ridden.get("look") as Node).is_ancestor_of(mesh):
 			(mesh as MeshInstance3D).visible = false
+	var jackets: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/net.json"))["PLAYER_COLOURS"]
 	_cam = Camera3D.new()
 	_cam.fov = 46.0
 	scene.add_child(_cam)
@@ -124,6 +126,12 @@ func _run() -> void:
 		torch.visible = true
 		torch.transform = Transform3D(Basis.IDENTITY, Vector3(0.15, -0.12, 0.0))   # in the hand; the ride had put it on the bar
 		_cam.add_child(torch)
+	if args.has("close"):
+		await _close_shots(scene, figure, fill, args.has("night"), jackets, folder)
+		guest.leave()
+		host.leave()
+		quit(0)
+		return
 	var remote: Node = seen.get("remote")
 	if with_cart:
 		await _cart_shots(figure, folder)
@@ -148,7 +156,6 @@ func _run() -> void:
 		await _frames(2)
 		await _shoot(figure, Vector3(3.3, 1.05, 0.55), folder + "/net_bike_crank_%d.png" % quarter)
 	var usual := figure.figure
-	var jackets: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/net.json"))["PLAYER_COLOURS"]
 	var carrier := BumFigure.create(Palette.from_rgb_int(int(jackets[1]["jacket"])), BAG_SEED)   # the second friend's green
 	figure.add_child(carrier)
 	figure.figure = carrier
@@ -193,6 +200,53 @@ func _foot_shots(scene: Node, rider: Node3D, jacket: Color, folder: String) -> v
 	await _shoot(man, Vector3(-1.6, 1.35, -2.3), folder + "/net_bike_foot_back.png", 0.01)
 	await _shoot(man, Vector3(-0.45, 1.3, 1.35), folder + "/net_bike_foot_close.png", 0.2)
 	man.queue_free()
+
+# Close to each of the three friends (#1237): textures judged from where a player stands beside him.
+func _close_shots(scene: Node, rider: Node3D, fill: Light3D, night: bool, jackets: Array, folder: String) -> void:
+	rider.visible = false
+	await _frames(420)   # the riding hint has faded by then
+	for i in 3:
+		var man := BumFigure.create(Palette.from_rgb_int(int(jackets[i]["jacket"])), (i + 1) * 7919 + i)
+		scene.add_child(man)
+		man.global_position = rider.global_position + Vector3.FORWARD * 1.5
+		man.rotation.y = rider.rotation.y
+		await _frames(5)
+		man.set_process(false)
+		var ahead := Vector3.FORWARD.rotated(Vector3.UP, man.rotation.y)
+		var right := ahead.cross(Vector3.UP)
+		var head := man.parts["head"] as Node3D
+		for lit: String in ["torch"] if night else ["fill", "nofill"]:
+			fill.visible = lit == "fill"
+			var name_ := "%s/close_%s_%s_" % [folder, ["brown", "green", "brick"][i], lit]
+			for side: float in [-1.0, 1.0]:
+				var tag := "right" if side > 0.0 else "left"
+				var shoulder := (man.parts["armL" if side > 0.0 else "armR"] as Node3D).global_position
+				for far: float in [1.0, 1.5]:
+					await _look_from(shoulder, (right * side + Vector3.UP * 0.30).normalized() * far, name_ + "%s_side_%d.png" % [tag, far * 100.0])
+					await _look_from(shoulder, (right * side * 0.6 + ahead * 0.25 + Vector3.UP).normalized() * far, name_ + "%s_above_%d.png" % [tag, far * 100.0])
+			var face := head.global_position + Vector3.DOWN * 0.02
+			for q: Array in [["front", 0.0], ["three", 0.9], ["right", PI / 2.0], ["left", -PI / 2.0]]:
+				await _look_from(face, (ahead * cos(q[1]) + right * sin(q[1])) * 0.8, name_ + "head_%s.png" % q[0])
+			for q: Array in [["front", 0.15, 0.25], ["three", 0.9, 0.35], ["side", 1.5, 0.45], ["back", 2.6, 0.55]]:
+				await _look_from(head.global_position + Vector3.DOWN * 0.14, (ahead * cos(q[1]) + right * sin(q[1]) + Vector3.UP * q[2]).normalized() * 1.0, name_ + "collar_%s.png" % q[0])
+			man.set_riding(true)
+			for side: float in [-1.0, 1.0]:
+				var tag := "right" if side > 0.0 else "left"
+				var joint := man.global_position + Vector3.UP * 0.95 + ahead * 0.35 + right * side * 0.15
+				await _look_from(joint, (right * side + ahead * 0.5 + Vector3.UP * 0.7).normalized() * 1.5, name_ + "ride_%s.png" % tag)
+				await _look_from(joint, (right * side * 0.5 + Vector3.UP).normalized() * 1.3, name_ + "ride_above_%s.png" % tag)
+			man.set_riding(false)
+		man.queue_free()
+		await process_frame
+
+func _look_from(at: Vector3, off: Vector3, path: String) -> void:
+	_cam.global_position = at + off
+	_cam.look_at(at)
+	_cam.make_current()
+	for i in 3:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(path)
 
 # The rider takes a cart of his own and hooks it on, at the start; the watcher gets his own copy of it from the room.
 # Two computers in one world: the watcher's cart is no solid thing here, the rider's is not seen.

@@ -1,6 +1,6 @@
 # Everything on the kloszard but his coat (#1237): the two pictures are a fresh bake with mipmaps, no two pieces overlap, no part
 # of him is left in a flat colour, every triangle lies inside one piece, and where his hands hang inside the coat its hem has no
-# hole for them to show through. Three seeds: each hat and beard.
+# hole for them to show through. No flat end of a cylinder or a ball is a star of wedges, the sides of his eyes are his face. Three seeds: each hat and beard.
 #   godot --headless --path godot -s res://test/bum_kit_test.gd
 # Prints "BUM KIT OK" (exit 0) or "BUM KIT FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -47,6 +47,7 @@ func _run() -> void:
 	for look: int in [1, 3, 4, 15839]:
 		var man := BumFigure.create(Palette.BRICK, look)
 		root.add_child(man)
+		_eyes(man)
 		var foot := _look_at(man, pieces)
 		man.set_riding(true)
 		seen = foot + _look_at(man, pieces)
@@ -55,7 +56,7 @@ func _run() -> void:
 		print("BUM KIT OK (all of him: on foot %d surfaces, %d triangles; in the saddle %d surfaces, %d triangles)" % seen)
 		quit(0)
 	else:
-		print("BUM KIT FAIL: " + "; ".join(_fails))
+		print("BUM KIT FAIL: " + "; ".join(_fails.slice(0, 8)) + (" and %d more" % (_fails.size() - 8) if _fails.size() > 8 else ""))
 		quit(1)
 
 # His hands (x 0.245 to 0.415, swinging forwards and back) are behind the front, the sides and the back of the skirt.
@@ -69,6 +70,57 @@ func _hem() -> void:
 			for y in Coat.BODY.size.y:
 				holes += 1 if cloth.get_pixel(x, y).a < 0.5 else 0
 	_check(holes == 0, "%d holes in the hem where his hands hang" % holes)
+
+# Where many triangles meet in one point of a flat or nearly flat end (a cylinder's lid, the top of a ball), that point must be one
+# place on the picture (two at a seam, a third where a lid begins): wrapped round it, each wedge has its own and the lid is a pinwheel. Returns how many ends.
+func _stars(arrays: Array, mi: MeshInstance3D) -> int:
+	var v: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var n: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var meet := {}
+	for i in v.size():
+		var key := Vector3i((v[i] * 5000.0).round())
+		if not meet.has(key):
+			meet[key] = []
+		meet[key].append(i)
+	var ends := 0
+	for key: Vector3i in meet:
+		for first: int in meet[key]:
+			var wedges: Array = meet[key].filter(func(i: int) -> bool: return n[i].dot(n[first]) > 0.7)
+			if wedges.size() < 6:
+				continue
+			var places := {}
+			var thin := 0
+			for i: int in wedges:
+				places[Vector2i((uv[i] * 512.0).round())] = true
+				var t := i - i % 3
+				var real := (v[t + 1] - v[t]).cross(v[t + 2] - v[t]).length() * Coat.PPM * Coat.PPM
+				thin += 1 if absf((uv[t + 1] - uv[t]).cross(uv[t + 2] - uv[t])) * 512.0 * 512.0 < real * 0.05 else 0
+			_check(places.size() <= 3 and thin == 0, "a star of %d wedges (%d places, %d flat) on an end of %s (%s, at %s)" % [wedges.size(), places.size(), thin, mi.name, mi.get_parent().name, Vector3(key) / 5000.0])
+			ends += 1
+			break
+	return ends
+
+# The boxes of his eyes stand out of his face: the sides must be the painted skin in its true size, not one stretched rim.
+func _eyes(man: BumFigure) -> void:
+	var eyes := 0
+	for mi: MeshInstance3D in (man.parts["head"] as Node3D).find_children("*", "MeshInstance3D", true, false):
+		if not mi.mesh.get_aabb().size.is_equal_approx(Vector3(0.045, 0.030, 0.03)):
+			continue
+		eyes += 1
+		_check((mi.material_override as StandardMaterial3D).albedo_color == _skin_of(man), "his eyelids are not in the colour of his face")
+		var a := mi.mesh.surface_get_arrays(0)
+		for i in range(0, a[Mesh.ARRAY_VERTEX].size(), 3):
+			if (a[Mesh.ARRAY_NORMAL][i] as Vector3).z > 0.7:
+				continue
+			var at: Vector2 = a[Mesh.ARRAY_TEX_UV][i] * Vector2(Kit.SIZE)
+			var b: Vector2 = a[Mesh.ARRAY_TEX_UV][i + 1] * Vector2(Kit.SIZE)
+			var c: Vector2 = a[Mesh.ARRAY_TEX_UV][i + 2] * Vector2(Kit.SIZE)
+			_check(Rect2(Kit.HEAD).has_point((at + b + c) / 3.0) and absf((b - at).cross(c - at)) > 20.0, "a side of his eye is a flat colour, not his face")
+	_check(eyes == 2, "%d eyes" % eyes)
+
+func _skin_of(man: BumFigure) -> Color:
+	return man.get("_look")["skin"]
 
 # All the seen surfaces and their triangles.
 func _look_at(man: BumFigure, pieces: Array) -> Array:
@@ -84,6 +136,7 @@ func _look_at(man: BumFigure, pieces: Array) -> Array:
 			var arrays := mi.mesh.surface_get_arrays(s)
 			surfaces += 1
 			triangles += (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
+			_stars(arrays, mi)
 			_check(m.detail_enabled, "%s under %s is a flat colour" % [mi.name, mi.get_parent().name])
 			if m.albedo_texture != kit:
 				continue

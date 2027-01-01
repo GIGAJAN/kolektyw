@@ -105,6 +105,8 @@ static func round_it(mi: Node3D, sides: Rect2i, ends: Rect2i, pad := PAD) -> Mes
 		var to := back.basis * n
 		if not ball and absf(to.y) > 0.9 * to.length():
 			return _in(ends, q.x / size.x + 0.5, q.z / size.z + 0.5)
+		if ball and absf(to.y) > 0.93 * to.length():       # the top of the head, under the hat: no star there either
+			return _in(SKIN, 0.5 + q.x * PPM / SKIN.size.x, 0.5 + q.z * PPM / SKIN.size.y)
 		var x := _turned(q, back * mid) * (sides.size.x - 2.0 * pad) + pad
 		return _in(sides, x / sides.size.x, 0.5 - q.y / size.y))
 
@@ -136,18 +138,35 @@ static func flat(mi: Node3D, r: Rect2i, lying := false) -> MeshInstance3D:
 		var q := back * p
 		return _in(r, q.x / size.x + 0.5, q.z / size.z + 0.5 if lying else 0.5 - q.y / size.y))
 
+## An eye: the box stands out of the face, so its front is the eye and its sides are the face going on over its edges (HEAD at
+## their true size). at = where the box will stand on the head.
+static func eye(mi: Node3D, at: Vector3) -> MeshInstance3D:
+	var size := _size(mi)
+	return _on(mi, func(p: Vector3, n: Vector3, _mid: Vector3) -> Vector2:
+		if n.z > 0.7:
+			return _in(EYE, p.x / size.x + 0.5, 0.5 - p.y / size.y)
+		var deep := (size.z / 2.0 - p.z) * PPM
+		var px := Vector2(0.5 + atan2(at.x + p.x, at.z) / TAU, 0.5 - (at.y + p.y) / 0.30) * Vector2(HEAD.size)
+		if absf(n.x) > 0.7:            # the temple, past the dark of the socket
+			px.x += (deep + 8.0) * signf(n.x)
+		elif absf(n.y) > 0.7:          # the black under the edge of his hat
+			px.y -= (deep + 9.0) * signf(n.y)
+		return _in(HEAD, px.x / HEAD.size.x, px.y / HEAD.size.y))
+
 ## A trouser leg hanging down -y; from = metres from the hip to this part's own joint, scale = its cloth to the picture's.
 static func leg(mi: Node3D, side: float, from := 0.0, scale := 1.0) -> MeshInstance3D:
 	var r: Rect2i = LEGS[0 if side > 0.0 else 1]
 	return _on(mi, func(p: Vector3, n: Vector3, mid: Vector3) -> Vector2:
-		if absf(n.y) > 0.95:     # the end of the cylinder, seen at the bent knee: plain cloth, not a star of the bald spot
+		if absf(n.y) > 0.85:     # the end of the cylinder, the top of the ball, seen at the bent knee: plain cloth, not a star of the bald spot
 			return _in(r, 0.5 + p.x * PPM / r.size.x, 0.28 + p.z * PPM / r.size.y)
 		var x := _turned(p, mid) * (r.size.x - 2.0 * PAD) + PAD
 		return _in(r, x / r.size.x, (from - p.y * scale) * PPM / r.size.y))
 
 ## Fingers shut round a grip that lies along z: side by side across the piece, round the grip down it.
 static func fingers(mi: Node3D, side: float) -> MeshInstance3D:
-	return _on(mi, func(p: Vector3, _n: Vector3, mid: Vector3) -> Vector2:
+	return _on(mi, func(p: Vector3, n: Vector3, mid: Vector3) -> Vector2:
+		if absf(n.z) > 0.9:      # the side of the finger
+			return _in(SKIN, 0.5 + p.x * PPM / SKIN.size.x, 0.5 + p.y * PPM / SKIN.size.y)
 		var a := atan2(mid.x * side, mid.y)
 		if Vector2(p.x, p.y).length() > 0.005:
 			a += angle_difference(a, atan2(p.x * side, p.y))
