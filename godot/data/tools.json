@@ -55,6 +55,8 @@
   },
   "TOOL_RULES": {
     "thickCableKg": 8,
+    "notCable": ["traction_motor", "electric_motor"],
+    "thickCableNoise": { "level": 1.0, "holdS": 1.2, "volume": 0.9 },
     "gateRange": 2.4,
     "cutNoise": 1
   },
