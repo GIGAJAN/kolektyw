@@ -599,6 +599,13 @@ func _welcome(st: Dictionary) -> void:
 		return
 	var was_guest: bool = gs.net_guest
 	if not was_guest:
+		var quit_note: String = load("res://scripts/raid_run.gd").settle_quit(gs)  # joining walks out of my own raid (#1207)
+		if quit_note != "":
+			last_message = quit_note
+			_net.raid.home_fn.call_deferred()
+			var places := get_node_or_null("/root/Places")
+			if places != null and DisplayServer.get_name() != "headless":
+				places.show_note(quit_note, 6.0)
 		_own = gs.state.duplicate(true)   # a second welcome keeps the first backup
 	var fresh: Dictionary = st.duplicate(true)
 	# the first welcome: place and bag are the ones of my own save; a later welcome (the host started over): the ones I have now

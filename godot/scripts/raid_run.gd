@@ -71,17 +71,23 @@ static func lost_text(head: String, lost: Array) -> String:
 
 # The save remembers that a raid is on ("" = none), so closing the game is not a free way out (#1207). Not for a guest:
 # his unfinished haul is gone anyway (#1038), and what he wrote here would be sent into the host's save.
+# Saved at once (a killed game gets no chance to later), but never over a save that was not loaded: tools and samples
+# start a raid scene with a fresh state.
 static func mark_raid(gs: Node, place: String) -> void:
-	if not gs.net_guest:
-		gs.state["raidOn"] = place
+	if gs.net_guest:
+		return
+	gs.state["raidOn"] = place
+	if gs.owns_file or not gs.has_save():
+		gs.save_game()
 
-# At launch (places.gd): a raid still marked means the game was closed in the middle of it. It costs what the dawn
-# costs, once. Returns the note to show, "" when there was no raid.
+# At launch (places.gd), or on joining a friend (net_state.gd): a raid still marked means it was walked out of. It costs
+# what the dawn costs (share of the bag, the cart's load), once. Returns the note to show, "" when there was no raid.
 static func settle_quit(gs: Node) -> String:
 	var place := String(gs.state["raidOn"])
 	if place == "":
 		return ""
 	var lost := lose_share(gs, float(GameData.load_data("raid")["RAID"]["failDropShare"]))
+	ScrapCart.forget(gs, place)
 	mark_raid(gs, "")
 	RadioKnows.record(gs, place, gs.state["bag"])
 	gs.save_game()
@@ -128,7 +134,6 @@ func _ready() -> void:
 	_update_edge()
 	running = true
 	mark_raid(_gs, place_id)
-	_gs.save_game()  # at once: a game that is killed never gets to save on the way out
 	watch = RaidWatch.new()
 	watch.name = "RaidWatch"
 	watch.run = self
@@ -305,7 +310,6 @@ func _net_finish(outcome: String) -> bool:
 	# Every ending passes here, after its losses: the bag is what really came home (the radio may name it, #1134).
 	RadioKnows.record(_gs, place_id, _gs.state["bag"])
 	mark_raid(_gs, "")
-	_gs.save_game()
 	var net := get_node_or_null("/root/Net")
 	return net != null and net.online and net.raid.finish(outcome, remaining)
 
