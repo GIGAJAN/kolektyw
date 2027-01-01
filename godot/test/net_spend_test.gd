@@ -437,6 +437,23 @@ func _case_paid_first() -> void:
 	_check(hgs.bag_weight() <= hgs.bag_capacity() and gs2.bag_weight() <= gs2.bag_capacity(), "friend's smaller vehicle: a bag is too heavy for it")
 	_check(hgs.count_item("traction_motor") + hgs.state["bag"].size() + gs2.state["bag"].size() == 4, "friend's smaller vehicle: pieces lost or doubled")
 	_check(told.size() == 2 and told[0].contains("Nie zmieści się"), "friend's smaller vehicle: told %s" % [told])
+	# Two pick at the same moment (the messages cross): one vehicle for the whole room in the end, and no bag over its limit.
+	for pair: Array in [[hgs, "uaz", gs1, "lada"], [gs1, "uaz", gs2, "bicycle"], [gs1, "bicycle", gs2, "uaz"], [hgs, "bicycle", gs2, "uaz"]]:
+		await _fresh("picked at once", func():
+			hgs.state["ownedVehicles"] = ["bicycle", "lada", "uaz"]
+			hgs.state["vehicle"] = ["bicycle", "lada", "uaz"].filter(func(v: String) -> bool: return not v in pair)[0])  # both really change it
+		for g: Node in [hgs, gs1, gs2]:
+			g.state["bag"] = ["sausage"]
+		for i: int in [0, 2]:
+			Vehicles.select(pair[i], pair[i + 1])
+		for i: int in [0, 2]:
+			pair[i].save_game()
+		await _settle("picked at once")
+		var ride: Array = [hgs, gs1, gs2].map(func(g: Node) -> String: return String(g.state["vehicle"]))
+		_say("%s and %s picked at once" % [pair[1], pair[3]], "host, g1, g2 ride %s" % [ride])
+		_check(ride[0] == ride[1] and ride[1] == ride[2] and ride[0] in [pair[1], pair[3]], "picked at once: the room is split: %s" % [ride])
+		for g: Node in [hgs, gs1, gs2]:
+			_check(g.bag_weight() <= g.bag_capacity(), "picked at once: a bag over the limit")
 	# On a raid nobody's bag shrinks.
 	Vehicles.select(gs1, "uaz")
 	gs1.save_game()

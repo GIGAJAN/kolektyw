@@ -393,7 +393,8 @@ func _elevator_is(base: Dictionary) -> bool:
 # changes arrived may have been cut off at 0 in between.
 func _till() -> Dictionary:
 	var v := _view(gs.state)
-	return {"money": v["money"], "metals": v["metals"], "inventory": v["inventory"], "donated": v["elevator"]["donated"]}
+	return {"money": v["money"], "metals": v["metals"], "inventory": v["inventory"], "donated": v["elevator"]["donated"],
+		"vehicle": v["vehicle"]}   # two who pick at once: whoever reached the host last, for everybody (#1210)
 
 @rpc("authority", "call_remote", "reliable")
 func _ack_down(till: Dictionary) -> void:
@@ -409,6 +410,7 @@ func _ack_down(till: Dictionary) -> void:
 func _set_till(till: Dictionary) -> void:
 	var before := _view(gs.state)
 	gs.state["money"] = till["money"]
+	gs.state["vehicle"] = till["vehicle"]
 	gs.state["metals"] = (till["metals"] as Dictionary).duplicate()
 	gs.state["elevator"]["donated"] = (till["donated"] as Dictionary).duplicate()
 	var want: Dictionary = till["inventory"]
