@@ -14,6 +14,8 @@ const PaletteScript := preload("res://scripts/palette.gd")
 const TICK := 1.0 / 60.0
 const MAX_TRIANGLES := 120
 const AIM_DEG := 2.0
+const CRUISE_OVER_SLOW := 2.0   # the speed must be plain to see in the light
+const WAVER := 0.1              # least share of the light a slow wheel wavers by within a second
 
 var _lamp: Node3D
 var _light: SpotLight3D
@@ -90,7 +92,7 @@ func _check() -> String:
 	if not _light.light_color.is_equal_approx(PaletteScript.TORCH_BULB):
 		return "the light is %s, not the palette's TORCH_BULB" % _light.light_color.to_html(false)
 	var seen := {}
-	for v: float in [0.0, 0.9, 1.5, 3.0, 4.5, 7.5]:
+	for v: float in [0.0, 0.9, 1.5, 2.5, 3.5, 4.5, 5.5, 7.5]:
 		seen[v] = _hold(v, true, 3.0)
 		print("%.1f m/s: energy %.3f (from %.3f to %.3f in a second)" % [v, seen[v][0], seen[v][1], seen[v][2]])
 	print("4.5 m/s with nobody in the saddle: %.3f" % nobody[2])
@@ -98,12 +100,19 @@ func _check() -> String:
 		return "it shines with nobody riding"
 	if seen[0.0][2] != 0.0 or seen[0.9][2] != 0.0:
 		return "it shines at rest or below lampMinSpeed"
-	if not (seen[1.5][0] > 0.0 and seen[3.0][0] > seen[1.5][0] and seen[4.5][0] > seen[3.0][0]):
+	if not (seen[1.5][0] > 0.0 and seen[2.5][0] > seen[1.5][0] and seen[3.5][0] > seen[2.5][0] and seen[4.5][0] > seen[3.5][0] and seen[5.5][0] > seen[4.5][0]):
 		return "it does not get brighter with speed"
-	if absf(seen[4.5][0] - seen[7.5][0]) > 0.0001 or absf(seen[4.5][0] - float(cfg["energy"])) > 0.0001:
-		return "4.5 and 7.5 m/s differ, or neither is the full energy"
-	if seen[1.5][2] - seen[1.5][1] < 0.02 or seen[3.0][2] - seen[3.0][1] > 0.0001:
-		return "it should waver at 1.5 m/s and be steady at 3"
+	print("cruising (5.5 m/s) gives %.2f times the light of riding slowly (2.5 m/s)" % (seen[5.5][0] / seen[2.5][0]))
+	if seen[5.5][0] < CRUISE_OVER_SLOW * seen[2.5][0]:
+		return "cruising is not clearly brighter than riding slowly"
+	if absf(seen[5.5][0] - seen[7.5][0]) > 0.0001 or absf(seen[5.5][0] - float(cfg["energy"])) > 0.0001:
+		return "5.5 and 7.5 m/s differ, or neither is the full energy"
+	for v: float in [1.5, 2.5]:
+		if seen[v][2] - seen[v][1] < WAVER * seen[v][0]:
+			return "it should waver at %.1f m/s" % v
+	for v: float in [4.5, 5.5]:
+		if seen[v][2] - seen[v][1] > 0.0001:
+			return "it should be steady at %.1f m/s" % v
 	_hold(4.5, true, 1.5)
 	var dark_after := -1.0
 	for i in 30:
