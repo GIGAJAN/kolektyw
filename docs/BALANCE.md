@@ -186,6 +186,7 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 | Screwdriver (kiosk; fuse box work time halved: 2.7 s to 1.35 s, #848) | 60 rub |
 | Pliers (kiosk; a fuse box gives x1.5 things: 4 to 6, 2 to 3) | 90 rub |
 | Insulated gloves (kiosk; no shock from a live fuse box) | 500 rub, unchanged |
+| Voltage tester (shows which parts of a fuse box are live; without it every part of a live box reads the same, #1288) | 600 rub, unchanged |
 | Crowbar (kiosk; a manhole lid in 4 s instead of 12 s, a little louder, #1212) | 300 rub, unchanged |
 | Wrench (kiosk; radiators and rims in 1.5 s and quiet, #1287) | 250 rub, unchanged |
 

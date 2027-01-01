@@ -38,7 +38,7 @@
     "voltage_tester": {
       "name": "Próbnik napięcia",
       "price": 600,
-      "desc": "Pokazuje, które kable są pod napięciem, zanim ich dotkniesz."
+      "desc": "Pokazuje, które części skrzynki elektrycznej są pod napięciem, zanim ich dotkniesz."
     },
     "crowbar": {
       "name": "Łom",
@@ -107,7 +107,7 @@
       "id": "voltage_tester",
       "name": "Próbnik napięcia",
       "price": 600,
-      "desc": "Pokazuje, które kable są pod napięciem, zanim ich dotkniesz."
+      "desc": "Pokazuje, które części skrzynki elektrycznej są pod napięciem, zanim ich dotkniesz."
     },
     {
       "id": "crowbar",

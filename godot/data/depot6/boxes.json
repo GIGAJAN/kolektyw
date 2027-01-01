@@ -32,12 +32,13 @@
   ],
   "size": [0.6, 0.8, 0.22],
   "tools": {
-    "_comment": "Stage 3 (#848), ids from data/tools.json. screwdriverTime: the work time (opening, pulling, the careful hold) is this many times as long. pliersYield: a box gives this many times its items (rounded), the extra ones from its \"more\" list. gloves: no shock.",
+    "_comment": "Stage 3 (#848), ids from data/tools.json. screwdriverTime: the work time (opening, pulling, the careful hold) is this many times as long. pliersYield: a box gives this many times its items (rounded), the extra ones from its \"more\" list. gloves: no shock. tester (#1288): without it you are not told which parts are live.",
     "screwdriver": "screwdriver",
     "screwdriverTime": 0.5,
     "pliers": "pliers",
     "pliersYield": 1.5,
-    "gloves": "insulated_gloves"
+    "gloves": "insulated_gloves",
+    "tester": "voltage_tester"
   },
   "snapRadius": 0.8,
   "openHoldSeconds": 1.2,
@@ -84,6 +85,7 @@
   "caption": { "pixelEvery": 500, "bottom": 0.015 },
   "words": {
     "prompt": "Otwórz skrzynkę",
+    "promptLive": "Otwórz skrzynkę:\npróbnik świeci, jest pod napięciem",
     "liveTag": "%s · pod napięciem",
     "switch": "Wyłącznik główny",
     "holding": "Powoli… nie puszczaj.",
@@ -91,6 +93,7 @@
     "footLive": "Kliknij: szarpnij    Przytrzymaj: ostrożnie    Esc: odejdź",
     "footSwitch": "Kliknij albo Enter: przestaw    Esc: odejdź",
     "needGloves": "Pod napięciem: rękawice",
+    "needTester": "Coś tu jest pod napięciem. Próbnik pokaże co.",
     "needScrewdriver": "Śrubokrętem szybciej",
     "needPliers": "Szczypcami więcej",
     "look": "Poświeć na to, co chcesz wyjąć.",
