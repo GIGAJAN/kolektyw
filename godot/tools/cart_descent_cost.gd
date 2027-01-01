@@ -205,6 +205,7 @@ func _wedged() -> void:
 	var tries: Array[float] = []
 	var searches: Array[float] = []
 	var none := 0
+	var frames: Array[float] = []   # the longest frame of each search done as in the game, sliced over ticks
 	var looked := 0
 	while looked < 20000 and tries.size() < WEDGED:
 		looked += 1
@@ -230,11 +231,31 @@ func _wedged() -> void:
 		var found: Array = await _cart.tug.find(_player)
 		searches.append((Time.get_ticks_usec() - t0) / 1000.0)
 		none += 1 if found.is_empty() else 0
+		frames.append(await _search_frame())
 	_cart.global_position = home
 	if tries.is_empty():
 		print("no wedged place found in %d looks" % looked)
 		return
 	print("tug at %d wedged places: dry try mean %.1f ms, max %.1f ms; search mean %.1f ms, max %.1f ms; %d with no place" % [tries.size(), _mean(tries), tries.max(), _mean(searches), searches.max(), none])
+	print("    the search sliced over ticks: longest frame mean %.1f ms, worst %.1f ms" % [_mean(frames), frames.max()])
+
+
+# The longest physics frame while a search runs the way the game runs it (cart_tug.gd sliced).
+func _search_frame() -> float:
+	var done := [false]
+	var run := func() -> void:
+		await _cart.tug.find(_player, true)
+		done[0] = true
+	await physics_frame
+	var last := Time.get_ticks_usec()
+	var worst := 0.0
+	run.call()
+	while not done[0]:
+		await physics_frame
+		var now := Time.get_ticks_usec()
+		worst = maxf(worst, (now - last) / 1000.0)
+		last = now
+	return worst
 
 # Room for the one at the handle of a cart at `at`, `yaw`.
 func _player_fits(at: Vector3, yaw: float) -> bool:
