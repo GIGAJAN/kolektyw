@@ -5,14 +5,16 @@
 #     [place=cellar] [frame=off]      frame=off: without the raid's screen frame, which lies over the edges of the picture (#1215)
 # ground = mean luma (0-255) of the ground 2.5-6 m ahead, 0.7 m to each side, without the hand and whatever stands in front of it;
 # sky = of the pixels where the view meets nothing; upper = the upper 40 % of the picture; black = share of pixels under 3 % of white;
-# mid = the middle of the picture (+-10 % of its height), burnt = share of pixels above 230.
+# mid = the middle of the picture (+-10 % of its height), burnt = share of pixels above 230;
+# wall below = mean of the lower half of the wall you face, white = share of its pixels above 230.
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
-# feet x y z, yaw, pitch, torch on; "wall": pushed forward until the wall ahead is 2 m away
+# feet x y z, yaw, pitch, torch on; a last number: pushed forward until the wall ahead is so many metres away
 const CAMERAS := {
 	"hall": [34, 0.05, 112, -90, 0, true], "yard": [-19, 0.05, 17, 165, -8, true], "rails": [-14, 0.05, 118, 205, 0, true],
-	"down_on": [-60, 0.05, 19.5, 180, -30, true], "down_off": [-60, 0.05, 19.5, 180, -30, false], "wall": [-60, 0.05, 19.5, 180, 0, true],
+	"down_on": [-60, 0.05, 19.5, 180, -30, true], "down_off": [-60, 0.05, 19.5, 180, -30, false], "wall": [-60, 0.05, 19.5, 180, 0, true, 2.0],
+	"wall1": [-60, 0.05, 19.5, 180, 0, true, 1.0],
 }
 const CELLAR := {"cellar": [5.5, 0.05, 5.2, 90, 0, true], "cellar_door": [7.9, 1.4, 5.2, 90, 0, true]}   # with place=cellar
 
@@ -73,9 +75,9 @@ func _run() -> void:
 		(_player.get("_flashlight") as Node3D).visible = c[5]
 		(_player.get("_hands") as Node).call("set_torch", c[5])
 		await _frames(40)
-		if id == "wall":
+		if c.size() > 6:
 			var hit := _ray(-_cam.global_basis.z)
-			_stand(_player.position - _cam.global_basis.z * (_cam.global_position.distance_to(hit["position"]) - 2.0), c[3], c[4])
+			_stand(_player.position - _cam.global_basis.z * (_cam.global_position.distance_to(hit["position"]) - float(c[6])), c[3], c[4])
 			await _frames(20)
 		var area := _areas()
 		for t: String in tries:
@@ -87,7 +89,7 @@ func _run() -> void:
 			for kv in p.slice(1):
 				ground.get("cfg")[kv.get_slice("=", 0)] = float(kv.get_slice("=", 1))
 			ground.call("tune")
-			await _frames(6)
+			await _frames(40)   # the pool eases
 			var img := root.get_texture().get_image()
 			img.save_png("%s/%s_%s.png" % [out, id, p[0]])
 			print("%-9s %-10s %s  draw calls %d" % [id, p[0], _read(img, area), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
@@ -113,7 +115,9 @@ func _areas() -> Dictionary:
 	var side := ahead.cross(Vector3.UP)
 	var hands: Image = (_player.get("_hands_view") as SubViewport).get_texture().get_image()
 	var size := Vector2i(root.get_texture().get_size())
-	var into := {"ground": PackedVector2Array(), "sky": PackedVector2Array()}
+	var into := {"ground": PackedVector2Array(), "sky": PackedVector2Array(), "low": PackedVector2Array()}
+	var facing := _ray(-_cam.global_basis.z)
+	var wall := PackedVector2Array()
 	for y in range(0, size.y, 2):
 		for x in range(0, size.x, 2):
 			if hands.get_pixel(x * hands.get_width() / size.x, y * hands.get_height() / size.y).a > 0.0:
@@ -122,18 +126,27 @@ func _areas() -> Dictionary:
 			if hit.is_empty():
 				into["sky"].append(Vector2(x, y))
 				continue
+			if (hit["normal"] as Vector3).dot(facing["normal"]) > 0.9 and absf(((hit["position"] as Vector3) - (facing["position"] as Vector3)).dot(facing["normal"])) < 0.1 if not facing.is_empty() else false:
+				wall.append(Vector2(x, y))
 			var to: Vector3 = (hit["position"] as Vector3) - _cam.global_position
 			if (hit["normal"] as Vector3).y > 0.6 and absf(to.dot(side)) < 0.7 and to.dot(ahead) > 2.5 and to.dot(ahead) < 6.0 and to.y < -1.0:
 				into["ground"].append(Vector2(x, y))
+	if not wall.is_empty():
+		var half := (wall[0].y + wall[-1].y) * 0.5
+		for p in wall:
+			if p.y > half:
+				into["low"].append(p)
 	return into
 
 func _read(img: Image, area: Dictionary) -> String:
 	var h := img.get_height()
 	var w := img.get_width()
-	var sums := {"ground": 0.0, "sky": 0.0}
+	var sums := {"ground": 0.0, "sky": 0.0, "low": 0.0}
+	var white := 0
 	for k: String in area:
 		for p: Vector2 in area[k]:
 			sums[k] += _luma(img.get_pixelv(p))
+			white += int(k == "low" and _luma(img.get_pixelv(p)) > 230.0)
 	var upper := 0.0
 	var mid := 0.0
 	var black := 0
@@ -148,9 +161,10 @@ func _read(img: Image, area: Dictionary) -> String:
 			all.append(l)
 			burnt += int(l > 230.0)
 	all.sort()
-	return "ground %5.1f (%d px)  sky %5.2f (%d px)  upper %5.2f  black %4.1f %%  mid %5.1f  burnt %.2f %%  brightest 1 %% from %5.1f" % [
+	return "ground %5.1f (%d px)  sky %5.2f (%d px)  upper %5.2f  black %4.1f %%  mid %5.1f  burnt %.2f %%  brightest 1 %% from %5.1f  wall below %5.1f, white %.1f %%" % [
 		sums["ground"] / maxi(area["ground"].size(), 1), area["ground"].size(), sums["sky"] / maxi(area["sky"].size(), 1), area["sky"].size(),
-		upper / (w * (h * 2 / 5)), 100.0 * black / (w * h), mid / pow(h / 5 - 1, 2), 100.0 * burnt / (w * h), all[all.size() * 99 / 100]]
+		upper / (w * (h * 2 / 5)), 100.0 * black / (w * h), mid / pow(h / 5 - 1, 2), 100.0 * burnt / (w * h), all[all.size() * 99 / 100],
+		sums["low"] / maxi(area["low"].size(), 1), 100.0 * white / maxi(area["low"].size(), 1)]
 
 static func _luma(c: Color) -> float:
 	return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * 255.0

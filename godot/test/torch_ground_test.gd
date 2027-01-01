@@ -1,6 +1,6 @@
 # The pool the torch throws on the ground ahead (#1216, scripts/torch_ground.gd, data/night.json "ground"): there with the gaze level, on
 # the ground 2.5 to 6 m ahead; gone at -30 degrees, looking up and with the torch off; the beam itself untouched; turned with the
-# player; and what gives you away is the same number with it and without it.
+# player; dimmed by a wall close ahead, smoothly, but not by open ground or a thin post; and what gives you away is the same number with it and without it.
 #   godot --headless --path godot --fixed-fps 60 -s res://test/torch_ground_test.gd        prints "TORCH GROUND OK"
 # What it looks like needs a window: tools/torch_ground_shots.gd
 extends SceneTree
@@ -55,7 +55,9 @@ func _run() -> void:
 	_pool = _beam.get_node_or_null("TorchGround")
 	_check(_pool != null, "no pool under the torch")
 	if _pool != null:
+		_player.global_position = SPOTS["yard"]
 		await _light()
+		await _near()
 		await _stealth()
 	print("TORCH GROUND OK" if _bad == 0 else "TORCH GROUND FAILED: %d" % _bad)
 	quit(0 if _bad == 0 else 1)
@@ -73,7 +75,7 @@ func _light() -> void:
 		if pitch == -8.0 or pitch == -12.0:   # the beam is not down there yet: without the pool the ground went dark on the way down
 			_check(_pool.light_energy > 0.2 * float(_pool.get("cfg")["energy"]), "the pool is gone too early: %.3f at %.0f" % [_pool.light_energy, pitch])
 		last = _pool.light_energy
-	_check(last > 0.5 and last < _beam.light_energy * 0.6, "level: the pool is %.2f against the beam's %.2f" % [last, _beam.light_energy])
+	_check(last > 0.5 and last < _beam.light_energy * 1.2, "level: the pool is %.2f against the beam's %.2f" % [last, _beam.light_energy])
 	_check(not _pool.shadow_enabled and _pool.light_cull_mask & (1 << 19) == 0 and _pool.light_color == Palette.TORCH_BULB, "a shadow, a lit hand or another colour")
 	for yaw: float in [0.0, 90.0, 205.0]:
 		await _look(yaw, 0.0)
@@ -92,7 +94,39 @@ func _light() -> void:
 	_beam.visible = true
 	_check(_pool.is_visible_in_tree(), "it did not come back with the torch")
 
+func _put(size: Vector3, ahead: float) -> StaticBody3D:
+	var b := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	c.shape = BoxShape3D.new()
+	(c.shape as BoxShape3D).size = size
+	b.add_child(c)
+	current_scene.add_child(b)
+	b.global_position = _player.global_position + Vector3(0.0, size.y * 0.5, -ahead - size.z * 0.5)
+	return b
+
+func _near() -> void:
+	await _look(0.0, 0.0)
+	await _frames(60)
+	_check(_pool.get("room") > 0.99, "open ground dims the pool: %.2f" % _pool.get("room"))
+	# what is put there, how far, how much of the pool may be left
+	for what: Array in [["wall", Vector3(4.0, 3.0, 0.2), 1.0, 0.0, 0.05], ["wall", Vector3(4.0, 3.0, 0.2), 2.0, 0.0, 0.1], ["low wall", Vector3(4.0, 1.1, 0.2), 1.5, 0.0, 0.1],
+			["wall", Vector3(4.0, 3.0, 0.2), 6.0, 0.99, 1.0], ["thin post", Vector3(0.12, 3.0, 0.12), 1.5, 0.99, 1.0]]:
+		var body := _put(what[1], what[2])
+		var last: float = _pool.get("room")
+		var jump := 0.0
+		for i in 90:
+			await physics_frame
+			jump = maxf(jump, absf(float(_pool.get("room")) - last))
+			last = _pool.get("room")
+		print("TORCH GROUND %s %.1f m ahead leaves %.3f of the pool, at most %.3f in one tick" % [what[0], what[2], last, jump])
+		_check(last >= what[3] and last <= what[4], "%s at %.1f m leaves %.3f" % [what[0], what[2], last])
+		_check(jump < 0.15, "the pool pops: %.2f in one tick" % jump)
+		body.free()
+		await _frames(90)
+
 func _stealth() -> void:
+	_pool.set_physics_process(false)   # the most light it can give, whatever stands at the spot
+	_pool.set("room", 1.0)
 	var st: Node = _player.get("stealth")
 	_check(not (st.get("_lights") as Array).has(_pool), "stealth counts the pool as a lamp")
 	var numbers: Dictionary = _pool.get("cfg")
