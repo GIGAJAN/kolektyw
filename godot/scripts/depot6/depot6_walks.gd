@@ -22,8 +22,10 @@ static func build(z: Depot6Zone, zone_of: Callable) -> void:
 	_conveyor(z, zone_of.call("elektrownia"), d["conveyor"])
 	for b: Array in d["coal"]["walls"]:
 		z.box(b[0], b[1], b[2], b[3], b[4], b[5], "concrete")
-	for b: Array in d["coal"]["heap"]:  # plain steps until the heap gets its look (#1177)
-		z.box(b[0], b[1], b[2], b[3], b[4], b[5], "coal")
+	for b: Array in d["coal"]["heap"]:  # only what you bump into; the coal you see is a baked shape (#1177, tools/depot_coal_shapes.py)
+		z.collider(b[0], b[1], b[2], b[3], b[4], b[5])
+	var s: Array = d["coal"]["look"]["shape"]
+	Depot6Shapes.place(z, s[0], s[1], {"o": Vector2(s[2], s[3]), "vv": Vector2(0, 1), "fy": 0.0})
 	for g: Dictionary in d["doors"]:
 		_frame(z, g["frame"])
 

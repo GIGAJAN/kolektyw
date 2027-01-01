@@ -77,7 +77,7 @@ func _run() -> void:
 # The bunker of the coal yard (#1177) gives no way into or up the power station: from the top of the belt, the heap and the
 # north wall a run with a jump ends outside its south wall (z = 76), and no higher than the belt's own end.
 func _coal_yard() -> void:
-	for q: Array in [["the top of the belt", Vector3(2.0, 4.05, 75.0)], ["the heap", Vector3(-2.0, 3.05, 72.0)], ["the low heap", Vector3(4.0, 2.25, 72.0)],
+	for q: Array in [["the top of the belt", Vector3(2.0, 4.05, 75.0)], ["the heap", Vector3(-2.0, 3.05, 72.0)], ["the east heap", Vector3(4.0, 3.05, 72.0)],
 			["the north wall", Vector3(-1.5, 2.05, 73.85)], ["the north wall, east", Vector3(5.5, 2.05, 73.85)], ["the west end", Vector3(-3.85, 2.05, 73.5)]]:
 		var health: Node = _p.health
 		health.heal("legs", 100.0)
@@ -102,6 +102,35 @@ func _coal_yard() -> void:
 			await physics_frame
 		print("coal yard, from %s: as far north as z %.2f, as high as %.2f" % [q[0], north, top])
 		_check(north < 76.0 and top < (q[1] as Vector3).y + 1.5, "from %s you reach %s" % [q[0], _p.global_position])
+	await _from_the_road()
+
+# From the road, running at the dug end with jumps and ledge climbs (Space does both): the coal is too high to get up on.
+func _from_the_road() -> void:
+	for z: float in [71.5, 69.8, 73.2]:
+		_p.health.heal("legs", 100.0)
+		await _put(9.0, 0.05, z)
+		_p.rotation.y = PI / 2.0
+		var top := 0.0
+		var west := 9.0
+		Input.action_press("move_forward")
+		Input.action_press("sprint")
+		for i in 480:
+			if i % 24 == 0 or i % 24 == 5:
+				var key := InputEventKey.new()
+				key.physical_keycode = KEY_SPACE
+				key.pressed = i % 24 == 0
+				Input.parse_input_event(key)
+			await physics_frame
+			west = minf(west, _p.global_position.x)
+			if _p.is_on_floor() or _p._ledge.active:
+				top = maxf(top, _p.global_position.y)
+		for a: String in ["move_forward", "sprint", "jump"]:
+			Input.action_release(a)
+		for i in 60:
+			await physics_frame
+		top = maxf(top, _p.global_position.y)
+		print("coal yard, from the road at z %.1f: as far west as x %.2f, stood as high as %.2f" % [z, west, top])
+		_check(top < 0.5 and west < 7.6, "from the road at z %.1f you get up to %.2f m, x %.2f" % [z, top, west])
 
 # Nothing comes closer than 30 cm to a window of the old halls (those of the new buildings and the foundry: depot6_layout_test.gd).
 func _old_windows() -> void:

@@ -474,7 +474,7 @@ func _crane() -> void:
 	_check(seen == 1, "%d halls with a crane" % seen)
 
 # The coal yard and its conveyor keep off the bogie hall's annex (#1177): a wide way between them. The bunker stands inside the
-# yard, the strip round the conveyor's foot has no coal in it.
+# yard; in the strip round the conveyor's foot the coal is no higher than 0.8 m.
 func _coal() -> void:
 	var yard := Rect2()
 	for it: Dictionary in _items:
@@ -497,10 +497,12 @@ func _coal() -> void:
 	for b: Array in d["coal"]["heap"]:
 		var r := _r([b[0], b[1], b[4], b[5]])
 		_check(yard.grow(0.001).encloses(r), "coal at x %.1f lies outside the yard" % b[0])
-		_check(b[1] <= 0.901 or b[0] >= 3.099, "coal in the strip round the conveyor's foot, at x %.1f..%.1f" % [b[0], b[1]])
+		if b[1] > 0.901 and b[0] < 3.099:
+			_check(b[3] <= 0.801, "coal %.2f m high in the strip round the conveyor's foot, at x %.1f..%.1f" % [b[3], b[0], b[1]])
+			continue
 		var east := int(b[0] > float(cv["x"][1]))
 		top[east] = maxf(top[east], b[3])
-	_check(absf(top[0] - 3.0) < 0.001 and absf(top[1] - 2.2) < 0.001, "the heap is %s m high, 3.0 and 2.2 wanted" % str(top))
+	_check(absf(top[0] - 3.0) < 0.001 and absf(top[1] - 3.0) < 0.001, "the heap is %s m high, 3.0 and 3.0 wanted" % str(top))
 
 # --- rooms ---------------------------------------------------------------------------------------------------------------------------------
 

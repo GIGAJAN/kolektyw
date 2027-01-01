@@ -618,6 +618,9 @@ _comment@1 "Written by tool…" · meshes@1 L1
 ## props_cars.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
 
+## props_coal_heap.json (4 lines)
+_comment@1 "Written by tool…" · meshes@1 L2
+
 ## props_foundry.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1
 
@@ -923,8 +926,8 @@ rails@29 L3 · lintels@34 L2 · shut@38 L4 · shutTop@44 2
 ### stairs (1)
 - zejMag · L29 · x -76.6…-72.2 · z 111.3…112.7 · in sklad2_S
 
-## works_walks.json (40 lines)
-_comment@1 "What goes with …" · pipes@2 L19 · collars@23 L6 · manholes@27 L7 · conveyor@28 D9 · coal@29 D2 · doors@36 L1
+## works_walks.json (49 lines)
+_comment@1 "What goes with …" · pipes@2 L19 · collars@23 L6 · manholes@27 L7 · conveyor@28 D9 · coal@29 D3 · doors@45 L1
 
 ## works_windows.json (35 lines)
 _comment@1 "The see-through…" · glass@2 0.2 · windows@2 L32
