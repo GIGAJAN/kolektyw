@@ -13,6 +13,8 @@ const Elevator := preload("res://scripts/elevator_logic.gd")
 const Lombard := preload("res://scripts/lombard_logic.gd")
 const Shop := preload("res://scripts/shop_logic.gd")
 const Vehicles := preload("res://scripts/vehicle_logic.gd")
+const Travel := preload("res://scripts/travel.gd")
+const NetRaid := preload("res://scripts/net_raid.gd")
 const Proc := preload("res://scripts/cellar_processing.gd")
 const Sheds := preload("res://scripts/plots/plots_build.gd")
 const GameData := preload("res://scripts/game_data.gd")
@@ -409,6 +411,16 @@ func _case_paid_first() -> void:
 			_check(gs2.state["bag"].size() == 1 and hgs.count_item("traction_motor") == 1 and _money() == 0 and hgs.state["vehicle"] == "lada" and String(panel.note).begins_with("Nie zmieści się"), "%s: bag %d shelf %d note '%s'" % [name_of_case, gs2.state["bag"].size(), hgs.count_item("traction_motor"), panel.note])
 		gs2.state["bag"] = []
 		panel.free()
+	# The room has one vehicle in use, whoever picked it last: the same trip minutes for everybody (#1210).
+	await _fresh("one vehicle", func(): hgs.state["ownedVehicles"] = ["bicycle", "lada", "uaz"])
+	for turn: Array in [[gs1, "lada", 34], [hgs, "uaz", 39], [gs2, "bicycle", 104]]:
+		Vehicles.select(turn[0], turn[1])
+		turn[0].save_game()
+		await _settle("one vehicle")
+		await _until(func(): return gs1.state["vehicle"] == turn[1] and gs2.state["vehicle"] == turn[1] and hgs.state["vehicle"] == turn[1])
+		for g: Node in [hgs, gs1, gs2]:
+			var got := Travel.minutes_for(NetRaid.place_info("depot"), g)
+			_check(got == turn[2], "one vehicle: %s, a player's trip takes %d min, want %d" % [turn[1], got, turn[2]])
 
 func _run() -> void:
 	await process_frame

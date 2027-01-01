@@ -107,7 +107,7 @@ func _night_block(p: Dictionary) -> String:
 	var gs := get_node_or_null("/root/GameState")
 	if gs == null or not NightGate.has_rule(String(p["id"])):
 		return ""
-	return NightGate.trip_block(String(p["id"]), gs, TravelScript.minutes_for(p))
+	return NightGate.trip_block(String(p["id"]), gs, TravelScript.minutes_for(p, gs))
 
 # Time moves between visits: the owner writes the map anew each time you come up to it.
 func _refresh_marks() -> void:
@@ -135,10 +135,10 @@ func _show(id: String) -> void:
 	match state_of(p):
 		"soon": lines += "Jeszcze niedostępne: to miejsce nie jest gotowe w tej wersji."
 		"here": lines += "Jesteś tutaj."
-		"shut": lines += "Dojazd: %d min. Zamknięte: %s." % [TravelScript.minutes_for(p), _block(p)]
+		"shut": lines += "Dojazd: %d min. Zamknięte: %s." % [TravelScript.minutes_for(p, gs), _block(p)]
 		_:
-			lines += "Bez dojazdu: otwiera ekran skupu." if String(p.get("screen", "")) != "" else "Dojazd: %d min." % TravelScript.minutes_for(p)
-			var wait := NightGate.wait_text(String(p["id"]), gs, TravelScript.minutes_for(p)) if gs != null else ""
+			lines += "Bez dojazdu: otwiera ekran skupu." if String(p.get("screen", "")) != "" else "Dojazd: %d min." % TravelScript.minutes_for(p, gs)
+			var wait := NightGate.wait_text(String(p["id"]), gs, TravelScript.minutes_for(p, gs)) if gs != null else ""
 			if wait != "":
 				lines += " " + wait
 	_view.caption.write(String(p["name"]), lines, foot + ("Kliknij albo Enter: jedź    " if can_go(id) else "") + "Esc: odejdź od mapy")

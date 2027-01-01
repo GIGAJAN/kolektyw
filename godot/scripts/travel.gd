@@ -1,16 +1,19 @@
 # Travelling between places: fade to dark, then the loading screen with the trip time (Places.enter_trip), load the place.
 # Shared by the cellar wall map (location_map.gd). The scene change frees everything, the new place starts clear.
-# Trip minutes come from data/travel_places.json (on foot, no vehicles yet) and are added to the world clock (WorldClock).
+# Trip minutes = the way (data/travel_places.json) at the speed of the vehicle you ride now (data/vehicles.json speedKmh, #1210),
+# added to the world clock (WorldClock). In a room the vehicle is the cellar's (net_state.gd), so one answer for everybody.
 extends RefCounted
 
 const PaletteScript := preload("res://scripts/palette.gd")
 const GameData := preload("res://scripts/game_data.gd")
 const NightGate := preload("res://scripts/night_gate.gd")
+const VehicleLogic := preload("res://scripts/vehicle_logic.gd")
 const Entries := preload("res://scripts/depot6/depot6_entries.gd")
 
-static func minutes_for(place: Dictionary) -> int:
+# The one answer for the map, the night rule, the clock and the loading screen. `gs` = the GameState (null: the first vehicle).
+static func minutes_for(place: Dictionary, gs: Node) -> int:
 	var d := GameData.load_data("travel_places")
-	return roundi(float(place["km"]) / float(d["footKmh"]) * 60.0 + float(d["loadingMinutes"]))
+	return roundi(float(place["km"]) / VehicleLogic.speed_kmh(gs) * 60.0 + float(d["loadingMinutes"]))
 
 # `_card_seconds` is from the old trip card; callers still pass it.
 static func go(owner: Node, place: Dictionary, fade_seconds := 0.3, _card_seconds := 1.2) -> void:
@@ -30,17 +33,18 @@ static func go(owner: Node, place: Dictionary, fade_seconds := 0.3, _card_second
 	var tween := owner.create_tween()
 	tween.tween_property(fade, "modulate:a", 1.0, fade_seconds)
 	tween.tween_callback(func() -> void:
+		var trip := minutes_for(place, owner.get_node_or_null("/root/GameState"))
 		var wc := owner.get_node_or_null("/root/WorldClock")
 		if wc != null:
 			# A night place visited too early: wait for dusk first (#816). Plain passing time, no rest.
 			var gs := owner.get_node_or_null("/root/GameState")
-			var wait := NightGate.wait_minutes(String(place["id"]), NightGate.abs_now(gs), minutes_for(place)) if gs != null else 0.0
-			wc.add_minutes(wait + minutes_for(place))  # may cross midnight: new day, new prices
+			var wait := NightGate.wait_minutes(String(place["id"]), NightGate.abs_now(gs), trip) if gs != null else 0.0
+			wc.add_minutes(wait + trip)  # may cross midnight: new day, new prices
 		var places := owner.get_node_or_null("/root/Places")
 		if places != null:
 			places.arrived(String(place["scene"]))  # before the swap: the new scene's _ready may read it
 		var path := "res://scenes/places/%s.tscn" % String(place["scene"])
 		if places != null:
-			places.enter_trip(path, minutes_for(place))  # the loading screen (#1172); not awaited, we are freed
+			places.enter_trip(path, trip)  # the loading screen (#1172); not awaited, we are freed
 		else:
 			owner.get_tree().change_scene_to_file(path))

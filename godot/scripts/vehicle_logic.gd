@@ -19,6 +19,11 @@ static func current_id(gs: Node) -> String:
 static func current(gs: Node) -> Dictionary:
 	return vehicles()[current_id(gs)]
 
+# How fast you drive to a place (travel.gd): the vehicle you ride now, not the best one you own.
+static func speed_kmh(gs: Node) -> float:
+	var id := current_id(gs) if gs != null else String(GameData.load_data("vehicles")["START_VEHICLE"])
+	return float(vehicles()[id]["speedKmh"])
+
 static func owns(gs: Node, id: String) -> bool:
 	return id in (gs.state.get("ownedVehicles", []) as Array) or id == String(GameData.load_data("vehicles")["START_VEHICLE"])
 
