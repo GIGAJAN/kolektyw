@@ -920,7 +920,7 @@ lockText@9 "Zamknięte" · BUILDINGS@10 L9 · GARAGE_STRIP@853 D1 · LORRY@854 D
 - woz_szatnia · L673 · ordinary/szatnia · x -1.8…-0.1 · z 56.7…59.6 · in halaWoz_N
 - woz_wc · L672 · ordinary/toaleta · x -3.6…-1.9 · z 56.7…59.6 · in halaWoz_N
 
-## works_looks.json (157 lines)
+## works_looks.json (160 lines)
 _comment@1 "How the outer w…" · kotlarnia@2 D12 · elektrownia@21 D14 · nastElek@42 D16 · halaWoz@63 D16
 
 ## works_roofs.json (53 lines)

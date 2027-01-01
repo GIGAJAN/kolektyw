@@ -472,21 +472,29 @@ def eave(c, box=None, lo=None, joints=(), spots=(), **_):
     """The long beam under the roof: one casting beside the other, a wet black joint between."""
     u, y = c.P[..., 0], c.P[..., 1]
     low = c.N[..., 1].mean() < -0.5
-    rgb = concrete(c, -0.06 if low else 0.0, 0.68)
+    hold, seen, whole = 0.68, [], c.o["place"].look.get("whole_beams") and box
+    if whole:
+        hold = lying(c, hold)
+        for a, _, w, _ in spots:                                   # no gravel beside a rusty patch, as on the piers
+            hold = hold + 0.6 * ss(1.45 * w + 0.25, 1.45 * w + 0.05, np.abs(u - a))
+    rgb = concrete(c, -0.06 if low else 0.0, hold, seen=seen)
     for a in joints:
         rgb = mix(rgb, "TAR", ss(0.16, 0.02, np.abs(u - a) + 0.12 * (c.n((0.09, 0.3, 0.09), 841, 2) - 0.5)) * 0.55)
         rgb = mix(rgb, "COAL", (np.abs(u - a) < 0.009) * 0.8)
     drip = c.n((0.45, 0.5, 0.45), 842, 3) + 0.9 * (c.n((1.5, 9, 9), 843, 2) - 0.5)
     rgb = mix(rgb, "SOOT", (drip > 0.74) * 0.40 * (0.6 + 0.4 * c.fine))
     if box:
-        rgb = scabs(c, rgb, u, y, spots)
-        rgb = burst(c, rgb, y - box[2] < np.interp(u, *zip(*lo)))
+        rgb = scabs(c, rgb, u, y, spots, seen)
+        chips = y - box[2] < np.interp(u, *zip(*lo))
+        if whole:
+            unbroken(c, seen + [chips])
+        rgb = burst(c, rgb, chips)
     return mix(rgb * (0.62 if low else 1.0), ramp(c.fine, ["GRASS_DARK", "MOSS"]), (c.n(0.13, 844, 3) > 0.66) * 0.45)
 
 
 def unbroken(c, bare):
     """Stops the bake when a low cast piece (beam, course, sill) is bare from its lower edge to its upper one: the rule of guard(), lying down.
-    Only for a look that says "skin"."""
+    Only for a look that says "skin" or "whole_beams"."""
     full, run = np.any(bare, 0).mean(0) > 0.9, 0
     for hit in full:
         run = run + 1 if hit else 0
@@ -503,16 +511,22 @@ def slab(c, **_):
     return burst(c, rgb, c.n((0.20, 0.06, 0.20), 852, 2) > 0.80)
 
 
+def lying(c, skin):
+    """The `skin` for a beam's front with which never more than two fifths of its height is bare gravel."""
+    place = c.o["place"]
+    return np.maximum(skin, np.quantile(skinless(c.P, np.array([place.drift, 0.0, place.drift * 0.7])), 0.6, axis=0))
+
+
 def beam(c, at=0.0, **_):
     """The cast beam over a window: rust at its lower edge where the steel frame is built in."""
     place, skin, seen = c.o["place"], c.o["place"].look.get("skin"), []
-    hold = skin or 0.66
-    if skin and c.N[..., 2].mean() > 0.5:                          # never more than two fifths of its height bare, the rest keeps its skin
-        hold = np.maximum(skin, np.quantile(skinless(c.P, np.array([place.drift, 0.0, place.drift * 0.7])), 0.6, axis=0))
+    hold, whole = skin or 0.66, skin or place.look.get("whole_beams")
+    if whole and c.N[..., 2].mean() > 0.5:
+        hold = lying(c, hold)
     rgb, y = concrete(c, 0.0, hold, seen=seen), c.P[..., 1]
     if c.N[..., 2].mean() > 0.5:
-        deep = (0.05 if skin else 0.10) * ss(0.62, 0.78, c.n((0.30, 9, 9), 862, 3))
-        if skin:
+        deep = (0.05 if whole else 0.10) * ss(0.62, 0.78, c.n((0.30, 9, 9), 862, 3))
+        if whole:
             unbroken(c, seen + [(y - at) < deep])
         rgb = mix(rgb, ramp(c.fine, ["RUST", "OXIDE_RED"]), (c.n((0.06, 9, 9), 861, 2) > 0.66) * ss(0.16, 0.0, y - at) * 0.55)
         rgb = burst(c, rgb, (y - at) < deep)
