@@ -139,7 +139,9 @@ static func flat(mi: Node3D, r: Rect2i, lying := false) -> MeshInstance3D:
 ## A trouser leg hanging down -y; from = metres from the hip to this part's own joint, scale = its cloth to the picture's.
 static func leg(mi: Node3D, side: float, from := 0.0, scale := 1.0) -> MeshInstance3D:
 	var r: Rect2i = LEGS[0 if side > 0.0 else 1]
-	return _on(mi, func(p: Vector3, _n: Vector3, mid: Vector3) -> Vector2:
+	return _on(mi, func(p: Vector3, n: Vector3, mid: Vector3) -> Vector2:
+		if absf(n.y) > 0.95:     # the end of the cylinder, seen at the bent knee: plain cloth, not a star of the bald spot
+			return _in(r, 0.5 + p.x * PPM / r.size.x, 0.28 + p.z * PPM / r.size.y)
 		var x := _turned(p, mid) * (r.size.x - 2.0 * PAD) + PAD
 		return _in(r, x / r.size.x, (from - p.y * scale) * PPM / r.size.y))
 
