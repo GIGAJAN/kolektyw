@@ -7,7 +7,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Snd := preload("res://scripts/catalytic_sound.gd")
 
-const PROMPT := "%s: potrzebna szlifierka kątowa"
+const PROMPT := "%s:\npotrzebna szlifierka kątowa"  # two lines: one does not fit a 4:3 screen
 const NOTE := "Za gruby na ręczne cięcie. Potrzebna szlifierka kątowa."
 const NOTE_S := 2.5
 

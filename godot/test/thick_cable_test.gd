@@ -84,7 +84,7 @@ func _refused(p: Variant, item: String, what: String) -> void:
 	_check(not _gs.is_picked(PLACE, spot) and not p.is_queued_for_deletion(), "%s: gone from the floor" % what)
 	_check(_player.stealth._bump == 0.0 and _whines() == 0, "%s: it was loud" % what)
 	_check(_places.last_note == Thick.NOTE and Sfx.last_played == "bagFull", "%s: note '%s', sound '%s'" % [what, _places.last_note, Sfx.last_played])
-	_check(_it(p).prompt_text == "%s: potrzebna szlifierka kątowa" % _item_name(item) and _it(p).hold_seconds == 0.0,
+	_check(_it(p).prompt_text == "%s:\npotrzebna szlifierka kątowa" % _item_name(item) and _it(p).hold_seconds == 0.0,
 			"%s: prompt '%s', hold %s" % [what, _it(p).prompt_text, _it(p).hold_seconds])
 
 func _run() -> void:
