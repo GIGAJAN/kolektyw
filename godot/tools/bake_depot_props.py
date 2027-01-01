@@ -51,6 +51,7 @@ import depot_bus_stop_shapes                                      # noqa: E402
 import depot_pond_shapes                                          # noqa: E402
 import depot_coal_shapes                                          # noqa: E402
 import depot_crane_shapes                                         # noqa: E402
+import depot_power_shapes                                         # noqa: E402
 
 DATA, MATS = os.path.join(HERE, "..", "data", "depot6"), os.path.join(HERE, "..", "materials", "depot6_props")
 #        shapes, atlas width, brightness
@@ -71,6 +72,7 @@ SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1), "canteen": (depot_canteen_s
         "machines": (depot_machines_shapes.machines, 1024, 1.0),
         "coal_heap": (depot_coal_shapes.coal_heap, 1024, 1.0), "hall_crane": (depot_crane_shapes.hall_crane, 1024, 1.0),
         "works_gates": (depot_works_gates_shapes.gates, 1024, 1.0),
+        "power_room": (depot_power_shapes.power_room, 1024, 1.0),
         "roofs_chimney": (depot_works_roofs_shapes.chimney, 2048, 1.0), "roofs_kotlarnia": (depot_works_roofs_shapes.kotlarnia, 1024, 1.0),
         "roofs_elektrownia": (depot_works_roofs_shapes.elektrownia, 1024, 1.0), "roofs_nastElek": (depot_works_roofs_shapes.nastElek, 1024, 1.0),
         "roofs_halaWoz": (depot_works_roofs_shapes.halaWoz, 2048, 1.0)}

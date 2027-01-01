@@ -1,0 +1,11 @@
+{"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
+  {"piece": "control_board", "layer": "solid", "at": 0, "vertices": 2154, "corners": 4740},
+  {"piece": "control_desk", "layer": "solid", "at": 49116, "vertices": 580, "corners": 888},
+  {"piece": "phone_table", "layer": "solid", "at": 60788, "vertices": 524, "corners": 1284},
+  {"piece": "phone_table", "layer": "cut", "at": 73260, "vertices": 12, "corners": 18},
+  {"piece": "clock", "layer": "solid", "at": 73500, "vertices": 85, "corners": 288},
+  {"piece": "clock_hour", "layer": "solid", "at": 75842, "vertices": 4, "corners": 6},
+  {"piece": "clock_minute", "layer": "solid", "at": 75922, "vertices": 4, "corners": 6},
+  {"piece": "control_room_traces", "layer": "cut", "at": 76002, "vertices": 116, "corners": 174},
+  {"piece": "control_room_walls", "layer": "cut", "at": 78322, "vertices": 12, "corners": 18}
+]}
