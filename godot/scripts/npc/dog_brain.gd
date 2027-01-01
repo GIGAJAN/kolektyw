@@ -585,6 +585,7 @@ func _feed_bar(bar: Node, r: Dictionary, listening: bool) -> void:
 		"noise": minf(Steps.noise_limit() + 1.0, need),
 		"smell": listening and bool(r["smell"]),
 		"hear": hears,
+		"deaf": not listening,
 	})
 
 ## How far the dog smells you in the open right now, by how you carry yourself (data/dog.json "smell"): running or sliding is the

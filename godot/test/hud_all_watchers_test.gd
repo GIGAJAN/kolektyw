@@ -525,6 +525,19 @@ func _dog_standing() -> void:
 	_numbers(_me, still)
 	_sense_all([], g2[1], [_me])
 	_check(_hud(_me)["dog"] == "none", "a standing man the dog only smells must get no little dog")
+	# crouched: a barked-out dog in the open must not turn the bar red over a listening one behind a wall
+	var g3 := _set_up([[-4.0, true, false, true], [8.0, false, false, true]])
+	await _ticks(2)
+	_wipe()
+	var sneak := _man("crouch", "concrete", 0.05, 0.0)
+	sneak["noise"] = 0.27
+	_numbers(_me, sneak)
+	_dogs[1].state = "calm"
+	_sense_all([], g3[1], [_me])
+	var calm := _hud(_me)
+	print("dog behind a wall listens, dog in the open is barked out: HAŁAS %s, dog tick %.1f" % [_red(calm["noise"]), calm["dog_tick"]])
+	_check(not _dogs[0].perceive(_me)["hear"] and not calm["noise"], "a dog that is not listening turned HAŁAS red")
+	_dogs[1].state = "heel"
 	# a place with no stealth: the dog says nothing to the bar
 	var bar: Node = _me.get_node("NoiseBar")
 	bar.set("_off", true)

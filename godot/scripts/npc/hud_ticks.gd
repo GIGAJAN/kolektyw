@@ -57,8 +57,9 @@ static func vis_on_bar(need: float, inputs: Dictionary) -> float:
 		return need
 	return maxf(1.0, need * maxf(1.0, vis * 100.0) / (lit * 100.0))
 
-## Dogs that spoke lately (id -> {dist, noise, smell, hear}) as one: the LOWEST noise threshold (with its id and dist), smell and
-## hear if ANY of them does. {} = no dog.
+## Dogs that spoke lately (id -> {dist, noise, smell, hear, deaf}) as one: the LOWEST noise threshold (with its id and dist), smell
+## and hear if ANY of them does. A `deaf` one (barked out, just cuffed you) counts only when no dog is listening: it must not
+## turn the bar red over one that is. {} = no dog.
 static func merge_dogs(dogs: Dictionary) -> Dictionary:
 	var out := {}
 	var smell := false
@@ -67,8 +68,9 @@ static func merge_dogs(dogs: Dictionary) -> Dictionary:
 		var d: Dictionary = dogs[id]
 		smell = smell or bool(d["smell"])
 		hear = hear or bool(d["hear"])
-		if out.is_empty() or float(d["noise"]) < float(out["noise"]):
-			out = {"id": id, "dist": d["dist"], "noise": d["noise"]}
+		var deaf := bool(d.get("deaf", false))
+		if out.is_empty() or (bool(out["deaf"]) and not deaf) or (deaf == bool(out["deaf"]) and float(d["noise"]) < float(out["noise"])):
+			out = {"id": id, "dist": d["dist"], "noise": d["noise"], "deaf": deaf}
 	if not out.is_empty():
 		out["smell"] = smell
 		out["hear"] = hear
