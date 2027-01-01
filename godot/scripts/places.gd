@@ -62,7 +62,9 @@ func _ready() -> void:
 	loading = LoadingScreen.new()
 	add_child(loading)
 	samples = (GameData.load_data("samples").get("samples", []) as Array).duplicate(true)
-	get_node("/root/GameState").state_replaced.connect(func() -> void: _before_visit = {})  # new game / load: nothing to put back
+	get_node("/root/GameState").state_replaced.connect(func() -> void:  # new game / load
+		_before_visit = {}  # nothing to put back
+		way_home = -1)  # a drive of the old game, maybe still behind the door's hand push (#1304)
 	_start()
 
 # Debug builds only: F8 goes to the PS1 texture gallery and back to the cellar (docs/PS1_TEXTURES.md).

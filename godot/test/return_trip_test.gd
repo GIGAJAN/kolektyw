@@ -1,6 +1,6 @@
 # The way home from a raid takes as long as the way out (#1304): the clock, the loading screen, friends.
-# Solo: every vehicle from every raid place (hand-written minutes), one real trip PGR -> the door -> home, the dawn (only
-# the moment of leaving counts), over midnight with the militia behind the picture, a knock-out (the night includes the way),
+# Solo: every vehicle from every raid place (hand-written minutes), real trips through a door with its hand push (the number
+# set on E reaches the loading screen; New game started over it shows none), the dawn (only the moment of leaving counts), over midnight with the militia behind the picture, a knock-out (the night includes the way),
 # closing the game mid-raid, and no old number on a later trip. Friends (the host is the game's own Net, one guest beside
 # it): nobody's clock moves while one is inside, then the host's moves once and both see the same number; closing the room.
 #   godot --headless --path godot -s res://test/return_trip_test.gd --fixed-fps 60        prints "RETURN TRIP OK"
@@ -65,6 +65,7 @@ func _run() -> void:
 	_gs.save_game()
 	await _every_way()
 	await _real_way()
+	await _new_game_over_the_way()
 	await _dawn()
 	await _knocked_out()
 	await _quit_mid_raid()
@@ -151,8 +152,8 @@ func _hhmm() -> String:
 	var m := int(_gs.state["minutes"] + 0.001)
 	return "%02d:%02d" % [m / 60, m % 60]
 
-# From home by the map to the real PGR, and back through its real door.
-func _real_way() -> void:
+# From home by the map to the real PGR, and stand there with the hands ready, at `minutes` on day 1.
+func _drive_to_pgr(minutes: float) -> bool:
 	_gs.state["vehicle"] = "bicycle"
 	_gs.state["bag"] = BAG.duplicate()
 	_at(1, LATE)
@@ -161,22 +162,75 @@ func _real_way() -> void:
 	Travel.go(current_scene, NetRaid.place_info("kolkhoz"), 0.05)
 	if not await _until(func() -> bool:
 			return current_scene != null and current_scene.get_node_or_null("RaidRun") != null and not _places.fading, "PGR"):
-		return
+		return false
 	_clock.set_process(false)
-	_at(1, LATE)
+	var arms: Node = current_scene.get_node("Player").get("_hands")
+	await _until(func() -> bool: return arms != null and arms.get("_captured"), "PGR: the hands", 5000)
+	_at(1, minutes)
+	return true
+
+# The real way out: E on the door. The drive is settled at once, the hand pushes for 0.6 s and only then we go (#1208).
+func _e_on_the_door() -> bool:
 	var doors := current_scene.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n.get_script() == Door)
 	_check(not doors.is_empty(), "PGR has no way out")
 	if doors.is_empty():
-		return
+		return false
 	await physics_frame
 	doors[0].use()
+	_check(_places.fading and current_scene.name != "Plots", "PGR door: no hand push, the test proves nothing")
+	return true
+
+func _real_way() -> void:
+	if not await _drive_to_pgr(LATE) or not await _e_on_the_door():
+		return
+	_screen._title.set_meta("text", "")
+	await _frames(18)   # half way through the push
+	var disk: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://save.json"))
+	_check(_places.way_home == 44 and _title() == "", "PGR door, mid-push: way_home %d, screen '%s'" % [_places.way_home, _title()])
+	_check(String(disk["raidOn"]) == "" and absf(float(disk["minutes"]) - (LATE + 44.0)) < 0.001, "PGR door, mid-push: a window closed now loses the drive (%s)" % disk["minutes"])
 	if not await _arrive("PGR door"):
 		return
 	var late := float(_gs.state["minutes"]) - (LATE + 44.0)
 	_check(late > -0.001 and late < 2.0, "PGR door: home at %s, want 23:44" % _hhmm())
 	_check(_title() == HOME + " · Droga: 44 min", "PGR door: the loading screen says '%s'" % _title())
 	_check(_bag() == BAG.size(), "PGR door: bag %d" % _bag())
-	print("real way: left PGR 23:00, home %s, '%s'" % [_hhmm(), _title()])
+	print("real way: left PGR 23:00, hand push, home %s, '%s'" % [_hhmm(), _title()])
+	# E one minute before the dawn: the push and the fade run past it, nothing is lost.
+	if not await _drive_to_pgr(LATE):
+		return
+	var run := current_scene.get_node("RaidRun")
+	var deadline: float = run.dawn_deadline
+	_at(int(deadline / 1440.0), fmod(deadline, 1440.0) - 1.0)
+	if not await _e_on_the_door() or not await _arrive("PGR door at dawn"):
+		return
+	_check(_now() > deadline and _bag() == BAG.size() and not String(_places.last_note).begins_with("Świt"), "E a minute before dawn: bag %d, '%s'" % [_bag(), _places.last_note])
+	_check(_title() == HOME + " · Droga: 44 min", "E a minute before dawn: the loading screen says '%s'" % _title())
+	print("E 1 min before the deadline, home %.0f min after it: bag %d of %d" % [_now() - deadline, _bag(), BAG.size()])
+
+# New game from the title while the door still holds: the old game's drive is neither on the clock nor on the screen.
+func _new_game_over_the_way() -> void:
+	if not await _drive_to_pgr(LATE) or not await _e_on_the_door():
+		return
+	var menu := root.get_node("Menu")
+	menu.call("open_title")
+	await _frames(5)
+	_screen._title.set_meta("text", "")
+	var seen := {}
+	menu.call("_start_new")
+	var t0 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t0 < 30000 and (_places.fading or current_scene.name != "Plots" or seen.size() == 0):
+		seen[_title()] = true
+		await process_frame
+	await _frames(90)   # New game's own way home, after the door's
+	await _until(func() -> bool: return not _places.fading, "new game: home")
+	seen[_title()] = true
+	_clock.set_process(false)
+	var start_at := float(GameStateScript.new()._fresh_state()["minutes"])
+	var late := float(_gs.state["minutes"]) - start_at
+	_check(int(_gs.state["day"]) == 1 and late >= 0.0 and late < 3.0, "new game over the way home: day %d %s" % [_gs.state["day"], _hhmm()])
+	_check(seen.keys().all(func(t: String) -> bool: return not t.contains("Droga")) and seen.has(HOME), "new game over the way home: the loading screens said %s" % [seen.keys()])
+	_check(_places.way_home == -1 and not paused, "new game over the way home: way_home %d, paused %s" % [_places.way_home, paused])
+	print("new game mid-push: day %d %s, loading screens %s" % [_gs.state["day"], _hhmm(), seen.keys()])
 
 # ---- (b) ----
 
