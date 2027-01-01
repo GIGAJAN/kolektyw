@@ -64,12 +64,14 @@ func _light() -> void:
 	var lamp: Dictionary = GameData.load_data("flashlight")["LAMPS"]["hand"]
 	_beam.visible = true
 	var last := 0.0
-	for pitch: float in [-60.0, -30.0, -12.0, -8.0, -4.0, 0.0]:
+	for pitch: float in [-60.0, -30.0, -22.0, -16.0, -12.0, -8.0, -4.0, 0.0]:
 		await _look(0.0, pitch)
 		print("TORCH GROUND pitch %5.1f: the pool %.3f, the beam %.3f" % [pitch, _pool.light_energy, _beam.light_energy])
 		_check(_pool.light_energy >= last, "it does not grow towards the level gaze at %.0f" % pitch)
-		_check(pitch > -12.0 or _pool.light_energy < 0.0001, "searching at your feet changed at %.0f" % pitch)
+		_check(pitch > -22.0 or _pool.light_energy < 0.0001, "searching at your feet changed at %.0f" % pitch)
 		_check(is_equal_approx(_beam.light_energy, float(lamp["intensity"]) * 2.5) and is_equal_approx(_beam.spot_angle, float(lamp["angleDeg"])), "the beam changed")
+		if pitch == -8.0 or pitch == -12.0:   # the beam is not down there yet: without the pool the ground went dark on the way down
+			_check(_pool.light_energy > 0.2 * float(_pool.get("cfg")["energy"]), "the pool is gone too early: %.3f at %.0f" % [_pool.light_energy, pitch])
 		last = _pool.light_energy
 	_check(last > 0.5 and last < _beam.light_energy * 0.6, "level: the pool is %.2f against the beam's %.2f" % [last, _beam.light_energy])
 	_check(not _pool.shadow_enabled and _pool.light_cull_mask & (1 << 19) == 0 and _pool.light_color == Palette.TORCH_BULB, "a shadow, a lit hand or another colour")

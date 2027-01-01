@@ -35,5 +35,9 @@ func _process(_delta: float) -> void:
 		global_transform = Transform3D(Basis.from_euler(Vector3(-deg_to_rad(float(cfg["dip"])), atan2(-ahead.x, -ahead.z), 0.0)), torch.global_position)
 
 ## How much of the pool is there with the torch at this pitch (degrees, down is negative): 1 level, 0 from "down" and from "up" on.
+## Downwards it goes as the beam's own light comes onto the ground ("ease" shapes that), so the ground keeps its brightness while you
+## lower your gaze (a plain smooth fade left a dark dip on the way).
 static func share(pitch: float, numbers: Dictionary) -> float:
-	return smoothstep(0.0, 1.0, 1.0 - pitch / float(numbers["down" if pitch < 0.0 else "up"]))
+	if pitch < 0.0:
+		return pow(maxf(0.0, 1.0 - pitch / float(numbers["down"])), float(numbers["ease"]))
+	return 1.0 - smoothstep(0.0, float(numbers["up"]), pitch)

@@ -3,8 +3,8 @@
   "readability": "on",
   "_spill": "what a real torch throws beside its cone: a weak warm light at the hand, no shadow (scripts/torch.gd). energy against the beam's 3.25; range m; fade = how fast it falls off; at = from the grip along the torch, m.",
   "spill": { "energy": 0.065, "range": 4.5, "fade": 0.4, "at": [0.0, 0.1, 0.25] },
-  "_ground": "look sample #1216, waits for a person's OK: the weak pool the torch throws on the ground a few steps ahead while you look level (scripts/torch_ground.gd). energy against the beam's 3.25, 0 = off; down / up = the pitch of the gaze (degrees) where it is gone; dip = how far under the horizon it points, angle = half its width (degrees); range m; fade = how fast it falls off with distance; edge = how soft its rim is.",
-  "ground": { "energy": 1.5, "down": -12.0, "up": 25.0, "dip": 20.0, "angle": 18.0, "range": 9.0, "fade": 0.3, "edge": 0.8 },
+  "_ground": "look sample #1216, waits for a person's OK: the weak pool the torch throws on the ground a few steps ahead while you look level (scripts/torch_ground.gd). energy against the beam's 3.25, 0 = off; down / up = the pitch of the gaze (degrees) where it is gone, ease = the shape of the way down (1 = straight, more = quicker at first); dip = how far under the horizon it points, angle = half its width (degrees); range m; fade = how fast it falls off with distance; edge = how soft its rim is.",
+  "ground": { "energy": 1.5, "down": -22.0, "ease": 1.5, "up": 25.0, "dip": 20.0, "angle": 18.0, "range": 9.0, "fade": 0.3, "edge": 0.8 },
   "_moon": "cold: how much of its own colour the moonlight on a surface has, 1 = as painted; more = colder, never brighter (shaders/moon_patch.gdshaderinc).",
   "moon": { "cold": 2.5 }
 }

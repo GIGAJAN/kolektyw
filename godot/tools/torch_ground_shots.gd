@@ -1,8 +1,8 @@
-# How bright is the ground ahead of a player with the torch (#1216)? Loads depot 6 once and takes the cameras of the issue with every
+# How bright is the ground ahead of a player with the torch (#1216)? Loads depot 6 (or the cellar) once and takes the cameras of the issue with every
 # setting asked for (yard@-12 = that camera with another pitch); the numbers come from the finished picture. Needs a window:
 #   python godot/tools/quiet.py --fixed-fps 60 --resolution 1280x720 -s res://tools/torch_ground_shots.gd -- out=<absolute folder>
 #     [only=hall,wall,yard@-12] [try=before,after,a:dip=25:energy=1]      before = without the pool, after = as in data/night.json, a:... = changed numbers
-#     [frame=off]                                      without the raid's screen frame, which lies over the edges of the picture (#1215)
+#     [place=cellar] [frame=off]      frame=off: without the raid's screen frame, which lies over the edges of the picture (#1215)
 # ground = mean luma (0-255) of the ground 2.5-6 m ahead, 0.7 m to each side, without the hand and whatever stands in front of it;
 # sky = of the pixels where the view meets nothing; upper = the upper 40 % of the picture; black = share of pixels under 3 % of white;
 # mid = the middle of the picture (+-10 % of its height), burnt = share of pixels above 230.
@@ -14,6 +14,7 @@ const CAMERAS := {
 	"hall": [34, 0.05, 112, -90, 0, true], "yard": [-19, 0.05, 17, 165, -8, true], "rails": [-14, 0.05, 118, 205, 0, true],
 	"down_on": [-60, 0.05, 19.5, 180, -30, true], "down_off": [-60, 0.05, 19.5, 180, -30, false], "wall": [-60, 0.05, 19.5, 180, 0, true],
 }
+const CELLAR := {"cellar": [5.5, 0.05, 5.2, 90, 0, true], "cellar_door": [7.9, 1.4, 5.2, 90, 0, true]}   # with place=cellar
 
 var _player: CharacterBody3D
 var _cam: Camera3D
@@ -27,25 +28,31 @@ func _frames(n: int) -> void:
 
 func _run() -> void:
 	var out := ""
-	var only: Array = CAMERAS.keys()
+	var only: Array = []
 	var frame := true
+	var where := "depot6"
 	var tries: Array = ["before", "after"]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("out="):
 			out = a.substr(4)
+		elif a.begins_with("place="):
+			where = a.substr(6)
 		elif a == "frame=off":
 			frame = false
 		elif a.begins_with("only="):
 			only = a.substr(5).split(",")
 		elif a.begins_with("try="):
 			tries = a.substr(4).split(",")
+	var cameras: Dictionary = CELLAR if where == "cellar" else CAMERAS
+	if only.is_empty():
+		only = cameras.keys()
 	await process_frame
 	root.get_node("Places").set("autostart", false)
 	root.get_node("Menu").queue_free()
 	root.get_node("WorldClock").set_process(false)
 	root.get_node("GameState").state["minutes"] = 1260.0
 	seed(1216)
-	var place := (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
+	var place := (load("res://scenes/places/%s.tscn" % where) as PackedScene).instantiate()
 	root.add_child(place)
 	current_scene = place
 	_player = place.get_node("Player")
@@ -54,12 +61,12 @@ func _run() -> void:
 	await _frames(20)
 	if place.has_node("Guards"):   # nobody walks through the picture with a torch of his own; the raid's dark screen frame stays
 		place.get_node("Guards").free()
-	if not frame:
+	if not frame and place.has_node("RaidRun"):
 		place.get_node("RaidRun").free()
 	var ground: Node = _cam.get_node("Flashlight/TorchGround")
 	var mine: Dictionary = (ground.get("cfg") as Dictionary).duplicate()
 	for id: String in only:
-		var c: Array = CAMERAS[id.get_slice("@", 0)].duplicate()
+		var c: Array = cameras[id.get_slice("@", 0)].duplicate()
 		if "@" in id:
 			c[4] = float(id.get_slice("@", 1))
 		_stand(Vector3(c[0], c[1], c[2]), c[3], c[4])
