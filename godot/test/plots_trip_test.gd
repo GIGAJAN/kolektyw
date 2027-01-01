@@ -81,7 +81,7 @@ func _run() -> void:
 		_check(off < 0.1, "not at the spawn at %s: %.2f m off" % [when, off])
 		_check(_places.current == "plots", "Places.current is " + str(_places.current))
 		var ride := site.get_node("BikeRide") as Node3D
-		var gate := Vector3(2.0, 0.05, 20.2)
+		var gate := Vector3(1.1, 0.05, 16.5)
 		var near := ride.global_position.distance_to(gate)
 		_check(near > 1.0 and near < 4.0 and site.has_node("Vehicle") and site.has_node("VehicleLook"), "no bike by the gate (%.1f m)" % near)
 		_check(not site.has_node("RaidRun") and site.find_children("*", "", true, false).all(
