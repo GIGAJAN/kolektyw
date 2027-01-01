@@ -11,9 +11,10 @@ const VehicleLogic := preload("res://scripts/vehicle_logic.gd")
 const Entries := preload("res://scripts/depot6/depot6_entries.gd")
 
 # The one answer for the map, the night rule, the clock and the loading screen. `gs` = the GameState (null: the first vehicle).
-static func minutes_for(place: Dictionary, gs: Node) -> int:
+# `vehicle_id`: how long it would take with that one instead of the one in use.
+static func minutes_for(place: Dictionary, gs: Node, vehicle_id := "") -> int:
 	var d := GameData.load_data("travel_places")
-	return roundi(float(place["km"]) / VehicleLogic.speed_kmh(gs) * 60.0 + float(d["loadingMinutes"]))
+	return roundi(float(place["km"]) / VehicleLogic.speed_kmh(gs, vehicle_id) * 60.0 + float(d["loadingMinutes"]))
 
 # `_card_seconds` is from the old trip card; callers still pass it.
 static func go(owner: Node, place: Dictionary, fade_seconds := 0.3, _card_seconds := 1.2) -> void:

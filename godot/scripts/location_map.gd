@@ -27,6 +27,7 @@ var _places: Array = []
 var _selected := ""
 var _open := false
 var _busy := false
+var _left_note := ""  # what did not fit on the vehicle you have just picked
 var _player: Node
 var _scrapyard: Node  # the scrapyard screen, opened by a place with "screen": "scrapyard"
 
@@ -45,6 +46,9 @@ func _ready() -> void:
 		_on_go())
 	_view.left.connect(_give_back)
 	_build_prompt()
+	var net := get_node_or_null("/root/Net")
+	if net != null:
+		net.state_sync.changed.connect(_rewrite)  # a friend took another vehicle while you look at the map
 	_refresh_marks.call_deferred()  # the scene we stand in is known only after this frame
 
 # --- prompt ---
@@ -124,14 +128,16 @@ func _select(id: String) -> void:
 
 # What the torch has found, in words.
 func _show(id: String) -> void:
+	if id != _selected:
+		_left_note = ""
 	_selected = id
 	var gs := get_node_or_null("/root/GameState")
 	var foot := (WorldClock.time_text(float(gs.state["minutes"])) + "    ") if gs != null else ""
 	var p := _place(id)
 	if p.is_empty():
-		_view.caption.write("", "Poświeć na miejsce, żeby przypomnieć sobie, co tam jest.", foot + "Esc: odejdź od mapy")
+		_view.caption.write("", ("Poświeć na miejsce, żeby przypomnieć sobie, co tam jest." if _left_note == "" else _left_note) + _vehicle_line(gs, p), foot + "Esc: odejdź od mapy")
 		return
-	var lines := String(p["blurb"]) + "\n"
+	var lines := (String(p["blurb"]) if _left_note == "" else _left_note) + "\n"  # in its place: one more line would cover the lowest pin
 	match state_of(p):
 		"soon": lines += "Jeszcze niedostępne: to miejsce nie jest gotowe w tej wersji."
 		"here": lines += "Jesteś tutaj."
@@ -141,7 +147,39 @@ func _show(id: String) -> void:
 			var wait := NightGate.wait_text(String(p["id"]), gs, TravelScript.minutes_for(p, gs)) if gs != null else ""
 			if wait != "":
 				lines += " " + wait
+	if p["scene"] != null and state_of(p) != "here":
+		lines += _vehicle_line(gs, p)
 	_view.caption.write(String(p["name"]), lines, foot + ("Kliknij albo Enter: jedź    " if can_go(id) else "") + "Esc: odejdź od mapy")
+
+# What you can drive there: the minutes and the load of each vehicle you own (#1210). Nothing to choose from = no line.
+func _vehicle_line(gs: Node, p: Dictionary) -> String:
+	if gs == null or VehicleLogic.owned(gs).size() < 2:
+		return ""
+	var out := ""
+	var n := 0
+	for id: String in VehicleLogic.owned(gs):
+		n += 1
+		var way := "" if p.is_empty() else "%d min, " % TravelScript.minutes_for(p, gs, id)
+		out += "\n%s %s: %s%d kg%s" % ["[%d]" % n, VehicleLogic.vehicles()[id]["name"], way, int(gs.bag_capacity(id)), "  < jedziesz tym" if id == VehicleLogic.current_id(gs) else ""]
+	return out
+
+# 1, 2, 3 at the map: the n-th vehicle you own. In a room it is everybody's (net_state.gd), as in the garage.
+func _take_vehicle(n: int) -> void:
+	var gs := get_node_or_null("/root/GameState")
+	if gs == null or n > VehicleLogic.owned(gs).size() or VehicleLogic.owned(gs).size() < 2:
+		return
+	var id: String = VehicleLogic.owned(gs)[n - 1]
+	if id == VehicleLogic.current_id(gs):
+		return
+	_left_note = VehicleLogic.select(gs, id)
+	gs.save_game()
+	_rewrite()
+
+func _rewrite() -> void:
+	if not _open or not _view.is_open():
+		return
+	_refresh_marks()  # another vehicle reaches other places
+	_show(_selected)
 
 func _on_go() -> void:
 	if _busy or not can_go(_selected):
@@ -186,6 +224,7 @@ func open(instant := false) -> void:
 	if _open or _view.is_open():
 		return
 	_open = true
+	_left_note = ""
 	_label.visible = false
 	_player = get_parent().get_node_or_null("Player")
 	if _player != null:  # no walking or looking meanwhile, and a click must not grab the mouse back
@@ -220,6 +259,9 @@ func _input(event: InputEvent) -> void:
 		return
 	if _open and k.physical_keycode == KEY_ESCAPE:
 		_close()
+		get_viewport().set_input_as_handled()
+	elif _open and not _busy and _view.is_open() and k.physical_keycode >= KEY_1 and k.physical_keycode <= KEY_9:
+		_take_vehicle(k.physical_keycode - KEY_0)
 		get_viewport().set_input_as_handled()
 	elif not _open and not _busy and not _view.is_open() and k.is_action_pressed("interact") and can_use():
 		open()

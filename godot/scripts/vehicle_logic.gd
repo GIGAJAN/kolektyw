@@ -20,8 +20,9 @@ static func current(gs: Node) -> Dictionary:
 	return vehicles()[current_id(gs)]
 
 # How fast you drive to a place (travel.gd): the vehicle you ride now, not the best one you own.
-static func speed_kmh(gs: Node) -> float:
-	var id := current_id(gs) if gs != null else String(GameData.load_data("vehicles")["START_VEHICLE"])
+static func speed_kmh(gs: Node, id := "") -> float:
+	if id == "":
+		id = current_id(gs) if gs != null else String(GameData.load_data("vehicles")["START_VEHICLE"])
 	return float(vehicles()[id]["speedKmh"])
 
 static func owns(gs: Node, id: String) -> bool:
@@ -43,6 +44,10 @@ static func access_of(gs: Node, place: Dictionary) -> Dictionary:
 		return {"locked": false, "need": ""}
 	var tier := int(place.get("tier", 1))
 	return {"locked": not can_reach_tier(gs, tier), "need": "" if tier <= 1 else name_for_tier(tier)}
+
+# The ones you can take, cheapest first.
+static func owned(gs: Node) -> Array:
+	return order().filter(func(id: String) -> bool: return owns(gs, id))
 
 # Returns { ok, message } (Polish, ready to show). Buying also puts you on the new vehicle.
 # Whatever no longer fits leaves the bag only once the vehicle is really paid for: a guest the host turns down keeps his
