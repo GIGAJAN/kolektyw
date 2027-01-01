@@ -30,6 +30,8 @@ func _initialize() -> void:
 		_doorways(b)
 		_gable(b)
 	_high()
+	_crane()
+	_coal()
 	_walks()
 	_strip()
 	_lorries()
@@ -363,6 +365,8 @@ func _high() -> void:
 		# Nothing hangs in the air or on roofing: a deck or beam has an end in a wall or legs, or lies between two others.
 		_check(not e.has("hang"), "%s hangs on rods from the roof" % e["id"])
 		var held := 2 if e.has("postsAt") else 0
+		if _hung(e):
+			held += 2
 		for b: Dictionary in _d["BUILDINGS"]:
 			for w: Dictionary in b["walls"]:
 				var z := Depot6Works.axis_of(w) == "z"
@@ -402,6 +406,103 @@ func _high() -> void:
 					var near: bool = (box.end.x if z else box.end.y) > c.x - 0.8 and (box.position.x if z else box.position.y) < c.y + 0.8
 					var along := [box.position.y, box.end.y] if z else [box.position.x, box.end.x]
 					_check(not near or not _hit(hole, [along[0], along[1], h[0], h[1]], FRAME - 0.01), "%s: a pipe at %s runs over a window" % [b["id"], p["at"]])
+
+# A deck under a bridge crane: a hanger of the crane reaches both its underside and a girder.
+func _hung(e: Dictionary) -> bool:
+	for b: Dictionary in _d["BUILDINGS"]:
+		var c: Dictionary = b.get("crane", {})
+		for h: Array in _parts(c, "hanger"):
+			var on_deck: bool = h[2] <= float(e["h"]) - 0.2 and Rect2(h[0], h[4], h[1] - h[0], h[5] - h[4]).intersects(_rd(e["rect"]).grow(0.3))
+			if on_deck and _parts(c, "girder").any(func(g: Array) -> bool: return _meet(h, g)):
+				return true
+	return false
+
+static func _parts(crane: Dictionary, id: String) -> Array:
+	return (crane.get(id, {}) as Dictionary).get("boxes", [])
+
+# Two boxes [x0, x1, y0, y1, z0, z1] touch or overlap (2 cm of play: parts stand off each other so faces do not flicker).
+static func _meet(a: Array, b: Array) -> bool:
+	for i: int in [0, 2, 4]:
+		if float(a[i]) > float(b[i + 1]) + 0.021 or float(b[i]) > float(a[i + 1]) + 0.021:
+			return false
+	return true
+
+# The crane of a hall (#1177): every part hangs on another, up to beams tied to both walls; nothing comes before a window, the
+# runways lie above the glass, and all of it stays under the roof.
+func _crane() -> void:
+	var seen := 0
+	for b: Dictionary in _d["BUILDINGS"]:
+		var c: Dictionary = b.get("crane", {})
+		if c.is_empty():
+			continue
+		seen += 1
+		var walls := []  # [face, side, wall]
+		for w: Dictionary in b["walls"]:
+			var f := Depot6Works.faces(w)
+			walls.append([f.y if w["side"] in ["W", "S"] else f.x, w])
+		var rests := {"runway": "tie", "carriage": "runway", "girder": "runway", "trolley": "girder", "chain": "trolley", "hook": "chain", "cabin": "cabinHanger", "cabinHanger": "girder", "hanger": "girder", "arm": "hanger"}
+		for id: String in rests:
+			_check(not _parts(c, id).is_empty(), "%s: the crane has no %s" % [b["id"], id])
+			for p: Array in _parts(c, id):
+				_check(_parts(c, rests[id]).any(func(q: Array) -> bool: return _meet(p, q)), "%s: the crane's %s at x %.2f, z %.2f hangs in the air" % [b["id"], id, p[0], p[4]])
+		var tied := {}
+		for t: Array in _parts(c, "tie"):
+			for q: Array in walls:
+				var side: String = q[1]["side"]
+				if side in ["W", "E"] and (t[0] < q[0] if side == "W" else t[1] > q[0]) and absf(float(t[0] if side == "W" else t[1]) - float(q[0])) < 0.05 and t[4] > q[1]["a"][0] and t[5] < q[1]["a"][1]:
+					tied[side] = int(tied.get(side, 0)) + 1
+		_check(int(tied.get("W", 0)) >= 4 and int(tied.get("E", 0)) >= 4, "%s: the runways are tied to the walls %s times" % [b["id"], tied])
+		var low := INF
+		var top := 0.0
+		for id: String in c:
+			for p: Array in _parts(c, id):
+				low = minf(low, float(p[2])) if id in ["runway", "tie"] else low
+				top = maxf(top, float(p[3]))
+				for q: Array in walls:
+					var w: Dictionary = q[1]
+					var z := Depot6Works.axis_of(w) == "z"
+					var across := [p[0], p[1]] if z else [p[4], p[5]]
+					var along := [p[4], p[5]] if z else [p[0], p[1]]
+					var f := Depot6Works.faces(w)
+					if across[0] > f.y + 0.2 or across[1] < f.x - 0.2:
+						continue
+					for g: Dictionary in w.get("windows", []):
+						_check(not _hit(Depot6Works.window_hole(g), [along[0], along[1], p[2], p[3]]), "%s: the crane's %s is on a window of the %s wall at %.2f" % [b["id"], id, w["side"], g["at"]])
+		print("%s crane: runways and ties from %.2f m, its top at %.2f m" % [b["id"], low, top])
+		_check(low > 6.25, "%s: the runway lies %.2f m up, below the top of the glass" % [b["id"], low])
+		_check(top <= 7.9 + 0.001, "%s: the crane reaches %.2f m" % [b["id"], top])
+	_check(seen == 1, "%d halls with a crane" % seen)
+
+# The coal yard and its conveyor keep off the bogie hall's annex (#1177): a wide way between them. The bunker stands inside the
+# yard; in the strip round the conveyor's foot the coal is no higher than 0.8 m.
+func _coal() -> void:
+	var yard := Rect2()
+	for it: Dictionary in _items:
+		if it["id"] == "wegiel":
+			yard = _rd(it["rect"])
+	var d := Depot6Walks.data()
+	var cv: Dictionary = d["conveyor"]
+	var belt := Rect2(cv["x"][0], cv["z"][0], float(cv["x"][1]) - float(cv["x"][0]), float(cv["z"][1]) - float(cv["z"][0]))
+	var gap := INF
+	var gap_belt := INF
+	for m: Array in _new_rects():
+		if m[0] == "halaWoz":
+			gap = minf(gap, _apart(m[1], yard))
+			gap_belt = minf(gap_belt, _apart(m[1], belt))
+	print("coal yard %.2f m from the bogie hall's annex, the conveyor %.2f m" % [gap, gap_belt])
+	_check(gap > 8.999, "the coal yard is %.2f m from the annex, 9 wanted" % gap)
+	_check(gap_belt > 9.499, "the conveyor is %.2f m from the annex, 9.5 wanted" % gap_belt)
+	_check((cv["legs"] as Array).all(func(l: float) -> bool: return d["coal"]["walls"].all(func(w: Array) -> bool: return l + 0.05 < w[4] or l - 0.05 > w[5] or float(cv["x"][0]) > w[1] or float(cv["x"][1]) < w[0])), "a leg of the conveyor stands in the bunker's wall")
+	var top := [0.0, 0.0]   # west and east of the conveyor
+	for b: Array in d["coal"]["heap"]:
+		var r := _r([b[0], b[1], b[4], b[5]])
+		_check(yard.grow(0.001).encloses(r), "coal at x %.1f lies outside the yard" % b[0])
+		if b[1] > 0.901 and b[0] < 3.099:
+			_check(b[3] <= 0.801, "coal %.2f m high in the strip round the conveyor's foot, at x %.1f..%.1f" % [b[3], b[0], b[1]])
+			continue
+		var east := int(b[0] > float(cv["x"][1]))
+		top[east] = maxf(top[east], b[3])
+	_check(absf(top[0] - 3.0) < 0.001 and absf(top[1] - 3.0) < 0.001, "the heap is %s m high, 3.0 and 3.0 wanted" % str(top))
 
 # --- rooms ---------------------------------------------------------------------------------------------------------------------------------
 

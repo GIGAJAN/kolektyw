@@ -60,6 +60,8 @@ func _run() -> void:
 		await _walk(w[0], w[1], w[2])
 	await _boiler()
 	await _high()
+	await _crane()
+	await _beat()
 	_check(int(_b.works["yard"]["lorries"]) == 4, "four lorries wanted")
 	_growth()
 	_skinned()
@@ -476,7 +478,6 @@ func _high() -> void:
 		"boiler house, under the roof": [Vector3(-4.0, 10.4, 86.6), Vector3(-4.0, 10.4, 93.5), Vector3(-12.6, 10.4, 93.5)],
 		"power station, round": [Vector3(-2.0, 8, 91.5), Vector3(-2.0, 8, 84.5), Vector3(5.77, 8, 84.5), Vector3(5.77, 8, 88.75), Vector3(7.0, 8, 88.75)],
 		"power station, under the roof": [Vector3(-2.0, 12.5, 83.7), Vector3(-2.0, 12.5, 80.3), Vector3(6.6, 12.5, 80.3)],
-		"bogie hall, crane driver's stand": [Vector3(2.2, 5.6, 58.0), Vector3(2.2, 5.6, 51.0), Vector3(6.2, 5.6, 51.0)],
 	}
 	for what: String in lines:
 		await _follow(what, PackedVector3Array(lines[what]), lines[what][-1])
@@ -488,10 +489,132 @@ func _high() -> void:
 	await _leap("boiler house, back", Vector3(-3.7, 7, 89.4), Vector3(-5.0, 7, 89.4))
 	await _leap("power station", Vector3(-2.3, 8, 88.75), Vector3(-0.6, 8, 88.75))
 	await _leap("power station, back", Vector3(7.3, 8, 88.75), Vector3(5.2, 8, 88.75))
-	await _leap("bogie hall", Vector3(2.2, 5.6, 36.0), Vector3(2.2, 5.6, 40.2))
-	await _leap("bogie hall, back", Vector3(2.2, 5.6, 50.0), Vector3(2.2, 5.6, 46.2))
 	await _leap("off the hoist walkway", Vector3(-6.5, 10.4, 93.3), Vector3(-6.5, 10.4, 93.9))
 	await _leap("through the lost railing", Vector3(-7.9, 7, 85.6), Vector3(-7.9, 7, 86.3))
+
+# The deck of the standing crane (#1177): up one ladder, across, down the other, and back the other way; a floor under every
+# step of the deck, its sides hold you, and no part of the crane is where a climber's head goes.
+func _crane() -> void:
+	var lv := GameData.load_data("depot6/halls/works/levels")
+	var deck: Dictionary = (lv["ELEVATED"] as Array).filter(func(e: Dictionary) -> bool: return e["id"] == "wozSuw")[0]
+	var r := Depot6Levels.rect(deck["rect"])
+	var h := float(deck["h"])
+	var space := _b.get_world_3d().direct_space_state
+	var holes := 0
+	var rays := 0
+	for i in int(r.size.x / 0.1) - 1:
+		for j in int(r.size.y / 0.1) - 1:
+			var at := Vector3(r.position.x + 0.1 * (i + 1), h, r.position.y + 0.1 * (j + 1))
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.05, at + Vector3.DOWN * 0.3, 1))
+			rays += 1
+			holes += int(hit.is_empty() or absf((hit["position"] as Vector3).y - h) > 0.02)
+	print("crane deck: floor under %d of %d points" % [rays - holes, rays])
+	_check(holes == 0, "the crane deck: no floor at %d of %d points" % [holes, rays])
+	var ends := {}  # id -> the Ladder node
+	for l: Dictionary in _b.levels["ladders"]:
+		if l["id"] in ["drSuwW", "drSuwE"]:
+			for n: Node in _b.find_children("*", "Node3D", true, false):
+				if n is Ladder and (n as Ladder).base.is_equal_approx(l["base"]):
+					ends[l["id"]] = n
+	_check(ends.size() == 2, "the crane's ladders are not there")
+	if ends.size() != 2:
+		return
+	var crane: Dictionary = (Depot6Works.data()["BUILDINGS"] as Array).filter(func(b: Dictionary) -> bool: return b["id"] == "halaWoz")[0]["crane"]
+	for l: Ladder in ends.values():
+		var y := l.base.y
+		while y <= l.top_y:
+			var body := AABB(Vector3(l.base.x - 0.35, y, l.base.z - 0.35), Vector3(0.7, 1.85, 0.7))
+			for id: String in crane:
+				for q: Array in crane[id]["boxes"]:
+					_check(not body.intersects(AABB(Vector3(q[0], q[2], q[4]), Vector3(q[1] - q[0], q[3] - q[2], q[5] - q[4]))), "a climber at %s hits the crane's %s" % [Vector3(l.base.x, y, l.base.z), id])
+			y += 0.1
+	for way: Array in [["drSuwW", "drSuwE"], ["drSuwE", "drSuwW"]]:
+		var up: Ladder = ends[way[0]]
+		var down: Ladder = ends[way[1]]
+		_heal()
+		await _climb("%s, up" % way[0], up, "move_forward", up.base)
+		_check(absf(_player.global_position.y - h) < 0.1 and r.has_point(Vector2(_player.global_position.x, _player.global_position.z)), "%s: the climb ends at %s, not on the deck" % [way[0], _player.global_position])
+		var far := Vector3(down.exit.x, h, down.exit.z)
+		await _follow("across the crane from %s" % way[0], PackedVector3Array([_player.global_position, far]), far)
+		_check(_player.stealth.surface == "metal", "the crane deck does not ring")
+		await _climb("%s, down" % way[1], down, "move_back", far)
+		_check(absf(_player.global_position.y - down.base.y) < 0.1, "%s: the climb down ends at %s" % [way[1], _player.global_position])
+		print("crane %s -> %s: ends at %s" % [way[0], way[1], _player.global_position])
+	for side: float in [r.position.y - 1.0, r.end.y + 1.0]:  # walking into either railing keeps you up
+		for x: float in [-1.5, 0.9, 3.3, 5.9]:
+			_player.global_position = Vector3(x, h + 0.05, r.get_center().y)
+			_player.velocity = Vector3.ZERO
+			_player.rotation.y = 0.0 if side < r.get_center().y else PI
+			await _ticks(3)
+			Input.action_press("move_forward")
+			Input.action_press("sprint")
+			await _ticks(60)
+			Input.action_release("move_forward")
+			Input.action_release("sprint")
+			_check(absf(_player.global_position.y - h) < 0.1, "off the crane deck through the railing at x %.1f, ends at %s" % [x, _player.global_position])
+
+# Looks at the ladder from where a player would stand, sees the [E], grabs it and holds `key` until off.
+func _climb(what: String, l: Ladder, key: String, from: Vector3) -> void:
+	var stand := from
+	if from.is_equal_approx(l.base):
+		stand = l.base - l.face * 0.6
+	_player.global_position = stand + Vector3.UP * 0.05
+	_player.velocity = Vector3.ZERO
+	await _ticks(3)
+	var head := _player.get_node("Head") as Node3D
+	var eye := head.global_position
+	var aim := Vector3(l.base.x, clampf(eye.y - 0.4, l.base.y + 0.3, l.top_y + 0.5), l.base.z) + l.face * 0.3
+	var d := aim - eye
+	_player.rotation.y = atan2(-d.x, -d.z)
+	head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+	await _ticks(5)
+	_check(_player.aimed != null and _player.aimed.get_parent() == l, "%s: no [E] on the ladder from %s" % [what, stand])
+	head.rotation.x = 0.0
+	_player.call("start_climb", l)
+	Input.action_press(key)
+	for i in 600:
+		await physics_frame
+		if not _player.ladder_active:
+			break
+	Input.action_release(key)
+	_check(not _player.ladder_active, "%s: still on the ladder at %s" % [what, _player.global_position])
+	await _ticks(10)
+
+# The guard of the power station's round (guards.json "zaklady") walks all of it, and between the annex and the coal in
+# straight lines that nothing stands in (#1177: it led through the coal yard before).
+func _beat() -> void:
+	var cfg := GameData.load_data("depot6/guards")
+	var poi: Dictionary = (cfg["pois"] as Array).filter(func(p: Dictionary) -> bool: return p["id"] == "zaklady")[0]
+	var g := GuardPatrol.create({"id": "T", "route": poi["route"], "speed": 1.6}, cfg.get("tuning", {}))
+	g.drive_enabled = false
+	_b.add_child(g)
+	var n := g.route.size()
+	g.global_position = g.route[0].pos + Vector3.UP * 0.05
+	for i in 30:
+		await physics_frame
+	var space := _b.get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.35
+	cap.height = 1.7
+	for i in range(n - 3, n + 1):  # the legs through the passage
+		var a: Vector3 = g.route[i % n].pos
+		var b: Vector3 = g.route[(i + 1) % n].pos
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = cap
+		q.collision_mask = 1
+		var hard := 0
+		for k in ceili(a.distance_to(b) / 0.2) + 1:
+			q.transform = Transform3D(Basis(), a.move_toward(b, 0.2 * k) + Vector3.UP * 1.0)
+			hard += int(not space.intersect_shape(q, 1).is_empty())
+		_check(hard == 0, "the guard's way from %s to %s runs into something (%d spots)" % [a, b, hard])
+	var steps := 0
+	while steps < 60 * 400 and range(n).any(func(i: int) -> bool: return int(g.visits.get(i, 0)) < 1):
+		g.step(1.0 / 60.0)
+		steps += 1
+	print("guard's round 'zaklady': %d of %d points in %.0f s, stuck %d times" % [g.visits.size(), n, steps / 60.0, g.stuck_count])
+	_check(g.visits.size() == n, "the guard reaches %d of %d points of his round" % [g.visits.size(), n])
+	_check(g.stuck_count == 0, "the guard got stuck %d times on his round" % g.stuck_count)
+	g.queue_free()
 
 # Over the edge at a run, with the jump held or without: down you go.
 func _leap(what: String, from: Vector3, edge: Vector3) -> void:
