@@ -143,6 +143,7 @@ func _park(i: int) -> void:
 # way from the player to him, 0 = none).
 func _place(i: int, origin: Vector3, at: Vector3, yaw: float, torch: bool, wall := 0.0, size := Vector2(8, 5)) -> void:
 	var guard := _guards[i]
+	_brains[i]._sway_t = _rng.randf() * 4.0   # the brain rolls it unseeded: the same seed, the same layouts
 	guard.global_position = origin + at
 	guard.global_position.y = 0.0
 	guard.rotation.y = atan2(at.x, at.z) + yaw   # 0 = straight at the player
@@ -190,8 +191,9 @@ func _wipe() -> void:
 # The brains and dogs of `who` look and listen, twice (the second round is what a game in progress has).
 func _sense_all(who: Array, dogs: Array, players: Array) -> void:
 	for round_ in 2:
-		for i: int in who:
-			_brains[i]._sense(0.1, players)
+		for i in _guards.size():   # each guard and then his dog, as in the scene
+			if who.has(i):
+				_brains[i]._sense(0.1, players)
 			if dogs.has(i):
 				_dogs[i]._sense(0.2, players)
 
@@ -303,6 +305,7 @@ func _layout(number: int, players: Array, who: Array, dogs: Array) -> void:
 				_add(tag + " WIDOCZNOŚĆ calm, seen only by a torch")
 			_tally(tag, "eye open", t["sees"], h["eye"], detail)
 			_tally(tag, "eye flash", t["guard_hears"], h["flash"], detail)
+			_tally(tag, "dog ears", t["dog_hears"], h["dog"] in ["hear", "both"], detail)
 
 func _random(layouts: int, seed_: int) -> void:
 	_rng.seed = seed_
@@ -316,11 +319,11 @@ func _random(layouts: int, seed_: int) -> void:
 		var host := _random_guards(0, HOME)
 		var friend := _random_guards(3, AWAY)
 		await _layout(n, [["host", _me, _me], ["guest", _guest, _stand]], host[0] + friend[0], host[1] + friend[1])
-	print("%-6s %7s %7s %7s | %-14s %-14s %-14s %-14s" % ["", "checks", "heard", "seen", "HAŁAS", "WIDOCZNOŚĆ", "eye open", "eye flash"])
+	print("%-6s %7s %7s %7s | %-14s %-14s %-14s %-14s %-14s" % ["", "checks", "heard", "seen", "HAŁAS", "WIDOCZNOŚĆ", "eye open", "eye flash", "little dog"])
 	print("%-6s %7s %7s %7s | %s" % ["", "", "", "", "calm though somebody notices / false red"])
 	for tag: String in ["lone", "host", "guest"]:
 		var cells := []
-		for what: String in ["HAŁAS", "WIDOCZNOŚĆ", "eye open", "eye flash"]:
+		for what: String in ["HAŁAS", "WIDOCZNOŚĆ", "eye open", "eye flash", "dog ears"]:
 			var calm := int(_count.get("%s %s calm" % [tag, what], 0))
 			var false_ := int(_count.get("%s %s false" % [tag, what], 0))
 			cells.append("%-14s" % ("%d / %d" % [calm, false_]))
@@ -387,6 +390,7 @@ func _named() -> void:
 	h = await _fixed("the same, torch off", [[10.0, false, false, false]], _man("still", "concrete", 0.05, 0.0))
 	await _leaving()
 	await _dog_standing()
+	await _joint()
 
 # A guard who stops sensing takes only his own entry with him.
 func _leaving() -> void:
@@ -530,6 +534,26 @@ func _dog_standing() -> void:
 	_check((bar.get("_dogs") as Dictionary).is_empty(), "a place with no stealth still took a dog")
 	bar.set("_off", false)
 
+# A joint raid: the host is looked at, the guest is listened to by two dogs. Each HUD is about its own man.
+func _joint() -> void:
+	var host := _set_up([[8.0, false, true, false]])
+	var friend := _set_up([[14.0, true, false, true], [-16.0, false, false, true]], AWAY, 3)
+	await _ticks(2)
+	_wipe()
+	var quiet := _man("still", "concrete", 0.8, 0.0)
+	quiet["noise"] = 0.0
+	_numbers(_me, quiet)
+	_numbers(_guest, _man("walk", "metal", 0.02, 0.0))
+	_sense_all(host[0] + friend[0], host[1] + friend[1], [_me, _stand])
+	var mine := _hud(_me)
+	var his := _hud(_guest)
+	var t := _truth(_stand, friend[0], friend[1])
+	print("joint raid: host HAŁAS %s WIDOCZNOŚĆ %s, dog %s | guest HAŁAS %s WIDOCZNOŚĆ %s, dog %s (tick %.1f) | guest: %s" % [_red(mine["noise"]),
+		_red(mine["vis"]), mine["dog"], _red(his["noise"]), _red(his["vis"]), his["dog"], his["dog_tick"], "; ".join(t["each"])])
+	_check(mine["vis"] and mine["eye"] and not mine["noise"] and mine["dog"] == "none", "the host's HUD should be about the host: %s" % mine)
+	_check(t["dog_hears"] and not t["sees"] and his["noise"] and not his["vis"] and his["dog"] in ["hear", "both"],
+		"the guest's HUD should be about the guest: %s" % his)
+
 func _run() -> void:
 	var args := {"layouts": LAYOUTS, "seed": 1284}
 	for a: String in OS.get_cmdline_user_args():
@@ -540,11 +564,13 @@ func _run() -> void:
 		print("HUD ALL WATCHERS FAIL: timed out")
 		quit(1))
 	var t0 := Time.get_ticks_msec()
+	seed(args["seed"])   # the models roll their idle poses (and so their torches) on the global one
 	_build()
 	await _ticks(10)
 	await _named()
 	await _random(args["layouts"], args["seed"])
 	print("took %.0f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	_sync.free()
 	if _fails.is_empty():
 		print("HUD ALL WATCHERS OK")
 		quit(0)
