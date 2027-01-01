@@ -536,6 +536,9 @@ func _feed_eye() -> void:
 		# farther than eyeFeedRange only while he really hears you (a run on metal or glass carries 42-45 m, #1254)
 		if float(r["dist"]) <= float(cfg["eyeFeedRange"]) or float(r["hear"]) >= 1.0:
 			var th := Sense.thresholds_for(r["inputs"])
+			# past the full bar only while he really hears you: else he is out of reach and must not take the ticks from the next guard (#1254)
+			if th["noise"] != null and float(th["noise"]) > 100.0 and float(r["hear"]) < 1.0:
+				th["noise"] = null
 			if touch.has((r["player"] as Object).get_instance_id()):
 				th = {"noise": 1.0, "vis": 1.0}   # at arm's reach anything of you is enough: the bars go red (#1085)
 			if th["noise"] != null or th["vis"] != null:

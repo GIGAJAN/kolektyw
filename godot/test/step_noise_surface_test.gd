@@ -8,7 +8,9 @@
 #  4. a run on a loud floor (gravel, metal, glass) carries past a run on concrete; quiet floors, a full bag, hurt legs,
 #     a landing or a bump never pass a concrete run;
 #  5. the HUD says so: with the real guard and dog brains, a run heard from past 30 m (a threshold above 100) puts the tick
-#     at the bar's full end, turns the bar red and meets the eye's flash condition; on concrete there, no tick.
+#     at the bar's full end, turns the bar red and meets the eye's flash condition; on concrete there, no tick;
+#  6. a threshold past 100 counts only while that guard (or dog) hears you: a nearer guard behind a wall who cannot hear you
+#     does not take the ticks from a farther one in the open who can, and a dog that cannot hear past 100 draws no tick.
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -163,6 +165,113 @@ func _walk(at: Vector3, run := false) -> float:
 	Input.action_release("sprint")
 	return noise
 
+# A still wall between the player and a guard to his left.
+func _wall(x: float, z: float) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(0.3, 6, 24)
+	shape.shape = box
+	body.add_child(shape)
+	body.position = Vector3(x, 2, z)
+	_root.add_child(body)
+	return body
+
+# The player walks or runs; guard A is `a` metres to his left behind a wall (0 = no A), guard B `b` metres to his right in the
+# open. Both real brains tick every frame. Returns what the two bars and the eye got.
+func _two(floor_name: String, run: bool, a: float, b: float) -> Dictionary:
+	var eye: Node = _player.get_node("StealthEye")
+	var bar: Node = _player.get_node("NoiseBar")
+	var vis_bar: Node = _player.get_node("VisibilityBar")
+	_map.floor_name = floor_name
+	_player.global_position = LANE
+	_player.velocity = Vector3.ZERO
+	_player.set("_stamina", 1.0)
+	await _ticks(30)
+	eye.call("set_tick", {})
+	if eye.has_meta("tick_claim"):
+		eye.remove_meta("tick_claim")
+	Input.action_press("move_forward")
+	if run:
+		Input.action_press("sprint")
+	await _ticks(45)
+	var p := _player.global_position
+	var guards := []   # [guard, brain, metres to the side]
+	var wall: StaticBody3D = null
+	if a > 0.0:
+		wall = _wall(p.x - a + 2.0, p.z)
+		guards.append([_new_guard(Vector3(p.x - a, 0.0, p.z)), _brain, -a])
+	guards.append([_new_guard(Vector3(p.x + b, 0.0, p.z)), _brain, b])
+	await _ticks(2)
+	for i in 24:
+		var here := _player.global_position
+		for g: Array in guards:
+			(g[0] as Node3D).global_position = Vector3(here.x + float(g[2]), 0.0, here.z)
+		if wall != null:
+			wall.global_position.z = here.z
+		for g: Array in guards:
+			(g[1] as GuardBrain).tick(1.0 / 60.0, [_player])
+		await _ticks(1)
+	var t: Dictionary = eye.get("tick")
+	var out := {"tick": float(bar.get("guard_tick")), "red": bool(bar.call("over_a_tick")), "vis": float(t.get("vis", -1.0)),
+		"vis_bar": float(vis_bar.get("guard_tick")), "hear": []}
+	for g: Array in guards:
+		out["hear"].append(float((g[1] as GuardBrain)._perceive_player(_player)["hear"]))
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	for g: Array in guards:
+		(g[0] as Node).free()
+	if wall != null:
+		wall.free()
+	eye.call("set_tick", {})
+	if eye.has_meta("tick_claim"):
+		eye.remove_meta("tick_claim")
+	return out
+
+# [floor, run, A metres, B metres, B's noise tick, B's visibility tick (0 = not pinned)]: A nearer behind the wall must change nothing.
+func _check_two() -> bool:
+	var bad := []
+	for row: Array in [["concrete", true, 13.0, 25.0, 83.3, 50.0], ["concrete", false, 12.0, 13.0, 43.3, 0.0],
+			["gravel", true, 15.0, 25.0, 83.3, 0.0]]:
+		var alone := await _two(row[0], row[1], 0.0, row[3])
+		var both := await _two(row[0], row[1], row[2], row[3])
+		var what := "%s %s, A %.0f m behind a wall, B %.0f m open" % [row[0], "run" if row[1] else "walk", row[2], row[3]]
+		print("TWO %s: tick %.1f red %s vis %.1f (WIDOCZNOSC %.1f) | B alone: tick %.1f red %s vis %.1f | hear A %.2f B %.2f" %
+			[what, both["tick"], both["red"], both["vis"], both["vis_bar"], alone["tick"], alone["red"], alone["vis"], both["hear"][0], both["hear"][1]])
+		if float(both["hear"][0]) >= 1.0 or float(both["hear"][1]) < 1.0:
+			_fail("%s: A should not hear and B should (%s)" % [what, both["hear"]])
+			return false
+		if absf(float(both["tick"]) - float(row[4])) > 1.0 or not bool(both["red"]):
+			bad.append("%s: noise tick %.1f red %s (want %.1f, red)" % [what, both["tick"], both["red"], row[4]])
+		if absf(float(both["vis"]) - float(alone["vis"])) > 1.0 or absf(float(both["vis_bar"]) - float(alone["vis_bar"])) > 1.0 \
+				or (float(row[5]) > 0.0 and absf(float(both["vis_bar"]) - float(row[5])) > 1.0):
+			bad.append("%s: visibility tick %.1f, bar %.1f (B alone %.1f)" % [what, both["vis"], both["vis_bar"], alone["vis"]])
+	# A threshold past 100 of somebody who does not hear you: no tick, though your floor could carry that far.
+	var quiet := await _two("gravel", false, 0.0, 35.0)
+	print("TWO gravel walk, guard 35 m who does not hear: tick %.1f red %s hear %.2f" % [quiet["tick"], quiet["red"], quiet["hear"][0]])
+	if float(quiet["tick"]) >= 0.0:
+		bad.append("gravel walk, a guard at 35 m does not hear you: noise tick %.1f (want none)" % quiet["tick"])
+	var bar: Node = _player.get_node("NoiseBar")
+	_map.floor_name = "gravel"
+	var noise := await _walk(LANE)
+	var guard := _new_guard(Vector3(_player.global_position.x - 38.0, 0.0, _player.global_position.z))
+	await _ticks(1)
+	var r: Dictionary = _dog.perceive(_player, true)
+	_dog._feed_bar(bar, r, true)
+	await _ticks(1)
+	print("TWO gravel walk, dog %.0f m that does not hear: need %.1f, noise %.2f, tick %.1f" % [r["dist"], r["need"], noise, bar.get("dog_tick")])
+	if bool(r["hear"]) or float(r["need"]) <= 100.0:
+		_fail("the far dog should not hear and need more than 100: need %.1f" % r["need"])
+		return false
+	if float(bar.get("dog_tick")) >= 0.0:
+		bad.append("gravel walk, a dog that does not hear needs %.1f: tick %.1f (want none)" % [r["need"], bar.get("dog_tick")])
+	bar.call("clear_dog", _dog.get_instance_id())
+	guard.free()
+	if not bad.is_empty():
+		_fail("; ".join(bad))
+		return false
+	return true
+
 # The farthest (m, on the ground) at which `who` still hears a step of `noise`, asked of its brain.
 func _reach(who: Node3D, noise: float) -> float:
 	var p := Heard.new()
@@ -260,5 +369,8 @@ func _run() -> void:
 		return _fail("the eye's rims should flash: noise 125 against the guard's 116.7")
 	if _eye_flashes(1.0):
 		return _fail("the eye's rims must not flash at noise 100 against 116.7")
+	(_dog.get_parent() as Node).free()
+	if not await _check_two():
+		return
 	print("STEP NOISE SURFACE OK")
 	quit(0)

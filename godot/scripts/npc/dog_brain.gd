@@ -565,13 +565,17 @@ func leave_alone(p: Node, seconds: float) -> void:
 
 # Tells a player's noise bar where this dog's ears are (the noise level it needs to hear you from here) and what it finds of you now.
 func _feed_bar(bar: Node, r: Dictionary, listening: bool) -> void:
-	if float(r["dist"]) > float(cfg["hudRange"]) and not bool(r["hear"]):
+	var hears := listening and bool(r["hear"])
+	if float(r["dist"]) > float(cfg["hudRange"]) and not hears:
 		bar.call("clear_dog", get_instance_id())
 		return
+	var need := float(r["need"])
+	if need > 100.0 and not hears:
+		need = Steps.noise_limit() + 1.0   # past the full bar only while it really hears you, as for the guard (#1254)
 	bar.call("set_dog", get_instance_id(), float(r["dist"]), {
-		"noise": minf(Steps.noise_limit() + 1.0, float(r["need"])),
+		"noise": minf(Steps.noise_limit() + 1.0, need),
 		"smell": listening and bool(r["smell"]),
-		"hear": listening and bool(r["hear"]),
+		"hear": hears,
 	})
 
 ## How far the dog smells you in the open right now, by how you carry yourself (data/dog.json "smell"): running or sliding is the
