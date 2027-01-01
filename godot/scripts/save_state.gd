@@ -32,6 +32,7 @@ func _fresh_state() -> Dictionary:
 		"minutes": 1080,  # data/time.json startMinutes
 		"worldSeed": randi() % 1000000000,
 		"heat": 0,
+		"raidOn": "",  # the place of the raid in progress; still set at launch = the game was closed mid-raid (raid_run.gd, #1207)
 		"summons": false,
 		"policeDue": false,  # set at midnight while Heat is still >= raidHeat; the cellar plays the raid (heat_logic.gd)
 		"karma": {"value": 0.0, "lids": 0, "news": "", "last": ""},  # stolen manhole lids (karma_logic.gd, #1128)

@@ -64,6 +64,29 @@ static func lose_share(gs: Node, share: float) -> Array:
 		lost.append(gs.bag_remove_at(randi() % bag.size()))
 	return lost
 
+# "Świt. Musiałeś uciekać. Zgubiłeś po drodze: ..." after a raid that went wrong.
+static func lost_text(head: String, lost: Array) -> String:
+	return "%s. Na szczęście nic nie niosłeś." % head if lost.is_empty() \
+		else "%s. Zgubiłeś po drodze: %s" % [head, names_text(lost)]
+
+# The save remembers that a raid is on ("" = none), so closing the game is not a free way out (#1207). Not for a guest:
+# his unfinished haul is gone anyway (#1038), and what he wrote here would be sent into the host's save.
+static func mark_raid(gs: Node, place: String) -> void:
+	if not gs.net_guest:
+		gs.state["raidOn"] = place
+
+# At launch (places.gd): a raid still marked means the game was closed in the middle of it. It costs what the dawn
+# costs, once. Returns the note to show, "" when there was no raid.
+static func settle_quit(gs: Node) -> String:
+	var place := String(gs.state["raidOn"])
+	if place == "":
+		return ""
+	var lost := lose_share(gs, float(GameData.load_data("raid")["RAID"]["failDropShare"]))
+	mark_raid(gs, "")
+	RadioKnows.record(gs, place, gs.state["bag"])
+	gs.save_game()
+	return lost_text("Wyszedłeś w środku wyprawy", lost)
+
 # "2× Medal, Przedłużacz" in the order the pieces were first lost.
 static func names_text(ids: Array) -> String:
 	var items: Dictionary = GameData.load_data("items")["ITEMS"]
@@ -104,6 +127,8 @@ func _ready() -> void:
 	_dawn_warned = false
 	_update_edge()
 	running = true
+	mark_raid(_gs, place_id)
+	_gs.save_game()  # at once: a game that is killed never gets to save on the way out
 	watch = RaidWatch.new()
 	watch.name = "RaidWatch"
 	watch.run = self
@@ -177,9 +202,7 @@ func time_up(reason := "time") -> void:
 	_end_cart(false)
 	var lost := lose_share(_gs, float(GameData.load_data("raid")["RAID"]["failDropShare"]))
 	var head := "Świt. Musiałeś uciekać" if reason == "dawn" else "Czas minął"
-	var text := "%s. Na szczęście nic nie niosłeś." % head if lost.is_empty() \
-		else "%s. Zgubiłeś po drodze: %s" % [head, names_text(lost)]
-	_set_pending_note(text)
+	_set_pending_note(lost_text(head, lost))
 	if places != null and not _net_finish("time"):
 		places.go_home()
 
@@ -242,6 +265,7 @@ func knocked_out(player: Node3D) -> void:
 	running = false
 	_lose_cart()
 	var lost := _leave_behind(player)
+	mark_raid(_gs, "")  # paid here: quitting during the fade must not cost a second share
 	_gs.state["place"] = PlacesScript.home_id  # quitting during the fade must not put you back in the raid
 	_gs.save_game()
 	Knockout.play(player, lost, func(note: String) -> bool:
@@ -280,6 +304,8 @@ func _leave_behind(player: Node3D) -> Array:
 func _net_finish(outcome: String) -> bool:
 	# Every ending passes here, after its losses: the bag is what really came home (the radio may name it, #1134).
 	RadioKnows.record(_gs, place_id, _gs.state["bag"])
+	mark_raid(_gs, "")
+	_gs.save_game()
 	var net := get_node_or_null("/root/Net")
 	return net != null and net.online and net.raid.finish(outcome, remaining)
 

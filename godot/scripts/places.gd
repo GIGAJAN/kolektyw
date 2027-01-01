@@ -148,6 +148,9 @@ func _start() -> void:
 	await get_tree().process_frame
 	var gs := get_node("/root/GameState")
 	if autostart and gs.load_game():
+		var note: String = load("res://scripts/raid_run.gd").settle_quit(gs)  # closed mid-raid (#1207)
+		if note != "":
+			pending_note = note
 		var saved := str(gs.state["place"])
 		if PLACES.has(saved):
 			await go(saved, "", false)
