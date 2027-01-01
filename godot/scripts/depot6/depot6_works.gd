@@ -184,6 +184,8 @@ static func _outer_wall(z: Depot6Zone, b: Dictionary, w: Dictionary, d: Dictiona
 # The boxes of a wall by height, [[along, across, height], ...]: usually one. A shape that begins over a lower house (skins "from") leaves
 # the whole wall below it, and the walls round its corners change there too. The same behind a lower house (skins "cover").
 static func _seen(b: Dictionary, w: Dictionary, cfg: Dictionary) -> Array:
+	if b["id"] == "sklad2":  # two lower houses against one wall (#1272)
+		return Depot6Magazyn.seen(b, w, cfg)
 	var ys: Array[float] = [float(w["y"][0]), float(w["y"][1])]
 	for o: Dictionary in b["walls"]:
 		var from := Depot6Skins.from(b["id"], cfg, o["side"], o["c"], _mid(o))
