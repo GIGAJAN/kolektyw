@@ -515,8 +515,11 @@ class Works(Sides):
             self.solid((a, y1 - 0.2, 0.0), (b, y1, 0.05))
 
     def belt(self):
-        """The band between the piers, broken off here and there; it stops at windows, beams and pipes."""
+        """The band between the piers; it stops at windows, beams and pipes. look "belt_gaps": the share of its weak spots where a stretch of
+        bricks is gone; default none (from below they read as black holes): there the damp still runs down. What the share decides is drawn
+        apart from the wall's own numbers, which stay the same with and without it: nothing else on the wall moves."""
         r, (y0, y1), P = self.r, self.look["belt"], self.place
+        share, lot = self.look.get("belt_gaps", 0), np.random.default_rng([*self.SEED, 517])
         if y0 < self.foot:
             return
         piers = sorted(self.piers)
@@ -534,7 +537,10 @@ class Works(Sides):
                 holes.append((u, u + r.uniform(0.25, 0.7)))
                 P.runs.append((sum(holes[-1]) / 2, y0, r.uniform(2.5, 4.8), 0.22, 1.0))
                 u = holes[-1][1] + r.uniform(1.4, 3.2)
-            self.band(a, b, y0, y1, y0 + 0.12, holes, [(p + 0.08, q - 0.08) for p, q in holes if r.random() < 0.6], (0.05, 0.1), hidden=[*ends, *(v for x, h in piers[1:-1] for v in (x - h, x + h))])
+            deep = [r.random() < 0.6 for _ in holes]                # gone in the lower course too
+            gone = [(q, d) for q, d in zip(holes, deep) if lot.random() < share]
+            self.band(a, b, y0, y1, y0 + 0.12, [q for q, _ in gone], [(p + 0.08, q - 0.08) for (p, q), d in gone if d], (0.05, 0.1), hidden=[*ends, *(v for x, h in piers[1:-1] for v in (x - h, x + h))])
+            r.uniform(size=len(holes) - len(gone))                 # band() draws once per piece: as many as with every gap
 
     def cast_belt(self, y0, y1, d):
         """A plain cast concrete belt along the whole wall, whole from end to end (a gap looks like a black hole from below). Round a corner

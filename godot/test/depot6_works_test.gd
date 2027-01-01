@@ -98,6 +98,7 @@ func _skinned_wall(b: Dictionary, w: Dictionary) -> void:
 		shapes += z.shapes.filter(func(p: Dictionary) -> bool: return String(p["set"]).begins_with(name_of)).size()
 	_check(shapes == 1, "%s: %d shapes stand there" % [what, shapes])
 	_relief(b, w, cfg, name_of)
+	_whole_courses(b, w, name_of)
 	var space := _b.get_world_3d().direct_space_state
 	var along_z := Depot6Works.axis_of(w) == "z"
 	var into := 1.0 if w["side"] in ["W", "S"] else -1.0
@@ -206,13 +207,97 @@ func _relief(b: Dictionary, w: Dictionary, cfg: Dictionary, set_name: String) ->
 	var mid := Vector2((cover[0] + cover[1]) / 2.0, (cover[2] + cover[3]) / 2.0)
 	_check(Depot6Works._seen(b, w, cfg).any(func(q: Array) -> bool: return q[0].x < mid.x and q[0].y > mid.x and q[2].x < mid.y and q[2].y > mid.y and q[1].is_equal_approx(Depot6Works.faces(w))), "%s: the wall behind the lower house is not whole" % what)
 
-# Every corner of one baked set as it stands on the map.
-func _points(set_name: String) -> PackedVector3Array:
+# A stretch of bricks gone from a belt or a cornice is a black box from below: their courses run whole from pier to pier, window to window,
+# unless the wall asks for gaps (belt_gaps, cornice_gaps in works_looks.json). Every 2 cm something must stand out there as far as the course does.
+func _whole_courses(b: Dictionary, w: Dictionary, set_name: String) -> void:
+	var what := "%s %s" % [b["id"], w["side"]]
+	var looks: Dictionary = GameData.load_data("depot6/works_looks")[b["id"]]
+	var look := looks.duplicate()
+	look.merge((looks["walls"] as Dictionary).get(w["side"], {}), true)
+	var along_z := Depot6Works.axis_of(w) == "z"
+	var out := 1.0 if w["side"] in ["N", "E"] else -1.0
+	var lo := float(w["a"][0])
+	var hi := float(w["a"][1])
+	var piers := []   # [from, to] along the wall
+	if look["piers"] != null:
+		if (look["piers"] as Dictionary).has("at"):
+			for q: Array in look["piers"]["at"]:
+				piers.append([float(q[0]) - float(q[1]), float(q[0]) + float(q[1])])
+		else:
+			piers = [[lo, lo + 0.65], [hi - 0.65, hi]]
+	var courses := []   # [what, height, how far out at least, where it may stop]
+	var belt: Variant = look.get("belt")
+	if belt != null and float(belt[0]) >= float(look.get("from", 0.0)) and float(look.get("belt_gaps", 0.0)) == 0.0:
+		var stops := piers.duplicate()
+		var holes: Array = (w.get("windows", []) as Array).map(Depot6Works.window_hole) + (w.get("free", []) as Array)
+		for o: Dictionary in w.get("openings", []):
+			var h := Depot6Works.hole_of(o)
+			holes.append([h[0], h[1], h[2], float(h[3]) + 0.42])   # with the beam over it
+		for c: Array in GameData.load_data("depot6/works_walks")["collars"]:
+			var near: Array = c.slice(0, 2) if along_z else c.slice(4, 6)
+			if minf(absf(near[0] - float(w["c"])), absf(near[1] - float(w["c"]))) < 0.02:
+				holes.append([c[4], c[5], c[2], c[3]] if along_z else [c[0], c[1], c[2], c[3]])
+		if look.has("cover"):
+			holes.append(look["cover"])
+		for h: Array in holes:
+			if float(h[2]) - 0.15 < float(belt[1]) and float(h[3]) + 0.05 > float(belt[0]):
+				stops.append([h[0], h[1]])
+		courses.append(["belt, lower course", float(belt[0]) + 0.06, 0.05, stops])
+		courses.append(["belt, upper course", (float(belt[0]) + 0.12 + float(belt[1])) / 2.0, 0.1, stops])
+	if float(look.get("cornice_gaps", 0.0)) == 0.0:
+		for q: Array in look.get("cornice", []):
+			courses.append(["cornice, %.2f m under the top" % q[0], float(w["y"][1]) - (float(q[0]) + float(q[1])) / 2.0, float(q[2]), piers if float(q[2]) < 0.25 else []])
+	if courses.is_empty():
+		return
+	var pts := _points(set_name, true)
+	for c: Array in courses:
+		var bars := []   # [from, to] of every triangle that faces out there, cut at this height
+		for k in range(0, pts.size() - 2, 3):
+			var t := [pts[k], pts[k + 1], pts[k + 2]]
+			if t.any(func(v: Vector3) -> bool: return ((v.x if along_z else v.z) - float(w["c"])) * out < float(c[2]) - 0.01):
+				continue
+			var cut := []
+			for i in 3:
+				var p: Vector3 = t[i]
+				var q: Vector3 = t[(i + 1) % 3]
+				if (p.y > c[1]) != (q.y > c[1]):
+					var m := p.lerp(q, (float(c[1]) - p.y) / (q.y - p.y))
+					cut.append(m.z if along_z else m.x)
+			if cut.size() == 2:
+				bars.append([minf(cut[0], cut[1]), maxf(cut[0], cut[1])])
+		var stops: Array = c[3].duplicate()
+		stops.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
+		stops.append([hi, hi])
+		var x := lo
+		var gone := []   # [from, to] of every gap
+		var asked := 0
+		for s: Array in stops:
+			if float(s[0]) - x > 0.35:   # the builder leaves out what is shorter than 0.3 m
+				var a := x + 0.03
+				while a < float(s[0]) - 0.03:
+					asked += 1
+					if not bars.any(func(q: Array) -> bool: return a > q[0] - 0.002 and a < q[1] + 0.002):
+						if gone.is_empty() or a - float(gone[-1][1]) > 0.03:
+							gone.append([a, a])
+						gone[-1][1] = a
+					a += 0.02
+			x = maxf(x, float(s[1]))
+		print("%s: %s: %d gaps at %d points %s" % [what, c[0], gone.size(), asked, gone.map(func(q: Array) -> String: return "%.2f..%.2f" % q)])
+		_check(asked > 50, "%s: %s: only %d points asked" % [what, c[0], asked])
+		_check(gone.is_empty(), "%s: %s has %d gaps, like black boxes from below" % [what, c[0], gone.size()])
+
+# Every corner of one baked set as it stands on the map; tris = three in a row for each triangle.
+func _points(set_name: String, tris: bool = false) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	for z: Depot6Zone in _b.zones.values():
 		for p: Dictionary in z.shapes:
 			if p["set"] == set_name:
-				out.append_array(Transform3D(Basis(Vector3.UP, p["yaw"]), p["pos"]) * (p["layer"]["pos"] as PackedVector3Array))
+				var at := Transform3D(Basis(Vector3.UP, p["yaw"]), p["pos"]) * (p["layer"]["pos"] as PackedVector3Array)
+				if not tris:
+					out.append_array(at)
+					continue
+				for i: int in p["layer"]["idx"]:
+					out.append(at[i])
 	return out
 
 func _hard(at: Vector3) -> bool:
