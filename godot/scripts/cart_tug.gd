@@ -312,8 +312,8 @@ func find(body: CharacterBody3D, sliced := false) -> Array:
 # May the cart and the one who holds it be jerked from where they are to `to`, `heading`, him to `spot`? Swept along the
 # straight line: thin rays at one height jumped kerbs, low walls and railings, and friends are not in the cart's MASK.
 #  - the floor, on three lines across the cart and one under him: never higher than `top` (what is already under the
-#    cart), and beyond the ground the cart stands over now never up again once it has gone down (a kerb as high as the
-#    pallet it sits on);
+#    cart), and nothing that stands up again from lower ground unless it reaches under the cart (so a kerb as high as
+#    the pallet it sits on is not crossed, and the pallet itself is);
 #  - the box's footprint from just above `top` to its own top, and his capsule lifted to just above `top`: they touch
 #    nothing (pipe rails, fences, friends).
 func _way_open(body: CharacterBody3D, to: Vector3, heading: float, spot: Vector3, top: float) -> bool:
@@ -365,6 +365,8 @@ func _no_rise(body: CharacterBody3D, a: Vector3, b: Vector3, yaw: float, turn: f
 	var n := maxi(1, ceili(Vector2(b.x - a.x, b.z - a.z).length() / FLOOR_EVERY))
 	for x: float in across:
 		var low := INF
+		var raised := false   # on something that stands up from lower ground passed on the way
+		var ours := false     # ... and it reaches under the cart where that is now
 		for i in n + 1:
 			var s := float(i) / n
 			var p := a.lerp(b, s) + Basis(Vector3.UP, yaw + turn * s) * Vector3(x, 0.0, 0.0)
@@ -374,8 +376,14 @@ func _no_rise(body: CharacterBody3D, a: Vector3, b: Vector3, yaw: float, turn: f
 			low = minf(low, y)
 			if y > low + step:
 				var in_cart := here * p
-				if absf(in_cart.x - box_at.x) > half.x or absf(in_cart.z - box_at.z) > half.z:
+				ours = (raised and ours) or (absf(in_cart.x - box_at.x) <= half.x and absf(in_cart.z - box_at.z) <= half.z)
+				raised = true
+			elif raised:
+				if not ours:
 					return false
+				raised = false
+		if raised and not ours:
+			return false
 	return true
 
 # freeM straight on, nose or handle first, looked at every RUN_STEP: the cart's ordinary floor, its box free, nothing
