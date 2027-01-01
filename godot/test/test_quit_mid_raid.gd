@@ -23,6 +23,7 @@ func _initialize() -> void:
 	_places = root.get_node("Places")
 	_places.autostart = false
 	_gs = root.get_node("GameState")
+	RaidRun.as_player = true  # this script is a tool too, but (a)-(g) act as the player
 	_run()
 
 func _process(_delta: float) -> bool:
@@ -282,6 +283,31 @@ func _run() -> void:
 	if _bag_size() != kept or String(_places.last_note).begins_with(NOTE):
 		return _fail("launch after the room: bag %d, note '%s'" % [_bag_size(), _places.last_note])
 	print("OK (g): to the menu and join: bag %d -> %d once, later launch loses nothing" % [BAG.size(), _bag_size()])
+
+	# (h) a tool with autostart on loads the real save, starts a raid scene as menu_shot.gd does and just quits.
+	RaidRun.as_player = false
+	_new_game()
+	_gs.state["money"] = 999
+	_fill_bag()
+	_gs.save_game()
+	await _drop_scene()
+	_gs.reset_state()  # a new process
+	_places.current = "plots"
+	_places.autostart = true
+	await _places._start()
+	await _frames(10)  # home finishes building first, as in the tool
+	if not _gs.owns_file or not RaidRun.tool_run():
+		return _fail("(h) setup: save loaded %s, tool run %s" % [_gs.owns_file, RaidRun.tool_run()])
+	_places.current = "carpark"
+	change_scene_to_file("res://scenes/places/carpark.tscn")
+	await _frames(5)
+	if current_scene == null or current_scene.get_node_or_null("RaidRun") == null:
+		return _fail("(h) no raid started")
+	_gs.save_game()  # any later save of the tool (a pickup, a setting) must not carry the mark either
+	var left := _disk()
+	if String(left["raidOn"]) != "" or (left["bag"] as Array).size() != BAG.size() or int(left["money"]) != 999:
+		return _fail("(h) tool run left raidOn '%s', bag %d, money %d" % [left["raidOn"], (left["bag"] as Array).size(), int(left["money"])])
+	print("OK (h): tool run in a raid scene: raidOn '', bag %d, money %d" % [(left["bag"] as Array).size(), int(left["money"])])
 
 	_done = true
 	print("QUIT MID RAID OK")

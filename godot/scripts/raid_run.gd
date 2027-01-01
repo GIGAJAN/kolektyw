@@ -69,12 +69,19 @@ static func lost_text(head: String, lost: Array) -> String:
 	return "%s. Na szczęście nic nie niosłeś." % head if lost.is_empty() \
 		else "%s. Zgubiłeś po drodze: %s" % [head, names_text(lost)]
 
+static var as_player := false  # only the quit test: a script that plays the part of a real player
+
+# Every tool and test is a script run with -s, which makes it the main loop itself; the game's main loop has no script.
+static func tool_run() -> bool:
+	return not as_player and Engine.get_main_loop().get_script() != null
+
 # The save remembers that a raid is on ("" = none), so closing the game is not a free way out (#1207). Not for a guest:
 # his unfinished haul is gone anyway (#1038), and what he wrote here would be sent into the host's save.
-# Saved at once (a killed game gets no chance to later), but never over a save that was not loaded: tools and samples
-# start a raid scene with a fresh state.
+# A tool run marks nothing, so no later save of it can carry the mark into the player's file.
+# Saved at once (a killed game gets no chance to later), but never over a save that was not loaded: a sample started
+# from the editor has a fresh state.
 static func mark_raid(gs: Node, place: String) -> void:
-	if gs.net_guest:
+	if gs.net_guest or (place != "" and tool_run()):
 		return
 	gs.state["raidOn"] = place
 	if gs.owns_file or not gs.has_save():
