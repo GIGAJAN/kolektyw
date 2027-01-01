@@ -178,7 +178,7 @@ static func _outer_wall(z: Depot6Zone, b: Dictionary, w: Dictionary, d: Dictiona
 		if o["kind"] == "door":
 			_gap(info, axis, h, c, o)
 		elif o["kind"] == "gate":
-			Depot6WorksGates.leaves(z, axis, 1.0 if w["side"] in ["E", "N"] else -1.0, float(w["c"]), h, o, _col(d, "steel"))
+			Depot6WorksGates.leaves(z, axis, 1.0 if w["side"] in ["E", "N"] else -1.0, float(w["c"]), h, o, _col(d, "steel"), Depot6WorksGates.look(b["id"]))
 			info["gates"].append({"id": b["id"], "side": w["side"], "at": o["at"], "y": o["y"], "state": o["state"]})
 
 # The boxes of a wall by height, [[along, across, height], ...]: usually one. A shape that begins over a lower house (skins "from") leaves
