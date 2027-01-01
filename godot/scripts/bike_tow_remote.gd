@@ -9,9 +9,7 @@
 extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
-const HANDLE_Z := 1.1     # scrap_cart.gd: the drawbar, axle to hook
-const AGREED := 0.05      # metres: a correction stops once the two drawbars are this close
-const STILL_AFTER := 0.2  # seconds of standing still before the picture closes onto the body
+const HANDLE_Z := preload("res://scripts/cart_dims.gd").HANDLE_Z
 
 var tow: RefCounted       # bike_tow.gd
 var drawing := false
@@ -41,11 +39,11 @@ func _process(delta: float) -> void:
 	dir = dir.normalized() if dir.length() > 0.0001 else told
 	var apart := (told - dir).length() * HANDLE_Z
 	_apart_for = _apart_for + delta if apart > float(cfg["cartCorrectM"]) else 0.0
-	_closing = _apart_for > float(cfg["cartCorrectS"]) or (_closing and apart > AGREED)
+	_closing = _apart_for > float(cfg["cartCorrectS"]) or (_closing and apart > float(cfg["cartAgreedM"]))
 	var speed := float(remote.get("speed"))
 	_still_for = _still_for + delta if absf(speed) < float(cfg["stillSpeed"]) else 0.0
 	var k := 1.0 - exp(-float(cart.get("cfg")["netSmooth"]) * delta)
-	if _still_for > STILL_AFTER:
+	if _still_for > float(cfg["cartStillAfterS"]):
 		_at = _at.lerp(cart.global_position, k)
 		_yaw = lerp_angle(_yaw, cart.rotation.y, k)
 	else:

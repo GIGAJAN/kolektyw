@@ -63,7 +63,7 @@ const Bubble := preload("res://scripts/npc/guard_bubble.gd")
 const STAND_IN_GROUP := "guard_stand_in"   # a friend in a joint raid, as the host's guards sense him
 const HEARERS_GROUP := "guard_hearers"     # told of a line or a bark, to pass it on to the friends (net_guards.gd)
 const TOUCH_STATES := ["patrol", "suspicious", "check", "search", "return", "join"]
-const TICK_CLAIM := &"tick_claim"          # on a player's eye: [brain id, his distance, his age (s of game time)] of who set the tick
+const HudTicks := preload("res://scripts/npc/hud_ticks.gd")
 
 signal state_changed(old_state: String, new_state: String)
 signal caught(player: Node)
@@ -105,6 +105,7 @@ static var _key_frame := -1        # so that one F11 press toggles once, not onc
 var _players: Array = []
 var _players_t := 0.0
 var _results: Array = []
+var _fed := {}                  # eye instance id -> true: the HUDs that hold my ticks
 var _sense_acc := 0.0
 var _sway_t := randf() * 4.0
 var _state_t := 0.0
@@ -254,6 +255,7 @@ func _sense(sdt: float, players: Array) -> void:
 	_results.clear()
 	best = {}
 	if age < float(cfg["arrivalGrace"]) or state == "caught" or state == "stagger":
+		_drop_eye_ticks()
 		spot = 0.0
 		hear = 0.0
 		return
@@ -524,33 +526,33 @@ func _cuffed_near(pos: Vector3) -> int:
 			return id
 	return 0
 
-# The little tick on a player's eye HUD: the nearest guard that matters tells it where his threshold is. Each eye keeps its own
-# claim, so the local player and every friend's stand-in have their own "nearest guard" (#914).
+# The little ticks on a player's HUD: every guard who matters keeps his own entry on that player's eye and the eye shows the
+# lowest of each figure (hud_ticks.gd, #1284). Who is no longer fed (peace, gone, out of reach) loses only this guard's entry.
 func _feed_eye() -> void:
+	var now := {}
 	for r in _results:
 		var eye := (r["player"] as Node).get_node_or_null("StealthEye")
 		if eye == null or not eye.has_method("set_tick"):
 			continue
-		var me := get_instance_id()
-		var claim: Array = eye.get_meta(TICK_CLAIM, [0, INF, 0.0])
-		if float(r["dist"]) <= float(cfg["eyeFeedRange"]):
-			var th := Sense.thresholds_for(r["inputs"])
-			if touch.has((r["player"] as Object).get_instance_id()):
-				th = {"noise": 1.0, "vis": 1.0}   # at arm's reach anything of you is enough: the bars go red (#1085)
-			if th["noise"] != null or th["vis"] != null:
-				if claim[0] == me or not is_instance_id_valid(claim[0]) or _claim_stale(claim) or float(r["dist"]) <= float(claim[1]):
-					eye.call("set_tick", {"vis": 101.0 if th["vis"] == null else float(th["vis"]), "noise": 101.0 if th["noise"] == null else float(th["noise"])})
-					eye.set_meta(TICK_CLAIM, [me, float(r["dist"]), age])
-				continue
-		if claim[0] == me:
-			eye.call("set_tick", {})
-			eye.remove_meta(TICK_CLAIM)
-
-# Whether the guard holding the tick has let it lie too long. Counted in HIS game time (#994): by the computer's clock a
-# stalled frame or a pause let a farther guard take it over.
-func _claim_stale(claim: Array) -> bool:
-	var holder := instance_from_id(claim[0]) as GuardBrain
-	return holder.age - float(claim[2]) > float(cfg["eyeClaimSeconds"]) + 0.0001   # the margin: 24 frames of 1/60 s are not quite 0.4
+		# farther than eyeFeedRange only while he really hears you (a run on metal or glass carries 42-45 m, #1254) or sees you
+		if float(r["dist"]) > float(cfg["eyeFeedRange"]) and float(r["hear"]) < 1.0 and float(r["sight"]) < 1.0:
+			continue
+		var th := Sense.thresholds_for(r["inputs"])
+		# past the full bar only while he really hears you: else he is out of reach (#1254)
+		if th["noise"] != null and float(th["noise"]) > 100.0 and float(r["hear"]) < 1.0:
+			th["noise"] = null
+		if th["vis"] != null:
+			th["vis"] = HudTicks.vis_on_bar(float(th["vis"]), r["inputs"])
+		if touch.has((r["player"] as Object).get_instance_id()):
+			th = {"noise": 1.0, "vis": 1.0}   # at arm's reach anything of you is enough: the bars go red (#1085)
+		if th["noise"] == null and th["vis"] == null:
+			continue
+		now[eye.get_instance_id()] = true
+		HudTicks.put(eye, self, HudTicks.NO_VIS if th["vis"] == null else float(th["vis"]), HudTicks.NO_NOISE if th["noise"] == null else float(th["noise"]))
+	for id: int in _fed.keys():
+		if not now.has(id):
+			_drop_eye_id(id)
+	_fed = now
 
 # ---- the states ----------------------------------------------------------------------------------------------
 
@@ -906,8 +908,7 @@ func stagger(thrown_from: Vector3, thrower: Object = null) -> bool:
 	_stagger_wait = float(stagger_cfg["againAfter"])
 	_thrown_from = thrown_from
 	_about = thrower
-	for r in _results:   # he notices nobody now: his tick leaves the player's HUD
-		_drop_eye_tick(r["player"] as Node)
+	_drop_eye_ticks()   # he notices nobody now
 	_results.clear()
 	best = {}
 	spot = 0.0
@@ -1022,14 +1023,27 @@ func leave_alone(p: Node, seconds: float) -> void:
 		_go_back(false)
 	_drop_eye_tick(p)
 
-# Takes this guard's tick off `p`'s eye HUD, if it is his.
+# Takes this guard's ticks off `p`'s HUD.
 func _drop_eye_tick(p: Node) -> void:
 	if p == null or not is_instance_valid(p):
 		return
 	var eye := p.get_node_or_null("StealthEye")
-	if eye != null and eye.has_method("set_tick") and eye.get_meta(TICK_CLAIM, [0])[0] == get_instance_id():
-		eye.call("set_tick", {})
-		eye.remove_meta(TICK_CLAIM)
+	if eye != null:
+		_fed.erase(eye.get_instance_id())
+		_drop_eye_id(eye.get_instance_id())
+
+func _drop_eye_id(eye_id: int) -> void:
+	if is_instance_id_valid(eye_id):
+		HudTicks.drop(instance_from_id(eye_id) as Node, get_instance_id())
+
+# Off every HUD: he has stopped looking (hit, cuffing, gone).
+func _drop_eye_ticks() -> void:
+	for id: int in _fed:
+		_drop_eye_id(id)
+	_fed.clear()
+
+func _exit_tree() -> void:
+	_drop_eye_ticks()
 
 func _tick_peace(dt: float) -> void:
 	for id in peace.keys():

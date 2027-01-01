@@ -301,6 +301,7 @@ func _run() -> void:
 	_sweep(items, bag)
 
 	# tearing one cable: into the bag, gone after a new visit
+	(gs.state["tools"] as Array).append("angle_grinder")  # cables[0] may be a thick one (#1211)
 	var pick = cables[0]
 	var before: float = gs.bag_weight()
 	var id: String = pick.spot_id
