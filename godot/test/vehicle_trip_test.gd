@@ -84,7 +84,7 @@ func _choosing() -> void:
 	_gs.state["ownedVehicles"] = ["bicycle", "uaz", "lada"]
 	board.call("_show", "depot")
 	var kg := int(GameData.load_data("player")["PLAYER"]["bagCapacityKg"])
-	for want: String in ["Dojazd: 104 min.", "[1] Rower: 104 min, %d kg  < jedziesz tym" % kg, "[2] Łada 2105: 34 min, %d kg" % (kg + 20), "[3] Furgon UAZ: 39 min, %d kg" % (kg + 50)]:
+	for want: String in ["Dojazd: 104 min.", "[1] Rower: 104 min, %d kg, 1 miejsce  < jedziesz tym" % kg, "[2] Łada 2105: 34 min, %d kg, 3 miejsca" % (kg + 20), "[3] Furgon UAZ: 39 min, %d kg, 3 miejsca" % (kg + 50)]:
 		_check(String(said.call()).contains(want), "the map lacks '%s': %s" % [want, said.call()])
 	_press(KEY_3)
 	_check(_gs.state["vehicle"] == "uaz" and String(said.call()).contains("Dojazd: 39 min."), "3 did not take the UAZ: " + said.call())

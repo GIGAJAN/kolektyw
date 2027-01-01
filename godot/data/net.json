@@ -96,6 +96,7 @@
     "voteGone": "Ktoś wyszedł z pokoju. Wyjazd odwołany.",
     "voteBusy": "Już trwa głosowanie.",
     "raidBusy": "Koledzy są jeszcze na rajdzie.",
+    "raidSeats": "Nie pojedziecie: %s.",
     "waitTitle": "Czekasz na kolegów",
     "lootTooSlow": "Ktoś był szybszy.",
     "noMoney": "Brakuje pieniędzy.",
