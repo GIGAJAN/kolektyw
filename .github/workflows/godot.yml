@@ -5,10 +5,10 @@ name: godot
 on:
   pull_request:
     branches: [main]
-    paths: ['godot/**', '.github/workflows/godot.yml']
+    paths: ['godot/**', '.github/workflows/godot.yml', '.github/actions/setup-godot/**']
   push:
     branches: [main]
-    paths: ['godot/**', '.github/workflows/godot.yml']
+    paths: ['godot/**', '.github/workflows/godot.yml', '.github/actions/setup-godot/**']
   workflow_dispatch:
 
 concurrency:
@@ -20,59 +20,43 @@ env:
   GODOT_TEMPLATES_DIR: 4.8.stable # folder name Godot looks for export templates in
 
 jobs:
-  godot:
+  # All headless tests, split over four machines, four at a time on each, each test with its own empty save
+  # folder (#737). On one machine 291 tests took 18-22 minutes. The list and each test's pass rule:
+  # godot/test/ci_tests.txt. A new test is a new line there, not a new step here.
+  tests:
+    name: tests ${{ matrix.part }}/4
     runs-on: ubuntu-latest
-    timeout-minutes: 40 # 266 tests take 16-24 min depending on the runner; #1167 passed them all and still hit the old 25
+    timeout-minutes: 25
     permissions:
-      contents: write # only for "Publish the latest build" (main), PRs get read-only from forks anyway
+      contents: read
+    strategy:
+      fail-fast: false # one failed part must not hide the failures of the others
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-godot
 
-      # Cache the downloaded editor and templates (~700 MB together) so reruns take seconds.
-      - name: Cache Godot
-        id: cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/godot-bin
-            ~/.local/share/godot/export_templates
-          key: godot-${{ env.GODOT_VERSION }}-linux
-
-      - name: Download Godot and export templates
-        if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
-          mkdir -p ~/godot-bin ~/.local/share/godot/export_templates "$RUNNER_TEMP/dl"
-          curl -fsSL -o "$RUNNER_TEMP/dl/godot.zip" "$base/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          curl -fsSL -o "$RUNNER_TEMP/dl/templates.tpz" "$base/Godot_v${GODOT_VERSION}_export_templates.tpz"
-          unzip -q "$RUNNER_TEMP/dl/godot.zip" -d ~/godot-bin
-          unzip -q "$RUNNER_TEMP/dl/templates.tpz" -d "$RUNNER_TEMP/dl/tpl"
-          mv "$RUNNER_TEMP/dl/tpl/templates" ~/.local/share/godot/export_templates/${GODOT_TEMPLATES_DIR}
-
-      - name: Prepare Godot
-        run: |
-          chmod +x ~/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64
-          ln -sf ~/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64 ~/godot-bin/godot
-          echo "$HOME/godot-bin" >> "$GITHUB_PATH"
-
-      # The first import builds the .godot cache. It may exit non-zero on harmless warnings,
-      # so the real checks are the smoke test and the export below.
-      - name: Import project
-        run: godot --headless --path godot --import || true
-
-      # All headless tests, four at a time, each with its own empty save folder (#737: one after another
-      # they took about 10 of the check's 13 minutes). The list and each test's pass rule: godot/test/ci_tests.txt.
-      # A new test is a new line there, not a new step here.
-      - name: Tests (four at a time)
-        run: python3 godot/test/run_tests.py --jobs 4 --logs test-logs
+      - name: Tests (part ${{ matrix.part }} of 4)
+        run: python3 godot/test/run_tests.py --jobs 4 --part ${{ matrix.part }}/4 --logs test-logs
 
       - name: Upload test logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-logs
+          name: test-logs-${{ matrix.part }}
           path: test-logs
           retention-days: 7
+
+  # Runs beside the tests, so a pull request can be played before they end.
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-godot
 
       - name: Export Windows build
         run: |
@@ -95,23 +79,6 @@ jobs:
           if-no-files-found: error
           retention-days: 7 # the default 90 days let about 90 GB of old builds pile up in a month
 
-      # main only: the same build as a fixed download link that needs no GitHub login, replaced
-      # on every push: https://github.com/GIGAJAN/kolektyw/releases/download/latest-build/zlomiarz-windows.zip
-      - name: Publish the latest build
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          (cd godot/build && zip -qr "$GITHUB_WORKSPACE/zlomiarz-windows.zip" .)
-          if ! gh release view latest-build > /dev/null 2>&1; then
-            gh release create latest-build --target "$GITHUB_SHA" --latest \
-              --title "Złomiarz: najnowsza wersja (Windows)" --notes "Pobierz zlomiarz-windows.zip, rozpakuj, uruchom zlomiarz.exe."
-          fi
-          gh release upload latest-build zlomiarz-windows.zip --clobber
-          gh release edit latest-build --notes "Pobierz **zlomiarz-windows.zip**, rozpakuj, uruchom \`zlomiarz.exe\`.
-
-          Build z commita ${GITHUB_SHA::7}, $(date -u '+%Y-%m-%d %H:%M') UTC. Podmieniany przy każdej zmianie w godot/ na main."
-
       - name: Summary
         run: |
           {
@@ -126,3 +93,42 @@ jobs:
           sudo apt-get update && sudo apt-get install -y xvfb mesa-vulkan-drivers
           xvfb-run -a godot --path godot --rendering-driver vulkan -s res://test/depot6_repeat_test.gd 2>&1 | tee repeat.log
           if ! grep -q "^REPEAT OK" repeat.log; then echo "::error::no REPEAT OK line"; grep "REPEAT" repeat.log; exit 1; fi
+
+  # The one result to look at before a merge: green only when every test part and the build are green.
+  godot:
+    needs: [tests, build]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # only for "Publish the latest build" (main), PRs get read-only from forks anyway
+    steps:
+      - name: All tests and the build passed
+        run: |
+          echo "tests: ${{ needs.tests.result }}, build: ${{ needs.build.result }}"
+          [ "${{ needs.tests.result }}" = "success" ] && [ "${{ needs.build.result }}" = "success" ]
+
+      - name: Fetch the Windows build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: actions/download-artifact@v4
+        with:
+          name: zlomiarz-windows
+          path: build
+
+      # main only: the same build as a fixed download link that needs no GitHub login, replaced
+      # on every push: https://github.com/GIGAJAN/kolektyw/releases/download/latest-build/zlomiarz-windows.zip
+      - name: Publish the latest build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }} # no checkout in this job
+        run: |
+          (cd build && zip -qr "$GITHUB_WORKSPACE/zlomiarz-windows.zip" .)
+          if ! gh release view latest-build > /dev/null 2>&1; then
+            gh release create latest-build --target "$GITHUB_SHA" --latest \
+              --title "Złomiarz: najnowsza wersja (Windows)" --notes "Pobierz zlomiarz-windows.zip, rozpakuj, uruchom zlomiarz.exe."
+          fi
+          gh release upload latest-build zlomiarz-windows.zip --clobber
+          gh release edit latest-build --notes "Pobierz **zlomiarz-windows.zip**, rozpakuj, uruchom \`zlomiarz.exe\`.
+
+          Build z commita ${GITHUB_SHA::7}, $(date -u '+%Y-%m-%d %H:%M') UTC. Podmieniany przy każdej zmianie w godot/ na main."
