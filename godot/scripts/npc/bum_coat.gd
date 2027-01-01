@@ -171,7 +171,7 @@ static func sleeve(side: float, from := 0.0, scale := 1.0, end := End.INSIDE) ->
 	var i := 0 if side > 0.0 else 1
 	var r: Rect2i = SLEEVES[i]
 	return func(p: Vector3, n: Vector3, mid: Vector3) -> Vector2:
-		if absf(n.y) > 0.85:
+		if absf(n.y) > (0.6 if end == End.CROWN else 0.85):
 			if end == End.INSIDE or n.y < 0.0:
 				return Vector2(r.get_center().x, r.position.y + 160.0) + Vector2(p.x, p.z) * PPM * 0.6      # the black of the cuff
 			if end == End.CROWN:

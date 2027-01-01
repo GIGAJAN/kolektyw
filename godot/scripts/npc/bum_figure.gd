@@ -240,9 +240,8 @@ func _legs(body: Node3D, rng: RandomNumberGenerator) -> void:
 		leg.add_child(knee)
 		knee.add_child(Kit.shin(half, LEG_R, side, 7, half, 1.0, true))
 		if side == patch_side:
-			knee.add_child(Kit.flat(G.at(G.box(0.125, 0.13, 0.03, patch_col), 0.0, 0.07, LEG_R * 0.86), Kit.KNEE))   # square patch, crooked
 			_look["patch_tilt"] = rng.randf_range(-0.25, 0.25)
-			(knee.get_child(knee.get_child_count() - 1) as Node3D).rotation.z = _look["patch_tilt"]
+			knee.add_child(Kit.knee_patch(half, LEG_R, _look["patch_tilt"], patch_col))   # crooked
 		var foot := Node3D.new()
 		foot.position.y = -half
 		knee.add_child(foot)
@@ -262,8 +261,16 @@ func _legs(body: Node3D, rng: RandomNumberGenerator) -> void:
 # The jacket: far too big, hem hanging past the hips, collar up, patched, hem torn.
 func _jacket(trunk: Node3D, col: Color, rng: RandomNumberGenerator) -> void:
 	var dark := col.darkened(0.30)
-	trunk.add_child(Coat.dress(G.at(G.box(0.60, 0.66, 0.38, col), 0.0, 1.12, 0.0), Coat.box_body(0.60, 0.38)))
-	trunk.add_child(Coat.dress(_open_box(Vector3(0.66, 0.0, 0.42), 0.73, 0.99, col), Coat.skirt(0.66, 0.42, 0.99, 0.73)))   # the skirt of the jacket, wider than him
+	# The body: straight up to the armpits, then the cloth falls off round the shoulders.
+	var rows := [[0.785, 0.300, 0.19, -0.19], [1.290, 0.300, 0.19, -0.19], [1.375, 0.288, 0.176, -0.180], [1.432, 0.248, 0.142, -0.150], [1.466, 0.185, 0.100, -0.110]]
+	var half := func(y: float) -> Vector3:
+		for i in range(1, rows.size()):
+			if y <= rows[i][0] or i == rows.size() - 1:
+				var t := clampf(inverse_lerp(rows[i - 1][0], rows[i][0], y), 0.0, 1.0)
+				return Vector3(lerpf(rows[i - 1][1], rows[i][1], t), lerpf(rows[i - 1][2], rows[i][2], t), -lerpf(rows[i - 1][3], rows[i][3], t))
+		return Vector3.ONE
+	trunk.add_child(Coat.dress(Kit.barrel(rows, col, true), Coat.body(half)))
+	trunk.add_child(Coat.dress(Kit.barrel([[0.73, 0.33, 0.21, -0.21], [0.99, 0.33, 0.21, -0.21], [0.995, 0.28, 0.18, -0.18]], col, false), Coat.skirt(0.66, 0.42, 0.99, 0.73)))   # the skirt of the jacket, wider than him
 	_lining(trunk, col)
 	# The hem is torn: a few strips hang lower than the rest.
 	for i in 4:
@@ -281,37 +288,34 @@ func _jacket(trunk: Node3D, col: Color, rng: RandomNumberGenerator) -> void:
 	trunk.add_child(Coat.dress(zip, Coat.sewn(Coat.ZIP, zip.transform, Vector2(0.025, 0.55))))
 	for part: Node3D in trunk.get_children():   # all of it so far is the long coat
 		_on_foot.append(part)
-	# Collar standing up round the scarf.
-	trunk.add_child(Coat.dress(G.at(G.box(0.46, 0.10, 0.30, dark), 0.0, 1.47, 0.0), Coat.collar(0.46, 0.30)))
+	# Collar standing up round the scarf, higher on one side, open in front.
+	var stands := [[1.418, 0.222, 0.155, -0.150], [1.490, 0.212, 0.160, -0.158], [1.523, 0.192, 0.145, -0.145], [1.472, 0.150, 0.110, -0.110]]
+	trunk.add_child(Coat.dress(Kit.barrel(stands, dark, false, func(p: Vector3, i: int) -> Vector3:
+		return p + Vector3.DOWN * ((0.022 if p.z > 0.09 else 0.0) + (0.014 if p.x > 0.0 else 0.0)) if i == 2 else p), Coat.collar(0.46, 0.30)))
 	# The scarf: a thick roll round the neck and a tail hanging over the chest.
 	trunk.add_child(Kit.round_it(G.at(G.cyl(0.125, 0.135, 0.10, Palette.BUM_SCARF, 8), 0.0, 1.53, 0.02), Kit.SCARF, Kit.SCARF_TOP))
 	var tail := G.at(G.box(0.09, 0.30, 0.03, Palette.BUM_SCARF), 0.06, 1.34, 0.21)
 	tail.rotation.z = 0.12
 	trunk.add_child(Kit.box(tail, Kit.SCARF_TAIL, Kit.RAG, Kit.RAG))
 
-# A box without its bottom.
-func _open_box(size: Vector3, low: float, top: float, col: Color) -> MeshInstance3D:
-	var ring := [Vector3(-1, 0, 1), Vector3(1, 0, 1), Vector3(1, 0, -1), Vector3(-1, 0, -1)].map(func(q: Vector3) -> Vector3: return q * size / 2.0)
-	var pts := ring.map(func(q: Vector3) -> Vector3: return q + Vector3.UP * low) + ring.map(func(q: Vector3) -> Vector3: return q + Vector3.UP * top)
-	var tris := [4, 5, 6, 4, 6, 7]
-	for i in 4:
-		var j := (i + 1) % 4
-		tris.append_array([i, j, j + 4, i, j + 4, i + 4])
-	return G.tri_mesh(pts, tris, col)
-
 # What is seen under the skirt and through the gaps of its torn hem: its dark inside. A cloth hangs on each side between his leg and
 # his hand, the insides of the front and the back are there too, all turned inwards, so a gap itself stays open.
 func _lining(trunk: Node3D, col: Color) -> void:
 	const TOP := 0.785      # just under the coat's body
 	const SIDE := 0.232     # his thigh ends at 0.22, his hand begins at 0.245
-	var pts := [Vector3(-0.329, TOP, 0.209), Vector3(0.329, TOP, 0.209), Vector3(0.329, TOP, -0.209), Vector3(-0.329, TOP, -0.209)]
-	var tris := [0, 2, 1, 0, 3, 2]
+	const WIDE := Vector2(0.235, 0.327)     # the skirt has its corners cut off: half its flat front, half of all
+	const DEEP := Vector2(0.104, 0.207)
+	var pts := [Vector3.UP * TOP]
+	var tris := []
+	for i in 8:
+		pts.append(Vector3(Kit.RIM[i].x * 0.327, TOP, Kit.RIM[i].y * DEEP.y))
+		tris.append_array([0, (i + 1) % 8 + 1, i + 1])
 	# from, to, its lower edge in even steps: uneven, like any old lining
-	for q: Array in [[Vector3(-0.329, 0, 0.208), Vector3(0.329, 0, 0.208), [0.752, 0.744, 0.755]], [Vector3(0.329, 0, -0.208), Vector3(-0.329, 0, -0.208), [0.746, 0.757, 0.749]],
-			[Vector3(SIDE, 0, 0.208), Vector3(SIDE, 0, -0.208), [0.712, 0.700, 0.708, 0.698, 0.710]], [Vector3(-SIDE, 0, -0.208), Vector3(-SIDE, 0, 0.208), [0.709, 0.702, 0.696, 0.708, 0.712]],
+	for q: Array in [[Vector3(-WIDE.x, 0, DEEP.y), Vector3(WIDE.x, 0, DEEP.y), [0.752, 0.744, 0.755]], [Vector3(WIDE.x, 0, -DEEP.y), Vector3(-WIDE.x, 0, -DEEP.y), [0.746, 0.757, 0.749]],
+			[Vector3(SIDE, 0, DEEP.y), Vector3(SIDE, 0, -DEEP.y), [0.712, 0.700, 0.708, 0.698, 0.710]], [Vector3(-SIDE, 0, -DEEP.y), Vector3(-SIDE, 0, DEEP.y), [0.709, 0.702, 0.696, 0.708, 0.712]],
 			# ...and it hangs out a little before and behind his fingers
-			[Vector3(0.329, 0, 0.207), Vector3(SIDE, 0, 0.207), [0.722, 0.702, 0.709, 0.700, 0.712]], [Vector3(-SIDE, 0, 0.207), Vector3(-0.329, 0, 0.207), [0.709, 0.698, 0.711, 0.703, 0.724]],
-			[Vector3(SIDE, 0, -0.207), Vector3(0.329, 0, -0.207), [0.710, 0.699, 0.706, 0.712, 0.720]], [Vector3(-0.329, 0, -0.207), Vector3(-SIDE, 0, -0.207), [0.725, 0.708, 0.697, 0.710, 0.712]]]:
+			[Vector3(WIDE.y, 0, DEEP.x), Vector3(SIDE, 0, DEEP.y), [0.722, 0.702, 0.709, 0.700, 0.712]], [Vector3(-SIDE, 0, DEEP.y), Vector3(-WIDE.y, 0, DEEP.x), [0.709, 0.698, 0.711, 0.703, 0.724]],
+			[Vector3(SIDE, 0, -DEEP.y), Vector3(WIDE.y, 0, -DEEP.x), [0.710, 0.699, 0.706, 0.712, 0.720]], [Vector3(-WIDE.y, 0, -DEEP.x), Vector3(-SIDE, 0, -DEEP.y), [0.725, 0.708, 0.697, 0.710, 0.712]]]:
 		var low: Array = q[2]
 		for k in low.size():
 			var at: Vector3 = (q[0] as Vector3).lerp(q[1], float(k) / (low.size() - 1))
@@ -333,28 +337,54 @@ func _sack(trunk: Node3D, rng: RandomNumberGenerator) -> void:
 		bottle.position = Vector3(-0.08, 1.46, -0.31)
 		bottle.rotation.z = 0.25
 		trunk.add_child(Kit.round_it(bottle, Kit.BOTTLE, Kit.DARK, 0))
+	# The straps: up the chest, over the shoulder, down the back, lying on the cloth. [height, ahead]
+	var up := [[0.89, 0.200], [1.29, 0.199], [1.378, 0.188], [1.438, 0.155]]
+	var over := [[1.438, 0.155], [1.480, 0.108], [1.487, 0.0], [1.480, -0.118], [1.438, -0.165]]
+	var down := [[1.438, -0.165], [1.378, -0.197], [1.24, -0.212], [0.89, -0.200]]
 	for s in [-1.0, 1.0]:
 		var i := 0 if s > 0.0 else 1
-		trunk.add_child(Kit.flat(G.at(G.box(0.05, 0.50, 0.02, Palette.GUARD_BELT), s * 0.17, 1.14, 0.196), Kit.STRAPS[i]))    # straps on the chest
-		trunk.add_child(Kit.flat(G.at(G.box(0.05, 0.50, 0.02, Palette.GUARD_BELT), s * 0.17, 1.14, -0.196), Kit.STRAPS[2 + i]))
-		var over := G.at(G.box(0.05, 0.02, 0.40, Palette.GUARD_BELT), s * 0.17, 1.455, 0.0)         # ...and over the shoulders
-		trunk.add_child(Kit.flat(over, Kit.OVERS[i], true))
+		for q: Array in [[up, Kit.STRAPS[i], false], [over, Kit.OVERS[i], true], [down, Kit.STRAPS[2 + i], false]]:
+			var path: Array = q[0]
+			var at := func(u: float, k: int) -> Vector3:
+				return Vector3(s * (0.17 - 0.022 * smoothstep(1.38, 1.48, path[k][0])) + (u - 0.5) * 0.05, path[k][0], path[k][1])
+			var box := AABB(at.call(0.0, 0), Vector3.ZERO)
+			for k in path.size():
+				box = box.expand(at.call(0.0, k)).expand(at.call(1.0, k))
+			var mid := box.get_center()      # the picture is laid on from the middle of a part
+			var strap := G.sheet(1, range(path.size()), func(u: float, k: int) -> Vector3: return at.call(u, k) - mid, Palette.GUARD_BELT)
+			trunk.add_child(Kit.flat(G.at(strap, mid.x, mid.y, mid.z), q[1], q[2]))
+
+# A sleeve hanging from the shoulder joint: round over the shoulder, leaning in to the neck there.
+func _sleeve(col: Color, side: float) -> MeshInstance3D:
+	# [height, radius, towards the neck] from the cuff up
+	const ROWS := [[-ARM_LEN, 0.075, 0.0], [-0.30, 0.084, 0.0], [-0.04, 0.092, 0.003], [0.030, 0.076, 0.016], [0.056, 0.040, 0.034]]
+	var at := func(u: float, i: int) -> Vector3:
+		var a := u * TAU + PI
+		return Vector3(sin(a) * float(ROWS[i][1]) - side * float(ROWS[i][2]), ROWS[i][0], cos(a) * float(ROWS[i][1]))
+	var skin := G.sheet(8, range(ROWS.size()), at, col)
+	var top := G.lid(range(8).map(func(c: int) -> Vector3: return at.call(c / 8.0, ROWS.size() - 1)), Vector3(-side * 0.036, 0.060, 0.0), col, true)
+	var mesh := [PackedVector3Array(), PackedVector3Array()]
+	for part: MeshInstance3D in [skin, top]:
+		for k in 2:
+			mesh[k].append_array(part.mesh.get_meta("arrays")[k])
+		part.free()
+	return Kit._solid(mesh, col)
 
 func _arms(trunk: Node3D, col: Color, skin: Color, shade: Color, rng: RandomNumberGenerator) -> void:
 	var patch_col: Color = Palette.BUM_PATCH_B if rng.randf() < 0.5 else Palette.BUM_PATCH_A
 	var with_bag := rng.randf() < 0.5
 	_look.merge({"skin": skin, "shade": shade, "elbows": {}})
 	for side in [-1.0, 1.0]:
-		var arm := G.limb(ARM_R, ARM_LEN, col)
-		Coat.dress(arm.get_child(0), Coat.sleeve(side, 0.0, 1.0, Coat.End.CROWN))
+		var arm := Node3D.new()
+		arm.add_child(Coat.dress(_sleeve(col, side), Coat.sleeve(side, 0.0, 1.0, Coat.End.CROWN)))
 		arm.position = Vector3(side * SHOULDER_X, SHOULDER_Y, 0.0)
 		# Sleeves too long: the cuff is frayed and swallows half the hand.
 		arm.add_child(Coat.dress(G.at(G.cyl(ARM_R * 1.15, ARM_R * 1.15, 0.06, col.darkened(0.30), 7), 0.0, -ARM_LEN + 0.03, 0.0), Coat.sleeve(side)))
 		if side > 0.0 or rng.randf() < 0.4:
-			var patch := G.at(G.box(0.10, 0.10, 0.025, patch_col), 0.0, -ARM_LEN * 0.45, ARM_R * 0.92)   # elbow patch
-			patch.rotation.z = rng.randf_range(-0.3, 0.3)
-			arm.add_child(Coat.dress(patch, Coat.sewn(Coat.PATCH, patch.transform, Vector2(0.10, 0.10))))
-			_look["elbows"][side] = [patch_col, patch.rotation.z]
+			var tilt := rng.randf_range(-0.3, 0.3)
+			arm.add_child(Coat.dress(Kit.patch(func(y: float) -> Vector2: return Vector2.ONE * lerpf(0.083, 0.076, (-y - 0.30) / 0.32), 0.62, -0.33, -0.23, tilt, patch_col),
+					Kit.on_patch(Coat.PATCH, 0.62, -0.33, -0.23, tilt)))   # elbow patch
+			_look["elbows"][side] = [patch_col, tilt]
 		var hand := Node3D.new()
 		hand.position.y = -ARM_LEN - 0.03
 		hand.add_child(Kit.box(G.box(ARM_R * 2.0, 0.08, ARM_R * 2.0, skin), Kit.HANDS, Kit.SKIN, Kit.SKIN))
@@ -381,14 +411,21 @@ func _head(trunk: Node3D, skin: Color, shade: Color, rng: RandomNumberGenerator)
 	var face := func(mesh: Node3D, x: float, y: float, z: float) -> void:
 		mesh.position = Vector3(x, y, z)
 		pivot.add_child(mesh)
-	# Eyes: small, dark, tired, under a heavy brow.
+	# Eyes: small, dark, tired, sunk under a heavy lid and a heavy brow; all three fall away towards the temple, as a face does.
 	for s in [-1.0, 1.0]:
-		face.call(Kit.eye(G.box(0.045, 0.030, 0.03, skin), Vector3(s * 0.055, 0.025, R * 0.90)), s * 0.055, 0.025, R * 0.90)
-		face.call(Kit.cut(G.box(0.022, 0.026, 0.03, Palette.GUARD_EYE), Kit.DARK), s * 0.052, 0.022, R * 0.93)
-		var brow: Node3D = Kit.cut(G.box(0.075, 0.025, 0.04, Palette.GUARD_BROW), Kit.BROW)
-		face.call(brow, s * 0.058, 0.062, R * 0.88)
-		brow.rotation.z = s * 0.20
-	face.call(Kit.box(G.box(0.05, 0.07, 0.06, Palette.GUARD_NOSE if rng.randf() < 0.6 else shade), Kit.NOSE, Kit.NOSE_LOW, Kit.NOSE_LOW), 0.0, -0.005, R * 0.98)   # nose, reddened by the cold
+		var away := func(x: float) -> float: return maxf(0.0, s * x / 0.0225 + 0.2)
+		face.call(Kit.eye(Kit.shaped(G.box(0.045, 0.030, 0.03, skin), func(p: Vector3) -> Vector3:
+			return Vector3(p.x * 0.94, p.y * 0.86, p.z - 0.008 * away.call(p.x)) if p.z > 0.0 else p), Vector3(s * 0.055, 0.025, R * 0.84)), s * 0.055, 0.025, R * 0.84)
+		face.call(Kit.cut(G.box(0.013, 0.015, 0.02, Palette.GUARD_EYE), Kit.DARK), s * 0.051, 0.0235, R * 0.84 + 0.0025)
+		var lid: Node3D = Kit.cut(Kit.shaped(G.box(0.050, 0.014, 0.03, skin), func(p: Vector3) -> Vector3:
+			return Vector3(p.x, p.y + (0.005 if p.y > 0.0 and p.z < 0.0 else 0.0), p.z - 0.008 * away.call(p.x) - (0.006 if p.y > 0.0 and p.z > 0.0 else 0.0))), Kit.SKIN)
+		face.call(lid, s * 0.055, 0.0365, R * 0.84 + 0.004)
+		lid.rotation.z = -s * 0.16
+		var brow: Node3D = Kit.cut(Kit.shaped(G.box(0.070, 0.022, 0.04, Palette.GUARD_BROW), func(p: Vector3) -> Vector3:
+			return Vector3(p.x, p.y * (1.0 if s * p.x < 0.0 else 0.55) - (0.004 if s * p.x > 0.0 else 0.0), p.z - 0.014 * maxf(0.0, s * p.x / 0.035))), Kit.BROW)
+		face.call(brow, s * 0.053, 0.053, R * 0.88)
+		brow.rotation.z = s * 0.10
+	face.call(Kit.nose(Palette.GUARD_NOSE if rng.randf() < 0.6 else shade), 0.0, -0.005, R * 0.98)   # reddened by the cold
 	# Beard: stubble, short grey, or a full untidy one (by seed).
 	var beard := rng.randi() % 3
 	var beard_col: Color = Palette.GUARD_STUBBLE if beard == 0 else Palette.GUARD_HAIR

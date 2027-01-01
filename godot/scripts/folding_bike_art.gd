@@ -169,6 +169,10 @@ func _leather(p: Vector3, n: Vector3, mid: float, fine: float, t: float) -> Colo
 	var c := Palette.WOOD_DARK.lerp(Palette.VARNISH, clampf(0.15 + mid * 0.6, 0.0, 0.6))
 	if n.y > 0.6 and p.x < -0.30 and absf(absf(p.z) - 0.045) < 0.034 + mid * 0.02:  # rubbed pale where people sat
 		c = c.lerp(Palette.VARNISH_LIGHT, 0.35)
+	# Worn to pale hide where the top turns down into the side, all along it: the saddle's outline against a dark coat and a dark field
+	var ridge := 1.0 - absf(t - (0.27 if t < 0.5 else 0.73)) / 0.13 + fine * 0.5 + mid * 0.4
+	if ridge > 0.25:
+		c = c.lerp(Palette.VARNISH_LIGHT, 0.75 if ridge > 0.6 else 0.45)
 	if absf(_run.get_noise_3d(p.x * 34.0, 0.0, p.z * 60.0)) < 0.055 and mid > -0.35:
 		c = Palette.SOOT  # cracks across it
 	if (t < 0.07 or t > 0.93) or p.x < -0.397:

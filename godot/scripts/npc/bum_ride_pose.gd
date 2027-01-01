@@ -66,13 +66,14 @@ func build(look: Dictionary, trunk: Node3D) -> Node3D:
 	return torso
 
 # A piece of cloth round the y axis: from angle a0 to a1 (degrees, 0 = front, 90 = the left), `rows` = [y, radius x, radius z],
-# from the hem up; the hem is torn by the seed.
-func _cloth(a0: float, a1: float, cols: int, rows: Array, torn: float, col: Color, rng: RandomNumberGenerator) -> MeshInstance3D:
+# from the hem up; the hem is torn by the seed. wave = how far (a share of the radius) its loose lower rows swing in and out.
+func _cloth(a0: float, a1: float, cols: int, rows: Array, torn: float, col: Color, rng: RandomNumberGenerator, wave := 0.0) -> MeshInstance3D:
 	var tears := range(cols + 1).map(func(_i: int) -> float: return rng.randf_range(0.0, torn))
 	return G.sheet(cols, range(rows.size()), func(u: float, i: int) -> Vector3:
 		var a := deg_to_rad(lerpf(a0, a1, u))
 		var row: Array = rows[i]
-		return Vector3(sin(a) * float(row[1]), float(row[0]) + (float(tears[roundi(u * cols)]) if i == 0 else 0.0), cos(a) * float(row[2])), col, true)
+		var out := 1.0 + wave * sin(u * 8.5 + a0) * maxf(0.0, 1.0 - i * 0.45)
+		return Vector3(sin(a) * float(row[1]) * out, float(row[0]) + (float(tears[roundi(u * cols)]) if i == 0 else 0.0), cos(a) * float(row[2]) * out), col, true)
 
 func _leg(coat: Color, side: float, rng: RandomNumberGenerator, patch: Dictionary) -> Array:
 	var thigh := Node3D.new()
@@ -84,9 +85,7 @@ func _leg(coat: Color, side: float, rng: RandomNumberGenerator, patch: Dictionar
 	var shin := Node3D.new()
 	shin.add_child(Kit.shin(SHIN, THIGH_R, -side, 8, THIGH * LEG_CLOTH, LEG_CLOTH))
 	if not patch.is_empty():
-		var sewn := G.at(G.box(0.10, 0.12, 0.03, patch["patch_col"]), 0.0, -0.02, THIGH_R * 0.84)
-		sewn.rotation.z = float(patch["patch_tilt"])
-		shin.add_child(Kit.flat(sewn, Kit.KNEE))
+		shin.add_child(Kit.knee_patch(SHIN, THIGH_R, float(patch["patch_tilt"]), patch["patch_col"]))
 	var foot := Node3D.new()
 	foot.add_child(Kit.boot(Kit.BOOT_SIZE, -side))
 	foot.add_child(Kit.sole(Kit.BOOT_SIZE, -side))
@@ -101,14 +100,15 @@ func _arm(look: Dictionary, side: float) -> Array:
 	var fore := Node3D.new()
 	var on_fore := Coat.sleeve(-side, UPPER_ARM, 1.1)
 	fore.add_child(Coat.dress(G.ball(0.080, coat, 7, 4), Coat.sleeve(-side, UPPER_ARM, 1.1, Coat.End.ELBOW)))    # the elbow, its patch on the outside of the bend
-	fore.add_child(Coat.dress(G.at(G.cyl(0.078, 0.066, 0.27, coat, 8), 0.0, -0.135, 0.0), on_fore))
-	fore.add_child(Coat.dress(G.at(G.cyl(0.074, 0.076, 0.05, coat.darkened(0.30), 8), 0.0, -0.265, 0.0), on_fore))   # the frayed cuff, over the wrist
-	fore.add_child(Kit.round_it(G.at(G.cyl(0.034, 0.036, 0.09, look["skin"], 7), 0.0, -0.315, 0.0), Kit.SKIN, Kit.SKIN, 4))   # the wrist, in line with it
+	fore.add_child(Coat.dress(G.at(G.cyl(0.078, 0.058, 0.25, coat, 8), 0.0, -0.125, 0.0), on_fore))
+	var cuff := G.at(G.cyl(0.061, 0.065, 0.04, coat.darkened(0.30), 8), 0.0, -0.243, 0.0)   # frayed, pushed up by the bar: the whole hand is seen
+	cuff.rotation.x = 0.14
+	fore.add_child(Coat.dress(cuff, on_fore))
+	fore.add_child(Kit.round_it(G.at(G.cyl(0.036, 0.034, 0.12, look["skin"], 7), 0.0, -0.300, 0.0), Kit.SKIN, Kit.SKIN, 4))   # the wrist, in line with it
 	var elbows: Dictionary = look["elbows"]
 	if elbows.has(-side):
-		var patch := G.at(G.box(0.09, 0.10, 0.025, elbows[-side][0]), 0.0, -0.02, 0.072)
-		patch.rotation.z = elbows[-side][1]
-		fore.add_child(Coat.dress(patch, Coat.sewn(Coat.PATCH, patch.transform, Vector2(0.09, 0.10))))
+		var on := func(y: float) -> Vector2: return Vector2.ONE * (sqrt(0.0064 - y * y) if y > 0.0 else 0.079 + y * 0.06)   # round the elbow, down the forearm
+		fore.add_child(Coat.dress(Kit.patch(on, 0.62, -0.072, 0.034, elbows[-side][1], elbows[-side][0]), Kit.on_patch(Coat.PATCH, 0.62, -0.072, 0.034, elbows[-side][1])))
 	# The fist, its middle on the middle of the grip: +Z along the grip to the thumb's side, +Y towards the wrist.
 	var skin: Color = look["skin"]
 	var shade: Color = look["shade"]
@@ -130,10 +130,10 @@ func _seat(coat: Color, rng: RandomNumberGenerator) -> void:
 	# The vent is open: two short tails, the back of the saddle seen between them.
 	for q: Array in [[130.0, 168.0], [188.0, 230.0]]:
 		var middle := deg_to_rad((q[0] + q[1]) / 2.0)
-		seat.add_child(Coat.dress(_cloth(q[0], q[1], 4, [[-0.115, 0.218, 0.190], [-0.04, 0.210, 0.177], [0.09, 0.200, 0.150]], 0.05, coat, rng),
-				Coat.flap(0.98 + angle_difference(PI, middle) * 0.25, middle, 0.25, -0.115, -0.04)))
-		seat.add_child(Coat.dress(_cloth(q[0] + 3.0, q[1] - 3.0, 4, [[-0.135, 0.213, 0.185], [-0.08, 0.209, 0.178]], 0.04, coat.darkened(0.30), rng),
-				Coat.lining(middle, -0.135, -0.08)))
+		seat.add_child(Coat.dress(_cloth(q[0], q[1], 5, [[-0.115, 0.226, 0.200], [-0.070, 0.217, 0.186], [-0.01, 0.208, 0.172], [0.09, 0.200, 0.150]], 0.065, coat, rng, 0.10),
+				Coat.flap(0.98 + angle_difference(PI, middle) * 0.25, middle, 0.25, -0.115, -0.070)))
+		seat.add_child(Coat.dress(_cloth(q[0] + 3.0, q[1] - 3.0, 5, [[-0.118, 0.216, 0.190], [-0.06, 0.208, 0.176]], 0.05, coat.darkened(0.30), rng, 0.10),
+				Coat.lining(middle, -0.118, -0.06)))
 	add_child(seat)
 
 # The upper half of the coat: narrow at the hip, wide at the shoulders, a bent back. In the trunk's own space.

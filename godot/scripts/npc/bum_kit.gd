@@ -173,6 +173,86 @@ static func fingers(mi: Node3D, side: float) -> MeshInstance3D:
 			a += angle_difference(a, atan2(p.x * side, p.y))
 		return _in(FINGERS, p.z / 0.078 + 0.5, a / (TAU * 1.18) + 0.5))
 
+# ---- shapes that are not a box (#1237, stage 3) ----
+
+## The same box or ball with its corners moved: how = corner -> corner, in the mesh's own space.
+static func shaped(mi: MeshInstance3D, how: Callable) -> MeshInstance3D:
+	var v: PackedVector3Array = mi.mesh.get_meta("arrays")[0]
+	var out := [PackedVector3Array(), PackedVector3Array()]
+	for i in range(0, v.size(), 3):
+		var t := [how.call(v[i]), how.call(v[i + 1]), how.call(v[i + 2])]
+		var n: Vector3 = (t[2] - t[0]).cross(t[1] - t[0]).normalized()
+		out[0].append_array(t)
+		out[1].append_array([n, n, n])
+	var solid := _solid(out, (mi.material_override as StandardMaterial3D).albedo_color)
+	mi.mesh = solid.mesh
+	solid.free()
+	return mi
+
+## A rounded, eight-sided body: rows = [height, half width, front, back] from the lowest up, closed on top if lidded.
+const RIM := [Vector2(0.72, 1.0), Vector2(1.0, 0.5), Vector2(1.0, -0.5), Vector2(0.72, -1.0), Vector2(-0.72, -1.0), Vector2(-1.0, -0.5), Vector2(-1.0, 0.5), Vector2(-0.72, 1.0)]
+
+static func barrel(rows: Array, colour: Color, lidded: bool, dip := Callable()) -> MeshInstance3D:
+	var at := func(u: float, i: int) -> Vector3:
+		var q: Vector2 = RIM[roundi(u * 8.0) % 8]
+		var row: Array = rows[i]
+		var p := Vector3(q.x * float(row[1]), float(row[0]), q.y * float(row[2]) if q.y > 0.0 else -q.y * float(row[3]))
+		return dip.call(p, i) if dip.is_valid() else p
+	var mesh := [PackedVector3Array(), PackedVector3Array()]
+	var skins := [G.sheet(8, range(rows.size()), at, colour)]
+	if lidded:
+		skins.append(G.lid(range(8).map(func(i: int) -> Vector3: return at.call(i / 8.0, rows.size() - 1)), Vector3(0.0, float(rows[-1][0]) + 0.01, 0.0), colour, true))
+	for part: MeshInstance3D in skins:
+		for k in 2:
+			mesh[k].append_array(part.mesh.get_meta("arrays")[k])
+		part.free()
+	return _solid(mesh, colour)
+
+## A patch that lies on a round limb and bends with it. round_at: height -> Vector2(half width, front) of the limb there;
+## it reaches `half` radians to both sides of the front, from `low` up to `top`, sheared by `tilt`.
+static func patch(round_at: Callable, half: float, low: float, top: float, tilt: float, colour: Color) -> MeshInstance3D:
+	const ROWS := 4
+	const COLS := 3
+	return G.sheet(COLS, range(ROWS + 1), func(u: float, i: int) -> Vector3:
+		var a := (u * 2.0 - 1.0) * half
+		var y := lerpf(low, top, float(i) / ROWS) + sin(a) * 0.08 * tan(tilt)
+		var off := 0.003 if i in [0, ROWS] or u < 0.01 or u > 0.99 else 0.006
+		var r: Vector2 = round_at.call(y)
+		return Vector3(sin(a) * (r.x + off), y, cos(a) * (r.y + off)), colour)
+
+## The place of such a patch on its piece of a picture.
+static func on_patch(r: Rect2i, half: float, low: float, top: float, tilt: float) -> Callable:
+	return func(p: Vector3, _n: Vector3, _mid: Vector3) -> Vector2:
+		var a := atan2(p.x, p.z)
+		return _in(r, a / half / 2.0 + 0.5, 1.0 - (p.y - sin(a) * 0.08 * tan(tilt) - low) / (top - low))
+
+## The patch on a knee; the shin turns under the thigh, so it lies on the shin, over the round of the knee.
+static func knee_patch(long: float, r: float, tilt: float, colour: Color) -> MeshInstance3D:
+	const HALF := 0.66
+	var on := func(y: float) -> Vector2:
+		var s := -y / long
+		for i in range(1, SHIN_ROWS.size()):
+			if s <= SHIN_ROWS[i][0]:
+				var t := inverse_lerp(SHIN_ROWS[i - 1][0], SHIN_ROWS[i][0], s)
+				return Vector2(lerpf(SHIN_ROWS[i - 1][1], SHIN_ROWS[i][1], t), lerpf(SHIN_ROWS[i - 1][2], SHIN_ROWS[i][2], t)) * r
+		return Vector2.ONE * r
+	return _on(patch(on, HALF, -0.078, 0.030, tilt, colour), on_patch(KNEE, HALF, -0.078, 0.030, tilt))
+
+## A nose: a narrow bridge, a blunt tip, its wings lying on the face.
+static func nose(colour: Color) -> MeshInstance3D:
+	# [height, half width in front, at the face, how far the front stands out], from below up
+	const ROWS := [[-0.030, 0.013, 0.026, 0.022], [-0.013, 0.0165, 0.025, 0.035], [0.010, 0.0105, 0.019, 0.017], [0.044, 0.0085, 0.015, 0.001]]
+	var at := func(u: float, i: int) -> Vector3:
+		var c := roundi(u * 3.0)
+		var row: Array = ROWS[i]
+		return Vector3((-1.0 if c < 2 else 1.0) * float(row[2] if c in [0, 3] else row[1]), row[0], -0.03 if c in [0, 3] else row[3])
+	var mesh := [PackedVector3Array(), PackedVector3Array()]
+	for part: MeshInstance3D in [G.sheet(3, range(4), at, colour), G.tri_mesh(range(4).map(func(c: int) -> Vector3: return at.call(c / 3.0, 0)), [0, 2, 1, 0, 3, 2], colour)]:
+		for k in 2:
+			mesh[k].append_array(part.mesh.get_meta("arrays")[k])
+		part.free()
+	return box(_solid(mesh, colour), NOSE, NOSE_LOW, NOSE_LOW)
+
 # ---- his legs and boots (#1237, stage 3) ----
 # One shape for the walking and the riding leg; only the lengths and thicknesses differ. The joints are where they always were:
 # a part hangs down -y from its own joint, its front at +z. Rows: [share of the length below the joint (minus = above it),
