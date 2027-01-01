@@ -257,7 +257,7 @@ Elevator stage 5 (best case, everything with precious metal taken): about **10 r
 
 ## Thick cable needs the angle grinder (#1211)
 
-Copper (8 kg, 198 rub) and lead (15 kg, 212 rub) cable stay on the floor until you own the grinder (1500 rub). Aluminium (6 kg) is free to take.
+Copper (8 kg, 198 rub) and lead (15 kg, 212 rub) cable and catenary wire (15 kg, 540 rub) stay on the floor until you own the grinder (1500 rub). Aluminium (6 kg) is free to take.
 Measured with the real rolls (200 nights of depot 6, values as in `loot_roll_test`); "plain" = no rare or exceptional things, no box parts, no relays.
 
 | Place | All loot lying there | Best 20 kg bag |
