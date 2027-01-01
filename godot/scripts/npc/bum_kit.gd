@@ -270,13 +270,11 @@ static func _skin_over(rows: Array, colour: Color, closed: bool) -> MeshInstance
 	return G.tri_mesh(pts, tris, colour)
 
 ## A boot without its sole for a sole of this size; side +1 = the left one.
-## raised = metres the low front of it is higher than in BOOT_ROWS (bum_figure.gd, BOOT_RAISED).
-static func boot(size: Vector2, side: float, raised := 0.0) -> MeshInstance3D:
+static func boot(size: Vector2, side: float) -> MeshInstance3D:
 	var k := Vector2(size.x / BOOT_SIZE.x, size.y / BOOT_SIZE.y)
-	var up := func(y: float) -> float: return y + raised * clampf((0.02 - y) / 0.06, 0.0, 1.0)
 	var rows := BOOT_ROWS.map(func(q: Array) -> Array:
 		var z: float = BOOT_MID + (q[0] - BOOT_MID) * k.y
-		return [[-q[1], SOLE_TOP], [-q[2], up.call(q[3])], [-q[2] * 0.45, up.call(q[4])], [q[2] * 0.45, up.call(q[4])], [q[2], up.call(q[3])], [q[1], SOLE_TOP]].map(func(c: Array) -> Vector3:
+		return [[-q[1], SOLE_TOP], [-q[2], q[3]], [-q[2] * 0.45, q[4]], [q[2] * 0.45, q[4]], [q[2], q[3]], [q[1], SOLE_TOP]].map(func(c: Array) -> Vector3:
 			return Vector3((c[0] - side * q[5]) * k.x, c[1], z)))
 	var i := 0 if side > 0.0 else 1
 	return _on(_skin_over(rows, Palette.GUARD_BOOTS, false), func(p: Vector3, n: Vector3, mid: Vector3) -> Vector2:

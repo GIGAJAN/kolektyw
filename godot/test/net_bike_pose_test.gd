@@ -382,7 +382,7 @@ func _off(h: Dictionary, figure: NetAvatar) -> void:
 			for axis in 3:
 				worst = maxf(worst, ((a[j] as Transform3D).basis[axis] - (b[j] as Transform3D).basis[axis]).length())
 	_check(worst < 0.0001 and float(swing[1]) - float(swing[0]) > 0.5, "f: walking he is %.5f off, legs swing %.2f rad" % [worst, float(swing[1]) - float(swing[0])])
-	_check(label.position.is_equal_approx(Vector3(0.0, 2.05, 0.0)), "f: the name is at %s on foot" % label.position)
+	_check(label.position.is_equal_approx(Vector3(0.0, 2.1225, 0.0)), "f: the name is at %s on foot" % label.position)
 	print("OK f: off the bike all %d pieces seen are where they are on a man who never rode (%.6f off at 16 moments of the step), legs swing %.2f rad, name at %.3f m" % [
 			seen, worst, float(swing[1]) - float(swing[0]), label.position.y])
 

@@ -26,7 +26,9 @@ const LEG_LEN := 0.76
 const LEG_R := 0.095
 const LEG_SPREAD := 0.12
 const BOOT := Vector2(0.165, 0.31)   # the sole, width and length
-const BOOT_RAISED := 0.026           # on foot the soles are 7 cm under the ground (HIP_Y - LEG_LEN is less than a boot's height): a true low toe would not be seen
+const LIFT := 0.0725                 # on foot the whole man stands this much higher than he is built: a boot is taller than HIP_Y - LEG_LEN (#1237)
+const SINK_WALK := 0.006             # walking: the lowest point of his soles may dip this far into the ground...
+const FLOAT := Vector2(0.004, 0.008) # ...and hang this far over it, standing and walking
 const SHOULDER_Y := 1.40
 const SHOULDER_X := 0.33
 const ARM_LEN := 0.62
@@ -58,6 +60,7 @@ var _look := {}              # what the riding parts must repeat: jacket, patche
 var _on_foot: Array[Node3D] = []   # the long coat, the straight arms (with the bag), the walking legs: hidden in the saddle
 var _ride: Node3D            # bum_ride_pose.gd, built on the first ride
 var _ride_torso: Node3D
+var _tread := PackedVector3Array()   # the corners of the two soles that can touch the ground, in the foot's space
 
 ## Builds one figure. `look_seed` picks hat, skin, beard, patches and tatters; `jacket` is the oversized jacket.
 static func create(jacket: Color, look_seed := 0) -> BumFigure:
@@ -162,9 +165,22 @@ func _apply() -> void:
 	(parts["armR"] as Node3D).rotation.x = s * 0.30 * walk - c * 0.55
 	(parts["head"] as Node3D).rotation.x = 0.26 - c * 0.45 + sin(_t * 0.8) * 0.02
 	(parts["head"] as Node3D).rotation.z = sin(_t * 1.1 - 0.6) * 0.04
+	_stand_on_ground(minf(walk, 1.0))
+
+# The model is raised so that his soles are on the ground. Mid-step the legs reach less far down, and a boot tipped on its toe
+# further: then the whole of him goes as much lower or higher as it takes, never one joint against another.
+func _stand_on_ground(walk: float) -> void:
+	var low := INF
+	for tag: String in ["L", "R"]:
+		var foot := ((parts["body"] as Node3D).transform * (parts["leg" + tag] as Node3D).transform
+				* (parts["knee" + tag] as Node3D).transform * (parts["foot" + tag] as Node3D).transform)
+		for p: Vector3 in _tread:
+			low = minf(low, (foot * p).y)
+	_model.position.y = clampf(LIFT, -low - SINK_WALK * walk, -low + lerpf(FLOAT.x, FLOAT.y, walk))
 
 # The hips on the saddle, the trunk leaning from them to the bar; the rest is posed on the bike (bum_ride_pose.gd).
 func _apply_riding() -> void:
+	_model.position.y = 0.0   # the saddle says how high he is
 	var on_bike := RidePose.on_model()
 	var body := parts["body"] as Node3D
 	body.position = on_bike * (RidePose.HIP * Vector3(1.0, 1.0, 0.0)) - Vector3(0.0, HIP_Y, 0.0)
@@ -230,8 +246,12 @@ func _legs(body: Node3D, rng: RandomNumberGenerator) -> void:
 		var foot := Node3D.new()
 		foot.position.y = -half
 		knee.add_child(foot)
-		foot.add_child(Kit.boot(BOOT, side, BOOT_RAISED))
-		foot.add_child(Kit.sole(BOOT, side))   # worn-out sole, a different colour
+		foot.add_child(Kit.boot(BOOT, side))
+		var sole := Kit.sole(BOOT, side)   # worn-out, a different colour
+		foot.add_child(sole)
+		for p: Vector3 in sole.mesh.get_meta("arrays")[0]:
+			if p.y < Kit.SOLE_LOW + 0.009 and not _tread.has(p):
+				_tread.append(p)
 		body.add_child(leg)
 		_on_foot.append(leg)
 		var tag := "L" if side < 0.0 else "R"

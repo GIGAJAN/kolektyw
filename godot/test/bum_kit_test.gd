@@ -74,12 +74,12 @@ func _hem() -> void:
 	_check(holes == 0, "%d holes in the hem where his hands hang" % holes)
 
 # Each sole: the old box to 1 cm, flat, at the old height, wider than the upper, 2.5 cm thick; the toe low, the heel a step; the
-# leg thick at the hip, thin over the boot. [what, sole's width and length, radius, length of a bone, the boot's raised front]
+# leg thick at the hip, thin over the boot. [what, sole's width and length, radius, length of a bone]
 func _legs() -> void:
-	for q: Array in [["on foot", Vector2(0.165, 0.31), BumFigure.LEG_R, BumFigure.LEG_LEN / 2.0, BumFigure.BOOT_RAISED], ["in the saddle", Vector2(0.130, 0.29), 0.082, 0.40, 0.0]]:
+	for q: Array in [["on foot", Vector2(0.165, 0.31), BumFigure.LEG_R, BumFigure.LEG_LEN / 2.0], ["in the saddle", Vector2(0.130, 0.29), 0.082, 0.40]]:
 		for side: float in [1.0, -1.0]:
 			var r: float = q[2]
-			var parts := [Kit.sole(q[1], side), Kit.boot(q[1], side, q[4]), Kit.thigh(q[3], r, side, 8), Kit.shin(q[3], r, side, 8, q[3])]
+			var parts := [Kit.sole(q[1], side), Kit.boot(q[1], side), Kit.thigh(q[3], r, side, 8), Kit.shin(q[3], r, side, 8, q[3])]
 			var meshes := parts.map(func(mi: MeshInstance3D) -> Mesh: return mi.mesh)
 			for mi: MeshInstance3D in parts:
 				mi.free()
