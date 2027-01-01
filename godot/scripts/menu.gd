@@ -320,7 +320,13 @@ func _start_new() -> void:
 	DirAccess.remove_absolute(SAVE_PATH_ABS())
 	gs.reset_state()
 	_close()
-	await get_node("/root/Places").go_home()
+	var places := get_node("/root/Places")
+	# A way home may stand half done (the title was opened over it): go_home() would do nothing while it lasts, so let it end
+	# first, without its note from the old game (#1208). A loading screen a room may dismiss is go()'s own business.
+	places.pending_note = ""
+	while places.fading and not places.loading.can_dismiss():
+		await get_tree().process_frame
+	await places.go_home()
 
 func SAVE_PATH_ABS() -> String:
 	return "user://save.json"

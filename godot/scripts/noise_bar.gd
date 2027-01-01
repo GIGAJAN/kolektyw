@@ -5,7 +5,9 @@
 #   a brown tick with a notch = the nearest guard's DOG's hearing threshold (dog_brain.gd tells it every sniff: set_dog),
 #   a little dog next to the bar, shown only while a dog is near: lit when its nose has you (smell), blinking with raised ears when it
 #   hears you. When the dog has no eyes in this game, "sees you" is its nose: scent finds you where a torch and a wall do not matter.
-# The bar goes red where your noise reaches a tick, so you can play it without reading the number. The dog's tick and the little
+# The bar goes red where your noise reaches a tick, so you can play it without reading the number. A loud floor or the cart can
+# make you louder than the full bar (#1254): a threshold up to that is a real one, its tick sits at the bar's full end and red
+# compares your real level with it. On concrete a threshold past the bar is out of reach: no tick. The dog's tick and the little
 # dog are fed only while you are crouched (dogs sniff for the bar only then).
 # Own CanvasLayer above the retro pass (like stealth_eye.gd, which it reads); the Menu hides it with the group "center_dot".
 # Look: a chunky gauge in the fat pixels of the picture (hud_pixel.gd, bar_paint.gd shared with the visibility bar), painted by the
@@ -30,6 +32,7 @@ var _off := false          # a place with no stealth (the cellar): no bar
 var _dogs := {}            # dog instance id -> {dist, noise, smell, hear, age (s of game time since it last spoke)}
 var _time := 0.0
 var _shown_level := 1.0
+var _loud := 1             # your real noise level: the bar's, but past 100 on a loud floor or with the cart
 
 func setup(source: Node) -> void:
 	_src = source
@@ -61,7 +64,7 @@ func wants_dog() -> bool:
 	return not _off and _sneaking()
 
 ## A dog (by its instance id) says where its ears are: {noise: the level at which it would just hear you from where it stands
-## (101 = out of reach), smell: its nose has you, hear: its ears have you}; dist = metres to it. The nearest dog wins.
+## (past StealthSense.noise_limit = out of reach), smell: its nose has you, hear: its ears have you}; dist = metres to it. The nearest dog wins.
 func set_dog(id: int, dist: float, data: Dictionary) -> void:
 	var d := data.duplicate()
 	d["dist"] = dist
@@ -92,7 +95,7 @@ func _pick_dog() -> void:
 		dog_hears = false
 		return
 	var need := float(best["noise"])
-	dog_tick = need if need <= 100.0 else -1.0
+	dog_tick = need if need <= _tick_limit() else -1.0
 	dog_smells = bool(best["smell"])
 	dog_hears = bool(best["hear"])
 
@@ -105,6 +108,14 @@ func dog_state() -> String:
 	if dog_smells:
 		return "smell"
 	return "hear" if dog_hears else "idle"
+
+# Thresholds above this get no tick: what your floor lets a step reach, or your noise now (StealthSense.tick_limit).
+func _tick_limit() -> float:
+	if _src == null:
+		return 100.0
+	var floor_v: Variant = _src.get("surface")   # a test's stand-in source has none: concrete
+	var noise_v: Variant = _src.get("noise")
+	return Sense.tick_limit("concrete" if floor_v == null else String(floor_v), 0.0 if noise_v == null else float(noise_v))
 
 func _sneaking() -> bool:
 	return _src != null and String(_src.get("stance")) == "crouch"
@@ -130,15 +141,16 @@ func _process(delta: float) -> void:
 	if eye != null:
 		lvl = maxi(lvl, mini(100, roundi(float(eye.get("alarm_noise")))))
 		var t: Variant = eye.get("tick")
-		guard_tick = float((t as Dictionary)["noise"]) if t is Dictionary and (t as Dictionary).has("noise") and float((t as Dictionary)["noise"]) <= 100.0 else -1.0
+		guard_tick = float((t as Dictionary)["noise"]) if t is Dictionary and (t as Dictionary).has("noise") and float((t as Dictionary)["noise"]) <= _tick_limit() else -1.0
 	level = lvl
+	_loud = maxi(lvl, roundi(noise01 * 100.0))
 	_shown_level += (float(lvl) - _shown_level) * minf(1.0, float(_n["smooth"]) * delta)
 	_canvas.modulate.a = shown
 	_canvas.queue_redraw()
 
 ## The colour of the fill: concrete, and warning red where your noise reaches a tick.
 func over_a_tick() -> bool:
-	return (guard_tick > 0.0 and float(level) >= guard_tick) or (dog_tick > 0.0 and float(level) >= dog_tick)
+	return (guard_tick > 0.0 and float(_loud) >= guard_tick) or (dog_tick > 0.0 and float(_loud) >= dog_tick)
 
 ## How much of the bar is filled, 0..1.
 func fill_fraction() -> float:

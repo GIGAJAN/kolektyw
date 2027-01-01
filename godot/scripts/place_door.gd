@@ -20,6 +20,7 @@ const BOX_SIZE := Vector3(1.3, 2.2, 1.3)
 var _interactable: InteractableScript
 var _fade: ColorRect
 var _busy := false
+var _holding := false  # Places.fading is ours, during the hand push
 
 func _ready() -> void:
 	_interactable = InteractableScript.new()
@@ -48,23 +49,52 @@ func can_use() -> bool:
 # Fade to dark, then load the other place. target_place is a place id from the Places autoload (scripts/places.gd):
 # it does the fade, the scene swap, the spawn and the save. Without it (a scene run on its own) load the scene directly.
 func use() -> void:
-	if _busy:
+	var places := get_node_or_null("/root/Places")
+	if _busy or (places != null and places.fading):
 		return
 	_busy = true
 	Sfx.play("doorCreak", float(GameData.load_data("sfx")["SFX"]["doorCreakVolume"]))  # volume 0.7 as src/raid/doors.js
 	# The right hand pushes the door first (only if the player has hands, see player.gd).
 	var player := get_tree().get_first_node_in_group("player")
-	if player != null and player.has_method("hand_door_push") and player.hand_door_push():
-		await get_tree().create_timer(0.6).timeout
+	var pushing: bool = player != null and player.has_method("hand_door_push") and player.hand_door_push()
 	var scene := get_tree().current_scene
 	var run := scene.get_node_or_null("RaidRun") if scene != null else null
-	if run != null and run.leave_clean():  # a raid place: stop the timer, the bag goes home as it is
+	# A raid place: settled on E, before the push, so neither the dawn nor a closed window can take a share meanwhile (#1208).
+	if run != null and run.leave_clean():  # stop the timer, the bag goes home as it is
 		return  # ...but a joint raid keeps me on the waiting screen until my friends are done (net_raid.gd)
+	if not pushing:
+		_leave(run != null)
+		return
+	# The push is already part of the way out: hold the game as a fade does, so no Esc, bag or walking (#1208).
+	if places != null:
+		_holding = true
+		places.fading = true
+		places._set_player_active(false)
+	# A connection, not an await: it just drops if the door is freed meanwhile.
+	get_tree().create_timer(0.6).timeout.connect(_leave.bind(run != null))
+
+func _leave(in_raid: bool) -> void:
+	if not is_inside_tree():
+		return
 	var places := get_node_or_null("/root/Places")
 	if places != null:
+		_release()  # go() takes the hold again in this same step
 		# A raid place's door is the way home, whatever its scene was baked with (#826).
-		places.go(PlacesScript.home_id if run != null else target_place)
+		places.go(PlacesScript.home_id if in_raid else target_place)
 		return
 	var tween := create_tween()
 	tween.tween_property(_fade, "modulate:a", 1.0, fade_seconds)
 	tween.tween_callback(func() -> void: get_tree().change_scene_to_file("res://scenes/places/%s.tscn" % target_place))
+
+# Somebody else may move us while the door holds (a friend's trip swaps the scene): never leave the game stuck.
+func _exit_tree() -> void:
+	_release()
+
+func _release() -> void:
+	if not _holding:
+		return
+	_holding = false
+	var places := get_node_or_null("/root/Places")
+	if places != null:
+		places.fading = false
+		places._set_player_active(true)

@@ -51,6 +51,8 @@ Every one of these cost real time. Do not pay for them twice.
 
 **Never use a tilted box as a railing or wall beside a ramp or stairs.** A player rubbing along it at the foot or head of the flight stood still: Godot blocks the move but reports only the floor, so there is nothing to slide on. Use upright boxes, flush with the next railing (1 cm of ledge already catches): `_stair_rail_colliders` in `depot6_levels.gd`; `unstick` in `player_stairs.gd` is the safety net, `stairs_test.gd -- rails` the test.
 
+**After `move_and_slide` beside a wall the player's feet can be under the floor.** Godot's own floor snap sometimes misses the floor while the capsule is pressed into a wall, for one tick, up to 0.2 m (#1248): `out_of_floor` in `player_stairs.gd` puts them back, `wall_rub_test.gd` is the test. New movement code that calls `move_and_slide` or `apply_floor_snap` on the player needs the same call.
+
 **What stops the player must fit what is drawn, with smooth sides.** The wagon graveyard kept the boxes of the JS export: up to 1 m of invisible wall, and a turned wagon made of a staircase of straight boxes, where the player stood still. Turn one box instead, and keep one width along a side (8 cm of ledge between two boxes catches). `Depot6Wrecks.solids`, test `depot6_graveyard_walk_test.gd`.
 
 **PNGs used in 3D must import with `mipmaps/generate=true`**, otherwise they shimmer at distance even with `texture_filter=2` (#497; project default now set in `[importer_defaults]`).
@@ -105,7 +107,9 @@ was merged (or before `git pull`) can't use it. Open a new session.
 emptied the bar (#986). Add up `delta` instead (#991). The same went for a guard's claim on the eye's tick
 (`eyeClaimSeconds`, `guard_brain.gd`): a stall or a pause gave it to a farther guard (#994).
 
-**Measure draw calls only when Godot's log says "Forward+".** On a machine without Vulkan drivers Godot silently falls back to OpenGL (the log then names the Compatibility renderer), and that renderer reports about 200 more draw calls for the same view (plots at night: 639 instead of 426, PR #1011). Numbers taken that way cannot be compared with the limits in `docs/RULE_DETAILS.md` or with other PRs. On a Linux container `apt-get install -y mesa-vulkan-drivers` gives a software Vulkan that is enough for counting; screenshots from the fallback are still fine for looks.
+**Measure draw calls only when Godot's log says "Forward+".** On a machine without Vulkan drivers Godot silently falls back to OpenGL (the log then names the Compatibility renderer), and that renderer reports about 200 more draw calls for the same view (plots at night: 639 instead of 426, PR #1011). Numbers taken that way cannot be compared with the limits in `docs/RULE_DETAILS.md` or with other PRs. On a Linux container `apt-get install -y mesa-vulkan-drivers` gives a software Vulkan that is enough for counting.
+
+**Take pictures only in Forward+ too.** The whole road of #1189 was painted and judged on pictures from the OpenGL fallback; there lamps are brighter, haze thinner and the glow of the town is missing, so in the game the wood was a grey-black haze. In the cloud `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json` gives Forward+ in software; `python godot/tools/quiet.py` sets it by itself when that file is there and no driver was chosen (`QUIET_NO_LAVAPIPE=1` stops it). Read the renderer in Godot's first line before you believe a picture.
 
 **A body moved by script is not where physics thinks it is until the next tick.** A friend's guest took the scrap cart off the bike's hook and asked the host for the handle: in that round trip his own player was shoved by the cart's old place into the bike, and the grab said "no room". A collision exception until the host answers (`cart_room.gd` `hold_off`; `net_bike_cart_test.gd` part c).
 
