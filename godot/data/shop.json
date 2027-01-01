@@ -14,7 +14,8 @@
     {"id": "screwdriver", "tool": true},
     {"id": "pliers", "tool": true},
     {"id": "insulated_gloves", "tool": true},
-    {"id": "crowbar", "tool": true}
+    {"id": "crowbar", "tool": true},
+    {"id": "wrench", "tool": true}
   ],
   "SELLER": "Sprzedawczyni",
   "LINES": {"money": "Za tyle? Najpierw uzbieraj.", "soldOut": "Nie ma. Jutro przywiozą.", "owned": "Jedną już masz. Drugiej nie sprzedam."}

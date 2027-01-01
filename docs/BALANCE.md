@@ -187,6 +187,7 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 | Pliers (kiosk; a fuse box gives x1.5 things: 4 to 6, 2 to 3) | 90 rub |
 | Insulated gloves (kiosk; no shock from a live fuse box) | 500 rub, unchanged |
 | Crowbar (kiosk; a manhole lid in 4 s instead of 12 s, a little louder, #1212) | 300 rub, unchanged |
+| Wrench (kiosk; radiators and rims in 1.5 s and quiet, #1287) | 250 rub, unchanged |
 
 **The choice for each converter (#865, breaking it open decided by Maciej 23.12):**
 - Sell it whole: 220 rub now, Heat +8 at the pawnshop (decided by Maciej 23.12, #1070; was 160).
