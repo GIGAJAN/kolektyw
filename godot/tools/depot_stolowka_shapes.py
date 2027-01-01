@@ -10,7 +10,7 @@ the roof slab and the canopy's slab; the tin edge and the canopy's faces here li
 """
 import numpy as np
 from cellar_props_kit import MATS
-from depot_canteen_shapes import A, UP, area, on_line, ragged, rect, splice, triangles
+from depot_canteen_shapes import A, UP, area, on_line, rect, splice, triangles
 import depot_stolowka_paint as paint
 from depot_foundry_shapes import GLASS, REACH, Window
 from depot_foundry_sides import Sides
@@ -21,6 +21,14 @@ ID = "stolowka"
 BRICK = -0.035                                                     # the brick lies this far behind the render
 SKIN = 0.01                                                        # how far the faces over the game's own slabs stand off them
 HANG = 0.3                                                         # the roof slab's edge before the wall (works.json "roofs")
+
+
+def blob(r, u, y, w, h, n):
+    """A piece of fallen render: an uneven lump, never pointed at its ends as an ellipse with few corners is."""
+    a = (np.arange(n) + r.uniform(-0.32, 0.32, n)) / n * 2 * np.pi
+    square = lambda v: np.sign(v) * np.abs(v) ** 0.62
+    k = r.uniform(0.74, 1.06, n)
+    return [(u + w / 2 * q * square(np.cos(t)), y + h / 2 * q * square(np.sin(t))) for t, q in zip(a, k)]
 
 
 class OnMap:
@@ -100,10 +108,10 @@ class Stolowka(Sides):
             holes[n - 1], cap = splice(holes[n - 1], i, path)
             caps.append((cap, BRICK))
         for u, y, w, h in L["lost"]:
-            p = ragged(r, u, y, w, h, 17 if w > 1.5 else 13 if w > 0.7 else 10)
+            p = blob(r, u, y, w, h, 21 if w > 1.5 else 16 if w > 0.7 else 12)
             caps.append((p, BRICK))
             holes.append(p)
-        L["mended_at"] = [ragged(r, *q, 9) for q in L["mended"]]
+        L["mended_at"] = [blob(r, *q, 12) for q in L["mended"]]
         low, top = -0.05, self.top - 0.004
         outline = [(0.0, low)]
         for a, b, t in sorted(self.doors):

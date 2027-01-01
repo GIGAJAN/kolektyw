@@ -8,22 +8,32 @@ import numpy as np
 import cellar_props_kit as kit
 import depot_canteen_paint as C
 from cellar_props_kit import mix, ramp, ss
-from depot_canteen_paint import along, bricks, eaves, foot, plaster, run, shape, spread
+from depot_canteen_paint import along, bricks, foot, plaster, run, shape, spread
 from depot_works_paint import length
 
 
 def sign(c, rgb, box, words):
     """The works painter did it with a flat brush and a ruler, once; sun and rain have thinned it ever since."""
     text, mid, top, size, width = words
-    ink = c.text(text, mid - length(text) * size / 2 - box[0], box[3] - top, size, width, seed=4, wob=0.010)
+    ink = c.text(text, mid - length(text) * size / 2 - box[0], box[3] - top, size, width, seed=4, wob=0.006)
     hold = 0.6 * c.n(0.22, 271, 3) + 0.4 * c.n((0.05, 0.3, 0.05), 272, 2)
-    keep = (hold < 0.66) * 0.62 + (hold < 0.52) * 0.26
+    keep = 0.46 + (hold < 0.62) * 0.24 + (hold < 0.50) * 0.18     # thinned, nowhere gone: an O with a gap reads as another letter
     return mix(rgb, ramp(0.45 + 0.8 * (c.n(0.10, 273) - 0.5) + 0.3 * (c.fine - 0.5), ["BRICK_SOOT", "OXIDE_RED", "OXIDE_RED", "RUST"]), (ink > 0.5) * keep)
+
+
+def drips(c, rgb, y, top):
+    """Rain over the roof's edge: a few groups of thin streaks with clean wall between them. Evenly spread they turned the render into planks."""
+    here = ss(0.53, 0.66, c.n((1.5, 90.0, 1.5), 601, 2))
+    reach = 0.25 + 1.5 * c.n((0.20, 50.0, 0.20), 602, 2) * here
+    thin = ss(0.55, 0.72, c.n((0.07, 6.0, 0.07), 603, 2))
+    rgb = mix(rgb, ramp(c.fine, ["TAR", "MORTAR_DARK"]), thin * here * ss(top - reach, top, y) * 0.55)
+    cloud = ss(top - 0.45, top, y - 0.5 * (c.n((0.45, 0.25, 0.45), 604, 3) - 0.5))
+    return mix(rgb, ramp(c.fine, ["SOOT", "MORTAR_DARK"]), (cloud > 0.35) * 0.20 + (cloud > 0.75) * 0.20)
 
 
 def wall(c, box, caps=(), look=None, windows=(), **_):
     u, y, h = box[0] + c.u, box[3] - c.v, along(c)
-    rgb = plaster(c, h, y, tone=0.04)
+    rgb = plaster(c, h, y, tone=0.10)
     px = max(1, int(round(0.016 / c.px)))
     for poly in look["mended_at"]:                                 # newer cement, never limewashed, its edge smeared out with a trowel
         m = shape(c, box, poly)
@@ -42,7 +52,8 @@ def wall(c, box, caps=(), look=None, windows=(), **_):
     lintel = np.zeros(u.shape, bool)
     for w in windows:
         lintel |= (u > w.u0 - 0.15) & (u < w.u1 + 0.15) & (y > w.y1) & (y < w.y1 + 0.23)
-    stone, _m = bricks(c, h, y, tone=-0.13, soldier=lintel)
+    stone, _m = bricks(c, h, y, tone=-0.24, soldier=lintel)
+    stone = mix(stone, "BRICK_SOOT", (kit._hash(np.floor(h / C.BRICK_W + 0.5 * (np.floor(y / C.BRICK_H) % 2)), np.floor(y / C.BRICK_H), 0 * y, 77) > 0.72) * ~_m * 0.45)      # odd loads of brick behind the render
     lost = np.zeros(u.shape)
     for poly, _d in caps:
         lost = np.maximum(lost, shape(c, box, poly))
@@ -61,7 +72,7 @@ def wall(c, box, caps=(), look=None, windows=(), **_):
     for k, w in enumerate(windows):                                # off the ends of the sill
         for x, n, wd in ((w.u0 - 0.05, 0.50 + 0.1 * (k % 3), 0.08), (w.u1 + 0.04, 0.58 - 0.1 * (k % 2), 0.10)):
             rgb = run(c, rgb, u, y, x, w.y0 - 0.06, n if w.y0 < 1 else 2.2 * n, wd, 0.9)
-    rgb = eaves(c, rgb, y, 4.0)
+    rgb = drips(c, rgb, y, 4.0)
     for q in look["runs"]:
         rgb = run(c, rgb, u, y, *q)
     for u0, y0, n, wd in look["rust"]:
@@ -79,7 +90,7 @@ def moulding(c, **_):
     rgb = plaster(c, h, y, tone=-0.06)
     worn = c.n((0.20, 0.07, 0.20), 531, 3) + 0.10 * ss(0.03, 0.0, c.edge)
     rgb = np.where((worn > 0.66)[..., None], bricks(c, h, y, tone=-0.15)[0], rgb)
-    rgb = mix(rgb, ramp(c.fine, ["TAR", "SOOT"]), ss(0.42, 0.68, c.n((0.10, 3.0, 0.10), 294, 2)) * 0.60)
+    rgb = mix(rgb, ramp(c.fine, ["TAR", "SOOT"]), ss(0.50, 0.64, c.n((0.55, 3.0, 0.55), 294, 3)) * 0.60)
     return mix(rgb, "MOSS", (c.n(0.09, 295, 3) > 0.72) * 0.45)
 
 
@@ -97,9 +108,18 @@ def frame(c, win, **_):
     y = c.P[..., 1]
     t = 0.5 + 0.6 * (c.n(0.12, 361, 3) - 0.5) + 0.2 * (c.fine - 0.5)
     rgb = ramp(t, ["SILICATE", "WHITEWASH_DARK", "SILICATE_LIGHT", "PLASTER"])
-    bare = c.n((0.05, 0.12, 0.05), 362, 3) + 0.16 * ss(win[1] + 0.35, win[1], y) > 0.60
+    bare = c.n((0.17, 0.20, 0.17), 362, 3) + 0.12 * ss(win[1] + 0.35, win[1], y) + 0.10 * (c.fine - 0.5) > 0.64
     rgb = np.where(bare[..., None], ramp(t, ["TAR", "WOOD_DARK", "DIRT", "SILICATE_DARK"]), rgb)
     return mix(rgb, "TAR", ss(win[1] + 0.12, win[1], y) * 0.5)
+
+
+def sill(c, win, **_):
+    """Cast sills, limewashed with the wall: grey where the water stands, black under their edge, moss in the corners."""
+    t = 0.50 + 0.7 * (c.n(0.25, 381, 3) - 0.5) + 0.2 * (c.fine - 0.5)
+    rgb = ramp(t, ["CONCRETE_DARK", "SILICATE_DARK", "CONCRETE", "WHITEWASH_DARK"])
+    wet = c.n((0.30, 0.12, 0.30), 382, 3) + (0.06 if c.N[..., 1].mean() > 0.5 else 0.0)
+    rgb = mix(rgb, ramp(c.fine, ["TAR", "MORTAR_DARK"]), (wet > 0.54) * 0.45)
+    return mix(rgb, "MOSS", (c.n(0.10, 383, 2) > 0.70) * 0.55)
 
 
 def surround(c, **_):
@@ -152,20 +172,27 @@ def pipe(c, tag, **_):
 def apron(c, **_):
     """Folded tin round the edge of the roof."""
     y = c.P[..., 1]
-    rgb = kit.rust(c, 0.06 * (c.n(0.5, 591, 2) - 0.5))
-    zinc = ramp(0.45 + 0.7 * (c.n(0.3, 592, 3) - 0.5) + 0.2 * (c.fine - 0.5), ["TAR", "CONCRETE_DARK", "LEAD_GREY", "MORTAR_GREY"])
-    rgb = np.where((0.6 * c.n(0.5, 593, 3) + 0.4 * c.n(0.07, 594, 2) < 0.52)[..., None], zinc, rgb)
+    zinc = ramp(0.40 + 0.7 * (c.n(0.45, 592, 3) - 0.5) + 0.2 * (c.fine - 0.5), ["COAL", "TAR", "CONCRETE_DARK", "LEAD_GREY"])
+    old = 0.65 * c.n((0.6, 0.25, 0.6), 593, 3) + 0.35 * c.n(0.07, 594, 2)
+    rgb = mix(zinc, ramp(0.5 + 0.9 * (c.n(0.12, 591, 3) - 0.5) + 0.3 * (c.fine - 0.5), ["SOOT", "BRICK_SOOT", "BRICK_SOOT", "RUST"]), (old > 0.53) * 0.8)
     seam = (along(c) + 0.37) % 1.83
     rgb = mix(rgb, "COAL", (seam < 0.020) * 0.8)
-    return mix(rgb, "TAR", ss(0.5, 0.72, c.n((0.05, 2.0, 0.05), 595, 2)) * 0.55)
+    return mix(rgb, "TAR", (c.n((0.35, 0.5, 0.35), 595, 3) > 0.55) * 0.45)
 
 
 PAINTERS = dict(wall=wall, moulding=moulding, plinth=plinth, plinth_top=plinth, frame=frame, surround=surround, canopy=canopy, canopy_top=canopy, canopy_under=canopy, worn=worn, soffit=soffit,
-                pipe=pipe, iron=pipe, flue=C.flue, apron=apron, reveal=C.reveal, sill=C.sill, under=C.under, tin=C.tin, tin_edge=C.tin)
+                pipe=pipe, iron=pipe, flue=C.flue, apron=apron, reveal=C.reveal, sill=sill, under=C.under, tin=C.tin, tin_edge=C.tin)
 
 
 def stolowka(c, tag="wall", place=None, **o):
     """From the wall's own frame (along, up, out) to the building's: x, z from its south-west corner."""
     c.P, c.N = place.on_map(c.P, True), place.on_map(c.N, False)
-    o["tag"] = tag
+    o["tag"], kept = tag, {}
+
+    def noise(cell, seed=0, octaves=2):                            # asked for again by every run and crack: kept, as in works()
+        key = (cell, seed, octaves)
+        if key not in kept:
+            kept[key] = kit.n3(c.P, cell, seed, octaves)
+        return kept[key]
+    c.n = noise
     return PAINTERS[tag](c, **o)
