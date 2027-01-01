@@ -1,7 +1,7 @@
 # The drunk's eye (#322, Godot port #526): the stealth hint under the crosshair, shown ONLY while you are crouched (almost transparent,
 # fading in and out), in every raid place. The noise and visibility bars (noise_bar.gd, visibility_bar.gd) sit in the top-left corner.
 # It shows what the guards will read (player_stealth.gd, the numbers of stealth_sense.gd), without words or numbers:
-#   how OPEN the eye is = your visibility (against the nearest guard's threshold once there are guards: `set_tick`; until then
+#   how OPEN the eye is = your visibility (against the lowest guard threshold once there are guards: `set_tick`; until then
 #   against nothing, so a dark crouch is a slit and a lit spot is wide open);
 #   the veins THROB with your noise, the eye twitches 1 px on a loud step, the red lid rims flash above the guard's hearing threshold;
 #   a fire-orange frame = "they would notice you now"; the pupil shrinks in strong light; it blinks slowly by itself, like someone
@@ -80,7 +80,7 @@ func _check_place() -> void:
 func refresh() -> void:
 	visible = not _off
 
-## A guard's threshold levels (1..100) for the nearest guard that matters; {} = none near, the eye stays calm.
+## The lowest threshold levels of the guards that matter, each figure on its own (hud_ticks.gd); {} = none near, the eye stays calm.
 func set_tick(t: Dictionary) -> void:
 	tick = t
 
@@ -88,8 +88,14 @@ func set_tick(t: Dictionary) -> void:
 func hearing_over() -> bool:
 	if _src == null or not tick.has("noise"):
 		return false
-	var loud := maxi(Sense.level(_src.noise), maxi(roundi(float(_src.noise) * 100.0), mini(100, roundi(alarm_noise))))
-	return float(loud) >= float(tick["noise"])
+	var loud := maxf(maxf(1.0, float(_src.noise) * 100.0), float(mini(100, roundi(alarm_noise))))   # unrounded: a threshold has fractions
+	return loud >= float(tick["noise"])
+
+## He sees you right now: your REAL visibility, not the rounded level, against his threshold.
+func seeing() -> bool:
+	if _src == null or not tick.has("vis") or float(tick["vis"]) > 100.0:
+		return false
+	return maxf(1.0, float(_src.visibility) * 100.0) >= float(tick["vis"])
 
 func _next_blink() -> float:
 	var r: Array = _e["blinkEvery"]
@@ -158,7 +164,7 @@ func _process(delta: float) -> void:
 	var noise_level := maxi(Sense.level(_src.noise), mini(100, roundi(alarm_noise)))
 	# A guard "matters" for the lid as before (one of his figures on the scale); a far one who could only hear a loud run does not.
 	var has_tick := tick.has("vis") and tick.has("noise") and (float(tick["vis"]) <= 100.0 or float(tick["noise"]) <= 100.0)
-	var seen := has_tick and float(vis_level) >= float(tick["vis"])
+	var seen := seeing()
 	# Above his hearing threshold: the lid rims flash (once per time you cross it).
 	var over := hearing_over()
 	if over and not _noise_over:
