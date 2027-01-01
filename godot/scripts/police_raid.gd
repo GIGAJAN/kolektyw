@@ -117,8 +117,22 @@ func _process(delta: float) -> void:
 	_tidy_after_sleep()
 	if running:
 		tick(delta)
-	elif HeatLogic.raid_due(_gs) and not get_tree().paused and _gs.state.get("place", PlacesScript.home_id) == PlacesScript.home_id and (place_id if place_id != "" else "cellar") == PlacesScript.home_id:
+	elif HeatLogic.raid_due(_gs) and not get_tree().paused and not _hidden() and _gs.state.get("place", PlacesScript.home_id) == PlacesScript.home_id and (place_id if place_id != "" else "cellar") == PlacesScript.home_id:
 		begin()  # the midnight check found home still hot
+
+# The player cannot see the scene yet, and what covers it ends the pause when it goes (#1206): the loading screen or a fade
+# (Places), or the pause menu, which lets the world go on while a room is open.
+func _hidden() -> bool:
+	var places := get_node_or_null("/root/Places")
+	var menu := get_node_or_null("/root/Menu")
+	return (places != null and bool(places.get("fading"))) or (menu != null and str(menu.get("_mode")) != "")
+
+# "Przywiozłeś: ..." (Places.show_note) fades on the game's time, which stands still now: it waits for the end of the raid.
+func _hold_note(on: bool) -> void:
+	var places := get_node_or_null("/root/Places")
+	var words: CanvasLayer = places.get("_words") if places != null else null
+	if words != null:
+		words.visible = not on
 
 # Starts the scene: freeze the game, turn to the door, black bars on.
 func begin() -> void:
@@ -133,6 +147,7 @@ func begin() -> void:
 	_step_clock = 0.0
 	_leaving = -1.0
 	get_tree().paused = true
+	_hold_note(true)
 	var hud := _hud()
 	if hud != null:
 		_was_hud_visible = hud.visible
@@ -381,6 +396,7 @@ func close() -> void:
 	var hud := _hud()
 	if hud != null:
 		hud.visible = _was_hud_visible
+	_hold_note(false)
 	get_tree().paused = false
 	if DisplayServer.get_name() != "headless":
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

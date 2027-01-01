@@ -1,7 +1,7 @@
 # Heat felt under the open sky (#835): the allotments' variant of heat_signs.gd and of the militia raid. Same Heat levels
-# (heat_logic.gd mood()), nothing new to balance. Everybody stands beyond the fence and only looks: no colliders, no AI,
-# nothing here can catch you. 1: a torch walks behind the wire at night (by day a still figure far off), a dog far away;
-# 2: a note on the gate, figures closer; 3: more of them, and two lamps of a car on the road.
+# (heat_logic.gd mood()), nothing new to balance. Everybody stands beyond the fence and only looks: no AI, nothing here
+# can catch you, nothing is solid: people and the car stand behind the wall of the wood, out of your reach (#1189). 1: a torch walks behind the wire at night (by day a still figure far off), a dog far away;
+# 2: a note on the gate, figures closer; 3: more of them, and the militia's car half hidden in the wood at the end of the road (plots_militia_car.gd).
 # After the launch (#868), whatever the Heat: the board's second note for some days, and on the first morning some of them look.
 # The raid is police_raid.gd itself, turned to the gate. Numbers: data/heat_signs.json "PLOTS". Called by plots_site.gd.
 extends Node3D
@@ -16,6 +16,7 @@ const DogSound := preload("res://scripts/npc/dog_sound.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const NoteArt := preload("res://scripts/plots/plots_note_art.gd")
 const Aftermath := preload("res://scripts/elevator_aftermath.gd")
+const Car := preload("res://scripts/plots/plots_militia_car.gd")
 const MAN := Vector2(0.8, 1.8)  # the card a figure is painted on, metres
 
 var level := -1
@@ -33,6 +34,7 @@ var _cfg: Dictionary
 var _gs: Node
 var _t := 0.0
 var _held := false
+var _settled := false  # the car's first look: nobody has seen the place yet
 var _said_for := 0.0
 var _bark_in := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -82,7 +84,8 @@ func _ready() -> void:
 		var one := _card(shade)
 		one.position = Vector3(at[0], 0.0, at[1])
 		watchers.append(one)
-	_build_car()
+	car = Car.build(_cfg["car"])
+	add_child(car)
 	note = _build_note("GateNote", NoteArt.config(), _cfg["note"]["at"], NoteArt.FILE, String(_cfg["note"]["say"]))
 	var after := NoteArt.config_after()
 	note_after = _build_note("GateNoteAfter", after, after["at"], NoteArt.FILE_AFTER, String(after["say"]))
@@ -94,6 +97,11 @@ func _ready() -> void:
 func night() -> bool:
 	var d := get_parent().get_node_or_null("Daylight")
 	return d == null or bool(d.get("lamps_lit"))
+
+# 1 = the place's own night, 0 = no star in the sky: how far one light has gone over into the other (plots_daylight.gd).
+func darkness() -> float:
+	var d := get_parent().get_node_or_null("Daylight")
+	return 1.0 if d == null else float(d.now["sky_stars"]) / float(d.at_hour(0.0)["sky_stars"])
 
 func refresh(aloud := true) -> void:
 	var now := int(HeatLogic.mood(roundf(HeatLogic.heat_of(_gs)))["tier"])
@@ -186,10 +194,23 @@ func _show() -> void:
 	var spot: Array = (d["spots"] as Array)[int(_t / period) % (d["spots"] as Array).size()]
 	far.position = Vector3(spot[0], 0.0, spot[1])
 	far.visible = bool(l["day"]) and not dark and fposmod(_t, period) < float(d["stay"]) and _flat_dist(eye, far.position) > float(d["far_m"])
-	car.visible = dark and bool(l["car"])
+	_militia(bool(l["car"]), eye)
 	note.visible = bool(l["note"])
 	(note.get_node("Read") as InteractableScript).enabled = note.visible
 	_after_the_launch(eye, near)
+
+# The car keeps to real darkness, not to the garden's lamps, which burn at dusk already; and nobody sees it come or go (#1189). Whoever stands before it when the
+# light comes sees only that its lamps are out, until they turn their back on it and are far enough away.
+func _militia(wanted: bool, eye: Vector3) -> void:
+	var c: Dictionary = _cfg["car"]
+	var dark := darkness() >= float(c["dark"])
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or not _settled or (_flat_dist(eye, car.position) > float(c["far_m"]) and not Car.on_screen(car, cam)):
+		car.visible = wanted and dark
+		_settled = true
+	(car.get_node("Lamps") as Node3D).visible = dark
+	if car.visible:
+		Car.look(car, c["lamps"], eye)
 
 func _after_the_launch(eye: Vector3, near: float) -> void:
 	note_after.visible = Aftermath.note_up(_gs)
@@ -298,51 +319,6 @@ static func _glare() -> Image:
 				img.set_pixel(x, y, Pal.TORCH_BULB if q.length() < 0.3 else Pal.FLASHLIGHT)
 	return img
 
-# The militia's car, far out on the road: a dark shape (one mesh) and its two dim lamps (one mesh). No model: at that
-# distance, through the wire and the fog, this is all there is to see.
-func _build_car() -> void:
-	var c: Dictionary = _cfg["car"]
-	car = Node3D.new()
-	car.name = "Car"
-	car.position = Vector3(c["at"][0], 0, c["at"][1])
-	car.rotation_degrees.y = float(c["yaw"])
-	add_child(car)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for p: Array in [[Vector3(1.6, 0.55, 3.6), Vector3(0, 0.62, 0), Pal.BIRCH_MARK], [Vector3(1.45, 0.5, 1.8), Vector3(0, 1.13, 0.35), Pal.COAL],
-			[Vector3(1.66, 0.55, 0.55), Vector3(0, 0.28, -1.1), Pal.NEAR_BLACK], [Vector3(1.66, 0.55, 0.55), Vector3(0, 0.28, 1.15), Pal.NEAR_BLACK]]:
-		var box := BoxMesh.new()
-		box.size = p[0]
-		var a := box.surface_get_arrays(0)
-		for i: int in a[Mesh.ARRAY_INDEX]:
-			var v: Vector3 = a[Mesh.ARRAY_VERTEX][i]
-			st.set_color((p[2] as Color).lerp(Pal.NEAR_BLACK, 0.4 if v.y < 0.0 else 0.0))
-			st.add_vertex(v + (p[1] as Vector3))
-	var paint := StandardMaterial3D.new()
-	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	paint.vertex_color_use_as_albedo = true
-	var body := MeshInstance3D.new()
-	body.mesh = st.commit()
-	body.material_override = paint
-	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	car.add_child(body)
-	st = SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for x: float in [-0.55, 0.55]:  # the nose is at -z, towards the gate
-		for v: Vector2 in [Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1), Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1)]:
-			st.add_vertex(Vector3(x + v.x * 0.13, 0.72 + v.y * 0.09, -1.82))
-	var glow := StandardMaterial3D.new()
-	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	glow.albedo_color = Pal.TORCH_BULB
-	glow.disable_fog = true  # dim as they are, they must carry the 20 m to the gate
-	glow.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var lamps := MeshInstance3D.new()
-	lamps.name = "Lamps"
-	lamps.mesh = st.commit()
-	lamps.material_override = glow
-	lamps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	car.add_child(lamps)
-
 # The board's note, tied to the inside of the gate: a worn sheet with its own picture and bends (plots_note_art.gd, #1010).
 func _build_note(title: String, look: Dictionary, at: Array, picture: String, text: String) -> Node3D:
 	var size := Vector2(look["size"][0], look["size"][1])
@@ -368,7 +344,8 @@ func _build_note(title: String, look: Dictionary, at: Array, picture: String, te
 	var it := InteractableScript.new()
 	it.name = "Read"
 	it.prompt_text = "Przeczytaj kartkę"
-	it.add_box(Vector3(size.x + 0.08, size.y + 0.08, 0.1))
+	# in front of the fence's solid body (its garden face is 0.2 m inside the wire), or E only ever hits that
+	it.add_box(Vector3(size.x + 0.08, size.y + 0.08, 0.1), Vector3(0, 0, 0.16))
 	it.used.connect(say.bind(text))
 	sheet.add_child(it)
 	return sheet

@@ -10,6 +10,9 @@ Painted in code from nothing, no photos. textures/photo/forest_sheet.png, 512 x 
 textures/photo/forest_sheet_day.png is the same sheet and, in the empty place under the far tree tops, undergrowth for daylight (#996):
 two shrubs of 80 x 64 px (x 288, 368) | two tufts of 32 x 24 px (x 256). A file of its own, because even an empty corner that gets
 painted changes the small mip levels, and with them single pixels of the night at depot 6 and the farm.
+textures/photo/forest_sheet_near.png, 1024 x 512 px, is for a wood you can walk up to (#1189, the allotments):
+  y   0-383  five of the same trees twice as fine, 192 x 384 px each (NEAR below)
+  y 384-511  eight plants of 128 px out of textures/photo/growth_cards.png, the team's own photos (PLANTS below), their feet torn
 """
 import os, re
 import numpy as np
@@ -33,8 +36,8 @@ def canvas(w, h):
     return im, ImageDraw.Draw(im)
 
 
-def small(im, cover=0.4):
-    """Hard pixels: a pixel is there or it is not, and it is one of the colours that were painted in it."""
+def small(im, cover=0.4, S=S):
+    """Hard pixels: a pixel is there or it is not, and it is one of the colours that were painted in it. S = 2: twice as fine."""
     a = np.asarray(im).astype(int)
     h, w = a.shape[0] // S, a.shape[1] // S
     b = a.reshape(h, S, w, S, 4).transpose(0, 2, 1, 3, 4).reshape(h, w, S * S, 4)
@@ -71,7 +74,7 @@ def clump(d, x, y, rx, ry, r):
         d.line([px, py, px + l * np.sign(px - x + 0.01), py + l * up], fill=col(NEEDLES, lit), width=3)
 
 
-def pine(seed, bare, lean, thin=1.0):
+def pine(seed, bare, lean, thin=1.0, by=S):
     r = np.random.default_rng(seed)
     im, d = canvas(W, H)
     x, y, top = W * S * 0.5, H * S, H * S * 0.05
@@ -101,7 +104,7 @@ def pine(seed, bare, lean, thin=1.0):
             for k in (0.45, 0.75, 1.0):
                 clump(d, crown[i][0] + s * l * k * 0.9, crown[i][1] + (tip[1] - crown[i][1]) * k - 6, l * r.uniform(0.26, 0.42) + 9, r.uniform(13, 22), r)
     clump(d, crown[-1][0], crown[-1][1] + 8, 30, 26, r)
-    return small(im)
+    return small(im, S=by)
 
 
 def grow(d, a, ang, l, w, depth, r, tips, spread):
@@ -114,7 +117,7 @@ def grow(d, a, ang, l, w, depth, r, tips, spread):
         grow(d, b, ang * 0.72 + s * r.uniform(0.08, spread) + r.normal(0, 0.12), l * r.uniform(0.5, 0.98), max(w * 0.64, 1.7), depth - 1, r, tips, spread)
 
 
-def broad(seed, leaves, spread, trunk=0.24):
+def broad(seed, leaves, spread, trunk=0.24, by=S):
     r = np.random.default_rng(seed)
     im, d = canvas(W * 3, H * 2)
     tips = []
@@ -129,10 +132,10 @@ def broad(seed, leaves, spread, trunk=0.24):
     im = im.resize((int(im.width * k), int(im.height * k)), Image.NEAREST)
     fit, _ = canvas(W, H)
     fit.paste(im, ((W * S - im.width) // 2, H * S - im.height))
-    return small(fit, 0.3)
+    return small(fit, 0.3, by)
 
 
-def dead(seed, snapped):
+def dead(seed, snapped, by=S):
     r = np.random.default_rng(seed)
     im, d = canvas(W, H)
     x, y = W * S * 0.5, H * S
@@ -150,7 +153,7 @@ def dead(seed, snapped):
         x, y = nx, ny
     for k in range(3):  # the splintered end
         limb(d, (x + k * 4 - 4, y), (x + k * 6 - 8, y - r.uniform(10, 34)), 3, 1, BARK, r)
-    return small(im)
+    return small(im, S=by)
 
 
 def thicket(w, h, seed):
@@ -266,6 +269,31 @@ def column(w, h, seed, names):
     return Image.fromarray(a)
 
 
+PLANTS = [(0, 0), (0, 1), (0, 3), (3, 1), (2, 2), (2, 3), (1, 2), (3, 0)]  # row, column in growth_cards.png: 3 bare bushes, tangle, 2 dead grasses, dock, tangle
+
+
+def near_sheet():
+    out = Image.new("RGBA", (1024, 512), (0, 0, 0, 0))
+    trees = [pine(24, 0.62, -0.3, by=2), pine(35, 0.42, 0.1, 1.15, by=2), dead(5, 0.3, by=2), broad(61, 0.35, 0.5, by=2), broad(83, 0.12, 0.38, 0.28, by=2)]
+    for i, t in enumerate(trees):
+        out.paste(t, (i * W * 2, 0))
+    cards = Image.open(os.path.join(HERE, "../textures/photo/growth_cards.png")).convert("RGBA")
+    r = np.random.default_rng(1189)
+    for i, (row, k) in enumerate(PLANTS):
+        a = np.array(cards.crop((k * 128, row * 128, k * 128 + 128, row * 128 + 128)))
+        x = np.arange(128)
+        # no straight foot: blades end at different heights, more so at the sides
+        foot = 2 + 9 * np.abs(x / 63.5 - 1) ** 2 + 3 * (1 + np.sin(x / 5.0 + i)) + np.repeat(r.uniform(0, 6, 43), 3)[:128]
+        a[(127 - np.arange(128))[:, None] < foot[None, :], 3] = 0
+        a[a[..., 3] == 0] = 0
+        out.paste(Image.fromarray(a), (i * 128, 384))
+    a = np.asarray(out)
+    print("near sheet, colours:", len(np.unique(a[a[..., 3] > 0][:, :3], axis=0)))
+    for i in range(5):  # where the stem stands, for STEMS in scripts/outdoor/dark_edge.gd: height share, middle, width in shares of the tile
+        print(i, [(t, round(float(q.mean()) / 192, 3), round(len(q) / 192, 3)) for t in (0.0, 0.1, 0.2, 0.3, 0.4) for q in [np.flatnonzero(a[383 - int(t * 383), i * 192:i * 192 + 192, 3])]])
+    out.save(os.path.join(HERE, "../textures/photo/forest_sheet_near.png"), optimize=True)
+
+
 def main():
     out = Image.new("RGBA", (512, 512), (0, 0, 0, 0))
     trees = [pine(11, 0.5, 0.15), pine(24, 0.62, -0.3), pine(35, 0.42, 0.1, 1.15), pine(48, 0.7, 0.35, 0.8), dead(5, 0.3),
@@ -287,6 +315,7 @@ def main():
     out.paste(tuft(32, 24, 5), (256, 464))
     out.paste(tuft(32, 24, 6), (256, 488))
     out.save(os.path.join(HERE, "../textures/photo/forest_sheet_day.png"), optimize=True)
+    near_sheet()
 
 
 main()

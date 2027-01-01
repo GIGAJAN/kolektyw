@@ -142,6 +142,8 @@
     "ledgeFast": 0.5,
     "walk": 0.5,
     "run": 1,
+    "_stepMax": "The loudest a step can get (#1254), as a share of a full run on concrete (1 = heard 30 m by a guard in the open). A loud floor (SURFACES noise above 1) lets a step pass 1 by its own multiplier, up to this: running on the ballast 1.25 (37.5 m), on a rail 1.4 (42 m), on broken glass or in water 1.5 (45 m: sharp crunch and splash that carry on a quiet night, but no farther than half again a run on concrete). Concrete and quieter floors never pass 1.",
+    "stepMax": 1.5,
     "land": 0.9,
     "landFor": 0.4,
     "panting": 0.45,
