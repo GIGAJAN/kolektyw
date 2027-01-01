@@ -259,6 +259,7 @@ func _run() -> void:
 	await _hut_door()
 
 	_wood_off_road()
+	_wood_off_new_road()
 	await _walls()
 	_keys_up()
 	DirAccess.remove_absolute("user://save.json")
@@ -355,6 +356,38 @@ func _wood_off_road() -> void:
 					near = minf(near, c[0].distance_to(c[1]))
 		_check(faces.size() > 3000 and near >= 2.6, "a card of the wood (%s) %.2f m from the road line" % [kind, near])
 		print("PLOTS ROAD: wood, %s: %d triangles, the nearest card %.2f m from the road line" % [kind, faces.size() / 3, near])
+
+# The same for the road inside the wood: no card of either wood comes nearer its middle than 2.8 m or hangs more than 0.35 m over the line where you
+# stop, and by night and by day trees stand on both sides of it all the way.
+func _wood_off_new_road() -> void:
+	var more: Dictionary = _cfg["edge"]["more"]
+	var way := (more["path"] as Array).map(func(p: Array) -> Vector2: return Vector2(p[0], p[1]))
+	for title: String in ["Wood", "WoodMore"]:
+		var wood := _scene.get_node("DarkEdge/" + title) as MeshInstance3D
+		for kind: String in ["night_mesh", "day_mesh"]:
+			var faces := (wood.get_meta(kind) as Mesh).get_faces()
+			var near := INF
+			var over := 0.0
+			var sides := {}
+			for i in range(0, faces.size(), 3):
+				for k in 3:
+					var a := _flat(faces[i + k])
+					var b := _flat(faces[i + (k + 1) % 3])
+					for r in way.size() - 1:
+						var c := Geometry2D.get_closest_points_between_segments(a, b, way[r], way[r + 1])
+						var d := c[0].distance_to(c[1])
+						near = minf(near, d)
+						if d < 7.0:
+							sides[Vector2i(r, int(signf((way[r + 1] - way[r]).cross(c[0] - c[1]))))] = true
+					var mid := (a + b) * 0.5
+					# asked twice: Godot's point-in-polygon can be wrong when its ray passes exactly through a corner of the loop
+					if k < 2 and Geometry2D.is_point_in_polygon(mid, _loop) and Geometry2D.is_point_in_polygon(mid + Vector2(0.0013, 0.0007), _loop):
+						over = maxf(over, _inside(Vector3(mid.x, 0, mid.y)))
+			_check(near >= 2.8 and over <= 0.35, "a card of %s (%s) %.2f m from the middle of the new road, %.2f m over the wall" % [title, kind, near, over])
+			print("PLOTS ROAD: new road, %s %s: %d triangles, the nearest card %.2f m from its middle, furthest over the wall %.2f m" % [title, kind, faces.size() / 3, near, over])
+			if title == "WoodMore":
+				for r in range(4, way.size() - 3):  # before that it is the clearing, after it the lay-by
+					_check(sides.has(Vector2i(r, 1)) and sides.has(Vector2i(r, -1)), "%s: nothing grows beside the new road at %s" % [kind, way[r]])
 
 # Both leaves swung out to the south, room enough between them.
 func _gate() -> void:

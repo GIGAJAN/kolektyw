@@ -45,11 +45,95 @@ def wood_depth(x, z, cfg):
     return d
 
 
+def before_more(cfg):
+    """The same garden without the road that runs on into the wood (edge.more, road.more, its puddles): what was accepted before it is baked from this."""
+    out = {**cfg, "edge": {k: v for k, v in cfg["edge"].items() if k != "more"}, "road": {k: v for k, v in cfg["road"].items() if k != "more"}}
+    out["puddles"] = [p for p in cfg["puddles"] if not p.get("more")]
+    return out
+
+
 def road(x, z, cfg):
+    """The old road and, where there is one, its way on into the wood: one set of masks, so the ruts of one run out of those of the other."""
+    a = first_road(x, z, cfg)
+    if "more" not in cfg["road"]:
+        return a
+    b = wood_road(x, z, cfg)
+    if b is None:
+        return a
+    out = {k: np.maximum(a[k], b[k]) for k in a if k != "y"}
+    low, high = np.minimum(np.minimum(a["y"], b["y"]), 0), np.maximum(np.maximum(a["y"], b["y"]), 0)
+    out["y"] = low + high * ss(-0.02, 0.0, low)
+    for k in ("mid", "verge"):                                 # grass of the one does not stand in the ruts of the other
+        out[k] = out[k] * (1 - np.clip(1.4 * np.maximum(a["rut"], b["rut"]), 0, 1))
+    return out
+
+
+def wood_road(x, z, cfg):
+    """The road inside the wood (edge.more, #1189): the same recipe on its own line, but narrower, wetter and never twice the same: at the places of
+    road.more the ruts part round a puddle, somebody drove past on the verge, grass closes the middle, and in the lay-by everybody turned."""
+    g, m, zero = cfg["road"], cfg["road"]["more"], np.zeros_like(x)
+    way, rooms = cfg["edge"]["more"]["path"], cfg["edge"]["more"]["rooms"]
+    q = np.array(way)
+    box = (x.min(), z.min(), max(x.max() - x.min(), z.max() - z.min()))
+    if not near(box, q[:, 0].min() - 9, q[:, 1].min() - 1, q[:, 0].max() + 5, q[:, 1].max() + 8):
+        return None
+    pts, L = [np.array(p, float) for p in way], 0.0
+    best, s, al = np.full(x.shape, 99.0), zero, zero
+    for a, b in zip(pts, pts[1:]):
+        n = np.linalg.norm(b - a)
+        t = (b - a) / n
+        f = np.clip((x - a[0]) * t[0] + (z - a[1]) * t[1], 0, n)
+        dx, dz = x - a[0] - t[0] * f, z - a[1] - t[1] * f
+        d = np.hypot(dx, dz)
+        k = d < best
+        best, s, al, L = np.where(k, d, best), np.where(k, np.sign(dx * t[1] - dz * t[0]) * d, s), np.where(k, L + f, al), L + n
+    A3 = np.stack([x, zero, z], -1)
+    w = lambda seed, cell, o=2: n3(A3, cell, seed, o)
+    hump = lambda at, far: np.exp(-((al - at) / far) ** 2)
+    deep = wood_depth(x, z, cfg)
+    on = ss(0.0, 3.5, al) * (1 - ss(-0.5, 2.0, deep))
+    inner = ss(5.0, 11.0, al)                                  # from here the trees stand close on both sides
+    u = s + 0.60 * (w(401, 4.1) - 0.5) + 0.24 * (w(402, 0.5) - 0.5)
+    part = hump(*m["split"]["at"])                             # the ruts part round the puddle
+    half, wide = g["track"] / 2 + m["split"]["by"] * part, g["rut"] * (0.5 + 1.2 * w(403, 1.0))
+    rut = np.exp(-((np.abs(u) - half) / wide) ** 2) * (0.72 + 0.5 * w(404, 2.3))
+    rut = np.maximum(rut, np.exp(-((np.abs(u) - g["track"] / 2) / wide) ** 2) * part * 0.55)          # the older pair goes on through the water
+    by = hump(*m["aside"]["at"])                               # further on one of them kept to the verge
+    rut = np.maximum(rut, np.exp(-((np.abs(u - m["aside"]["by"] * ss(0.05, 0.6, by)) - g["track"] / 2) / wide) ** 2) * ss(0.05, 0.3, by) * 0.85)
+    a, b, r0 = rooms[-1]
+    ends = ss(m["turn"]["from"], m["turn"]["from"] - 4.0, al)
+    q = np.hypot((x - a) * 1.08, z - b) + 2.6 * (w(405, 3.6) - 0.5) + 0.22 * (w(402, 0.5) - 0.5)
+    c = m["turn"]["r"]
+    rings = [np.exp(-((q - c - k * g["track"]) / wide) ** 2) * ss(0.34 + 0.06 * k, 0.54 + 0.06 * k, w(406 + k, 2.4)) for k in (0, 1)]
+    q2 = np.hypot(x - a - m["turn"]["again"][0], (z - b - m["turn"]["again"][1]) * 1.15) + 1.8 * (w(419, 2.8) - 0.5) + 0.22 * (w(402, 0.5) - 0.5)
+    rings.append(np.exp(-((q2 - m["turn"]["again"][2]) / wide) ** 2) * ss(0.40, 0.58, w(420, 2.0)) * 0.85)       # no two carts turned on the same circle
+    ring = np.maximum(np.maximum(rings[0], rings[1]), rings[2]) * 0.95
+    rut = np.clip(np.maximum(rut * ends, ring), 0, 1) * on
+    churned = ss(c + g["track"] + 1.1, c + 0.7, q) * ss(c - 1.3, c - 0.5, q)   # the middle of the turning place is left to the grass
+    brim = np.exp(-((np.abs(np.abs(u) - half) - 0.34) / 0.11) ** 2) * (0.3 + w(407, 0.6)) * on * ends * (1 - rut)
+    mud = np.maximum(ss(1.25, 0.90, np.abs(u) - m["split"]["by"] * part + 0.7 * (w(408, 0.7) - 0.5)) * ends, churned * 0.95) * on
+    grassy = np.clip(0.55 + 0.75 * hump(*m["grassy"]) - part, 0, 1)
+    mid = ss(g["track"] / 2 - wide * 0.6, g["track"] / 2 - wide * 1.6, np.abs(u) + 0.10 * (w(409, 0.25) - 0.5)) * ss(0.24, 0.40, w(410, 1.9) + 0.3 * (grassy - 0.5)) * grassy * ends * (1 - 0.9 * churned) * on
+    mid = np.maximum(mid, ss(c - 0.7, c - 1.6, q) * ss(0.30, 0.48, w(411, 1.5)) * on)
+    side = 0.5 + 0.5 * np.sign(s)                              # the ditch: on one side, broken, later on the other
+    ditch = np.exp(-((np.abs(s + 0.8 * (w(412, 3.0) - 0.5)) - g["ditch"][0] - 0.1) / g["ditch"][1]) ** 2) * ss(4.0, 7.0, al) * ends
+    ditch = ditch * (side * ss(17.0, 14.0, al) + (1 - side) * ss(13.0, 16.5, al)) * (1 - rut) * (0.5 + 0.5 * ss(0.35, 0.55, w(413, 2.1))) * on
+    verge = ss(half + 0.05, half + 0.45, np.abs(u) + 1.1 * (w(415, 1.3) - 0.5)) * ss(4.0, 2.9, np.abs(u)) * ss(0.26, 0.44, w(416, 2.2)) * (1 - churned) * ends * on
+    hole = zero
+    for h in m["holes"]:
+        hole = np.maximum(hole, ss(1.15, 0.5, np.hypot((x - h[0]) / h[2], (z - h[1]) / h[3]) + 0.8 * (w(417, 0.4) - 0.5)))
+    tread = (np.sin(al * 2 * np.pi / 0.16 + np.abs(np.abs(u) - half) * 26) > 0.1) * ss(0.44, 0.54, w(418, 1.1)) * ss(0.55, 0.85, rut) * ends
+    k = g["deep"][0] * (1 + m["deeper"] * inner)
+    y = -k * rut + 0.026 * brim - g["deep"][1] * ditch - k * hole * (1 - 0.5 * rut) + 0.022 * mid
+    return {"y": y, "rut": rut, "mid": mid, "mud": mud, "hole": hole * on, "ditch": ditch, "tread": tread, "verge": verge, "close": inner * (1 - ss(-0.5, 2.0, deep))}
+
+
+def first_road(x, z, cfg):
     """The old road outside the gate (#1189): two wheel ruts, a brim pushed up beside them, grass in the middle, holes, a shallow ditch on both
     sides. Everything runs along it and wanders; at its end the cars have turned round. Masks 0-1; y = how much higher or lower the ground is."""
     g, zero = cfg["road"], np.zeros_like(x)
-    out = {k: zero for k in ("y", "rut", "mid", "mud", "hole", "ditch", "tread", "verge")}
+    out = {k: zero for k in ("y", "rut", "mid", "mud", "hole", "ditch", "tread", "verge", "close")}
+    edge = {"edge": {"line": cfg["edge"]["line"]}}
     pts = [np.array(p, float) for p in next(p for p in cfg["paths"] if p.get("road"))["pts"]]
     if not near((x.min(), z.min(), max(x.max() - x.min(), z.max() - z.min())), -4, pts[0][1] - 2, 18, 64):
         return out
@@ -67,7 +151,7 @@ def road(x, z, cfg):
     A3 = np.stack([x, zero, z], -1)
     w = lambda seed, cell, o=2: n3(A3, cell, seed, o)
     u = s + 0.5 * (w(301, 4.5) - 0.5) + 0.22 * (w(302, 0.5) - 0.5)
-    on = ss(0.2, 1.8, al) * (1 - ss(-0.5, 2.5, wood_depth(x, z, cfg)))
+    on = ss(0.2, 1.8, al) * (1 - ss(-0.5, 2.5, wood_depth(x, z, edge)))
     half, wide = g["track"] / 2, g["rut"] * (0.55 + 1.1 * w(303, 1.1))
     rut = np.exp(-((np.abs(u) - half) / wide) ** 2)
     # here and there somebody drove round a hole: a second, shallower pair beside the first
@@ -77,20 +161,26 @@ def road(x, z, cfg):
     c = g["turn"]
     q = np.hypot(x - c["at"][0], z - c["at"][1]) + 2.2 * (w(305, 3.2) - 0.5) + 0.2 * (w(302, 0.5) - 0.5)
     ring = np.maximum(np.exp(-((q - c["r"]) / wide) ** 2), np.exp(-((q - c["r"] - g["track"]) / wide) ** 2) * 0.8) * ss(0.40, 0.56, w(306, 2.2)) * 0.8
-    rut = np.maximum(np.maximum(rut, rut2), ring) * on
+    left = m_stub(g, al) if "more" in g else zero              # since the road goes on elsewhere nobody drives past the turning place here
+    rut = np.maximum(np.maximum(rut, rut2) * (1 - 0.75 * left), ring) * on
     brim = np.exp(-((np.abs(np.abs(u) - half) - 0.33) / 0.10) ** 2) * (0.3 + w(307, 0.6)) * on * (1 - rut)
     churned = ss(c["r"] + g["track"] + 0.9, c["r"] + 0.6, q)
-    mud = np.maximum(ss(1.30, 0.95, np.abs(u) + 0.6 * (w(308, 0.7) - 0.5)), churned * 0.9) * on
+    mud = np.maximum(ss(1.30, 0.95, np.abs(u) + 0.6 * (w(308, 0.7) - 0.5)) * (1 - 0.7 * left), churned * 0.9) * on
     mid = ss(half - wide * 0.7, half - wide * 1.6, np.abs(u) + 0.10 * (w(309, 0.25) - 0.5)) * ss(0.22, 0.36, w(310, 1.7)) * (1 - 0.8 * churned) * on
     ditch = np.exp(-((np.abs(s + 0.7 * (w(311, 3.0) - 0.5)) - g["ditch"][0]) / g["ditch"][1]) ** 2) * ss(6.5, 9.5, al) * ss(23.0, 19.5, al) * (1 - rut) * (0.55 + 0.45 * ss(0.3, 0.5, w(312, 2.4)))
     # the wood wants its road back: weeds and matted grass come in from both sides in tongues, here up to the rut, there not at all
     verge = ss(half + 0.15, half + 0.55, np.abs(u) + 0.9 * (w(315, 1.4) - 0.5)) * ss(3.6, 2.4, np.abs(u)) * ss(0.34, 0.50, w(316, 2.6)) * (1 - churned) * on
+    verge = np.maximum(verge, left * ss(0.25, 0.45, w(317, 1.2)) * ss(3.0, 2.0, np.abs(u)) * (1 - ring) * on)
     hole = zero
     for h in g["holes"]:
         hole = np.maximum(hole, ss(1.15, 0.5, np.hypot((x - h[0]) / h[2], (z - h[1]) / h[3]) + 0.8 * (w(313, 0.4) - 0.5)))
     tread = (np.sin(al * 2 * np.pi / 0.16 + np.abs(np.abs(u) - half) * 26) > 0.1) * ss(0.42, 0.52, w(314, 1.1)) * ss(0.55, 0.85, rut)
     y = -g["deep"][0] * rut + 0.022 * brim - g["deep"][1] * ditch - g["deep"][0] * hole * (1 - 0.5 * rut) + 0.018 * mid
-    return {"y": y, "rut": rut, "mid": mid, "mud": mud, "hole": hole * on, "ditch": ditch, "tread": tread, "verge": verge}
+    return {"y": y, "rut": rut, "mid": mid, "mud": mud, "hole": hole * on, "ditch": ditch, "tread": tread, "verge": verge, "close": zero}
+
+
+def m_stub(g, al):
+    return ss(*g["more"]["stub"], al)
 
 
 def path_mask(x, z, cfg, wob):
@@ -169,6 +259,10 @@ def scatter(cfg, per_m2, seed, box, margin=0.3):
     m = int(S1 * S1 * per_m2)
     o = np.stack([r.uniform(X1, X1 + S1, m), r.uniform(Z1, Z1 + S1, m), r.random(m), r.random(m), r.random(m)], 1)
     q = np.concatenate([q, o[(np.abs(o[:, 0]) > -X0) | (np.abs(o[:, 1]) > -Z0)]])
+    X2, Z2, W2, D2 = cfg["ground"]["beyond"]                   # ... and where the road goes on past that end, with dice of their own
+    if box[1] + box[2] > Z2 - margin:
+        r, m = np.random.default_rng(seed + 1), int(W2 * D2 * per_m2)
+        q = np.concatenate([q, np.stack([r.uniform(X2, X2 + W2, m), r.uniform(Z2, Z2 + D2, m), r.random(m), r.random(m), r.random(m)], 1)])
     k = (q[:, 0] > box[0] - margin) & (q[:, 0] < box[0] + box[2] + margin) & (q[:, 1] > box[1] - margin) & (q[:, 1] < box[1] + box[2] + margin)
     return q[k]
 
@@ -276,10 +370,13 @@ def paint(cfg, box):
     m = (lf > 0.2) & (pile * 1.15 + 0.5 * (N(217, 0.3) - 0.5) > lf * 0.62 + 0.10) & ~water
     rgb = mix(rgb, "COAL", (np.roll(np.roll(m, 2, 0), 2, 1) & ~m) * 0.5)
     rgb = mix(rgb, ramp((lf * 7.3) % 1, "BRICK_SOOT RUST WOOD VARNISH WOOL_DARK STRAW WOOD_DARK".split()), m * 0.92)
+    fallen = R["close"] * (lf > 0.2) * (N(232, 1.7, 3) + 0.15 * (fine - 0.5) > 0.56) * (1 - 0.7 * R["rut"]) * ~water * ~m   # under close trees they lie on the road too
+    rgb = mix(rgb, ramp((lf * 7.3) % 1, "BRICK_SOOT RUST WOOD WOOD_DARK WOOL_DARK VARNISH WOOD_DARK".split()), fallen * 0.85)
     chip = (N(218, 0.045, 1) > 0.86) * ss(0.2, 0.8, path + 0.3 * N(219, 1.0) + 0.35 * flat + 0.9 * R["hole"] + 0.35 * R["mud"] * (N(228, 2.6) > 0.5))
     rgb = mix(rgb, ramp(fine, ["CONCRETE_DARK", "SILICATE_DARK", "BRICK_SOOT"]), chip * 0.85)
     rgb = rgb * (1 - 0.62 * ss(-3.2, 2.2, deep + 2.4 * (N(229, 0.9) - 0.5)))[..., None]   # under the trees: black needles, no light
     rgb = rgb * (1 - 0.65 * ss(1.5, 5.0, deep))[..., None]
+    rgb = rgb * (1 - cfg["road"].get("more", {}).get("shade", 0) * R["close"])[..., None]
     rgb = rgb * (1 - 0.42 * ss(1.7, 0.9, wet))[..., None]
 
     # damp black under everything that stands here
@@ -309,7 +406,7 @@ def dissolve(cfg, box, pic, coarse, strips):
     e = rim_of(P[..., 0], P[..., 2], g)
     if e.min() > 2.2:
         return pic
-    m = e / 2.1 < 0.12 + 0.95 * (0.6 * n3(P, 0.7, 241, 2) + 0.4 * np.random.default_rng(242).random((2 * PX, 2 * PX))[np.clip(i, 0, 2 * PX - 1), np.clip(j, 0, 2 * PX - 1)]) - 0.08
+    m = e / 2.1 < 0.12 + 0.95 * (0.6 * n3(P, 0.7, 241, 2) + 0.4 * np.random.default_rng(242).random((2 * PX, 2 * PX))[i % (2 * PX), j % (2 * PX)]) - 0.08
     all4 = np.concatenate([np.concatenate(coarse[:2], 1), np.concatenate(coarse[2:], 1)], 0)
     out = all4[np.clip(i, 0, 2 * PX - 1), np.clip(j, 0, 2 * PX - 1)]
     for (a, b, s), p in strips:

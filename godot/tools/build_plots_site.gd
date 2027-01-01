@@ -109,6 +109,8 @@ func _add(title: String, key: String, at: Transform3D, tint: float, sway: bool) 
 	var src: Array = _load_set(title)[key]
 	var mat := title + ("_cut" if key.get_slice("/", 1) == "cut" else "")
 	var quarter := Vector2i(int(at.origin.x > 0.0), int(at.origin.z > 0.0))
+	if at.origin.z > 50.0:
+		quarter.y = 2  # along the road inside the wood (#1189): not drawn while you are in the garden and look another way
 	var id := "%s|%d%d" % [mat, quarter.x, quarter.y]
 	if not _parts.has(id):
 		_parts[id] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
@@ -252,14 +254,14 @@ func _skirt() -> void:
 	# Beyond the pictures there is only the black floor of the wood: the outer strip of the picture, stretched. The whole picture stretched is as pale as the
 	# garden, and showed as a pale bar between the trees (#1189).
 	var floor_of_wood := Rect2(0.01, 0.01, 0.1, 0.1)
-	_ring("FarGround", near, far, func(p: Vector2) -> Vector2: return floor_of_wood.position + (p - far.position) / far.size * floor_of_wood.size)
+	_ring("FarGround", near, far, strips.values(), func(p: Vector2) -> Vector2: return floor_of_wood.position + (p - far.position) / far.size * floor_of_wood.size)
 	_underlay()
 
 # One flat sheet a little under all the ground: two meshes that share an edge can still leave a single pixel open between them, and the pale sky must not
 # show in it (#1189). Heights that differ are a fault of tile_mesh() in tools/plots_site_ground.py (test/plots_site_test.gd _seams), not covered here.
 func _underlay() -> void:
 	var g: Dictionary = _cfg["ground"]
-	var all := Rect2(g["skirt"][0], g["skirt"][1], g["skirt"][2], g["skirt"][2])
+	var all := Rect2(g["skirt"][0], g["skirt"][1], g["skirt"][2], g["skirt"][2] + g["beyond"][3])
 	_flat("Underlay", [all.position, Vector2(all.end.x, all.position.y), all.end, all.position, all.end, Vector2(all.position.x, all.end.y)],
 		func(p: Vector2) -> Vector2: return (p - all.position) / all.size, "site_skirt_00", -0.3)
 
@@ -286,13 +288,10 @@ func _round(part: Rect2, finer: Array) -> Array[Rect2]:
 		left = next
 	return left
 
-func _ring(title: String, inner: Rect2, outer: Rect2, uv_of: Callable) -> void:
-	var a := [inner.position, Vector2(inner.end.x, inner.position.y), inner.end, Vector2(inner.position.x, inner.end.y)]
-	var b := [outer.position, Vector2(outer.end.x, outer.position.y), outer.end, Vector2(outer.position.x, outer.end.y)]
+func _ring(title: String, inner: Rect2, outer: Rect2, finer: Array, uv_of: Callable) -> void:
 	var pts := []
-	for i in 4:
-		var j := (i + 1) % 4
-		pts.append_array([b[i], b[j], a[j], b[i], a[j], a[i]])
+	for r in _round(outer, [inner] + finer):
+		pts.append_array([r.position, Vector2(r.end.x, r.position.y), r.end, r.position, r.end, Vector2(r.position.x, r.end.y)])
 	_flat(title, pts, uv_of, "site_skirt_00", -0.012)
 
 func _flat(title: String, pts: Array, uv_of: Callable, mat: String, y: float) -> void:

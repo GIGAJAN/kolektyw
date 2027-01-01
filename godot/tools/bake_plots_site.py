@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bakes the whole allotment garden (#828): everything the accepted sample (bake_plots_sample.py, #827) does not have yet.
 
-  python godot/tools/bake_plots_site.py [mesh] [gate] [tinshed] [ruin] [stead] [green] [trees] [wrecks] [heaps] [grown] [ground] [groundmesh] [puddles] [layout] [roadside]     (Pillow + numpy; no name = all)
+  python godot/tools/bake_plots_site.py [mesh] [gate] [tinshed] [ruin] [stead] [green] [trees] [wrecks] [heaps] [grown] [ground] [groundmore] [groundmesh] [puddles] [layout] [roadside]     (Pillow + numpy; no name = all; groundmore = only the ground pictures the road in the wood lies on)
   godot --headless --path godot --import
   godot --headless --path godot -s res://tools/build_plots_site.gd
 
@@ -75,22 +75,31 @@ def open_mean(cfg, box, pic):
     """The mean colour outside the wood, whose floor is painted black (#1189)."""
     c = (np.arange(ground.PX) + 0.5) / ground.PX * box[2]
     x, z = np.meshgrid(box[0] + c, box[1] + c)
-    return pic[ground.wood_depth(x, z, cfg) < -0.5].mean(0)
+    return pic[ground.wood_depth(x, z, ground.before_more(cfg)) < -0.5].mean(0)
 
 
 def bake_puddles(cfg):
     w = ground.water(cfg)
+    n = len(ground.before_more(cfg)["puddles"])                # the later ones (at the end of the list) take the colours of these and change none of them
+    late = np.array([[i * 4 + k >= n for k in range(4)] for i in range(4)]).repeat(128, 0).repeat(128, 1)
+    new, w = w.copy(), np.where(late[..., None], 0, w)
     img, a = sample.few_colours(w[..., :3], 0.012), (w[..., 3] * 255).astype(np.uint8)
     for m, most in ((a == 255, sample.COLOURS - 4), (a == 178, 4)):  # water and wet mud share the 24 colours of the picture
         c, back, n = np.unique(img[m], axis=0, return_inverse=True, return_counts=True)
         best = c[np.argsort(-n)[:most]].astype(int)
         img[m] = best[((c[:, None].astype(int) - best[None]) ** 2).sum(-1).argmin(1)][back.reshape(-1)]
+    a2 = (new[..., 3] * 255).astype(np.uint8)
+    for v in (255, 178):
+        have, at = np.unique(img[a == v], axis=0).astype(int), late & (a2 == v)
+        img[at] = have[((new[at][:, None, :3] * 255 - have[None]) ** 2).sum(-1).argmin(1)]
+    a = np.where(late, a2, a)
     img[a == 0] = 0
     save_png(np.dstack([img, a]), os.path.join(MATS, "site_puddles.png"))
 
 
-def bake_ground(cfg, pool):
-    """All tiles share one set of 24 colours, or the seams would show."""
+def bake_ground(cfg, pool, all_of_it=True):
+    """All tiles share one set of 24 colours, or the seams would show. Which ones was counted once over the whole garden and stands in ground.colours,
+    so that a tile added later does not change the pictures of all the others. all_of_it = False: only the pictures the road in the wood lies on."""
     t0, g = time.time(), cfg["ground"]
     names = ["ground_%d%d" % (i, k) for i in range(g["count"][1]) for k in range(g["count"][0])] + ["skirt_%d%d" % (i, k) for i in (0, 1) for k in (0, 1)]
     boxes = [ground.tile_box(cfg, i, k) for i in range(g["count"][1]) for k in range(g["count"][0])] + quarters(g)
@@ -98,22 +107,26 @@ def bake_ground(cfg, pool):
     boxes[-4:-4] = [(x, z, g["tile"]) for x, z, _ in g["more"]]
     names[-4:-4] = ["strip_%d" % i for i in range(len(g["strip"]))]           # the way round the fence, half as fine
     boxes[-4:-4] = [(x, z, g["strip_size"]) for x, z in g["strip"]]
-    pics = pool.map(tile, [(cfg, b) for b in boxes], 1)
+    m = cfg["edge"]["more"]
+    touched = [n for n, b in zip(names, boxes) if ground.near(b, *np.min(m["path"], 0) - 8, *np.max(m["path"], 0) + 8)]
+    want = names if all_of_it else touched + ["ground_02", "ground_%d1" % (g["count"][1] - 1)]
+    todo = [(n, b) for n, b in zip(names, boxes) if n in want]
+    done = dict(zip([n for n, _ in todo], pool.map(tile, [(cfg, b) for _, b in todo], 1)))
+    pics = [done.get(n, np.zeros((ground.PX, ground.PX, 3))) for n in names]
     small = len(names) - 4
     edge = np.mean([pics[names.index("ground_%d%d" % (i, k))][a] for i, k, a in ((0, 2, np.s_[:80]), (g["count"][1] - 1, 1, np.s_[-80:]))], axis=(0, 1, 2))
-    for q in range(4):                                         # the coarse pictures take the tone of the fine ones they meet
+    for q in [q for q in range(4) if names[small + q] in done]:  # the coarse pictures take the tone of the fine ones they meet
         pics[small + q] = np.clip(pics[small + q] * edge / open_mean(cfg, boxes[small + q], pics[small + q]), 0, 1)
     strips = list(zip(boxes[small - len(g["strip"]):small], pics[small - len(g["strip"]):small]))
     tiles = small - len(strips)
-    pics[:tiles] = pool.starmap(ground.dissolve, [(cfg, b, p, pics[small:], strips) for b, p in zip(boxes[:tiles], pics)], 1)
-    count = {}
-    for p in pics:
-        c, n = np.unique(sample._all_colours(p, 0.012).reshape(-1, 3), axis=0, return_counts=True)
-        for a, b in zip(map(tuple, c), n):
-            count[a] = count.get(a, 0) + int(b)
-    best = set(sorted(count, key=lambda a: -count[a])[:sample.COLOURS - 1]) | {tuple((kit.PAL["NEAR_BLACK"] * 255 + 0.5).astype(np.uint8))}
+    mine = [i for i in range(tiles) if all_of_it or names[i] in touched]
+    for i, p in zip(mine, pool.starmap(ground.dissolve, [(cfg, boxes[i], pics[i], pics[small:], strips) for i in mine], 1)):
+        pics[i] = p
+    best = {tuple((kit.PAL[k] * 255 + 0.5).astype(np.uint8)) for k in g["colours"]}
     keep, kit.NOT_USED = kit.NOT_USED, list(kit.NOT_USED) + [k for k, v in kit.PAL.items() if tuple((v * 255 + 0.5).astype(np.uint8)) not in best]
     for n, p in zip(names, pics):
+        if not all_of_it and n not in touched:
+            continue
         img = sample._all_colours(p, 0.012)
         save_png(np.dstack([img, np.full(img.shape[:2], 255, np.uint8)]), os.path.join(MATS, "site_%s.png" % n))
     kit.NOT_USED = keep
@@ -247,6 +260,7 @@ def roadside(cfg):
     """Grass by the old road, in its middle, in the ditches and at the foot of the wood round the gate (#1189). Added to the layout by a seed of its own,
     so the garden inside the fence stays as it is."""
     path, r, g = os.path.join(DATA, "site_layout.json"), np.random.default_rng(cfg["seed"] + 1189), cfg["road"]
+    full, cfg = cfg, ground.before_more(cfg)
     old = [p for p in json.load(open(path, encoding="utf8"))["pieces"] if "road" not in p]
     out = []
     for _ in range(g["grass"]["tries"]):
@@ -273,9 +287,49 @@ def roadside(cfg):
                     "flip": bool(r.random() < 0.5), "tint": round(r.uniform(0.6, 1.1), 3), "sway": False, "road": True})
     for x, z, ry, thick, far in g["sticks"]:                   # boughs the wind broke off, lying where nobody drives
         out.append({"set": "site_heaps", "piece": "trunk", "at": [x, -0.04, z], "ry": ry, "rz": 0.0, "stretch": far, "scale": thick, "flip": False, "tint": 0.7, "sway": False, "road": True})
+    if "more" in g or "more" in full["road"]:
+        out = [o for o in out if not driven(full, o["at"][0], o["at"][2])] + wood_side(full)
     with open(path, "w", encoding="utf8", newline="\n") as f:
         f.write('{"_comment": "%s", "pieces": [\n' % NOTE + ",\n".join(json.dumps(o) for o in old + out) + "\n]}\n")
     print("PLOTS SITE OK: roadside, %d weeds" % len(out))
+
+
+def driven(cfg, x, z):
+    """Is this spot in a rut, a hole or the water of the road that runs on into the wood?"""
+    X, Z = np.array([[x]]), np.array([[z]])
+    m = ground.wood_road(X, Z, cfg)
+    return m is not None and (max(m["rut"][0, 0], m["hole"][0, 0]) > 0.3 or m["mud"][0, 0] > 0.5 > m["mid"][0, 0] or ground.shape(X, Z, cfg)[5][0, 0] < 1.3)
+
+
+def wood_side(cfg):
+    """The same along the road inside the wood, with dice of its own: higher and thicker, in patches, up to the rut where nobody drives; and in the old
+    stub past the turning place, which the wood takes back."""
+    m, r, out = cfg["road"]["more"], np.random.default_rng(cfg["seed"] + 1190), []
+    x0, z0, x1, z1 = m["grass"]["box"]
+    for _ in range(m["grass"]["tries"]):
+        x, z = r.uniform(x0, x1), r.uniform(z0, z1)
+        X, Z = np.array([[x]]), np.array([[z]])
+        deep = float(ground.wood_depth(X, Z, cfg)[0, 0])
+        if not -5.5 < deep < 0.9 or driven(cfg, x, z):
+            continue
+        k = {a: float(v[0, 0]) for a, v in (ground.wood_road(X, Z, cfg) or ground.first_road(X, Z, cfg)).items()}
+        old = {a: float(v[0, 0]) for a, v in ground.first_road(X, Z, cfg).items()}
+        stub = old["verge"] * (z > 46.5) * (x > 6.3)
+        if k["close"] < 0.05 and stub < 0.3 or max(old["rut"], old["hole"]) > 0.35 and stub < 0.3:
+            continue
+        clump = float(kit.n3(np.array([[x, 0.0, z]]), 1.5, 421, 2)[0])
+        edge = np.exp(-((deep + 0.9) / 1.0) ** 2)
+        want = max(1.3 * edge * k["close"], 1.2 * k["mid"], 0.9 * k["ditch"], m["grass"]["verge"] * k["verge"], stub, 0.08) * (0.1 + 1.7 * max(clump - 0.25, 0))
+        if r.random() > want:
+            continue
+        tall = k["mid"] < 0.2 and r.random() < m["grass"]["tall"] * (0.3 + edge + 0.5 * stub)
+        name = ("site_grown", "tall%d" % r.integers(5)) if tall else ("site_green", "weed%d" % int(r.choice(12, p=[0.055] * 4 + [0.07] * 3 + [0.114] * 5)))
+        size = r.uniform(0.6, 1.2) if tall else r.uniform(0.4, 0.7) if k["mid"] > 0.2 else r.uniform(0.8, 1.5)
+        out.append({"set": name[0], "piece": name[1], "at": [round(x, 3), -0.03, round(z, 3)], "ry": round(r.uniform(0, 360), 1), "rz": 0.0, "stretch": 1.0, "scale": round(size, 3),
+                    "flip": bool(r.random() < 0.5), "tint": round(r.uniform(0.5, 0.95), 3), "sway": False, "road": True})
+    for x, z, ry, thick, far in m["sticks"]:
+        out.append({"set": "site_heaps", "piece": "trunk", "at": [x, -0.05, z], "ry": ry, "rz": 0.0, "stretch": far, "scale": thick, "flip": False, "tint": 0.6, "sway": False, "road": True})
+    return out
 
 
 def main():
@@ -284,8 +338,8 @@ def main():
     with Pool() as pool:
         for line in pool.imap_unordered(bake_set, [(n, cfg) for n in asked if n in SETS], 1):
             print(line, flush=True)
-        if "ground" in asked:
-            bake_ground(cfg, pool)
+        if "ground" in asked or "groundmore" in asked:
+            bake_ground(cfg, pool, "ground" in asked)
         elif "puddles" in asked:
             bake_puddles(cfg)
     if "groundmesh" in asked:

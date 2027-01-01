@@ -26,5 +26,8 @@
   {"piece": "ground_m4", "layer": "solid", "at": 1004798, "vertices": 1024, "corners": 5766},
   {"piece": "ground_m5", "layer": "solid", "at": 1042198, "vertices": 3845, "corners": 22692},
   {"piece": "ground_m6", "layer": "solid", "at": 1186796, "vertices": 3845, "corners": 22689},
-  {"piece": "ground_m7", "layer": "solid", "at": 1331382, "vertices": 1056, "corners": 5952}
+  {"piece": "ground_m7", "layer": "solid", "at": 1331382, "vertices": 1056, "corners": 5952},
+  {"piece": "ground_m8", "layer": "solid", "at": 1369974, "vertices": 3847, "corners": 22698},
+  {"piece": "ground_m9", "layer": "solid", "at": 1514624, "vertices": 3845, "corners": 22692},
+  {"piece": "ground_m10", "layer": "solid", "at": 1659222, "vertices": 3845, "corners": 22689}
 ]}
