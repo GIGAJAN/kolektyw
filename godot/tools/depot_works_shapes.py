@@ -312,11 +312,11 @@ class Works(Sides):
         self.keep += [(a - 0.1, b + 0.1, c, d + 0.4) for a, b, c, d in self.cover]
         self.keep += [(0.0, self.wide, self.ledges[0][0], self.top)] if self.ledges else []
         if "letters" in L:
-            t = L["letters"]
-            for text, y, size, width in t["lines"]:
-                n = paint.length(text) * size
-                P.words.append((text, self.u(t["at"]) - n / 2, y, size, width))
-                self.keep.append((self.u(t["at"]) - n / 2 - 0.05, self.u(t["at"]) + n / 2, y - 1.5 * size, y + 0.35 * size))
+            for t in L["letters"] if isinstance(L["letters"], list) else [L["letters"]]:
+                for text, y, size, width in t["lines"]:
+                    n = paint.length(text) * size
+                    P.words.append((text, self.u(t["at"]) - n / 2, y, size, width))
+                    self.keep.append((self.u(t["at"]) - n / 2 - 0.05, self.u(t["at"]) + n / 2, y - 1.5 * size, y + 0.35 * size))
         if L.get("eave"):
             self.keep.append((0.0, self.wide, L["eave"]["from"] - 0.1, self.top))
         slabs = self.slabs() if len(self.steps) > 1 else []        # where water gets in decides where bricks fall

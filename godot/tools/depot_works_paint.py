@@ -236,6 +236,8 @@ def silicate(c, box, caps=(), **_):
     rgb = np.where((blown & ragged)[..., None], mix(rgb, deep, np.full(u.shape, 0.9)) * 0.88, rgb)
     rgb = mix(rgb, "COAL", (blown & ragged & (up == 4)) * 0.55)    # the joint above throws its shadow into the hollow
     rgb = mix(rgb, "SILICATE_LIGHT", (blown & (up == 0)) * 0.35)
+    if at.words:
+        rgb = stencilled(c, rgb, at, box, own, blown & ragged, joint)
     rgb = gone(c, rgb, u, y, box, caps)
     rgb = F.rust_runs(c, rgb, u, y)
     lime = down(c, at.lime, 720) + 0.35 * g
@@ -250,6 +252,28 @@ def silicate(c, box, caps=(), **_):
         crack = c.strokes([[(p - box[0], box[3] - q) for p, q in stairs(pts, 3 + k)]], w)
         rgb = mix(rgb, "COAL", (crack > 0.4) * 0.8)
     return foot(c, rgb, at, look["damp"], g)
+
+
+# Digits cut out of tin: strokes in a box 0.8 wide and 1.4 high (y up), the gaps are the bridges that held the tin together.
+STENCIL = {"1": [[(.14, 1.02), (.34, 1.28)], [(.46, 1.4), (.46, .76)], [(.46, .64), (.46, 0)]],
+           "2": [[(.06, .98), (.08, 1.16), (.22, 1.31), (.34, 1.32)], [(.47, 1.32), (.62, 1.26), (.72, 1.10), (.70, .90), (.58, .70), (.44, .54)], [(.36, .45), (.16, .24), (.08, .09), (.34, .09)], [(.46, .09), (.78, .09)]],
+           "3": [[(.06, 1.14), (.18, 1.29), (.34, 1.32)], [(.47, 1.32), (.62, 1.26), (.70, 1.10), (.66, .90), (.52, .77), (.36, .75)], [(.52, .70), (.68, .58), (.73, .38), (.64, .18), (.47, .08)], [(.34, .08), (.18, .11), (.06, .26)]]}
+
+
+def stencilled(c, rgb, at, box, brick, blown, joint):
+    """Dark paint dabbed through a stencil sixty years ago: thin in the joints, gone with every face the frost blew off, a faint mist round it."""
+    ink, mist = np.zeros(c.u.shape), np.zeros(c.u.shape)
+    for word, x, top, size, width in at.words:
+        for ch in word:                                            # one digit over a gate: centred by its own width
+            xs = [a for ln in STENCIL[ch] for a, _ in ln]
+            x0 = x + (length(word) - min(xs) - max(xs)) / 2 * size
+            lines = [[(x0 + a * size - box[0], box[3] - top + (1.4 - b) * size) for a, b in ln] for ln in STENCIL[ch]]
+            ink = np.maximum(ink, c.strokes(lines, width))
+            mist = np.maximum(mist, c.strokes(lines, width * 1.9))
+    hold = 0.50 * c.n(0.26, 751, 3) + 0.28 * brick + 0.22 * c.n((0.05, 0.35, 9), 752, 2)
+    keep = ((hold < 0.84) * 0.74 + (hold < 0.64) * 0.18) * np.where(joint, 0.75, 1.0) * ~blown
+    rgb = mix(rgb, "TAR", (mist > ink) * (c.fine > 0.72) * (hold < 0.5) * ~blown * 0.35)
+    return mix(rgb, ramp(0.3 + 0.5 * c.n(0.10, 753, 2) + 0.2 * (c.fine - 0.5), ["COAL", "COAL", "TAR", "SOOT"]), (ink > 0.5) * keep)
 
 
 def foot(c, rgb, at, much=1.0, g=0.0):
