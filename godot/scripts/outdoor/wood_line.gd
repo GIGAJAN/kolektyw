@@ -25,3 +25,40 @@ static func loop(edge: Dictionary) -> PackedVector2Array:
 		assert(all.size() == 1, "a piece of edge.more does not touch the open ground, or closes round an island of wood")
 		out = all[0]
 	return out
+
+# Metres from the stretch a-b to the edge of that road; below 0 = it reaches on to it.
+static func to_road(a: Vector2, b: Vector2, more: Dictionary) -> float:
+	var near := INF
+	var path: Array = more["path"]
+	for i in path.size() - 1:
+		var c := Geometry2D.get_closest_points_between_segments(a, b, Vector2(path[i][0], path[i][1]), Vector2(path[i + 1][0], path[i + 1][1]))
+		near = minf(near, c[0].distance_to(c[1]) - float(more["by"]))
+	for r: Array in more.get("rooms", []):
+		var mid := Vector2(r[0], r[1])
+		near = minf(near, mid.distance_to(Geometry2D.get_closest_point_to_segment(mid, a, b)) - float(r[2]))
+	return near
+
+# The edge of the wood along that road: the part of loop() that is not edge.line, as [[x, z], ...] with the wood on the left, the way dark_edge.gd
+# wants it. It begins and ends where the road leaves the open ground.
+static func along_road(edge: Dictionary) -> Array:
+	var all := loop(edge)
+	var old: Array = edge["line"]
+	var is_new := func(p: Vector2) -> bool:
+		for i in old.size() - 1:
+			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, Vector2(old[i][0], old[i][1]), Vector2(old[i + 1][0], old[i + 1][1]))) < 0.02:
+				return false
+		return true
+	var first := 0
+	while is_new.call(all[first]) or not is_new.call((all[first] + all[(first + 1) % all.size()]) * 0.5):
+		first += 1
+	var out := [[all[first].x, all[first].y]]
+	for i in range(1, all.size()):
+		var p := all[(first + i) % all.size()]
+		out.append([p.x, p.y])
+		if not is_new.call(p):
+			break
+	var a := Vector2(out[0][0], out[0][1])
+	var b := Vector2(out[1][0], out[1][1])
+	if Geometry2D.is_point_in_polygon((a + b) * 0.5 + Vector2((b - a).y, -(b - a).x).normalized() * 0.3, all):
+		out.reverse()
+	return out

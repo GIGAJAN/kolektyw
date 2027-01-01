@@ -9,12 +9,15 @@
 # stand there at night too, light enough for the torch (day.close.lift), with the closed black brush only behind them (day.close.brush_d).
 # What stands within a few steps of you there is fine enough for it: day.rows with "near" and the first trees come from a picture several times as fine
 # (NEAR_SHEET), the feet of those trees are round stems with real bark, and thin birches lean out between them (day.close.birch).
+# Optional more (#1189, needs day.close): a road cut into the wood (wood_line.gd). What stood in its way is left out, nothing else moves (wood_growth.gd),
+# and both its sides get a wood of their own, the node "WoodMore" (more.wood: a seed, and whatever differs from the cfg round it).
 class_name DarkEdge
 extends RefCounted
 
 const Pal := preload("res://scripts/palette.gd")
 const Clear := preload("res://scripts/outdoor/dark_edge_clear.gd")
 const WoodLine := preload("res://scripts/outdoor/wood_line.gd")
+const Growth := preload("res://scripts/outdoor/wood_growth.gd")
 const SHEET := "res://textures/photo/forest_sheet.png"  # tools/bake_forest_sheet.py
 const DAY_SHEET := "res://textures/photo/forest_sheet_day.png"  # the same and the undergrowth of the day
 const NEAR_SHEET := "res://textures/photo/forest_sheet_near.png"  # 1024 x 512, so its x counts half in the rects below
@@ -50,8 +53,16 @@ static func build(parent: Node3D, cfg: Dictionary, env: Environment) -> Node3D:
 		mat.set_shader_parameter("fog_begin", env.fog_depth_begin)
 		mat.set_shader_parameter("fog_end", env.fog_depth_end)
 		mat.set_shader_parameter("sky_color", (env.sky.sky_material as ShaderMaterial).get_shader_parameter("horizon"))
+	node.add_child(_wood("Wood", cfg, mat, close))
+	if close and cfg.has("more"):
+		node.add_child(_wood("WoodMore", _beside_road(cfg), mat, close))
+	if cfg.get("far", {}).has("blocks"):
+		_blocks(node, cfg["far"]["blocks"], line, mat)
+	return node
+
+static func _wood(title: String, cfg: Dictionary, mat: Material, close: bool) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
-	mi.name = "Wood"
+	mi.name = title
 	mi.mesh = _wood_mesh(cfg, false)
 	if cfg.has("day"):
 		mi.set_meta("night_mesh", mi.mesh)
@@ -60,10 +71,25 @@ static func build(parent: Node3D, cfg: Dictionary, env: Environment) -> Node3D:
 		mi.set_meta("night_sheet", DAY_SHEET if close else SHEET)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.add_child(mi)
-	if cfg.get("far", {}).has("blocks"):
-		_blocks(node, cfg["far"]["blocks"], line, mat)
-	return node
+	return mi
+
+# The same wood along the road edge.more, as a cfg of its own. leave = [x, z, radius]: nothing of it grows there.
+static func _beside_road(cfg: Dictionary) -> Dictionary:
+	var out := cfg.duplicate(true)
+	var own: Dictionary = (cfg["more"]["wood"] as Dictionary).duplicate(true)
+	out["road_line"] = cfg["line"]
+	out["line"] = WoodLine.along_road(cfg)
+	out.erase("far")
+	var near: Dictionary = out["day"]["close"]
+	near["spots"] = (near["spots"] as Array) + own["leave"]
+	near["planted"] = []
+	near.merge(own.get("close", {}), true)
+	if own.has("day_rows"):
+		out["day"]["rows"] = own["day_rows"]
+	for k: String in own:
+		if out.has(k) and k != "day":
+			out[k] = own[k]
+	return out
 
 # One mesh, so one draw call at any hour. By day the brush is still rolled, but thrown away: every tree must stand where it stands at night.
 static func _wood_mesh(cfg: Dictionary, by_day: bool) -> ArrayMesh:
@@ -72,14 +98,15 @@ static func _wood_mesh(cfg: Dictionary, by_day: bool) -> ArrayMesh:
 	rng.seed = int(cfg["seed"])
 	var day_rng := RandomNumberGenerator.new()
 	day_rng.seed = int(cfg["seed"]) + 1
-	var st := SurfaceTool.new()
+	var st := Growth.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var brush := st
 	if by_day:
-		brush = SurfaceTool.new()
+		brush = Growth.new()
 		brush.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var near: Dictionary = cfg.get("day", {}).get("close", {})
-	var clear: Clear = null if near.is_empty() else Clear.new(WoodLine.loop(cfg), near)
+	var beside := cfg.has("road_line")  # the wood along edge.more; the first wood grows as if there were no such road and is cut at the end
+	var clear: Clear = null if near.is_empty() else Clear.new(WoodLine.loop({"line": cfg["road_line"], "more": cfg["more"]} if beside else {"line": line}), near)
 	if clear != null:
 		st.set_uv2(Vector2.ZERO)  # stays set until the next call: whoever changes it sets it back
 	var torn := day_rng if by_day or clear != null else null
@@ -104,6 +131,7 @@ static func _wood_mesh(cfg: Dictionary, by_day: bool) -> ArrayMesh:
 				var yaw := rng.randf_range(-1.0, 1.0) * float(cfg["turn"])
 				var c := Color(rng.randf(), 0.0, 0.0, rng.randf())
 				var mirror := rng.randf() < 0.5
+				st.plant()
 				if clear != null:
 					p = clear.stand(p, into)
 				if clear != null and r_at == 0:
@@ -137,16 +165,18 @@ static func _wood_mesh(cfg: Dictionary, by_day: bool) -> ArrayMesh:
 		_planted(st, cfg, clear, near, by_day)
 		st.set_uv2(Vector2.ZERO)
 	if cfg.has("far"):
+		st.plant()
 		_far(st, cfg["far"], line)
-	return st.commit()
+	return st.cut_by(cfg, near) if clear != null and cfg.has("more") and not beside else st.commit()
 
 # Single trees and plants that somebody put there by hand (day.close.planted, #1189), with their own dice, so the rest of the wood stays where it stands.
 # stem = one of the five near trees, plant = one of the eight plants of the near sheet, bush = a big shrub of the day sheet with a tone of its own;
 # y = its foot is so high: twigs growing out of a stem.
-static func _planted(st: SurfaceTool, cfg: Dictionary, clear: Clear, near: Dictionary, by_day: bool) -> void:
+static func _planted(st: Growth, cfg: Dictionary, clear: Clear, near: Dictionary, by_day: bool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(cfg["seed"]) + 2
 	for n: Dictionary in near.get("planted", []):
+		st.plant()
 		var p := Vector2(n["at"][0], n["at"][1])
 		var into := (p - Vector2(near["spots"][0][0], near["spots"][0][1])).normalized()
 		var d := into.orthogonal().rotated(deg_to_rad(float(n.get("turn", 0.0))))
@@ -166,7 +196,7 @@ static func _planted(st: SurfaceTool, cfg: Dictionary, clear: Clear, near: Dicti
 			p += into * 0.1
 
 # The undergrowth by day, row by row: single plants of random size, close enough to overlap, none of them with a straight side or foot.
-static func _day_brush(st: SurfaceTool, cfg: Dictionary, a: Vector2, b: Vector2, into: Vector2, rng: RandomNumberGenerator, clear: Clear, lift: float) -> void:
+static func _day_brush(st: Growth, cfg: Dictionary, a: Vector2, b: Vector2, into: Vector2, rng: RandomNumberGenerator, clear: Clear, lift: float) -> void:
 	var d := (b - a).normalized()
 	for row: Dictionary in cfg["day"]["rows"]:
 		var t := rng.randf() * float(row["step"])
@@ -176,6 +206,7 @@ static func _day_brush(st: SurfaceTool, cfg: Dictionary, a: Vector2, b: Vector2,
 			var px: Rect2 = Rect2(tile * 64, 384, 64, 128) if row.has("near") else DAY_TILES[tile]
 			if clear != null:
 				st.set_uv2(Vector2(1.0, row["near"]) if row.has("near") else Vector2(0, -float(cfg["day"]["close"]["haze"][0]) if lift >= 0.0 else 0.0))
+			st.plant()
 			var half := rng.randf_range(row["w"][0], row["w"][1]) * 0.5
 			var h := rng.randf_range(row["h"][0], row["h"][1])
 			var c := Color(rng.randf_range(0.4, 1.0), cfg["day"]["haze"], 0.0, rng.randf() * 0.3)
@@ -205,7 +236,7 @@ static func _day_brush(st: SurfaceTool, cfg: Dictionary, a: Vector2, b: Vector2,
 			t += float(row["step"]) * rng.randf_range(0.6, 1.4)
 
 # A tree of the first row, which you can stand before: a round stem with bark, and on it the finer picture from where the stem ends.
-static func _near_tree(st: SurfaceTool, clear: Clear, at: Vector2, into: Vector2, d: Vector2, yaw: float, h: float, tile: int, c: Color, mirror: bool, rng: RandomNumberGenerator, near: Dictionary) -> void:
+static func _near_tree(st: Growth, clear: Clear, at: Vector2, into: Vector2, d: Vector2, yaw: float, h: float, tile: int, c: Color, mirror: bool, rng: RandomNumberGenerator, near: Dictionary) -> void:
 	var s: Array = STEMS[tile]
 	var deep := float(near["stem_deep"])
 	var p := clear.stand(at, into, deep + float(s[4]))
@@ -230,7 +261,7 @@ static func _near_tree(st: SurfaceTool, clear: Clear, at: Vector2, into: Vector2
 		[h * STEM_THICK * 1.35, h * STEM_THICK, h * STEM_THICK * 0.92, h * STEM_THICK * 0.86], 6, c, rng)
 
 # Thin birches between the first trees, leaning towards the light of the open ground, some of them bent or snapped.
-static func _birches(st: SurfaceTool, clear: Clear, a: Vector2, b: Vector2, into: Vector2, rng: RandomNumberGenerator, near: Dictionary) -> void:
+static func _birches(st: Growth, clear: Clear, a: Vector2, b: Vector2, into: Vector2, rng: RandomNumberGenerator, near: Dictionary) -> void:
 	var n: Dictionary = near["birch"]
 	var d := (b - a).normalized()
 	var t := rng.randf() * float(n["step"])
@@ -239,6 +270,7 @@ static func _birches(st: SurfaceTool, clear: Clear, a: Vector2, b: Vector2, into
 			var p := clear.stand(a + d * (t + rng.randf_range(-0.8, 0.8)) + into * rng.randf() * float(n["d"]), into, float(near["stem_deep"]))
 			if clear.slack(p, float(near["stem_deep"])) < -0.05:
 				continue
+			st.plant()
 			var h := rng.randf_range(n["h"][0], n["h"][1])
 			var r := rng.randf_range(n["r"][0], n["r"][1])
 			var lean := (d * rng.randf_range(-1.0, 1.0) + into * rng.randf_range(-0.1, 0.9)) * float(n["lean"]) * h
@@ -258,7 +290,7 @@ static func _birches(st: SurfaceTool, clear: Clear, a: Vector2, b: Vector2, into
 		t += float(n["step"]) * rng.randf_range(0.4, 1.7)
 
 # A round stem through these points, bark in metres.
-static func _stem(st: SurfaceTool, pts: Array, r: Array, sides: int, c: Color, rng: RandomNumberGenerator) -> void:
+static func _stem(st: Growth, pts: Array, r: Array, sides: int, c: Color, rng: RandomNumberGenerator) -> void:
 	var u0 := rng.randf() * 4.0
 	var v0 := rng.randf() * 8.0
 	var turn := rng.randf() * TAU
@@ -273,12 +305,14 @@ static func _stem(st: SurfaceTool, pts: Array, r: Array, sides: int, c: Color, r
 				st.set_color(c)
 				st.set_normal(q[e][1])
 				st.set_uv(q[e][2])
-				st.add_vertex(q[e][0])
+				st.put(q[e][0])
 
 # Day or night undergrowth under the wood of this place (#996); nothing happens where the edge has no "day".
 static func at_hour(place: Node, hour: float) -> void:
-	var mi := place.get_node("DarkEdge/Wood") as MeshInstance3D
-	if mi.has_meta("day_mesh"):
+	for title: String in ["Wood", "WoodMore"]:
+		var mi := place.get_node_or_null("DarkEdge/" + title) as MeshInstance3D
+		if mi == null or not mi.has_meta("day_mesh"):
+			continue
 		var hours: Array = mi.get_meta("day_hours")
 		var day := hour >= float(hours[0]) and hour < float(hours[1])
 		mi.mesh = mi.get_meta("day_mesh" if day else "night_mesh")
@@ -291,7 +325,7 @@ static func _blocks(node: Node3D, n: Dictionary, line: Array, wood: ShaderMateri
 	var mid := Vector2.ZERO
 	for p: Array in line:
 		mid += Vector2(p[0], p[1]) / line.size()
-	var st := SurfaceTool.new()
+	var st := Growth.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for b: Dictionary in n["list"]:
 		var at := Vector2(b["at"][0], b["at"][1])
@@ -320,7 +354,7 @@ static func _corner(line: Array, i: int) -> float:
 	return 1.0 if turned > PI / 3.0 else tan(turned * 0.5)
 
 # What shows over the tree tops, as flat dark cards from the same picture: one chimney, pylons. haze: 0 = fog, 1 = the sky at the horizon.
-static func _far(st: SurfaceTool, n: Dictionary, line: Array) -> void:
+static func _far(st: Growth, n: Dictionary, line: Array) -> void:
 	var mid := Vector2.ZERO
 	for p: Array in line:
 		mid += Vector2(p[0], p[1]) / line.size()
@@ -349,7 +383,7 @@ static func _pick(kinds: Array, rng: RandomNumberGenerator, not_tile: int) -> Di
 	return kinds[0]
 
 # Overlapping cards of undergrowth along a line; each shows its own stretch of the picture.
-static func _band(st: SurfaceTool, cfg: Dictionary, a: Vector2, b: Vector2, off: Vector2, n: Dictionary, rng: RandomNumberGenerator, torn: RandomNumberGenerator = null, clear: Clear = null, deep := 0.0) -> void:
+static func _band(st: Growth, cfg: Dictionary, a: Vector2, b: Vector2, off: Vector2, n: Dictionary, rng: RandomNumberGenerator, torn: RandomNumberGenerator = null, clear: Clear = null, deep := 0.0) -> void:
 	var d := (b - a).normalized()
 	var share := float(n["share"])
 	var t := 0.0
@@ -358,6 +392,7 @@ static func _band(st: SurfaceTool, cfg: Dictionary, a: Vector2, b: Vector2, off:
 		if _in_gap(cfg, p):
 			t += float(n["step"])
 			continue
+		st.plant(deep)
 		var px := Rect2(THICKET.position + Vector2(THICKET.size.x * rng.randf() * (1.0 - share), 0.0), Vector2(THICKET.size.x * share, THICKET.size.y))
 		var way := d.rotated(rng.randf_range(-0.12, 0.12))
 		var half := float(n["w"]) * rng.randf_range(0.4, 0.62)
@@ -378,7 +413,7 @@ static func _in_gap(cfg: Dictionary, p: Vector2) -> bool:
 			return true
 	return false
 
-static func _card(st: SurfaceTool, p: Vector2, d: Vector2, half: float, h: float, px: Rect2, c: Color, mirror: bool, top := -1.0, torn: RandomNumberGenerator = null, foot := -0.05) -> void:
+static func _card(st: Growth, p: Vector2, d: Vector2, half: float, h: float, px: Rect2, c: Color, mirror: bool, top := -1.0, torn: RandomNumberGenerator = null, foot := -0.05) -> void:
 	var u0 := (px.end.x if mirror else px.position.x) / 512.0
 	var u1 := (px.position.x if mirror else px.end.x) / 512.0
 	var a := Vector3(p.x - d.x * half, foot, p.y - d.y * half)
@@ -395,11 +430,11 @@ static func _card(st: SurfaceTool, p: Vector2, d: Vector2, half: float, h: float
 		st.set_color(c)
 		st.set_normal(Vector3.UP)
 		st.set_uv(uv[i])
-		st.add_vertex(v[i])
+		st.put(v[i])
 
 # The same card with both sides cut like the outline of a spruce, boughs out and in, narrower to the top: by day a straight side shows (#996).
 const BOUGHS := [0.0, 0.1, 0.17, 0.3, 0.36, 0.52, 0.58, 0.75, 0.81, 1.0]
-static func _torn_card(st: SurfaceTool, a: Vector3, b: Vector3, up: Vector3, px: Rect2, u0: float, u1: float, c: Color, rng: RandomNumberGenerator) -> void:
+static func _torn_card(st: Growth, a: Vector3, b: Vector3, up: Vector3, px: Rect2, u0: float, u1: float, c: Color, rng: RandomNumberGenerator) -> void:
 	var rows: Array = []
 	for i in BOUGHS.size():
 		var y: float = BOUGHS[i]
@@ -410,7 +445,7 @@ static func _torn_card(st: SurfaceTool, a: Vector3, b: Vector3, up: Vector3, px:
 	_ragged(st, a, b, up, px, u0, u1, c, rows)
 
 # A card that may be cut on either side where it would reach out over open ground: the cut runs in and out like boughs. all = tear also the ends that fit.
-static func _clear_card(st: SurfaceTool, clear: Clear, p: Vector2, d: Vector2, half: float, h: float, px: Rect2, c: Color, mirror: bool, rng: RandomNumberGenerator, all := false, deep := 0.0, foot := -0.05) -> void:
+static func _clear_card(st: Growth, clear: Clear, p: Vector2, d: Vector2, half: float, h: float, px: Rect2, c: Color, mirror: bool, rng: RandomNumberGenerator, all := false, deep := 0.0, foot := -0.05) -> void:
 	var r := clear.reach(p, d, half, deep)
 	if r.x + r.y < 0.6:
 		return
@@ -429,7 +464,7 @@ static func _clear_card(st: SurfaceTool, clear: Clear, p: Vector2, d: Vector2, h
 	var b := Vector3(p.x + d.x * half, foot, p.y + d.y * half)
 	_ragged(st, a, b, Vector3(0, h, 0), px, (px.end.x if mirror else px.position.x) / 512.0, (px.position.x if mirror else px.end.x) / 512.0, c, rows)
 
-static func _ragged(st: SurfaceTool, a: Vector3, b: Vector3, up: Vector3, px: Rect2, u0: float, u1: float, c: Color, rows: Array) -> void:
+static func _ragged(st: Growth, a: Vector3, b: Vector3, up: Vector3, px: Rect2, u0: float, u1: float, c: Color, rows: Array) -> void:
 	for i in rows.size() - 1:
 		var lo: Array = rows[i]
 		var hi: Array = rows[i + 1]
@@ -437,4 +472,4 @@ static func _ragged(st: SurfaceTool, a: Vector3, b: Vector3, up: Vector3, px: Re
 			st.set_color(c)
 			st.set_normal(Vector3.UP)
 			st.set_uv(Vector2(lerpf(u0, u1, q[0]), (px.end.y - px.size.y * float(q[1])) / 512.0))
-			st.add_vertex(a.lerp(b, q[0]) + up * float(q[1]))
+			st.put(a.lerp(b, q[0]) + up * float(q[1]))
