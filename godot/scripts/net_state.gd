@@ -26,9 +26,11 @@ const Aftermath := preload("res://scripts/elevator_aftermath.gd")
 const Market := preload("res://scripts/market_logic.gd")   # format_need ("10 kg")
 const FilmAway := preload("res://scripts/elevator_ending_away.gd")
 const GameData := preload("res://scripts/game_data.gd")
+const VehicleLogic := preload("res://scripts/vehicle_logic.gd")
 const Keep := preload("res://scripts/guest_keep.gd")        # what is a guest's own (#1038)
 
 signal changed   # ops or a welcome arrived: screens that show money / stash may refresh
+signal left_behind(text: String)  # a friend took a smaller vehicle and part of my bag went to the shelves (#1210)
 signal launch_started  # the elevator's lever was pulled in this room (#868): a player on the allotments plays the film there
 
 const SKIP := ["place", "bag", "picked", "dropped", "confiscated", "health", "minutes", "policeDue", "lootDay", "nightCall", "radioKnows"]   # lootDay: the host's alone, sent with the welcome and the trip (#1101)
@@ -233,6 +235,18 @@ func _apply_remote(ops: Array) -> void:
 	flush()   # my own unsent changes go out first, so _snap is current and nothing of mine is overwritten
 	_write(ops)
 	changed.emit()
+	if ops.any(func(op: Array) -> bool: return op[0] == ["vehicle"]):
+		gs.after_agreed(_friend_took_vehicle)   # not while a purchase of mine still waits for its answer (#1038)
+
+# The room's vehicle carries less now: what no longer fits in MY bag stays at home too, as when I pick it myself (#1210).
+# Not on a raid: nobody's bag shrinks on the way.
+func _friend_took_vehicle(_ok: bool, _why: String) -> void:
+	if gs == null or _net.raid.in_raid():
+		return
+	var note := VehicleLogic.fit_bag(gs)
+	if note != "":
+		gs.save_game()
+		left_behind.emit("Jedziecie: %s. %s" % [VehicleLogic.current(gs)["name"], note])
 
 # Puts ops into the real state and into the agreed copy.
 func _write(ops: Array) -> void:

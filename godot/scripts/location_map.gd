@@ -48,6 +48,7 @@ func _ready() -> void:
 	_build_prompt()
 	var net := get_node_or_null("/root/Net")
 	if net != null:
+		net.state_sync.left_behind.connect(_on_left_behind)
 		net.state_sync.changed.connect(_rewrite)  # a friend took another vehicle while you look at the map
 	_refresh_marks.call_deferred()  # the scene we stand in is known only after this frame
 
@@ -174,6 +175,16 @@ func _take_vehicle(n: int) -> void:
 	_left_note = VehicleLogic.select(gs, id)
 	gs.save_game()
 	_rewrite()
+
+# A friend took a smaller vehicle and part of my bag went home: on the map, or as a note when I am elsewhere on the plots.
+func _on_left_behind(text: String) -> void:
+	if _open and _view.is_open():
+		_left_note = text
+		_rewrite()
+		return
+	var places := get_node_or_null("/root/Places")
+	if places != null:
+		places.show_note(text, 4.0)
 
 func _rewrite() -> void:
 	if not _open or not _view.is_open():

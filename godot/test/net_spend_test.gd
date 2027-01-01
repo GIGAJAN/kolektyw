@@ -421,6 +421,39 @@ func _case_paid_first() -> void:
 		for g: Node in [hgs, gs1, gs2]:
 			var got := Travel.minutes_for(NetRaid.place_info("depot"), g)
 			_check(got == turn[2], "one vehicle: %s, a player's trip takes %d min, want %d" % [turn[1], got, turn[2]])
+	# A friend takes a smaller one: everybody's own bag shrinks to it, the rest lies on the shared shelves, and he is told.
+	await _fresh("friend's smaller vehicle", func():
+		hgs.state["ownedVehicles"] = ["bicycle", "uaz"]
+		hgs.state["vehicle"] = "uaz")
+	var told: Array[String] = []
+	var hear := func(t: String) -> void: told.append(t)
+	for n: Node in [host, g2]:
+		n.state_sync.left_behind.connect(hear)
+		(n.get_meta("gs") as Node).state["bag"] = ["traction_motor", "traction_motor"]
+	Vehicles.select(gs1, "bicycle")
+	gs1.save_game()
+	await _settle("friend's smaller vehicle")
+	_say("a friend takes the bicycle, two bags of 52 kg", "host %.0f kg, g2 %.0f kg, shelf %d, told %s" % [hgs.bag_weight(), gs2.bag_weight(), hgs.count_item("traction_motor"), told])
+	_check(hgs.bag_weight() <= hgs.bag_capacity() and gs2.bag_weight() <= gs2.bag_capacity(), "friend's smaller vehicle: a bag is too heavy for it")
+	_check(hgs.count_item("traction_motor") + hgs.state["bag"].size() + gs2.state["bag"].size() == 4, "friend's smaller vehicle: pieces lost or doubled")
+	_check(told.size() == 2 and told[0].contains("Nie zmieści się"), "friend's smaller vehicle: told %s" % [told])
+	# On a raid nobody's bag shrinks.
+	Vehicles.select(gs1, "uaz")
+	gs1.save_game()
+	await _settle("switch during a raid")
+	gs2.state["bag"] = ["traction_motor", "traction_motor"]
+	g2.raid.raid_place = "depot"
+	g2.raid.raid_states = {g2.my_id(): "inside"}
+	Vehicles.select(gs1, "bicycle")
+	gs1.save_game()
+	await _settle("switch during a raid")
+	_check(gs2.state["bag"].size() == 2, "a bag shrank in the middle of a raid")
+	g2.raid.raid_place = ""
+	g2.raid.raid_states = {}
+	gs2.state["bag"] = []
+	hgs.state["bag"] = []
+	for n: Node in [host, g2]:
+		n.state_sync.left_behind.disconnect(hear)
 
 func _run() -> void:
 	await process_frame

@@ -96,6 +96,10 @@ func _choosing() -> void:
 	_gs.state["vehicle"] = "bicycle"
 	root.get_node("Net").state_sync.changed.emit()
 	_check(String(said.call()).contains("Dojazd: 104 min."), "the map did not follow the friend: " + said.call())
+	root.get_node("Net").state_sync.left_behind.emit("Jedziecie: Rower. Nie zmieści się: medal (zostaje w domu).")
+	_check(String(said.call()).contains("Jedziecie: Rower. Nie zmieści się"), "the map does not say what the friend's choice left at home: " + said.call())
+	_gs.state["bag"] = ["traction_motor", "traction_motor", "medal", "medal", "medal", "medal"]  # the last in goes out first: all six
+	_check(Vehicles.fit_bag(_gs).ends_with(" i 3 więcej (zostaje w domu)."), "a long list of what stays is not cut short")
 	_gs.state["bag"] = []
 
 # From the map on the wall, as a player does it.
