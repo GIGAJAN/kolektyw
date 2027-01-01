@@ -132,7 +132,8 @@
   ]},
   "halaWoz": {"depth": 0.2, "pieces": [
    {"set": "works_halaWoz_e", "piece": "wall", "only": [["E", 8.5]], "at": [8.5, 4, 40.5], "out": "E"},
-   {"set": "works_halaWoz_w", "piece": "wall", "only": [["W", -4, 26, 55]], "at": [-4, 4, 40.5], "out": "W"}
+   {"set": "works_halaWoz_w", "piece": "wall", "only": [["W", -4, 26, 55]], "at": [-4, 4, 40.5], "out": "W"},
+   {"set": "works_halaWoz_s", "piece": "wall", "only": [["S", 26]], "at": [2.25, 4, 26], "out": "S"}
   ]}
  },
  "facade": {

@@ -98,6 +98,17 @@
           {"smashed": 0.1, "cracked": 0.12, "papered": 0.1, "tin": 1.0, "sheet": [3, 3]},
           {"smashed": 0.42, "cracked": 0.14, "papered": 0.02}
         ]
+      },
+      "S": {
+        "seed": 3526,
+        "arch": true,
+        "eave": null,
+        "ring": {"from": 6.855, "to": 7.2, "out": 0.24},
+        "piers": {"cast": 0.15, "at": [[-3.8, 0.2], [2.25, 0.2], [8.3, 0.2]]},
+        "glass_each": [
+          {"smashed": 0.08, "cracked": 0.22, "papered": 0.12},
+          {"smashed": 0.36, "cracked": 0.14, "papered": 0.0, "tin": 1.0, "sheet": [3, 2]}
+        ]
       }
     }
   }
