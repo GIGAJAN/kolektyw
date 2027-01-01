@@ -36,7 +36,7 @@ def wall(c, box, **o):
     coat = c.n((2.8, 3.4, 2.8), 1205, 3) + 0.35 * (c.n((0.16, 2.4, 0.16), 1206, 3) - 0.5) + 0.35 * under + 0.10 * (c.fine - 0.5)
     rgb = mix(rgb, "BRICK_SOOT", np.full(c.u.shape, 0.16))
     rgb = mix(rgb, "SOOT", (coat > 0.40) * 0.20 + (coat > 0.58) * 0.20 + (coat > 0.74) * 0.18)
-    rgb = rgb * 0.80                                               # clearly darker than the boiler works beside it (#1175), the same bricks
+    rgb = rgb * 0.89                                               # clearly darker than the boiler works beside it (#1175), the same bricks
     return letters(c, rgb, box, words, lot, joint)
 
 

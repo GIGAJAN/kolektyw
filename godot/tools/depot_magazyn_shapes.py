@@ -19,6 +19,8 @@ TAGS = {"wall": "mag_wall", "arch": "mag_arch", "sill": "mag_stone", "trim": "ma
 
 
 class Magazyn(Works):
+    LEDGES = 99.0                                                  # one looks down on this wall from the wings' upper windows: every hole has its floor
+
     def part(self, tag, dens, **o):
         return Works.part(self, TAGS.get(tag, tag), dens, **o)
 
