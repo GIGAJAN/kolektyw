@@ -170,7 +170,7 @@ static func _wood_mesh(cfg: Dictionary, by_day: bool) -> ArrayMesh:
 
 # Single trees and plants that somebody put there by hand (day.close.planted, #1189), with their own dice, so the rest of the wood stays where it stands.
 # stem = one of the five near trees, plant = one of the eight plants of the near sheet, bush = a big shrub of the day sheet with a tone of its own;
-# y = its foot is so high: twigs growing out of a stem.
+# y = its foot is so high: twigs growing out of a stem; day = it stands there only by day.
 static func _planted(st: Growth, cfg: Dictionary, clear: Clear, near: Dictionary, by_day: bool) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(cfg["seed"]) + 2
@@ -183,6 +183,8 @@ static func _planted(st: Growth, cfg: Dictionary, clear: Clear, near: Dictionary
 		var mirror := rng.randf() < 0.5
 		if n.has("stem"):
 			_near_tree(st, clear, p, into, d, rng.randf_range(-0.3, 0.3), n["h"], int(n["stem"]), c, mirror, rng, near)
+			continue
+		if n.get("day", false) and not by_day:
 			continue
 		var small := n.has("plant")
 		c.b = float(near["lift"][2 if by_day else 1]) if small else 0.0
