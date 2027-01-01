@@ -28,7 +28,7 @@ def near(box, x0, z0, x1, z1, by=2.5):
 
 
 def wood_depth(x, z, cfg):
-    """Metres into the wood from its edge (edge.line); below 0 on the open ground."""
+    """Metres into the wood from its edge (edge.line, and the road edge.more cuts out of it); below 0 on the open ground."""
     line = [np.array(p, float) for p in cfg["edge"]["line"]]
     d, inside = np.full(x.shape, 99.0), np.zeros(x.shape, bool)
     for a, b in zip(line, line[1:]):
@@ -36,7 +36,13 @@ def wood_depth(x, z, cfg):
         d = np.minimum(d, np.hypot(x - a[0] - t * (b - a)[0], z - a[1] - t * (b - a)[1]))
         if a[1] != b[1]:
             inside ^= ((a[1] > z) != (b[1] > z)) & (x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0])
-    return np.where(inside, -d, d)
+    d = np.where(inside, -d, d)
+    more = cfg["edge"].get("more")
+    if more:                                                   # as scripts/outdoor/wood_line.gd
+        d = np.minimum(d, to_path(x, z, more["path"])[0] - more["by"])
+        for a, b, r in more.get("rooms", []):
+            d = np.minimum(d, np.hypot(x - a, z - b) - r)
+    return d
 
 
 def road(x, z, cfg):

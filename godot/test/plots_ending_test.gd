@@ -266,7 +266,7 @@ func _area(sheet: Node3D) -> AABB:
 # The gate stands open (#1189): the watchers are beyond the wall you cannot pass, not only beyond the fence.
 func _watchers_out_of_reach(signs: Node3D) -> void:
 	var site: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/plots/site.json"))
-	var loop := WoodWall.loop(site["edge"]["line"], float(site["woodWall"]["inside"]))
+	var loop := WoodWall.loop(site["edge"], float(site["woodWall"]["inside"]))
 	var out := []
 	for one: Node3D in signs.watchers:
 		var q := Vector2(one.position.x, one.position.z)

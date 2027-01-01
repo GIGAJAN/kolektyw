@@ -210,10 +210,36 @@ func _there_and_back(who: String, side: float) -> void:
 			turn_at.x, turn_at.z, _player.global_position.x, _player.global_position.z, float(_worst) / HZ, _near, _where.x, _where.z])
 	print("PLOTS ROAD: %s: turning round took %.1f x %.1f m of ground (rider), the widest free circle at the road's end is %.1f m across" % [who, swept.size.x, swept.size.y, _room(turn_at)])
 
+# The road that runs on into the wood (edge.more): with the cart from the yard to its end, round in the lay-by, and home again.
+func _into_the_wood(side: float) -> void:
+	var more: Dictionary = _cfg["edge"]["more"]
+	var way := (more["path"] as Array).map(func(p: Array) -> Vector2: return Vector2(p[0], p[1]))
+	var who := "the road in the wood, turning " + ("right" if side < 0.0 else "left")
+	if not await _hitched():
+		return
+	_reset_ride()
+	var ticks := Engine.get_physics_frames()
+	var ok := await _follow([_road()[0], _road()[1], _road()[2]] + way.slice(0, -1), false, 60.0)
+	var took := float(Engine.get_physics_frames() - ticks) / HZ
+	_check(ok, who + ": never reached the end, at %s" % _player.global_position)
+	_check(_near > 1.5, who + ": only %.2f m from the trees' wall while riding down the middle, at %s" % [_near, _where])
+	var mid := _near
+	var room: Array = more["rooms"][-1]
+	var at := Vector2(room[0], room[1])
+	ok = await _turn_round(side, way[-5])
+	_check(ok and _turn_near > 0.1, who + ": could not turn round, %.2f m from the wall, at %s" % [_turn_near, _player.global_position])
+	var back := way.duplicate()
+	back.reverse()
+	ok = await _follow(back.slice(3) + [_road()[2], _road()[1], _road()[0], Vector2(2.0, 19.0)], false, 60.0)
+	_check(ok and _worst < HZ, who + ": did not get home, at %s, stood %.1f s" % [_player.global_position, float(_worst) / HZ])
+	_check(_near > 0.0, who + ": beyond the wall at %s" % _where)
+	print("PLOTS ROAD: %s: with the cart to (%.1f, %.1f) in %.1f s at %.0f m/s, %.2f m from the wall on the way, %.2f m while turning (middle %s), longest stand %.2f s" % [who,
+			way[-2].x, way[-2].y, took, PACE, mid, _turn_near, at, float(_worst) / HZ])
+
 func _run() -> void:
 	root.get_node("Places").set("autostart", false)
 	_cfg = GameData.load_data("plots/site")
-	_loop = WoodWall.loop(_cfg["edge"]["line"], float(_cfg["woodWall"]["inside"]))
+	_loop = WoodWall.loop(_cfg["edge"], float(_cfg["woodWall"]["inside"]))
 	_gate()
 
 	for side: float in [-1.0, 1.0]:
@@ -228,6 +254,8 @@ func _run() -> void:
 			_reset_ride()
 			await _straight_out("with the cart, turning " + way)
 			await _there_and_back("with the cart, turning " + way, side)
+	for side: float in [-1.0, 1.0]:
+		await _into_the_wood(side)
 	await _hut_door()
 
 	_wood_off_road()

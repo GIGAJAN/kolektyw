@@ -13,10 +13,7 @@ var _by := 0.0
 var _spots: Array
 var _sight: Dictionary
 
-func _init(line: Array, n: Dictionary) -> void:
-	var pts := PackedVector2Array()
-	for i in line.size() - 1:
-		pts.append(Vector2(line[i][0], line[i][1]))
+func _init(pts: PackedVector2Array, n: Dictionary) -> void:
 	_loop = Geometry2D.offset_polygon(pts, -float(n["wall"]), Geometry2D.JOIN_MITER)[0]
 	_over = float(n["over"])
 	for q: Array in n["road"]["line"]:

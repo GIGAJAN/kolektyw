@@ -1,14 +1,16 @@
 # The wood round the allotments stops you (#1189): with the gate open the old road, the clearing and the strip outside
-# the fence can be walked and ridden, but never in among the trunks. One invisible body along the whole of edge.line
+# the fence can be walked and ridden, but never in among the trunks. One invisible body along the whole of edge.line and edge.more
 # (scripts/outdoor/dark_edge.gd draws it and has no colliders), moved towards the garden so that you stop at the brush.
 # Numbers: data/plots/site.json "woodWall". Test: test/plots_road_test.gd.
 extends RefCounted
+
+const WoodLine := preload("res://scripts/outdoor/wood_line.gd")
 
 static func build(parent: Node3D, cfg: Dictionary) -> void:
 	var n: Dictionary = cfg["woodWall"]
 	var h := float(n["height"])
 	var thick := float(n["thick"])
-	var line := loop(cfg["edge"]["line"], float(n["inside"]))
+	var line := loop(cfg["edge"], float(n["inside"]))
 	var body := StaticBody3D.new()
 	body.name = "WoodWall"
 	for i in line.size():
@@ -24,10 +26,7 @@ static func build(parent: Node3D, cfg: Dictionary) -> void:
 	parent.add_child(body)
 
 # The closed line drawn `inside` metres towards its middle, as (x, z) corners.
-static func loop(edge: Array, inside: float) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for i in edge.size() - 1:  # the last point of the data is the first one again
-		pts.append(Vector2(edge[i][0], edge[i][1]))
-	var out := Geometry2D.offset_polygon(pts, -inside, Geometry2D.JOIN_MITER)
+static func loop(edge: Dictionary, inside: float) -> PackedVector2Array:
+	var out := Geometry2D.offset_polygon(WoodLine.loop(edge), -inside, Geometry2D.JOIN_MITER)
 	assert(out.size() == 1, "the edge of the wood pinches into %d loops" % out.size())
 	return out[0]

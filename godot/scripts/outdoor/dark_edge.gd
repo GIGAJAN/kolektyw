@@ -14,6 +14,7 @@ extends RefCounted
 
 const Pal := preload("res://scripts/palette.gd")
 const Clear := preload("res://scripts/outdoor/dark_edge_clear.gd")
+const WoodLine := preload("res://scripts/outdoor/wood_line.gd")
 const SHEET := "res://textures/photo/forest_sheet.png"  # tools/bake_forest_sheet.py
 const DAY_SHEET := "res://textures/photo/forest_sheet_day.png"  # the same and the undergrowth of the day
 const NEAR_SHEET := "res://textures/photo/forest_sheet_near.png"  # 1024 x 512, so its x counts half in the rects below
@@ -78,7 +79,7 @@ static func _wood_mesh(cfg: Dictionary, by_day: bool) -> ArrayMesh:
 		brush = SurfaceTool.new()
 		brush.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var near: Dictionary = cfg.get("day", {}).get("close", {})
-	var clear: Clear = null if near.is_empty() else Clear.new(line, near)
+	var clear: Clear = null if near.is_empty() else Clear.new(WoodLine.loop(cfg), near)
 	if clear != null:
 		st.set_uv2(Vector2.ZERO)  # stays set until the next call: whoever changes it sets it back
 	var torn := day_rng if by_day or clear != null else null
