@@ -295,6 +295,7 @@ res://test/bar_outside_sample_test.gd | BAR OUTSIDE SAMPLE OK | all
 res://test/carpark_site_test.gd --fixed-fps 60 | CARPARK SITE OK | all
 res://test/catalytic_test.gd --fixed-fps 60 | CATALYTIC OK | all
 res://test/night_readability_test.gd --fixed-fps 60 | NIGHT READABILITY OK | all
+res://test/torch_ground_test.gd --fixed-fps 60 | TORCH GROUND OK | all
 res://test/carpark_watch_test.gd --fixed-fps 60 -- night | CARPARK WATCH OK | all
 res://test/carpark_watch_test.gd --fixed-fps 60 -- late | CARPARK WATCH OK | all
 res://test/carpark_caught_test.gd --fixed-fps 60 | CARPARK CAUGHT OK | all
