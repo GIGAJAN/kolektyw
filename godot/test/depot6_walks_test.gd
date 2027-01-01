@@ -130,7 +130,8 @@ func _from_the_road() -> void:
 			await physics_frame
 		top = maxf(top, _p.global_position.y)
 		print("coal yard, from the road at z %.1f: as far west as x %.2f, stood as high as %.2f" % [z, west, top])
-		_check(top < 0.5 and west < 7.6, "from the road at z %.1f you get up to %.2f m, x %.2f" % [z, top, west])
+		_check(top < 0.5 and west < 7.7,  # 7.65 = right up against the coal
+			 "from the road at z %.1f you get up to %.2f m, x %.2f" % [z, top, west])
 
 # Nothing comes closer than 30 cm to a window of the old halls (those of the new buildings and the foundry: depot6_layout_test.gd).
 func _old_windows() -> void:
