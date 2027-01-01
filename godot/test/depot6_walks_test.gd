@@ -49,6 +49,9 @@ func _put(x: float, y: float, z: float) -> void:
 func _run() -> void:
 	_map = (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
 	root.add_child(_map)
+	# Nobody on patrol: a guard who hears the runs by the coal cuffs the runner (held still, then sent off), and his dog is a 0.6 m
+	# step up. Before they spawn, so their bodies never reach the physics.
+	_map.guards.process_mode = Node.PROCESS_MODE_DISABLED
 	for i in 4:
 		await physics_frame
 	_p = _map.get_node("Player")

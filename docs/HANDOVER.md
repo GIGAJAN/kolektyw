@@ -111,6 +111,8 @@ emptied the bar (#986). Add up `delta` instead (#991). The same went for a guard
 
 **"Offline" does not yet mean "mine again".** A guest's own save got the host's scrap cart, load included: the room closed, `net_state` restored the guest's state at once, but the cart still stood where the room had it, and its next write (a physics tick, or `release()` in `_leave_room`) took `_link() == null` for "my own cart" and saved it. What a guest borrows from a room needs its own flag, set on joining and cleared only after his own has been put back (`scrap_cart.gd` `_borrowed`; `net_cart_leave_test.gd` part 1).
 
+**A test that walks the player round depot 6 must switch the guards off**, unless it is about them. They draw new places every run, so the test fails only now and then: a guard hears the runner and cuffs them (held still, then sent off the other way), or the runner lands on his dog's back (0.6 m). Right after `add_child`: `_map.guards.process_mode = Node.PROCESS_MODE_DISABLED` (`depot6_walks_test.gd`); `roll_places = false` alone only keeps them on their own rounds.
+
 ## Decisions about the guard, as built
 
 The four questions that were open in `docs/NPC_RAILWAY_GUARD.md` were settled by the code:

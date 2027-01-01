@@ -84,7 +84,7 @@ place_id = "depot"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 1, 35.5)
 script = ExtResource("7_door")
 target_place = "cellar"
-prompt_text = "Wsiądź na rower i wracaj do piwnicy"
+prompt_text = "Wsiądź na rower i wracaj do domu"
 max_distance = 3.0
 
 [node name="RaidRun" type="Node3D" parent="."]
