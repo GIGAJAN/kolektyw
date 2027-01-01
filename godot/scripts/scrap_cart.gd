@@ -447,7 +447,8 @@ func _try(body: CharacterBody3D, dist: float, dyaw: float, dry := false) -> Vari
 	# half way down; he does not climb on: the floor at the handle is at most a ledge and a step above the wheels.
 	var from := stands
 	from.origin.y += float(cfg["maxDropM"]) + 0.03
-	if walk.length() > 0.0005 and (body.test_move(from, walk) or _stand_y(body, to + back * HANDLE_Z) > to.y + float(cfg["maxDropM"]) + float(cfg["maxStepM"]) + Descent.TOL):
+	# A dry try asks whether his capsule would be free there: test_move would take along whatever else is on him now.
+	if walk.length() > 0.0005 and ((not _stand_free(body, from.origin + walk) if dry else body.test_move(from, walk)) or _stand_y(body, to + back * HANDLE_Z) > to.y + float(cfg["maxDropM"]) + float(cfg["maxStepM"]) + Descent.TOL):
 		return null
 	# Already stuck in something (a door shut on it): backing out is allowed.
 	if not free and (dist >= 0.0 or _clear(body, global_position, rotation.y)):
@@ -484,6 +485,16 @@ func _lead_free(body: CharacterBody3D, a: Vector3, b: Vector3, yaw: float, dist:
 				return false
 			ref = minf(ref, y) if k > 0 else y
 	return true
+
+# Would the pusher's capsule, feet at `at`, touch nothing (the cart itself aside)?
+func _stand_free(body: CharacterBody3D, at: Vector3) -> bool:
+	var shape := body.get_node("CollisionShape3D") as CollisionShape3D
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape.shape
+	q.transform = Transform3D(Basis.IDENTITY, at + shape.position)
+	q.collision_mask = body.collision_mask
+	q.exclude = [get_rid(), body.get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 # The floor where the one who pushes would stand (far below when there is none: he may walk off an edge as before).
 func _stand_y(body: CharacterBody3D, at: Vector3) -> float:
