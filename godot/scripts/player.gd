@@ -14,6 +14,7 @@ const BagWindowScript := preload("res://scripts/bag_window.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const StairsScript := preload("res://scripts/player_stairs.gd")
 const LedgeScript := preload("res://scripts/player_ledge.gd")
+const DogStepScript := preload("res://scripts/player_dog_step.gd")
 const LeanScript := preload("res://scripts/player_lean.gd")
 const SlideScript := preload("res://scripts/player_slide.gd")
 const LadderScript := preload("res://scripts/player_ladder.gd")
@@ -76,6 +77,8 @@ var _hover := 0.0        # seconds after a step-up lift: the feet are just above
 var _launch_y := 0.0    # feet height where we last stood on something (a ledge's reach counts from there)
 var _stairs: StairsScript
 var _ledge: LedgeScript
+var _dog_step := DogStepScript.new()
+var _dog_up := 0.0       # standing on a guard's dog: feet this far above its ground; a jump or a climb gets nothing from it
 var _lean: LeanScript
 var _slide: SlideScript
 var _ladder: LadderScript
@@ -527,7 +530,8 @@ func _physics_process(delta: float) -> void:
 	_jump_buf = maxf(0.0, _jump_buf - delta)
 	if on_floor:
 		_coyote = _coyote_time
-		_launch_y = global_position.y
+		_dog_up = _dog_step.height(self, _shape.shape as CapsuleShape3D)
+		_launch_y = global_position.y - _dog_up
 	else:
 		_coyote = maxf(0.0, _coyote - delta)
 		if _slide.active:
@@ -552,7 +556,7 @@ func _physics_process(delta: float) -> void:
 
 	# Jump (Space, buffered a moment): the ground or just-left ground (coyote time) and room above; it also gets you out of a crouch.
 	if _jump_buf > 0.0 and (on_floor or _coyote > 0.0) and _room_to_stand():
-		velocity.y = _jump_speed * health.jump_speed_factor()
+		velocity.y = DogStepScript.jump_speed(_jump_speed * health.jump_speed_factor(), _dog_up, _gravity)
 		_slide.stop()
 		_crouch_toggle = false
 		_air_run = _running and Input.is_action_pressed("sprint")  # asked again at every take-off: a chain of hops ends with Shift
