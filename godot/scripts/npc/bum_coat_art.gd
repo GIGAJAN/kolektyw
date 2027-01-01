@@ -11,8 +11,9 @@ const BAYER := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
 
 # Folds of the body: from (u, height) to (u, height), how deep (metres wide), how far the middle sags. u < 0 = his right.
 const FOLDS := [
-	[0.30, 1.30, 0.09, 1.17, 0.016, 0.03], [0.30, 1.22, 0.12, 1.04, 0.013, 0.02], [-0.30, 1.32, -0.07, 1.20, 0.016, 0.04],
-	[-0.30, 1.20, -0.14, 1.07, 0.012, 0.02], [-0.24, 1.03, 0.02, 1.06, 0.012, 0.03], [0.05, 1.02, 0.27, 1.05, 0.014, 0.025],
+	[0.31, 1.33, 0.19, 1.19, 0.013, 0.01], [0.21, 1.17, 0.15, 1.03, 0.010, 0.0], [0.31, 1.13, 0.24, 1.02, 0.011, 0.0],      # his left: the cloth hangs, short creases
+	[-0.31, 1.27, -0.06, 1.23, 0.017, 0.035], [-0.30, 1.16, -0.19, 1.13, 0.010, 0.01], [-0.11, 1.15, -0.07, 1.00, 0.012, 0.0],    # his right: one deep sag, the sack pulls this side
+	[-0.27, 1.035, -0.05, 1.015, 0.012, 0.015], [0.07, 1.05, 0.16, 1.01, 0.011, 0.01],
 	[-0.13, 0.98, -0.16, 0.70, 0.016, 0.0], [0.09, 0.98, 0.07, 0.68, 0.013, 0.0], [0.26, 0.97, 0.30, 0.66, 0.018, 0.0], [-0.28, 0.97, -0.31, 0.70, 0.014, 0.0],
 	[0.36, 1.34, 0.42, 1.02, 0.014, 0.0], [0.55, 1.33, 0.52, 1.06, 0.016, 0.0], [0.44, 0.97, 0.41, 0.64, 0.016, 0.0], [0.57, 0.97, 0.60, 0.66, 0.014, 0.0],
 	[-0.38, 1.34, -0.44, 1.04, 0.015, 0.0], [-0.56, 1.32, -0.53, 1.02, 0.013, 0.0], [-0.42, 0.97, -0.40, 0.66, 0.017, 0.0], [-0.58, 0.97, -0.62, 0.64, 0.014, 0.0],
@@ -22,6 +23,7 @@ const FOLDS := [
 const SLEEVE_FOLDS := [
 	[-0.34, 0.25, 0.02, 0.29, 0.014, 0.02], [0.30, 0.24, -0.04, 0.30, 0.014, 0.02], [-0.30, 0.36, 0.06, 0.33, 0.013, -0.02], [0.34, 0.37, 0.02, 0.34, 0.012, -0.02],
 	[-0.40, 0.48, 0.05, 0.51, 0.012, 0.02], [0.42, 0.46, -0.02, 0.50, 0.011, 0.02], [-0.22, 0.56, 0.30, 0.54, 0.011, 0.015], [-0.30, 0.02, -0.16, 0.18, 0.014, 0.0], [0.26, 0.03, 0.18, 0.17, 0.013, 0.0]]
+const HANDS_IN := Vector2(0.20, 0.79)   # metres round the coat, both ways from its front: no holes between these
 # Patches sewn on by hand: middle (u, height), half size, tilt, colour A or B
 const PATCHES := [[-0.20, 1.24, 0.045, 0.055, 0.12, 0], [0.86, 0.845, 0.060, 0.050, -0.16, 1], [-0.47, 1.10, 0.045, 0.060, 0.10, 1]]
 # Torn places the yellow wadding looks out of: middle, half length, tilt
@@ -106,10 +108,11 @@ func _fold(p: Vector2, a: Vector2, b: Vector2, wide: float, sag: float) -> float
 	return 0.20 * ends * clampf(1.0 - absf(side - wide) / wide, 0.0, 1.0)
 
 func _ground(p: Vector3) -> void:
-	_v += _big.get_noise_3dv(p) * 0.16 + _mid.get_noise_3dv(p) * 0.13 + _fine.get_noise_3dv(p) * 0.07
+	var long := p * Vector3(1.0, 0.28, 1.0)       # along the threads: round blotches read as camouflage by torch
+	_v += _big.get_noise_3dv(p) * 0.10 + _mid.get_noise_3dv(long) * 0.15 + _fine.get_noise_3dv(long) * 0.09
 	# Years of sun and rain: the dye has gone grey in patches
-	var faded := _big.get_noise_3dv(p * 1.3 + Vector3(7, 0, 0)) + _mid.get_noise_3dv(p + Vector3(3, 1, 0)) * 0.5
-	_lay(Palette.CONCRETE_DARK, 0.22 + clampf(faded * 0.3, -0.06, 0.12))
+	var faded := _big.get_noise_3dv(p * 1.3 + Vector3(7, 0, 0)) + _mid.get_noise_3dv(long + Vector3(3, 1, 0)) * 0.5
+	_lay(Palette.CONCRETE_DARK, 0.30 + clampf(faded * 0.3, -0.06, 0.12))
 
 func _seam(off: float, along: float, px: float, stitched := true) -> void:
 	if off >= 0.0 and off < px:
@@ -128,9 +131,12 @@ func _body(x: int, y: int) -> void:
 	var a := u / Coat.ROUND * TAU
 	var p := Vector3(sin(a), 0.0, cos(a)) * (Coat.ROUND / TAU) + Vector3(0.0, h, 0.0)
 	_ground(p)
-	for f: Array in FOLDS:
-		_v += _fold(Vector2(u, h), Vector2(f[0], f[1]), Vector2(f[2], f[3]), f[4], f[5])
 	var mid := _mid.get_noise_3dv(p)
+	# Old cloth does not crease along a ruler: every fold wanders, and is deep in one place and gone in another
+	var wander := Vector2(mid * 0.016 + _fine.get_noise_3dv(p * 0.6) * 0.008, _mid.get_noise_3dv(p + Vector3(0, 8, 0)) * 0.020)
+	var deep := clampf(0.80 + _mid.get_noise_3dv(p * 0.8 + Vector3(6, 0, 0)) * 1.3, 0.15, 1.25)
+	for f: Array in FOLDS:
+		_v += _fold(Vector2(u, h) + wander, Vector2(f[0], f[1]), Vector2(f[2], f[3]), f[4], f[5]) * deep
 	var fine := _fine.get_noise_3dv(p)
 	# Seams: the waist, the sides, the back, the closing, the turned-up hem
 	_seam(0.992 + mid * 0.006 - h, u, px)
@@ -142,10 +148,16 @@ func _body(x: int, y: int) -> void:
 		_v -= 0.10 * (h - 0.955) / 0.045     # the shade under the waist seam
 	# The fraying: threads of different length, and a few deep ones
 	var thread := absf(_run.get_noise_2d(u * 60.0, 5.0)) * 0.040 + absf(_run.get_noise_2d(u * 14.0, 9.0)) * 0.035
-	_hole = h < Coat.HEM - 0.002 + thread
+	# Cut out only where nothing of him is behind it: at the sides his hands hang inside the coat (HANDS_IN), there the gaps
+	# between the threads are painted dark instead.
+	var frayed := h < Coat.HEM - 0.002 + thread
+	_hole = frayed and (absf(u) < HANDS_IN.x or absf(u) > HANDS_IN.y)
 	if h < Coat.HEM + thread + 0.010:
 		_v += 0.16
 	_worn(Vector2(u, h), p, mid, fine)
+	if frayed and not _hole:
+		_lay(Palette.MUD, 1.0)
+		_v = 0.5
 
 func _worn(at: Vector2, p: Vector3, mid: float, fine: float) -> void:
 	var big := _big.get_noise_3dv(p + Vector3(0, 5, 2))
@@ -168,17 +180,18 @@ func _worn(at: Vector2, p: Vector3, mid: float, fine: float) -> void:
 	var mud := 0.95 - (at.y - Coat.HEM) / 0.24 + big * 0.55 + mid * 0.55 + fine * 0.25
 	var back := 1.0 - absf(at.x - 0.98) / 0.13 - maxf(0.0, at.y - 0.95) * 2.6 + mid * 0.7 + fine * 0.5
 	mud = maxf(mud, back * 0.75)
-	_mud(mud, mid * 0.8 + fine * 0.35)
+	_mud(mud + fine * 0.25, mid * 0.3 + fine * 0.5)
 	if fine > 0.80 - maxf(0.0, 1.0 - at.y) * 0.55 - maxf(0.0, back + 0.4) * 0.3 and mud < 0.3:   # splashes above it
 		_lay(Palette.DIRT, 0.7)
 
 func _mud(mud: float, clump: float) -> void:
-	if mud > 0.72:
-		_lay(Palette.MUD if clump < 0.12 else Palette.LOCUST_POD, 0.85)
-	elif mud > 0.42:
-		_lay(Palette.LOCUST_POD if clump < 0.3 else Palette.DIRT, 0.72)
-	elif mud > 0.28:
-		_lay(Palette.DIRT, 0.45)
+	# One dirt getting thinner upwards, no islands of three colours (that read as camouflage on the green coat)
+	if mud > 0.20:
+		_lay(Palette.LOCUST_POD, clampf((mud - 0.20) * 1.7, 0.0, 0.80))
+	if mud > 0.55:
+		_lay(Palette.MUD, clampf((mud - 0.55) * 1.3, 0.0, 0.70))
+	if mud > 0.35 and clump > 0.30:
+		_lay(Palette.DIRT, 0.6)           # dried crumbs
 
 # A tear hangs open at one side; the wadding in it, dark above.
 func _tear(off: Vector2, half: float, tilt: float, fine: float) -> void:
@@ -224,11 +237,12 @@ func _sleeve(x: int, y: int, i: int) -> void:
 	var sun := 0.55 - (s + 0.05) * 5.0 + mid * 0.25 + fine * 0.55
 	_lay(Palette.TEXT_GREY, clampf(sun * 0.36, 0.0, 0.28))
 	# The elbow is rubbed to a shine-less pale, dirt lies round it
-	var elbow := 1.0 - Vector2(t / 0.20, (s - 0.31) / 0.09).length() + mid * 0.5 + fine * 0.25
-	if elbow > 0.45:
-		_lay(Palette.TEXT_GREY, 0.36)
-	elif elbow > 0.05:
-		_lay(Palette.SOOT, 0.38)
+	# It thins out into the cloth, thread by thread: no edge anywhere
+	var nap := _run.get_noise_2d(t * 90.0, s * 9.0 + i * 20.0)
+	var elbow := 1.0 - Vector2(t / 0.30, (s - 0.30) / 0.15).length() + mid * 0.30 + fine * 0.20
+	_lay(Palette.SOOT, clampf(0.26 - absf(elbow - 0.18) * 0.9, 0.0, 0.26))
+	_lay(Palette.CONCRETE_DARK, clampf(elbow * 0.42 + nap * 0.16, 0.0, 0.34))
+	_v += clampf(elbow, 0.0, 0.5) * (0.16 + nap * 0.34)
 	if _run.get_noise_2d(sin(a) * 9.0 + i * 50.0, s * 4.0 + cos(a) * 9.0) > 0.44:
 		_lay(Palette.SOOT, 0.30)
 	if i == 0:

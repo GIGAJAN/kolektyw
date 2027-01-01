@@ -8,6 +8,7 @@ extends Node3D
 
 const G := preload("res://scripts/npc/guard_gfx.gd")
 const Coat := preload("res://scripts/npc/bum_coat.gd")
+const Kit := preload("res://scripts/npc/bum_kit.gd")
 const Bike := preload("res://scripts/folding_bike.gd")
 const GameData := preload("res://scripts/game_data.gd")
 
@@ -28,6 +29,7 @@ const ELBOW_WAY := Vector3(-0.35, -0.6, 0.75)     # the elbows hang down and out
 const SHOULDER_SHARE := 0.35                 # the shoulders follow the bar by this share
 const SPREAD := 0.75                         # radians the raised knee swings out, at the bar's lock
 const TRUNK_LEAN := 0.42                     # from the hip to the bar, radians
+const LEG_CLOTH := 0.94                       # his bent leg is longer than the walking one: the same cloth, a little stretched
 const TRUNK_REL := 0.80                      # the hip's height in the figure's trunk (BumFigure.HIP_Y)
 
 var crank := 0.0      # radians the cranks have turned (as bike_remote.gd draws them), plus = forwards
@@ -74,22 +76,22 @@ func _cloth(a0: float, a1: float, cols: int, rows: Array, torn: float, col: Colo
 func _leg(coat: Color, side: float, rng: RandomNumberGenerator, patch: Dictionary) -> Array:
 	var cloth := Palette.BUM_TROUSERS
 	var thigh := Node3D.new()
-	thigh.add_child(G.at(G.cyl(THIGH_R * 1.04, THIGH_R * 0.95, THIGH, cloth, 8), 0.0, -THIGH / 2.0, 0.0))
+	thigh.add_child(Kit.leg(G.at(G.cyl(THIGH_R * 1.04, THIGH_R * 0.95, THIGH, cloth, 8), 0.0, -THIGH / 2.0, 0.0), -side, 0.0, LEG_CLOTH))
 	# The front of the coat, split: each half lies on its thigh.
 	thigh.add_child(Coat.dress(_cloth(-80.0, 80.0, 6, [[-0.165, 0.106, 0.102], [-0.08, 0.104, 0.100], [0.05, 0.100, 0.098]], 0.05, coat, rng),
 			Coat.flap(-side * 0.17, 0.0, 0.12, -0.165, -0.08)))
 	thigh.add_child(Coat.dress(_cloth(-76.0, 76.0, 6, [[-0.185, 0.104, 0.100], [-0.125, 0.104, 0.100]], 0.05, coat.darkened(0.30), rng), Coat.lining(0.0, -0.185, -0.125)))   # the lining at the torn edge
 	var shin := Node3D.new()
-	shin.add_child(G.ball(THIGH_R * 0.98, cloth, 7, 4))   # the knee
-	shin.add_child(G.at(G.cyl(THIGH_R * 0.95, 0.060, SHIN, cloth, 8), 0.0, -SHIN / 2.0, 0.0))
-	shin.add_child(G.at(G.cyl(0.066, 0.064, 0.07, cloth, 8), 0.0, -SHIN + 0.05, 0.0))   # bunched over the boot
+	shin.add_child(Kit.leg(G.ball(THIGH_R * 0.98, cloth, 7, 4), -side, THIGH * LEG_CLOTH, LEG_CLOTH))   # the knee
+	shin.add_child(Kit.leg(G.at(G.cyl(THIGH_R * 0.95, 0.060, SHIN, cloth, 8), 0.0, -SHIN / 2.0, 0.0), -side, THIGH * LEG_CLOTH, LEG_CLOTH))
+	shin.add_child(Kit.leg(G.at(G.cyl(0.066, 0.064, 0.07, cloth, 8), 0.0, -SHIN + 0.05, 0.0), -side, THIGH * LEG_CLOTH + 0.01, LEG_CLOTH))   # bunched over the boot
 	if not patch.is_empty():
 		var sewn := G.at(G.box(0.12, 0.13, 0.03, patch["patch_col"]), 0.0, -0.02, THIGH_R * 0.92)
 		sewn.rotation.z = float(patch["patch_tilt"])
-		shin.add_child(sewn)
+		shin.add_child(Kit.flat(sewn, Kit.KNEE))
 	var foot := Node3D.new()
-	foot.add_child(G.at(G.box(0.126, 0.12, 0.28, Palette.GUARD_BOOTS), 0.0, -0.04, 0.04))
-	foot.add_child(G.at(G.box(0.130, 0.035, 0.29, Palette.GUARD_STUBBLE), 0.0, -0.095, 0.04))
+	foot.add_child(Kit.boot(G.at(G.box(0.126, 0.12, 0.28, Palette.GUARD_BOOTS), 0.0, -0.04, 0.04), -side))
+	foot.add_child(Kit.sole(G.at(G.box(0.130, 0.035, 0.29, Palette.GUARD_STUBBLE), 0.0, -0.095, 0.04), -side))
 	return [thigh, shin, foot]
 
 func _arm(look: Dictionary, side: float) -> Array:
@@ -103,7 +105,7 @@ func _arm(look: Dictionary, side: float) -> Array:
 	fore.add_child(Coat.dress(G.ball(0.080, coat, 7, 4), on_fore))    # the elbow, its patch on the outside of the bend
 	fore.add_child(Coat.dress(G.at(G.cyl(0.078, 0.066, 0.27, coat, 8), 0.0, -0.135, 0.0), on_fore))
 	fore.add_child(Coat.dress(G.at(G.cyl(0.074, 0.076, 0.05, coat.darkened(0.30), 8), 0.0, -0.265, 0.0), on_fore))   # the frayed cuff, over the wrist
-	fore.add_child(G.at(G.cyl(0.034, 0.036, 0.09, look["skin"], 7), 0.0, -0.315, 0.0))   # the wrist, in line with it
+	fore.add_child(Kit.round_it(G.at(G.cyl(0.034, 0.036, 0.09, look["skin"], 7), 0.0, -0.315, 0.0), Kit.SKIN, Kit.SKIN, 4))   # the wrist, in line with it
 	var elbows: Dictionary = look["elbows"]
 	if elbows.has(-side):
 		var patch := G.at(G.box(0.09, 0.10, 0.025, elbows[-side][0]), 0.0, -0.02, 0.072)
@@ -113,13 +115,13 @@ func _arm(look: Dictionary, side: float) -> Array:
 	var skin: Color = look["skin"]
 	var shade: Color = look["shade"]
 	var fist := Node3D.new()
-	fist.add_child(G.rod(0.030, 0.030, 0.078, shade, 6))   # what is seen between the fingers
+	fist.add_child(Kit.fingers(G.rod(0.030, 0.030, 0.078, shade, 6), side))   # what is seen between the fingers
 	for i in 4:   # four fingers shut round the grip
-		fist.add_child(G.at(G.rod(0.037, 0.037, 0.016, skin, 6), 0.0, -0.001 * absf(i - 1.0), -0.030 + i * 0.020))
-	fist.add_child(G.at(G.box(0.050, 0.026, 0.076, skin), 0.0, 0.034, 0.0))    # the back of the hand over the knuckles
+		fist.add_child(Kit.fingers(G.at(G.rod(0.037, 0.037, 0.016, skin, 6), 0.0, -0.001 * absf(i - 1.0), -0.030 + i * 0.020), side))
+	fist.add_child(Kit.cut(G.at(G.box(0.050, 0.026, 0.076, skin), 0.0, 0.034, 0.0), Kit.SKIN))    # the back of the hand over the knuckles
 	var thumb := G.at(G.box(0.022, 0.026, 0.060, skin), -side * 0.030, 0.012, 0.030)   # laid over the grip on the inner side
 	thumb.rotation.y = side * 0.25
-	fist.add_child(thumb)
+	fist.add_child(Kit.cut(thumb, Kit.SKIN))
 	return [upper, fore, fist]
 
 # What sits: the seat of the trousers, pressed on the leather, and the tails of the coat hanging behind the saddle.
@@ -129,7 +131,7 @@ func _seat(coat: Color, rng: RandomNumberGenerator) -> void:
 	var hips := G.ball(0.10, Palette.BUM_TROUSERS, 8, 6)
 	hips.scale = Vector3(1.55, 1.0, 1.30)
 	hips.position.y = -0.018
-	seat.add_child(hips)
+	seat.add_child(Kit.leg(hips, 1.0, 0.10))
 	# The vent is open: two short tails, the back of the saddle seen between them.
 	for q: Array in [[130.0, 168.0], [188.0, 230.0]]:
 		var middle := deg_to_rad((q[0] + q[1]) / 2.0)

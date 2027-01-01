@@ -10,6 +10,9 @@ extends RefCounted
 const CLOTH := "res://materials/bum/bum_coat.png"
 const DIRT := "res://materials/bum/bum_coat_dirt.png"
 const SIZE := 512
+const KIT_CLOTH := "res://materials/bum/bum_kit.png"        # bum_kit.gd
+const KIT_DIRT := "res://materials/bum/bum_kit_dirt.png"
+const KIT_SIZE := Vector2(512, 640)
 const PPM := 256.0
 
 # The body: its outline is that of the long coat's box, `u` = metres round it from the middle of the front towards his left.
@@ -32,9 +35,10 @@ const ZIP := Rect2i(504, 234, 8, 142)
 
 static var _mats := {}
 
-## The coat's material in one colour; colour null = the colours are in the vertices (merged parts).
-static func material(colour: Variant, double_sided := false) -> StandardMaterial3D:
-	var key := "%s%s" % [colour, double_sided]
+## The coat's material in one colour; colour null = the colours are in the vertices (merged parts); kit = the picture with the
+## rest of him (bum_kit.gd) instead of the coat's.
+static func material(colour: Variant, double_sided := false, kit := false) -> StandardMaterial3D:
+	var key := "%s%s%s" % [colour, double_sided, kit]
 	if not _mats.has(key):
 		var m := StandardMaterial3D.new()
 		if colour == null:
@@ -42,10 +46,10 @@ static func material(colour: Variant, double_sided := false) -> StandardMaterial
 			m.vertex_color_is_srgb = true
 		else:
 			m.albedo_color = colour
-		m.albedo_texture = load(CLOTH)
+		m.albedo_texture = load(KIT_CLOTH if kit else CLOTH)
 		m.detail_enabled = true
 		m.detail_blend_mode = BaseMaterial3D.BLEND_MODE_MIX
-		m.detail_albedo = load(DIRT)
+		m.detail_albedo = load(KIT_DIRT if kit else DIRT)
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR   # the frayed hem
 		m.alpha_scissor_threshold = 0.5
@@ -58,7 +62,8 @@ static func material(colour: Variant, double_sided := false) -> StandardMaterial
 
 ## Lays a flat-coloured mesh of guard_gfx.gd on the picture. way: point, normal, middle of its triangle (in the mesh's
 ## parent's space) -> pixel on the picture.
-static func dress(mi: MeshInstance3D, way: Callable) -> MeshInstance3D:
+static func dress(mi: MeshInstance3D, way: Callable, kit := false) -> MeshInstance3D:
+	var sheet := KIT_SIZE if kit else Vector2(SIZE, SIZE)
 	var old := mi.material_override as StandardMaterial3D
 	var src: Array = mi.mesh.get_meta("arrays")
 	var v: PackedVector3Array = src[0]
@@ -69,7 +74,7 @@ static func dress(mi: MeshInstance3D, way: Callable) -> MeshInstance3D:
 		var tri := [mi.transform * v[i], mi.transform * v[i + 1], mi.transform * v[i + 2]]
 		var mid: Vector3 = (tri[0] + tri[1] + tri[2]) / 3.0
 		for k in 3:
-			uv.append((way.call(tri[k], (turn * n[i + k]).normalized(), mid) as Vector2) / SIZE)
+			uv.append((way.call(tri[k], (turn * n[i + k]).normalized(), mid) as Vector2) / sheet)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = v
@@ -79,8 +84,8 @@ static func dress(mi: MeshInstance3D, way: Callable) -> MeshInstance3D:
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	mesh.set_meta("arrays", [v, n, uv])
 	mi.mesh = mesh
-	mi.material_override = material(old.albedo_color, old.cull_mode == BaseMaterial3D.CULL_DISABLED)
-	mi.set_meta("coat", true)
+	mi.material_override = material(old.albedo_color, old.cull_mode == BaseMaterial3D.CULL_DISABLED, kit)
+	mi.set_meta("coat", 2 if kit else 0)
 	return mi
 
 # ---- the ways round the garment ----
@@ -133,7 +138,8 @@ static func skirt(w: float, d: float, top: float, low: float) -> Callable:
 ## A torn strip hanging in front, `low` = the height of its end: that end is the hem's frayed edge.
 static func strip(low: float) -> Callable:
 	return func(p: Vector3, n: Vector3, _mid: Vector3) -> Vector2:
-		return _under(p) if absf(n.y) > 0.85 else Vector2(p.x * BODY.size.x / ROUND, (TOP - HEM - (p.y - low)) * PPM)
+		return _under(p) if absf(n.y) > 0.85 else Vector2(p.x * 0.68 * BODY.size.x / ROUND,   # the frayed part of the front
+				 (TOP - HEM - (p.y - low)) * PPM)
 
 ## A piece of cloth of bum_ride_pose.gd hanging round the y axis: u = the coat's place at its middle, per_rad = metres of coat
 ## to a radian round it, low / next = its two lowest rows. The hem is frayed along the tears, whatever they are.
@@ -176,7 +182,7 @@ static func sewn(r: Rect2i, at: Transform3D, size: Vector2) -> Callable:
 ## What GuardGfx.merge_parts does for the flat parts, for the coat: one mesh per pivot. Call it first and give the returned
 ## meshes to merge_parts as `skip`.
 static func merge(root: Node3D, pivots: Array) -> Array:
-	var groups := {}   # pivot -> [one-sided, double-sided], each [vertices, normals, colours, places on the picture]
+	var groups := {}   # pivot -> [one-sided, double-sided] of the coat, then of the rest; each [vertices, normals, colours, places on the picture]
 	for mi: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
 		if not mi.has_meta("coat"):
 			continue
@@ -187,10 +193,10 @@ static func merge(root: Node3D, pivots: Array) -> Array:
 			pivot = pivot.get_parent() as Node3D
 		if not groups.has(pivot):
 			groups[pivot] = []
-			for _i in 2:
+			for _i in 4:
 				groups[pivot].append([PackedVector3Array(), PackedVector3Array(), PackedColorArray(), PackedVector2Array()])
 		var src := mi.material_override as StandardMaterial3D
-		var g: Array = groups[pivot][1 if src.cull_mode == BaseMaterial3D.CULL_DISABLED else 0]
+		var g: Array = groups[pivot][int(mi.get_meta("coat")) + (1 if src.cull_mode == BaseMaterial3D.CULL_DISABLED else 0)]
 		var from: Array = mi.mesh.get_meta("arrays")
 		var turn := xf.basis.inverse().transposed()
 		for i in (from[0] as PackedVector3Array).size():
@@ -203,7 +209,7 @@ static func merge(root: Node3D, pivots: Array) -> Array:
 	var out := []
 	for pivot: Node3D in groups:
 		var mesh := ArrayMesh.new()
-		for side in 2:
+		for side in 4:
 			var g: Array = groups[pivot][side]
 			if g[0].is_empty():
 				continue
@@ -214,7 +220,7 @@ static func merge(root: Node3D, pivots: Array) -> Array:
 			arrays[Mesh.ARRAY_COLOR] = g[2]
 			arrays[Mesh.ARRAY_TEX_UV] = g[3]
 			mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-			mesh.surface_set_material(mesh.get_surface_count() - 1, material(null, side == 1))
+			mesh.surface_set_material(mesh.get_surface_count() - 1, material(null, side % 2 == 1, side >= 2))
 		var whole := MeshInstance3D.new()
 		whole.name = "Coat"
 		whole.mesh = mesh
