@@ -93,7 +93,7 @@ jobs:
           name: zlomiarz-windows
           path: godot/build/
           if-no-files-found: error
-          retention-days: 14 # the default 90 days let about 90 GB of old builds pile up in a month
+          retention-days: 7 # the default 90 days let about 90 GB of old builds pile up in a month
 
       # main only: the same build as a fixed download link that needs no GitHub login, replaced
       # on every push: https://github.com/GIGAJAN/kolektyw/releases/download/latest-build/zlomiarz-windows.zip
