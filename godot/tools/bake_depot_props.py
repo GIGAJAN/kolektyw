@@ -34,6 +34,8 @@ import depot_canteen_shapes                                       # noqa: E402
 import depot_foundry_sides                                        # noqa: E402
 import depot_foundry_shapes                                       # noqa: E402
 import depot_foundry_windows                                      # noqa: E402
+import depot_works_shapes                                         # noqa: E402
+import depot_works_roofs_shapes                                   # noqa: E402
 import depot_stops_shapes                                         # noqa: E402
 import depot_machines_shapes                                      # noqa: E402
 import depot_heat_shapes                                          # noqa: E402
@@ -63,7 +65,15 @@ SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1), "canteen": (depot_canteen_s
         "mesh_fence": (depot_fence_shapes.mesh_fence, 1024, 1.12),
         "bus_stop": (depot_bus_stop_shapes.bus_stop, 1024, 1.1),
         "pond": (depot_pond_shapes.pond, 1024, 1.0),
-        "machines": (depot_machines_shapes.machines, 1024, 1.0)}
+        "machines": (depot_machines_shapes.machines, 1024, 1.0),
+        "roofs_chimney": (depot_works_roofs_shapes.chimney, 2048, 1.0), "roofs_kotlarnia": (depot_works_roofs_shapes.kotlarnia, 1024, 1.0),
+        "roofs_elektrownia": (depot_works_roofs_shapes.elektrownia, 1024, 1.0), "roofs_nastElek": (depot_works_roofs_shapes.nastElek, 1024, 1.0)}
+# The walls of the works buildings (#1175) are made from data: works_<building>_<side>. Any wall can be baked; those in works_looks.json are in the game.
+WORKS = [depot_works_shapes.set_name(*q) for q in depot_works_shapes.listed()]
+
+
+def recipe(name):
+    return (depot_works_shapes.maker(name), 2048, 1.0) if name.startswith("works_") else SETS[name]
 
 
 def mipmaps_on(png):
@@ -85,6 +95,8 @@ def one(make, seed, root, width, lift):
     s = kit.Set(seed)
     make(s)
     img, meshes, high = kit.bake(s, [], root if root == "-" else os.path.join(root, "cc0"), width, lift, place=False)
+    if hasattr(s, "skin"):
+        print("shells.json skins: " + s.skin)
     if hasattr(s, "remesh"):                                      # a set may cut its painted faces into finer shapes (#804)
         s.remesh(meshes)
     if hasattr(s, "later"):                                       # pieces added later: this picture stays as it is in the corner of a wider one (#609)
@@ -108,9 +120,9 @@ def one(make, seed, root, width, lift):
 def main():
     root = sys.argv[1]
     os.makedirs(MATS, exist_ok=True)
-    for name in sys.argv[2:] or list(SETS):
+    for name in sys.argv[2:] or list(SETS) + WORKS:
         t0 = time.time()
-        make, width, lift = SETS[name]
+        make, width, lift = recipe(name)
         img, meshes, high = one(make, 801 + len(name), root, width, lift)
         path = os.path.join(MATS, "%s.png" % name)
         save_png(img, path)
@@ -121,6 +133,8 @@ def main():
                                  "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.")
         if name.startswith("foundry"):
             depot_foundry_windows.write()
+        if name in WORKS:
+            depot_foundry_windows.write_works()
         tri = {i["piece"]: 0 for i in info}
         for i in info:
             tri[i["piece"]] += i["corners"] // 3

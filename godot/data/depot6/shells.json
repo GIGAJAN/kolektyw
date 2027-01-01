@@ -113,6 +113,22 @@
    {"set": "foundry_east", "piece": "lantern_east", "only": [], "at": [-36.5, 10, 124.5], "out": "E"},
    {"set": "foundry_east", "piece": "lantern_end", "only": [], "at": [-38, 10, 137]},
    {"set": "foundry_east", "piece": "lantern_end", "only": [], "at": [-38, 10, 112], "out": "S"}
+  ]},
+  "kotlarnia": {"depth": 0.2, "pieces": [
+   {"set": "works_kotlarnia_n", "piece": "wall", "only": [["N", 100]], "at": [-8.5, 8, 100], "out": "N"},
+   {"set": "works_kotlarnia_s", "piece": "wall", "only": [["S", 76]], "at": [-8.5, 8, 76], "out": "S"},
+   {"set": "works_kotlarnia_w", "piece": "wall", "only": [["W", -14]], "at": [-14, 6, 88], "out": "W"},
+   {"set": "works_kotlarnia_e", "piece": "wall", "only": [["E", -3]], "at": [-3, 12, 96.5], "out": "E", "from": 10.6}
+  ]},
+  "elektrownia": {"depth": 0.2, "pieces": [
+   {"set": "works_elektrownia_e", "piece": "wall", "only": [["E", 8]], "at": [8, 8, 84.5], "out": "E"},
+   {"set": "works_elektrownia_s", "piece": "wall", "only": [["S", 76]], "at": [2.5, 8, 76], "out": "S"},
+   {"set": "works_elektrownia_n", "piece": "wall", "only": [["N", 93]], "at": [2.5, 8, 93], "out": "N", "cover": [-3, 3.5, 0, 10.5]},
+   {"set": "works_elektrownia_w", "piece": "wall", "only": [["W", -3]], "at": [-3, 15, 84.5], "out": "W", "from": 13}
+  ]},
+  "nastElek": {"depth": 0.2, "pieces": [
+   {"set": "works_nastElek_e", "piece": "wall", "only": [["E", 3.5]], "at": [3.5, 5, 96.5], "out": "E"},
+   {"set": "works_nastElek_n", "piece": "wall", "only": [["N", 100]], "at": [0.25, 5, 100], "out": "N"}
   ]}
  },
  "facade": {

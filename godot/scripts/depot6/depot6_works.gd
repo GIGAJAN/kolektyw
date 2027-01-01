@@ -136,10 +136,12 @@ static func _box(z: Depot6Zone, axis: String, a0: float, a1: float, y0: float, y
 		z._piece(a0, a1, y0, y1, c0, c1, colour, solid)
 
 # seen: holes of the mesh, walked: holes of the collider (glass is hard, so a window is not one).
-static func _emit(z: Depot6Zone, axis: String, a: Vector2, y: Vector2, c: Vector2, colour: String, seen: Array, walked: Array) -> void:
+# mesh: the drawn boxes if they do not lie where the collider does: [[along, across, height], ...].
+static func _emit(z: Depot6Zone, axis: String, a: Vector2, y: Vector2, c: Vector2, colour: String, seen: Array, walked: Array, mesh: Array = []) -> void:
 	z.merge.wall_data = Vector2(y.y, z.wall_seed)
-	for p: Array in pieces(a.x, a.y, y.x, y.y, seen):
-		_box(z, axis, p[0], p[1], p[2], p[3], c.x, c.y, Depot6Zone.WEAR_WALL.get(colour, colour), false)
+	for m: Array in ([[a, c, y]] if mesh.is_empty() else mesh):
+		for p: Array in pieces(m[0].x, m[0].y, m[2].x, m[2].y, seen):
+			_box(z, axis, p[0], p[1], p[2], p[3], m[1].x, m[1].y, Depot6Zone.WEAR_WALL.get(colour, colour), false)
 	z.merge.wall_data = Vector2(INF, 0.5)
 	for p: Array in pieces(a.x, a.y, y.x, y.y, walked):
 		_box(z, axis, p[0], p[1], p[2], p[3], c.x, c.y, "", true)
@@ -155,10 +157,15 @@ static func _outer_wall(z: Depot6Zone, b: Dictionary, w: Dictionary, d: Dictiona
 	var c := faces(w)
 	var ops: Array = (w.get("openings", []) as Array).map(hole_of) + (w.get("cut", []) as Array)
 	var wins: Array = w.get("windows", [])
-	_emit(z, axis, Vector2(w["a"][0], w["a"][1]), Vector2(w["y"][0], w["y"][1]), c, _col(d, "wall"), ops + wins.map(window_hole), ops)
+	var skin := Depot6Skins.drawn(b["id"], cfg, w["side"], w["c"])
+	var hole := func(win: Dictionary) -> Array: return Depot6WorksGlass.hole(b["id"], w, win) if skin else window_hole(win)
+	_emit(z, axis, Vector2(w["a"][0], w["a"][1]), Vector2(w["y"][0], w["y"][1]), c, _col(d, "wall"), ops + wins.map(hole), ops, _seen(b, w, cfg))
 	var s := {"axis": axis, "side": w["side"], "c": float(w["c"]), "r": {"id": b["id"]}, "T": float(d["wallT"])}
 	for win: Dictionary in wins:
-		_window(z, s, win, c, d, cfg)
+		if skin:
+			Depot6WorksGlass.window(z, b["id"], w, win, cfg, _col(d, "wall"))
+		else:
+			_window(z, s, win, c, d, cfg)
 		info["windows"] += 1
 	for o: Dictionary in w.get("openings", []):
 		var h := hole_of(o)
@@ -167,6 +174,63 @@ static func _outer_wall(z: Depot6Zone, b: Dictionary, w: Dictionary, d: Dictiona
 		elif o["kind"] == "gate":
 			Depot6WorksGates.leaves(z, axis, 1.0 if w["side"] in ["E", "N"] else -1.0, float(w["c"]), h, o, _col(d, "steel"))
 			info["gates"].append({"id": b["id"], "side": w["side"], "at": o["at"], "y": o["y"], "state": o["state"]})
+
+# The boxes of a wall by height, [[along, across, height], ...]: usually one. A shape that begins over a lower house (skins "from") leaves
+# the whole wall below it, and the walls round its corners change there too. The same behind a lower house (skins "cover").
+static func _seen(b: Dictionary, w: Dictionary, cfg: Dictionary) -> Array:
+	var ys: Array[float] = [float(w["y"][0]), float(w["y"][1])]
+	for o: Dictionary in b["walls"]:
+		var from := Depot6Skins.from(b["id"], cfg, o["side"], o["c"])
+		var edges := [from] if o == w or axis_of(o) != axis_of(w) else []
+		var hidden := Depot6Skins.cover(b["id"], cfg, o["side"], o["c"])
+		if not hidden.is_empty() and (o == w or (axis_of(o) != axis_of(w) and float(w["c"]) > hidden[0] - 0.01 and float(w["c"]) < hidden[1] + 0.01)):
+			edges += [float(hidden[2]), float(hidden[3])]
+		for y: float in edges:
+			if y > ys[0] and y < float(w["y"][1]) and not ys.has(y):
+				ys.append(y)
+	ys.sort()
+	var own := Depot6Skins.cover(b["id"], cfg, w["side"], w["c"])
+	var out := []
+	for i in ys.size() - 1:
+		var mid := (ys[i] + ys[i + 1]) / 2.0
+		var cuts: Array[float] = [float(w["a"][0]), float(w["a"][1])]
+		if not own.is_empty() and mid > own[2] and mid < own[3]:
+			for a: float in [own[0], own[1]]:
+				if a > cuts[0] + 0.01 and a < cuts[-1] - 0.01:
+					cuts.insert(cuts.size() - 1, a)
+		for k in cuts.size() - 1:
+			var part := Vector2(cuts[k], cuts[k + 1])
+			out.append([_seen_along(b, w, cfg, mid, part), _seen_across(b, w, cfg, mid, (part.x + part.y) / 2.0), Vector2(ys[i], ys[i + 1])])
+	return out
+
+# Is the outside of this wall a baked shape at the height y and the place `a` along it?
+static func _shaped(b: Dictionary, w: Dictionary, cfg: Dictionary, y: float, a: float) -> bool:
+	if not Depot6Skins.drawn(b["id"], cfg, w["side"], w["c"]) or y < Depot6Skins.from(b["id"], cfg, w["side"], w["c"]):
+		return false
+	var h := Depot6Skins.cover(b["id"], cfg, w["side"], w["c"])
+	return h.is_empty() or a < h[0] - 0.01 or a > h[1] + 0.01 or y < h[2] or y > h[3]
+
+# What is still drawn as a box of a wall whose outside is a baked shape (#1175, shells.json "skins"): the inner strip. y = how high up we ask, a = where along it.
+static func _seen_across(b: Dictionary, w: Dictionary, cfg: Dictionary, y: float, a: float) -> Vector2:
+	var c := faces(w)
+	if not _shaped(b, w, cfg, y, a):
+		return c
+	var depth := float(Depot6Skins.of(b["id"], cfg)["depth"])
+	return Vector2(c.x + depth, c.y) if w["side"] in ["W", "S"] else Vector2(c.x, c.y - depth)
+
+# A wall round the corner from such a wall ends at its strip, or its end would show in the face of the shape. a = from, to: the wall or a part.
+static func _seen_along(b: Dictionary, w: Dictionary, cfg: Dictionary, y: float, a: Vector2) -> Vector2:
+	# where both have a shape the strip along x fills the corner, short of the other shape's face
+	var both := axis_of(w) == "x" and _shaped(b, w, cfg, y, (a.x + a.y) / 2.0)
+	var pull := float(Depot6Skins.of(b["id"], cfg)["depth"]) if both else float(data()["wallT"])
+	for o: Dictionary in b.get("walls", []):
+		if axis_of(o) == axis_of(w) or not _shaped(b, o, cfg, y, float(w["c"])) or float(w["c"]) < float(o["a"][0]) - 0.01 or float(w["c"]) > float(o["a"][1]) + 0.01:
+			continue
+		if absf(float(o["c"]) - a.x) < 0.01:
+			a.x += pull
+		elif absf(float(o["c"]) - a.y) < 0.01:
+			a.y -= pull
+	return a
 
 static func _window(z: Depot6Zone, s: Dictionary, win: Dictionary, c: Vector2, d: Dictionary, cfg: Dictionary) -> void:
 	var h := window_hole(win)

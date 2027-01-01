@@ -1,22 +1,45 @@
 # Roofs, chimney and mast of the new works buildings (#1163, depot6_works.gd): flat slabs, the pitched roof between the stepped gables of the
 # boiler house, the low arch of the bogie hall with its vents, the head of the lift shaft. Sizes: works.json "roofs".
+# The boiler works', the power station's and the tall chimney's outside are baked shapes (#1175, works_roofs.json, tools/depot_works_roofs_shapes.py):
+# under such a roof only a thin plain one is drawn, the ceiling of the hall. Colliders never change.
 class_name Depot6WorksRoofs
 extends RefCounted
 
+const GameData := preload("res://scripts/game_data.gd")
 const ARCH_N := 8
+const INSET := 0.05  # the plain slab ends this far inside the baked cornice; where a higher neighbour stands it runs up to that wall
+
+# How the outside of this building (or "chimney") looks as baked shapes; {} = none, the plain blocks stay.
+static func look(what: String) -> Dictionary:
+	return GameData.load_data("depot6/works_roofs").get(what, {})
+
+static func _shapes(z: Depot6Zone, of: Dictionary) -> void:
+	for s: Array in of["shapes"]:
+		Depot6Shapes.place(z, s[0], s[1], {"o": Vector2(s[2], s[4]), "vv": Depot6Skins.OUT[s[5]], "fy": float(s[3])})
 
 static func build(z: Depot6Zone, b: Dictionary, r: Dictionary, d: Dictionary, cfg: Dictionary, info: Dictionary) -> void:
 	var q: Array = r["rect"]
 	var y := float(r["y"])
 	var t := float(d["roofT"])
 	var roof := Depot6Works._col(d, "roof")
+	var baked := look(b["id"])
+	if not baked.is_empty():
+		_shapes(z, baked)
 	match String(r["kind"]):
+		"flat" when not baked.is_empty():
+			var over := func(i: int) -> float: return INSET if absf(float(q[i]) - float(b["rect"][i])) > 0.01 else 0.0
+			z.box(q[0] + over.call(0), q[1] - over.call(1), y, y + float(baked["inner"]), q[2] + over.call(2), q[3] - over.call(3), roof, false)
+			z.collider(q[0], q[1], y, y + t, q[2], q[3])
 		"flat":
 			z.box_cut(q[0], q[1], y, y + t, q[2], q[3], roof, Depot6Works._holes(r))
 		"gable":
 			var mid: float = (q[0] + q[1]) / 2.0
 			var top := float(r["ridge"])
-			_shell(z, PackedVector2Array([Vector2(q[0], y), Vector2(mid, top), Vector2(q[1], y)]), t, q[2], q[3], roof)
+			var line := PackedVector2Array([Vector2(q[0], y), Vector2(mid, top), Vector2(q[1], y)])
+			if not baked.is_empty():  # over the wall and its eave there are the shape's own boards
+				var x := float(b["rect"][0]) + INSET
+				line[0] = Vector2(x, lerpf(y, top, (x - q[0]) / (mid - q[0])))
+			_shell(z, line, float(baked.get("inner", t)), q[2], q[3], roof)
 			z.collider(q[0], q[1], y, y + t, q[2], q[3])
 		"arch":
 			_arch(z, b, r, t, d)
@@ -73,8 +96,12 @@ static func _shaft(z: Depot6Zone, b: Dictionary, r: Dictionary, t: float, d: Dic
 		Depot6Works._outer_wall(z, b, wall, d, cfg, info)
 	z.box(q[0] - 0.2, q[1] + 0.2, y[1], y[1] + t, q[2] - 0.2, q[3] + 0.2, Depot6Works._col(d, "roof"))
 
-# Only the iron hoops and the cap: the brick shaft itself is drawn by Depot6Props.chimney (buildings.json CHIMNEYS), two of them flicker.
+# The tall chimney: one baked shape with its hoops, crown and rungs. Without one: only the hoops and the cap, and Depot6Props.chimney draws the shaft.
 static func chimney(z: Depot6Zone, c: Dictionary, hoop: String) -> void:
+	var baked := look("chimney")
+	if not baked.is_empty():
+		_shapes(z, baked)
+		return
 	const N := 5
 	var h := float(c["h"])
 	var r := float(c["r"])
