@@ -74,24 +74,21 @@ func _cloth(a0: float, a1: float, cols: int, rows: Array, torn: float, col: Colo
 		return Vector3(sin(a) * float(row[1]), float(row[0]) + (float(tears[roundi(u * cols)]) if i == 0 else 0.0), cos(a) * float(row[2])), col, true)
 
 func _leg(coat: Color, side: float, rng: RandomNumberGenerator, patch: Dictionary) -> Array:
-	var cloth := Palette.BUM_TROUSERS
 	var thigh := Node3D.new()
-	thigh.add_child(Kit.leg(G.at(G.cyl(THIGH_R * 1.04, THIGH_R * 0.95, THIGH, cloth, 8), 0.0, -THIGH / 2.0, 0.0), -side, 0.0, LEG_CLOTH))
+	thigh.add_child(Kit.thigh(THIGH, THIGH_R, -side, 10, LEG_CLOTH))   # its round upper end is the buttock on the saddle
 	# The front of the coat, split: each half lies on its thigh.
 	thigh.add_child(Coat.dress(_cloth(-80.0, 80.0, 6, [[-0.165, 0.106, 0.102], [-0.08, 0.104, 0.100], [0.05, 0.100, 0.098]], 0.05, coat, rng),
 			Coat.flap(-side * 0.17, 0.0, 0.12, -0.165, -0.08)))
 	thigh.add_child(Coat.dress(_cloth(-76.0, 76.0, 6, [[-0.185, 0.104, 0.100], [-0.125, 0.104, 0.100]], 0.05, coat.darkened(0.30), rng), Coat.lining(0.0, -0.185, -0.125)))   # the lining at the torn edge
 	var shin := Node3D.new()
-	shin.add_child(Kit.leg(G.ball(THIGH_R * 0.98, cloth, 7, 4), -side, THIGH * LEG_CLOTH, LEG_CLOTH))   # the knee
-	shin.add_child(Kit.leg(G.at(G.cyl(THIGH_R * 0.95, 0.060, SHIN, cloth, 8), 0.0, -SHIN / 2.0, 0.0), -side, THIGH * LEG_CLOTH, LEG_CLOTH))
-	shin.add_child(Kit.leg(G.at(G.cyl(0.066, 0.064, 0.07, cloth, 8), 0.0, -SHIN + 0.05, 0.0), -side, THIGH * LEG_CLOTH + 0.01, LEG_CLOTH))   # bunched over the boot
+	shin.add_child(Kit.shin(SHIN, THIGH_R, -side, 8, THIGH * LEG_CLOTH, LEG_CLOTH))
 	if not patch.is_empty():
-		var sewn := G.at(G.box(0.12, 0.13, 0.03, patch["patch_col"]), 0.0, -0.02, THIGH_R * 0.92)
+		var sewn := G.at(G.box(0.10, 0.12, 0.03, patch["patch_col"]), 0.0, -0.02, THIGH_R * 0.84)
 		sewn.rotation.z = float(patch["patch_tilt"])
 		shin.add_child(Kit.flat(sewn, Kit.KNEE))
 	var foot := Node3D.new()
-	foot.add_child(Kit.boot(G.at(G.box(0.126, 0.12, 0.28, Palette.GUARD_BOOTS), 0.0, -0.04, 0.04), -side))
-	foot.add_child(Kit.sole(G.at(G.box(0.130, 0.035, 0.29, Palette.GUARD_STUBBLE), 0.0, -0.095, 0.04), -side))
+	foot.add_child(Kit.boot(Kit.BOOT_SIZE, -side))
+	foot.add_child(Kit.sole(Kit.BOOT_SIZE, -side))
 	return [thigh, shin, foot]
 
 func _arm(look: Dictionary, side: float) -> Array:
@@ -128,10 +125,7 @@ func _arm(look: Dictionary, side: float) -> Array:
 func _seat(coat: Color, rng: RandomNumberGenerator) -> void:
 	var seat := Node3D.new()
 	seat.transform = Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), HIP * Vector3(1, 1, 0))   # its +Z is the bike's +X, as in the figure
-	var hips := G.ball(0.10, Palette.BUM_TROUSERS, 8, 6)
-	hips.scale = Vector3(1.55, 1.0, 1.30)
-	hips.position.y = -0.018
-	seat.add_child(Kit.leg(hips, 1.0, 0.10))
+	seat.add_child(Kit.seat())
 	# The vent is open: two short tails, the back of the saddle seen between them.
 	for q: Array in [[130.0, 168.0], [188.0, 230.0]]:
 		var middle := deg_to_rad((q[0] + q[1]) / 2.0)

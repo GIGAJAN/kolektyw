@@ -1,6 +1,7 @@
 # Everything on the kloszard but his coat (#1237): the two pictures are a fresh bake with mipmaps, no two pieces overlap, no part
 # of him is left in a flat colour, every triangle lies inside one piece, and where his hands hang inside the coat its hem has no
-# hole for them to show through. No flat end of a cylinder or a ball is a star of wedges, the sides of his eyes are his face. Three seeds: each hat and beard.
+# hole for them to show through. No flat end of a cylinder or a ball is a star of wedges, the sides of his eyes are his face. His legs taper and his
+# boots are boots with soles of the size and height they always had (#1237, stage 3). Three seeds: each hat and beard.
 #   godot --headless --path godot -s res://test/bum_kit_test.gd
 # Prints "BUM KIT OK" (exit 0) or "BUM KIT FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -43,6 +44,7 @@ func _run() -> void:
 		for j in i:
 			_check(not (pieces[i] as Rect2i).intersects(pieces[j]), "pieces %s and %s overlap" % [pieces[i], pieces[j]])
 	_hem()
+	_legs()
 	var seen := [0, 0, 0, 0]
 	for look: int in [1, 3, 4, 15839]:
 		var man := BumFigure.create(Palette.BRICK, look)
@@ -70,6 +72,39 @@ func _hem() -> void:
 			for y in Coat.BODY.size.y:
 				holes += 1 if cloth.get_pixel(x, y).a < 0.5 else 0
 	_check(holes == 0, "%d holes in the hem where his hands hang" % holes)
+
+# Each sole: the old box to 1 cm, flat, at the old height, wider than the upper, 2.5 cm thick; the toe low, the heel a step; the
+# leg thick at the hip, thin over the boot. [what, sole's width and length, radius, length of a bone, the boot's raised front]
+func _legs() -> void:
+	for q: Array in [["on foot", Vector2(0.165, 0.31), BumFigure.LEG_R, BumFigure.LEG_LEN / 2.0, BumFigure.BOOT_RAISED], ["in the saddle", Vector2(0.130, 0.29), 0.082, 0.40, 0.0]]:
+		for side: float in [1.0, -1.0]:
+			var r: float = q[2]
+			var parts := [Kit.sole(q[1], side), Kit.boot(q[1], side, q[4]), Kit.thigh(q[3], r, side, 8), Kit.shin(q[3], r, side, 8, q[3])]
+			var meshes := parts.map(func(mi: MeshInstance3D) -> Mesh: return mi.mesh)
+			for mi: MeshInstance3D in parts:
+				mi.free()
+			var sole: AABB = meshes[0].get_aabb()
+			_check(absf(sole.size.x - q[1].x) < 0.01 and absf(sole.size.z - q[1].y) < 0.01 and absf(sole.get_center().x) < 0.005 and absf(sole.get_center().z - 0.04) < 0.005, "%s the sole is %s" % [q[0], sole])
+			_check(absf(sole.position.y + 0.1125) < 0.001 and absf(sole.size.y - 0.025) < 0.001, "%s the sole is %.4f to %.4f under the ankle" % [q[0], sole.position.y, sole.end.y])
+			var flat := 0
+			for v: Vector3 in meshes[0].get_meta("arrays")[0]:
+				flat += 1 if absf(v.y + 0.1125) < 0.0005 else 0
+			_check(flat > 40, "%s only %d corners of the sole stand on the ground" % [q[0], flat])
+			var boot: Mesh = meshes[1]
+			_check(boot.get_aabb().size.x < sole.size.x, "%s the boot is wider than its sole" % q[0])
+			_check(_reach(boot, 1, Vector2(0.14, 0.2), 2) < _reach(boot, 1, Vector2(-0.06, 0.05), 2) - 0.03, "%s the toe is as high as the instep" % q[0])
+			var thigh: Mesh = meshes[2]
+			var shin: Mesh = meshes[3]
+			var wide := [_reach(thigh, 2, Vector2(-0.1, 0.02), 1), _reach(shin, 2, Vector2(-0.03, 0.01), 1), _reach(shin, 2, Vector2(-0.68, -0.58) * q[3], 1), _reach(shin, 2, Vector2(-0.95, -0.78) * q[3], 1)]
+			_check(wide[0] > wide[1] * 1.05 and wide[1] > wide[2] * 1.2 and wide[3] > wide[2] * 1.2, "%s the leg does not taper: hip, knee, shin, cloth on the boot %s" % [q[0], wide])
+
+# The furthest corner along one axis of those whose other coordinate `by` lies in a stretch.
+func _reach(mesh: Mesh, axis: int, stretch: Vector2, by: int) -> float:
+	var out := -9.0
+	for v: Vector3 in mesh.get_meta("arrays")[0]:
+		if v[by] >= stretch.x and v[by] <= stretch.y:
+			out = maxf(out, v[axis])
+	return out
 
 # Where many triangles meet in one point of a flat or nearly flat end (a cylinder's lid, the top of a ball), that point must be one
 # place on the picture (two at a seam, a third where a lid begins): wrapped round it, each wedge has its own and the lid is a pinwheel. Returns how many ends.

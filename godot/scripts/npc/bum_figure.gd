@@ -25,6 +25,8 @@ const HIP_Y := 0.80
 const LEG_LEN := 0.76
 const LEG_R := 0.095
 const LEG_SPREAD := 0.12
+const BOOT := Vector2(0.165, 0.31)   # the sole, width and length
+const BOOT_RAISED := 0.026           # on foot the soles are 7 cm under the ground (HIP_Y - LEG_LEN is less than a boot's height): a true low toe would not be seen
 const SHOULDER_Y := 1.40
 const SHOULDER_X := 0.33
 const ARM_LEN := 0.62
@@ -215,22 +217,21 @@ func _legs(body: Node3D, rng: RandomNumberGenerator) -> void:
 	for side in [-1.0, 1.0]:
 		var leg := Node3D.new()
 		leg.position = Vector3(side * LEG_SPREAD, HIP_Y, 0.0)
-		# Baggy: thick at the thigh, the cloth bunching over the boot.
-		leg.add_child(Kit.leg(G.at(G.cyl(LEG_R, LEG_R * 0.95, half, Palette.BUM_TROUSERS, 7), 0.0, -half / 2.0, 0.0), side))
+		# Baggy: thick at the thigh, a knee, the cloth bunching over the boot.
+		leg.add_child(Kit.thigh(half, LEG_R, side, 7, 1.0, true))
 		var knee := Node3D.new()
 		knee.position.y = -half
 		leg.add_child(knee)
-		knee.add_child(Kit.leg(G.at(G.cyl(LEG_R * 0.95, LEG_R * 0.88, half, Palette.BUM_TROUSERS, 7), 0.0, -half / 2.0, 0.0), side, half))
+		knee.add_child(Kit.shin(half, LEG_R, side, 7, half, 1.0, true))
 		if side == patch_side:
-			knee.add_child(Kit.flat(G.at(G.box(0.15, 0.13, 0.03, patch_col), 0.0, 0.07, LEG_R * 0.90), Kit.KNEE))   # square patch, crooked
+			knee.add_child(Kit.flat(G.at(G.box(0.125, 0.13, 0.03, patch_col), 0.0, 0.07, LEG_R * 0.86), Kit.KNEE))   # square patch, crooked
 			_look["patch_tilt"] = rng.randf_range(-0.25, 0.25)
 			(knee.get_child(knee.get_child_count() - 1) as Node3D).rotation.z = _look["patch_tilt"]
-		knee.add_child(Kit.leg(G.at(G.cyl(LEG_R * 1.20, LEG_R * 1.10, 0.08, Palette.BUM_TROUSERS, 7), 0.0, -half + 0.04, 0.0), side, half))
 		var foot := Node3D.new()
 		foot.position.y = -half
 		knee.add_child(foot)
-		foot.add_child(Kit.boot(G.at(G.box(0.16, 0.12, 0.30, Palette.GUARD_BOOTS), 0.0, -0.04, 0.04), side))
-		foot.add_child(Kit.sole(G.at(G.box(0.165, 0.035, 0.31, Palette.GUARD_STUBBLE), 0.0, -0.095, 0.04), side))   # worn-out sole, a different colour
+		foot.add_child(Kit.boot(BOOT, side, BOOT_RAISED))
+		foot.add_child(Kit.sole(BOOT, side))   # worn-out sole, a different colour
 		body.add_child(leg)
 		_on_foot.append(leg)
 		var tag := "L" if side < 0.0 else "R"

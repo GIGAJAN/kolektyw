@@ -10,7 +10,8 @@
 # (net_bike_cart_side.png, net_bike_cart_turn.png). With "look" (#1237): the pictures to judge his clothes by: side, rear,
 # a turn, and the man on foot beside the bike from the front, from behind and close. With "night" as well: 23:30, no fill
 # light, only the watcher's own hand torch, as in the game. With "nofill": by day without the fill light. With "close" (#1237): all three friends on foot and in the saddle from
-# 0.8 to 1.5 m, shoulders, heads and collars, each with and without the fill light (close_*.png; add "night" for the torch). Needs a window (not --headless). The person's save is not written.
+# 0.8 to 1.5 m, shoulders, heads and collars, each with and without the fill light (close_*.png; add "night" for the torch).
+# With "shape" (#1237, stage 3): his legs, boots and hip, in the saddle and on foot, each with and without the fill light (<light>_*.png; "night" too). Needs a window (not --headless). The person's save is not written.
 extends SceneTree
 
 const NetScript := preload("res://scripts/net.gd")
@@ -155,6 +156,13 @@ func _run() -> void:
 		cranks.set("angle", deg_to_rad(-35.0) + quarter * PI / 2.0)   # 0: the right pedal straight ahead
 		await _frames(2)
 		await _shoot(figure, Vector3(3.3, 1.05, 0.55), folder + "/net_bike_crank_%d.png" % quarter)
+	if args.has("shape"):
+		cranks.set("angle", deg_to_rad(-35.0))   # the right pedal straight ahead, whatever the ride has left
+		await _shape_shots(scene, figure, fill, ["torch"] if args.has("night") else ["fill", "nofill"], Palette.from_rgb_int(int(jackets[1]["jacket"])), folder)
+		guest.leave()
+		host.leave()
+		quit(0)
+		return
 	var usual := figure.figure
 	var carrier := BumFigure.create(Palette.from_rgb_int(int(jackets[1]["jacket"])), BAG_SEED)   # the second friend's green
 	figure.add_child(carrier)
@@ -199,6 +207,58 @@ func _foot_shots(scene: Node, rider: Node3D, jacket: Color, folder: String) -> v
 	await _shoot(man, Vector3(-1.1, 1.35, 2.6), folder + "/net_bike_foot_front.png", 0.01)
 	await _shoot(man, Vector3(-1.6, 1.35, -2.3), folder + "/net_bike_foot_back.png", 0.01)
 	await _shoot(man, Vector3(-0.45, 1.3, 1.35), folder + "/net_bike_foot_close.png", 0.2)
+	man.queue_free()
+
+# His legs, boots and hip (#1237, stage 3): whole from where the other pictures are taken, then close. Right = where his right is.
+func _shape_shots(scene: Node, rider: Node3D, fill: Light3D, lights: Array, jacket: Color, folder: String) -> void:
+	await _frames(420)   # the riding hint has faded by then
+	var ahead := Vector3.FORWARD.rotated(Vector3.UP, rider.rotation.y)
+	var right := ahead.cross(Vector3.UP)
+	var far := func(off: Vector3) -> Vector3: return right * off.x + Vector3.UP * off.y + ahead * off.z
+	var legs: Dictionary = rider.figure.get("_ride").get("_legs")
+	var man := BumFigure.create(jacket, BAG_SEED)
+	scene.add_child(man)
+	man.global_position = rider.global_position + Vector3.LEFT.rotated(Vector3.UP, rider.rotation.y) * 1.2
+	man.rotation.y = rider.rotation.y
+	await _frames(5)
+	man.set_process(false)
+	for lit: String in lights:
+		fill.visible = lit == "fill"
+		var to := "%s/%s_" % [folder, lit]
+		man.visible = false
+		await _shoot(rider, Vector3(-3.3, 1.15, 0.55), to + "side.png")
+		await _shoot(rider, Vector3(1.6, 0.6, -2.3), to + "rear34.png")
+		await _shoot(rider, Vector3(0.25, 0.85, -2.6), to + "back.png", 0.01)
+		await _shoot(rider, Vector3(-0.35, 1.0, 3.3), to + "front.png")
+		var boot: Vector3 = (legs[1.0][2] as Node3D).global_position + Vector3.DOWN * 0.03
+		await _look_from(boot, far.call(Vector3(0.8, 0.12, 0.0)), to + "pedal_side.png")
+		await _look_from(boot, far.call(Vector3(0.6, 0.35, 0.55)), to + "pedal_three.png")
+		var hip: Vector3 = ((legs[1.0][0] as Node3D).global_position + (legs[-1.0][0] as Node3D).global_position) / 2.0 + Vector3.DOWN * 0.05
+		await _look_from(hip, far.call(Vector3(1.15, 0.05, 0.0)), to + "hip_side.png")
+		await _look_from(hip, far.call(Vector3(0.75, -0.02, -0.85)), to + "hip_rear34.png")
+		man.visible = true
+		await _shoot(man, Vector3(-1.1, 1.35, 2.6), to + "foot_front.png", 0.01)
+		await _shoot(man, Vector3(-1.6, 1.35, -2.3), to + "foot_back.png", 0.01)
+		rider.visible = false
+		man.global_position += ahead * 2.6       # clear of the bike and of the grass beside it
+		var boots := man.global_position + Vector3.UP * 0.10
+		await _look_from(boots, far.call(Vector3(-0.95, 0.15, 0.0)), to + "boots_side.png")
+		await _look_from(boots, far.call(Vector3(0.0, 0.30, 0.95)), to + "boots_front.png")
+		await _look_from(boots, far.call(Vector3(-0.65, 0.35, 0.65)), to + "boots_three.png")
+		await _look_from(boots, far.call(Vector3(-0.5, 0.35, -0.8)), to + "boots_back.png")
+		await _look_from(boots + Vector3.UP * 0.35, far.call(Vector3(1.7, 0.1, 0.0)), to + "legs_side.png")      # the side without the plastic bag
+		man.set_speed(1.8)   # mid-step: a knee bent
+		man.set("_phase", 2.6)
+		man.call("_apply")
+		await _look_from(boots + Vector3.UP * 0.35, far.call(Vector3(1.6, 0.1, 0.6)), to + "legs_step.png")
+		man.set_speed(0.0)
+		man.set_crouched(true)
+		man.snap()
+		await _look_from(boots + Vector3.UP * 0.35, far.call(Vector3(-1.4, 0.2, 1.1)), to + "legs_crouch.png")
+		man.set_crouched(false)
+		man.snap()
+		man.global_position -= ahead * 2.6
+		rider.visible = true
 	man.queue_free()
 
 # Close to each of the three friends (#1237): textures judged from where a player stands beside him.
