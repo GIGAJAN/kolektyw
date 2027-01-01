@@ -7,7 +7,9 @@
 # The game draws with Forward+; without those two switches a machine with no graphics card falls back to OpenGL, which is
 # brighter and less foggy than what players see (in the cloud box also set VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json).
 # Writes <folder>/net_bike_*.png. With "cart" after the folder: only the two pictures with the scrap cart on the hook
-# (net_bike_cart_side.png, net_bike_cart_turn.png). Needs a window (not --headless). The person's save is not written.
+# (net_bike_cart_side.png, net_bike_cart_turn.png). With "look" (#1237): the pictures to judge his clothes by: side, rear,
+# a turn, and the man on foot beside the bike from the front, from behind and close. With "night" as well: 23:30, no fill
+# light, only the watcher's own hand torch, as in the game. With "nofill": by day without the fill light. Needs a window (not --headless). The person's save is not written.
 extends SceneTree
 
 const NetScript := preload("res://scripts/net.gd")
@@ -69,7 +71,8 @@ func _run() -> void:
 	var folder := OS.get_cmdline_user_args()[0]
 	var gs := root.get_node("GameState")
 	gs.save_path = "user://shot_save.json"
-	gs.state["minutes"] = 780.0   # 13:00, light enough to see the pose
+	var args := OS.get_cmdline_user_args()
+	gs.state["minutes"] = 1410.0 if args.has("night") else 780.0   # 23:30, or 13:00, light enough to see the pose
 	gs.state["cart_repaired"] = false
 	await process_frame
 	var host := _make("HostSide")
@@ -113,8 +116,14 @@ func _run() -> void:
 	fill.light_energy = FILL
 	fill.omni_range = 9.0
 	fill.omni_attenuation = 0.6
+	fill.visible = not (args.has("night") or args.has("nofill"))
 	_cam.add_child(fill)
 	fill.position = Vector3(0.8, 0.9, 0.0)
+	if args.has("night"):
+		var torch := player.get_node("Head/Camera3D/Flashlight").duplicate() as SpotLight3D   # as player.gd has set it up
+		torch.visible = true
+		torch.transform = Transform3D(Basis.IDENTITY, Vector3(0.15, -0.12, 0.0))   # in the hand; the ride had put it on the bar
+		_cam.add_child(torch)
 	var remote: Node = seen.get("remote")
 	if with_cart:
 		await _cart_shots(figure, folder)
@@ -134,7 +143,7 @@ func _run() -> void:
 	await _shoot(figure, Vector3(3.3, 1.15, 0.55), folder + "/net_bike_far_side.png")
 	await _shoot(figure, Vector3(1.6, 0.6, -2.3), folder + "/net_bike_rear34.png")
 	var cranks: RefCounted = (seen.get("look") as Node).get_node("Look/Front").get("spins")["cranks"]
-	for quarter in 4:
+	for quarter in 0 if args.has("look") else 4:
 		cranks.set("angle", deg_to_rad(-35.0) + quarter * PI / 2.0)   # 0: the right pedal straight ahead
 		await _frames(2)
 		await _shoot(figure, Vector3(3.3, 1.05, 0.55), folder + "/net_bike_crank_%d.png" % quarter)
@@ -150,7 +159,9 @@ func _run() -> void:
 	usual.visible = true
 	figure.figure = usual
 	carrier.queue_free()
-	for turn: Array in [["move_left", 0.5, "/net_bike_turn.png"], ["move_right", -0.4, "/net_bike_front_right.png"]]:
+	if args.has("look"):
+		await _foot_shots(scene, figure, Palette.from_rgb_int(int(jackets[1]["jacket"])), folder)
+	for turn: Array in [["move_left", 0.5, "/net_bike_turn.png"]] if args.has("look") else [["move_left", 0.5, "/net_bike_turn.png"], ["move_right", -0.4, "/net_bike_front_right.png"]]:
 		if turn[0] == "move_right":   # back to the open part of the path
 			player.global_position = START + Vector3.FORWARD * 6.0
 			player.rotation.y = 0.0
@@ -169,6 +180,19 @@ func _run() -> void:
 	guest.leave()
 	host.leave()
 	quit(0)
+
+# The second friend standing beside the bike, in his long coat.
+func _foot_shots(scene: Node, rider: Node3D, jacket: Color, folder: String) -> void:
+	var man := BumFigure.create(jacket, BAG_SEED)
+	scene.add_child(man)
+	man.global_position = rider.global_position + Vector3.LEFT.rotated(Vector3.UP, rider.rotation.y) * 1.2
+	man.rotation.y = rider.rotation.y
+	await _frames(5)
+	man.set_process(false)   # the same moment of his breath before and after
+	await _shoot(man, Vector3(-1.1, 1.35, 2.6), folder + "/net_bike_foot_front.png", 0.01)
+	await _shoot(man, Vector3(-1.6, 1.35, -2.3), folder + "/net_bike_foot_back.png", 0.01)
+	await _shoot(man, Vector3(-0.45, 1.3, 1.35), folder + "/net_bike_foot_close.png", 0.2)
+	man.queue_free()
 
 # The rider takes a cart of his own and hooks it on, at the start; the watcher gets his own copy of it from the room.
 # Two computers in one world: the watcher's cart is no solid thing here, the rider's is not seen.

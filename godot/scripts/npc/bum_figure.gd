@@ -1,4 +1,4 @@
-# TEMPORARY kloszard (bum) figure (#546): how a friend looks in multiplayer until real player models exist,
+# TEMPORARY kloszard (bum) figure (#546; painted coat #1237, bum_coat.gd): how a friend looks in multiplayer until real player models exist,
 # and a first body for kloszard NPCs later. Boxes and cylinders only, flat palette colours, built the way
 # the railway guard is (guard_body.gd, guard_gfx.gd; look rules in docs/NPC_MODEL_PIPELINE.md):
 # a hunched man in an oversized worn jacket (in `jacket`, the friend's colour), baggy patched trousers,
@@ -17,6 +17,7 @@ class_name BumFigure
 extends Node3D
 
 const G := preload("res://scripts/npc/guard_gfx.gd")
+const Coat := preload("res://scripts/npc/bum_coat.gd")
 const RidePose := preload("res://scripts/npc/bum_ride_pose.gd")
 
 const HIP_Y := 0.80
@@ -239,25 +240,26 @@ func _legs(body: Node3D, rng: RandomNumberGenerator) -> void:
 # The jacket: far too big, hem hanging past the hips, collar up, patched, hem torn.
 func _jacket(trunk: Node3D, col: Color, rng: RandomNumberGenerator) -> void:
 	var dark := col.darkened(0.30)
-	trunk.add_child(G.at(G.box(0.60, 0.66, 0.38, col), 0.0, 1.12, 0.0))
-	trunk.add_child(G.at(G.box(0.66, 0.26, 0.42, col), 0.0, 0.86, 0.0))   # the skirt of the jacket, wider than him
+	trunk.add_child(Coat.dress(G.at(G.box(0.60, 0.66, 0.38, col), 0.0, 1.12, 0.0), Coat.box_body(0.60, 0.38)))
+	trunk.add_child(Coat.dress(G.at(G.box(0.66, 0.26, 0.42, col), 0.0, 0.86, 0.0), Coat.skirt(0.66, 0.42, 0.99, 0.73)))   # the skirt of the jacket, wider than him
 	# The hem is torn: a few strips hang lower than the rest.
 	for i in 4:
 		var x := -0.24 + i * 0.16 + rng.randf_range(-0.03, 0.03)
 		var len_ := rng.randf_range(0.05, 0.14)
 		var strip := G.at(G.box(0.10, len_, 0.04, dark if i % 2 == 0 else col), x, 0.73 - len_ / 2.0, 0.20 + rng.randf_range(-0.02, 0.03))
 		strip.rotation.z = rng.randf_range(-0.12, 0.12)
-		trunk.add_child(strip)
+		trunk.add_child(Coat.dress(strip, Coat.strip(0.73 - len_)))
 	# Pockets sag, one more than the other.
 	for s in [-1.0, 1.0]:
 		var pocket := G.at(G.box(0.17, 0.17, 0.035, dark), s * 0.20, 0.88 - (0.05 if s > 0.0 else 0.0), 0.215)
 		pocket.rotation.z = s * 0.10
-		trunk.add_child(pocket)
-	trunk.add_child(G.at(G.box(0.025, 0.55, 0.02, dark), 0.0, 1.05, 0.196))   # the zip, half undone
+		trunk.add_child(Coat.dress(pocket, Coat.sewn(Coat.POCKETS[0 if s > 0.0 else 1], pocket.transform, Vector2(0.17, 0.17))))
+	var zip := G.at(G.box(0.025, 0.55, 0.02, dark), 0.0, 1.05, 0.196)   # half undone
+	trunk.add_child(Coat.dress(zip, Coat.sewn(Coat.ZIP, zip.transform, Vector2(0.025, 0.55))))
 	for part: Node3D in trunk.get_children():   # all of it so far is the long coat
 		_on_foot.append(part)
 	# Collar standing up round the scarf.
-	trunk.add_child(G.at(G.box(0.46, 0.10, 0.30, dark), 0.0, 1.47, 0.0))
+	trunk.add_child(Coat.dress(G.at(G.box(0.46, 0.10, 0.30, dark), 0.0, 1.47, 0.0), Coat.collar(0.46, 0.30)))
 	# The scarf: a thick roll round the neck and a tail hanging over the chest.
 	trunk.add_child(G.at(G.cyl(0.125, 0.135, 0.10, Palette.BUM_SCARF, 8), 0.0, 1.53, 0.02))
 	var tail := G.at(G.box(0.09, 0.30, 0.03, Palette.BUM_SCARF), 0.06, 1.34, 0.21)
@@ -288,13 +290,14 @@ func _arms(trunk: Node3D, col: Color, skin: Color, shade: Color, rng: RandomNumb
 	_look.merge({"skin": skin, "shade": shade, "elbows": {}})
 	for side in [-1.0, 1.0]:
 		var arm := G.limb(ARM_R, ARM_LEN, col)
+		Coat.dress(arm.get_child(0), Coat.sleeve(side))
 		arm.position = Vector3(side * SHOULDER_X, SHOULDER_Y, 0.0)
 		# Sleeves too long: the cuff is frayed and swallows half the hand.
-		arm.add_child(G.at(G.cyl(ARM_R * 1.15, ARM_R * 1.15, 0.06, col.darkened(0.30), 7), 0.0, -ARM_LEN + 0.03, 0.0))
+		arm.add_child(Coat.dress(G.at(G.cyl(ARM_R * 1.15, ARM_R * 1.15, 0.06, col.darkened(0.30), 7), 0.0, -ARM_LEN + 0.03, 0.0), Coat.sleeve(side)))
 		if side > 0.0 or rng.randf() < 0.4:
 			var patch := G.at(G.box(0.10, 0.10, 0.025, patch_col), 0.0, -ARM_LEN * 0.45, ARM_R * 0.92)   # elbow patch
 			patch.rotation.z = rng.randf_range(-0.3, 0.3)
-			arm.add_child(patch)
+			arm.add_child(Coat.dress(patch, Coat.sewn(Coat.PATCH, patch.transform, Vector2(0.10, 0.10))))
 			_look["elbows"][side] = [patch_col, patch.rotation.z]
 		var hand := Node3D.new()
 		hand.position.y = -ARM_LEN - 0.03
