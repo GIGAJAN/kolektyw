@@ -51,6 +51,8 @@ def main():
     p.add_argument("--godot", default=os.environ.get("GODOT", "godot"))
     a = p.parse_args()
     found = [w for b in load("works")["BUILDINGS"] if b["id"] == a.building for w in b["walls"] if w["side"] == a.side]
+    longest = max((w["a"][1] - w["a"][0] for w in found), default=0)            # a low annex may have a wall on the same side
+    found = [w for w in found if w["a"][1] - w["a"][0] == longest]
     if len(found) != 1:
         sys.exit(f"{len(found)} walls on side {a.side} of {a.building} in works.json: this command wants exactly one")
     wall = found[0]

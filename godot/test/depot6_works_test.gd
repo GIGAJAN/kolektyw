@@ -84,7 +84,9 @@ func _skinned() -> void:
 			continue
 		var sides: Array = (looks[b["id"]]["walls"] as Dictionary).keys()
 		for w: Dictionary in b["walls"]:
-			if w["side"] in sides or "%s%d" % [w["side"], int(w["c"])] in sides:
+			# a bare side is its longest wall (the bogie hall has an annex with a wall on the same side)
+			var longer: bool = (b["walls"] as Array).any(func(q: Dictionary) -> bool: return q["side"] == w["side"] and q["a"][1] - q["a"][0] > w["a"][1] - w["a"][0])
+			if (w["side"] in sides and not longer) or "%s%d" % [w["side"], int(w["c"])] in sides:
 				_skinned_wall(b, w)
 	for b: Dictionary in Depot6Works.data()["BUILDINGS"]:
 		if b["id"] in ["kotlarnia", "elektrownia", "nastElek"]:
@@ -203,11 +205,37 @@ func _relief(b: Dictionary, w: Dictionary, cfg: Dictionary, set_name: String) ->
 	print("%s: stands out %.3f m below 10 m, up to %.3f m high" % [what, far, top])
 	_check(far < 0.252, "%s: stands out %.3f m where one walks" % [what, far])
 	_check(not flat or top < float(w["y"][1]), "%s: reaches into the roof, %.3f m" % [what, top])
+	_under_arch(b, w, set_name)
 	if cover.is_empty():
 		return
 	_check(inside == 0, "%s: %d points of the shape poke into the house in front of it" % [what, inside])
 	var mid := Vector2((cover[0] + cover[1]) / 2.0, (cover[2] + cover[3]) / 2.0)
 	_check(Depot6Works._seen(b, w, cfg).any(func(q: Array) -> bool: return q[0].x < mid.x and q[0].y > mid.x and q[2].x < mid.y and q[2].y > mid.y and q[1].is_equal_approx(Depot6Works.faces(w))), "%s: the wall behind the lower house is not whole" % what)
+
+# Under an arched roof the cast beam (look "eave") ends inside the roof's slab all along: lower and the night shows over the wall, higher
+# and it comes out of the roof's top.
+func _under_arch(b: Dictionary, w: Dictionary, set_name: String) -> void:
+	var look: Dictionary = GameData.load_data("depot6/works_looks")[b["id"]]
+	var roof: Array = (b["roofs"] as Array).filter(func(r: Dictionary) -> bool: return r["kind"] == "arch")
+	if not look.has("eave") or roof.is_empty():
+		return
+	var q: Array = roof[0]["rect"]
+	var t := float(Depot6Works.data()["roofT"])
+	var step := (float(q[1]) - float(q[0])) / Depot6WorksRoofs.ARCH_N
+	var n := 0
+	var bad := 0
+	var near := INF
+	for v: Vector3 in _points(set_name, true):
+		if v.y < float(w["y"][1]) + 0.01:
+			continue
+		var i := floorf((v.x - float(q[0])) / step)
+		var ends := [0.0, 1.0].map(func(k: float) -> float: return Depot6WorksRoofs.arch_y(q[0] + (i + k) * step, q[0], q[1], roof[0]["y"], float(roof[0]["top"]) - t))
+		var under := lerpf(ends[0], ends[1], (v.x - float(q[0])) / step - i)
+		n += 1
+		near = minf(near, v.y - under)
+		bad += int(v.y < under + 0.01 or v.y > under + t - 0.05)
+	print("%s %s: the beam under the arch goes %.3f m into the roof, %d points" % [b["id"], w["side"], near, n])
+	_check(n > 10 and bad == 0, "%s %s: %d of %d points of the beam under the arch miss the roof" % [b["id"], w["side"], bad, n])
 
 # A stretch of bricks gone from a belt or a cornice is a black box from below: their courses run whole from pier to pier, window to window,
 # unless the wall asks for gaps (belt_gaps, cornice_gaps in works_looks.json). Every 2 cm something must stand out there as far as the course does.
