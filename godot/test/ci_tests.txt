@@ -319,3 +319,4 @@ res://test/depot6_search_routes_test.gd | SEARCH ROUTES OK | all
 res://test/loading_screen_test.gd | LOADING SCREEN OK | all
 res://test/raid_after_loading_test.gd --fixed-fps 60 | RAID AFTER LOADING OK | all
 res://test/wall_slide_test.gd --fixed-fps 60 | WALL SLIDE OK | all
+res://test/wall_rub_test.gd --fixed-fps 60 | WALL RUB OK | all

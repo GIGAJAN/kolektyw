@@ -644,6 +644,7 @@ func _physics_process(delta: float) -> void:
 		var stood_at := global_position
 		var wanted := velocity * delta
 		move_and_slide()
+		_stairs.out_of_floor(self, y_before)  # Godot's floor snap beside a wall can drop the feet through the floor (#1248)
 		if start_floor and on_floor:
 			_stairs.unstick(self, stood_at, wanted)
 			if not hovering and not is_on_floor() and velocity.y <= 0.0 and _stairs.snap_down(self, y_before):
