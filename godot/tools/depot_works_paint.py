@@ -244,7 +244,7 @@ def silicate(c, box, caps=(), **_):
     rgb = mix(rgb, "MORTAR_DARK", (water > 0.24) * 0.50)
     rgb = mix(rgb, "TAR", (water > 0.52) * 0.50)
     # coal smoke from the neighbours, caught under the eave; lightly
-    smoke = ss(1.3, 0.1, at.top - 0.3 - y) + 1.2 * (c.n((0.9, 0.5, 9), 741, 3) - 0.5) + 0.35 * g
+    smoke = ss(1.3, 0.1, at.slope(u) - 0.3 - y) + 1.2 * (c.n((0.9, 0.5, 9), 741, 3) - 0.5) + 0.35 * g
     rgb = mix(rgb, "SOOT", ((smoke > 0.55) * 0.55 + (smoke > 0.95) * 0.35) * soot)
     for k, (pts, w) in enumerate(at.cracks):
         crack = c.strokes([[(p - box[0], box[3] - q) for p, q in stairs(pts, 3 + k)]], w)
@@ -298,10 +298,11 @@ def skinless(P, drift, weak=0.0):
     return kit.n3(P + drift, 0.46, 804, 2) + 0.07 * (kit.n3(P + drift, 0.07, 805, 1) - 0.5) + weak
 
 
-def concrete(c, tone=0.0, skin=0.6, dark=0.0, weak=0.0, cap=None):
+def concrete(c, tone=0.0, skin=0.6, dark=0.0, weak=0.0, cap=None, seen=None):
     """Old cast concrete of the piers, sills and beams: no marks of boards and no air holes (by flashlight those read as planks and nails,
     #1177), but cloudy patches in hard steps and, where the skin has come off, the gravel. skin = how much of it is left,
-    weak = where more of it is gone, dark = damper, cap = (where only small pockets may be bare, pocket(dy) = those pockets)."""
+    weak = where more of it is gone, dark = damper, cap = (where only small pockets may be bare, pocket(dy) = those pockets), seen = a list
+    that gets the bare spots, for guard()."""
     drift = np.array([c.o["place"].drift, 0.0, c.o["place"].drift * 0.7])
 
     def naked(dy):
@@ -316,6 +317,8 @@ def concrete(c, tone=0.0, skin=0.6, dark=0.0, weak=0.0, cap=None):
     rgb = mix(rgb, "TAR", (soil > 0.70) * 0.26)
     rgb = rgb * (0.80 + 0.07 * (c.n(0.19, 807, 2) > 0.5) + 0.05 * (c.n(0.33, 808, 2) > 0.52))[..., None]      # duller than the brick beside it
     bare, above = naked(0.0), naked(0.018)
+    if seen is not None:
+        seen.append(bare)
     own, stone, lit = gravel(c.P)
     raw = mix(ramp(own, ["MORTAR_DARK", "CONCRETE_DARK", "MORTAR_GREY", "DIRT", "SILICATE"]), "SILICATE_LIGHT", lit * 0.22)
     raw = np.where(stone[..., None], raw, mix(ramp(c.fine, ["MORTAR_DARK", "TAR"]), "CONCRETE_DARK", np.full(c.u.shape, 0.25)))
@@ -349,13 +352,15 @@ def arris(c, lo, hi, a, b):
     return (b < np.interp(a, *zip(*lo))) | (b > c.o["across"] - np.interp(a, *zip(*hi)))
 
 
-def scabs(c, rgb, u, y, spots):
+def scabs(c, rgb, u, y, spots, seen=None):
     """Patches where the skin was pushed off the iron: in each a bar or two, with rust washed down below."""
     for a, b, w, h in spots:
         e = np.hypot((u - a) / w, (y - b) / h) + 0.9 * (c.n(0.07, 821, 2) - 0.5)
         below = (y < b) * ss(w * 0.8, w * 0.2, np.abs(u - a) + 0.05 * (c.n((0.04, 0.5, 0.04), 822, 2) - 0.5)) * ss(h * 4.5, h, b - y)
         rgb = mix(rgb, ramp(c.fine, ["RUST", "OXIDE_RED", "RUST"]), (below > 0.35) * (c.n((0.03, 0.3, 0.03), 823, 2) > 0.42) * 0.5)
         rgb = burst(c, rgb, e < 1)
+        if seen is not None:
+            seen.append(e < 1)
         rgb = mix(rgb, "COAL", ((e < 1) & (np.hypot((u - a) / w, (y + 0.016 - b) / h) + 0.9 * (c.n(0.07, 821, 2) - 0.5) >= 0.93) & (y > b)) * 0.6)
         iron = (np.abs(u - a + 0.02) < 0.009) | (np.abs(y - b - 0.01) < 0.008)
         rgb = mix(rgb, ramp(c.fine, ["RUST", "RUST_BRIGHT"]), (iron & (e < 0.95)) * 0.9)
@@ -371,7 +376,7 @@ def rubble(at, x0, wide, skin, weak):
     edge to edge looks like a course of stones.
     Measured on a grid of its own, so that the front and both sides of a pier get the same answer. weak = as post() lays it, by place."""
     step = 0.01
-    u, y = np.meshgrid(x0 + wide * (np.arange(24) + 0.5) / 24, np.arange(at.foot, at.top, step))
+    u, y = np.meshgrid(x0 + wide * (np.arange(24) + 0.5) / 24, np.arange(at.posts[round(x0, 2)][1], at.crown, step))
     P = np.stack([u, y, np.full(u.shape, at.look["piers"]["cast"])], -1)
     worn = skinless(P, np.array([at.drift, 0.0, at.drift * 0.7]), weak(P))
     full = (worn > skin).mean(1) > 0.9
@@ -396,12 +401,26 @@ def pockets(c, e, x0, wide, r):
     return e < 0, pocket
 
 
+def guard(u, y, x0, wide, low, seen, name):
+    """Stops the bake when a pier's front is bare from edge to edge (gravel, rusty patches and broken corners together): a person turned that
+    down three times on the first wall (#1177). Only above the ground."""
+    bare, on = np.any(seen, 0), (u > x0) & (u < x0 + wide)
+    up, rows = y[:, 0], (bare & on).sum(1) / np.maximum(on.sum(1), 1)
+    step, run = abs(up[1] - up[0]), 0
+    for h, part in zip(up, rows):
+        run = run + 1 if part > 0.9 and h > low else 0
+        if run * step > 0.03:
+            raise ValueError("%s: the pier at %.2f m is bare from edge to edge at %.2f m up (gravel, rust patch and broken corners, %.0f %% of its width): another seed, or skin() in post()"
+                             % (name, x0, h, 100 * part))
+    return rows.max()
+
+
 def post(c, box=None, x0=0.0, lo=None, hi=None, spots=(), **_):
     """A cast pier, each with its own story: how dark, how much of its skin is left, how far the eave has soaked it, where the pouring
     stopped for the night, where it cracked."""
     at, u, y = c.o["place"], c.P[..., 0], c.P[..., 1]
-    r = np.random.default_rng(int(round(c.o["x0"] * 100)) + 7)
-    tone, skin, dark, high = r.uniform(-0.09, 0.05), r.uniform(0.55, 0.66), r.uniform(-0.05, 0.07), at.top - at.foot
+    r = np.random.default_rng(abs(int(round(c.o["x0"] * 100))) + at.salt + 7)
+    tone, skin, dark, high = r.uniform(-0.09, 0.05), r.uniform(0.55, 0.66), r.uniform(-0.05, 0.07), at.crown - at.foot
     lines = []
     for k in range(r.choice([0, 1, 2], p=[0.3, 0.5, 0.2])):        # under a pour's edge the gravel was never rammed tight: pockets of bare stones
         level, tilt = at.foot + high * (0.20 + 0.42 * k + r.uniform(0, 0.25)), r.uniform(-0.15, 0.15)
@@ -416,7 +435,7 @@ def post(c, box=None, x0=0.0, lo=None, hi=None, spots=(), **_):
             out += 0.34 * ss(-0.34, -0.02, e) * (e < 0) * kit.n3(P + drift, (0.20, 0.5, 0.20), 834 + k, 1)
         return out
     seams, cap = [over(c.P, k) for k in range(len(lines))], None
-    wide = next(2 * h for m, h in at.look["piers"]["at"] if abs(abs(m - at.start) - h - x0) < 0.01)      # the sides are not told it
+    wide = at.posts[round(x0, 2)][0]                               # the sides are not told it
     top, limit = rubble(at, x0, wide, skin, weak)
     if top is None:
         skin = np.interp(y, *limit)
@@ -425,12 +444,13 @@ def post(c, box=None, x0=0.0, lo=None, hi=None, spots=(), **_):
     else:                                                          # hung from the pour line nearest to it, if there is one
         near = min(range(len(lines)), key=lambda k: abs(lines[k][0] - top), default=None)
         e = y - top if near is None else seams[near]
-        cap = pockets(c, e, x0, wide, np.random.default_rng(int(round(x0 * 100)) + 11))
-    rgb = concrete(c, tone, skin, dark, weak(c.P), cap)
+        cap = pockets(c, e, x0, wide, np.random.default_rng(abs(int(round(x0 * 100))) + at.salt + 11))
+    seen = []
+    rgb = concrete(c, tone, skin, dark, weak(c.P), cap, seen)
     for e in seams:
         rgb = mix(rgb, "TAR", ((e < 0) & (e > -0.45)) * 0.14)
         rgb = mix(rgb, "COAL", (np.abs(e) < 0.022 * c.n(0.10, 838, 1)) * 0.60)
-    wet = ss(r.uniform(1.2, 3.2), 0.0, at.top - y) * 0.75 + 1.5 * (c.n((0.34, 0.50, 0.34), 831, 3) - 0.5) + 0.14 * (c.n(0.12, 836, 1) - 0.5)
+    wet = ss(r.uniform(1.2, 3.2), 0.0, at.crown - y) * 0.75 + 1.5 * (c.n((0.34, 0.50, 0.34), 831, 3) - 0.5) + 0.14 * (c.n(0.12, 836, 1) - 0.5)
     rgb = mix(rgb, "MORTAR_DARK", (wet > 0.40) * 0.45)
     rgb = mix(rgb, "TAR", (wet > 0.62) * 0.45)
     if r.random() < 0.65:                                          # from one corner to the other, in short turns
@@ -439,8 +459,10 @@ def post(c, box=None, x0=0.0, lo=None, hi=None, spots=(), **_):
         pts = [(x0 + c.o["across"] * ((i / n if left else 1 - i / n) + (r.uniform(-0.12, 0.12) if 0 < i < n else 0)), a + b * i / n + r.uniform(-0.06, 0.06)) for i in range(n + 1)] if box else []
         rgb = hairline(c, rgb, pts)
     if box:
-        rgb = scabs(c, rgb, u, y, spots)
+        rgb = scabs(c, rgb, u, y, spots, seen)
         rgb = burst(c, rgb, arris(c, lo, hi, y, u - x0))
+        worst = guard(u, y, x0, c.o["across"], at.posts[round(x0, 2)][1], seen + [arris(c, lo, hi, y, u - x0)], "wall " + at.side)
+        print("pier at %.2f m: at most %.0f %% of its width bare" % (x0, 100 * worst))
     damp = ss(0.95, 0.10, y - at.foot + 1.3 * (c.n(0.30, 837, 3) - 0.5))
     rgb = mix(rgb, ramp(c.fine, ["MORTAR_DARK", "TAR"]), ((damp > 0.35) * 0.30 + (damp > 0.80) * 0.25))
     return foot(c, rgb, at)
@@ -450,32 +472,64 @@ def eave(c, box=None, lo=None, joints=(), spots=(), **_):
     """The long beam under the roof: one casting beside the other, a wet black joint between."""
     u, y = c.P[..., 0], c.P[..., 1]
     low = c.N[..., 1].mean() < -0.5
-    rgb = concrete(c, -0.06 if low else 0.0, 0.68)
+    hold, seen, whole = 0.68, [], c.o["place"].look.get("whole_beams") and box
+    if whole:
+        hold = lying(c, hold)
+        for a, _, w, _ in spots:                                   # no gravel beside a rusty patch, as on the piers
+            hold = hold + 0.6 * ss(1.45 * w + 0.25, 1.45 * w + 0.05, np.abs(u - a))
+    rgb = concrete(c, -0.06 if low else 0.0, hold, seen=seen)
     for a in joints:
         rgb = mix(rgb, "TAR", ss(0.16, 0.02, np.abs(u - a) + 0.12 * (c.n((0.09, 0.3, 0.09), 841, 2) - 0.5)) * 0.55)
         rgb = mix(rgb, "COAL", (np.abs(u - a) < 0.009) * 0.8)
     drip = c.n((0.45, 0.5, 0.45), 842, 3) + 0.9 * (c.n((1.5, 9, 9), 843, 2) - 0.5)
     rgb = mix(rgb, "SOOT", (drip > 0.74) * 0.40 * (0.6 + 0.4 * c.fine))
     if box:
-        rgb = scabs(c, rgb, u, y, spots)
-        rgb = burst(c, rgb, y - box[2] < np.interp(u, *zip(*lo)))
+        rgb = scabs(c, rgb, u, y, spots, seen)
+        chips = y - box[2] < np.interp(u, *zip(*lo))
+        if whole:
+            unbroken(c, seen + [chips])
+        rgb = burst(c, rgb, chips)
     return mix(rgb * (0.62 if low else 1.0), ramp(c.fine, ["GRASS_DARK", "MOSS"]), (c.n(0.13, 844, 3) > 0.66) * 0.45)
+
+
+def unbroken(c, bare):
+    """Stops the bake when a low cast piece (beam, course, sill) is bare from its lower edge to its upper one: the rule of guard(), lying down.
+    Only for a look that says "skin" or "whole_beams"."""
+    full, run = np.any(bare, 0).mean(0) > 0.9, 0
+    for hit in full:
+        run = run + 1 if hit else 0
+        if run * c.px > 0.03:
+            raise ValueError("wall %s: a cast beam is bare from edge to edge: another seed, or more \"skin\"" % c.o["place"].side)
 
 
 def slab(c, **_):
     """Sills: concrete, moss and dirt lying on top, black where the water hangs on the edge."""
-    rgb = concrete(c, 0.0, 0.66)
+    skin = c.o["place"].look.get("skin")                           # how much of it low pieces keep; none = the big hall's
+    rgb = concrete(c, 0.0, skin or 0.66)
     if c.N[..., 1].mean() > 0.5:
         return mix(rgb, ramp(c.fine, ["MUD", "MOSS", "GRASS_DARK"]), (c.n(0.16, 851, 3) > 0.50) * 0.65)
     return burst(c, rgb, c.n((0.20, 0.06, 0.20), 852, 2) > 0.80)
 
 
+def lying(c, skin):
+    """The `skin` for a beam's front with which never more than two fifths of its height is bare gravel."""
+    place = c.o["place"]
+    return np.maximum(skin, np.quantile(skinless(c.P, np.array([place.drift, 0.0, place.drift * 0.7])), 0.6, axis=0))
+
+
 def beam(c, at=0.0, **_):
     """The cast beam over a window: rust at its lower edge where the steel frame is built in."""
-    rgb, y = concrete(c, 0.0, 0.66), c.P[..., 1]
+    place, skin, seen = c.o["place"], c.o["place"].look.get("skin"), []
+    hold, whole = skin or 0.66, skin or place.look.get("whole_beams")
+    if whole and c.N[..., 2].mean() > 0.5:
+        hold = lying(c, hold)
+    rgb, y = concrete(c, 0.0, hold, seen=seen), c.P[..., 1]
     if c.N[..., 2].mean() > 0.5:
+        deep = (0.05 if whole else 0.10) * ss(0.62, 0.78, c.n((0.30, 9, 9), 862, 3))
+        if whole:
+            unbroken(c, seen + [(y - at) < deep])
         rgb = mix(rgb, ramp(c.fine, ["RUST", "OXIDE_RED"]), (c.n((0.06, 9, 9), 861, 2) > 0.66) * ss(0.16, 0.0, y - at) * 0.55)
-        rgb = burst(c, rgb, (y - at) < 0.10 * ss(0.62, 0.78, c.n((0.30, 9, 9), 862, 3)))
+        rgb = burst(c, rgb, (y - at) < deep)
     return rgb
 
 
@@ -483,9 +537,17 @@ def grey_side(c, tag, **o):
     """Every other face of brick (reveals, the ends of the wall): the foundry's painters, laying grey bricks."""
     F.lay = grey_lay
     try:
-        return bed(c, **o) if tag == "bed" else F.foundry(c, tag, **o)
+        return {"bed": bed, "jamb": side_of_gate}[tag](c, **o) if tag in ("bed", "jamb") else F.foundry(c, tag, **o)
     finally:
         F.lay = _red_lay
+
+
+def side_of_gate(c, **o):
+    """The thickness of the grey wall beside a gate: rubbed black up to shoulder height, its edges knocked pale."""
+    rgb, y = F.worn(c, 0.15), c.P[..., 1]
+    rub = ss(2.2, 1.0, y - o.get("foot", 0.0) + 0.8 * (c.n(0.25, 691, 3) - 0.5))
+    rgb = mix(rgb, "TAR", (rub > 0.5) * 0.35)
+    return mix(rgb, ramp(c.fine, ["SILICATE", "SILICATE_LIGHT"]), (c.edge < 0.02) * (c.n(0.07, 692, 2) > 0.55) * 0.4)
 
 
 CAST = dict(post=post, eave=eave, sill=slab, lintel=beam)

@@ -77,7 +77,13 @@ static func _arch(z: Depot6Zone, b: Dictionary, r: Dictionary, t: float, d: Dict
 	for i in ARCH_N + 1:
 		var x := clampf(line[i].x, wall[0], wall[1])
 		prof.append(Vector2(x, maxf(y + 0.01, arch_y(x, q[0], q[1], y, top) + t / 2.0)))
-	for e: Array in [[wall[2], wall[2] + w], [wall[3] - w, wall[3]]]:
+	# an end whose outside is a baked shape goes up to the arch by itself (works_looks.json "arch"): here only the strip behind it
+	var cfg: Dictionary = GameData.load_data("depot6/shells")
+	var mid_x: float = (wall[0] + wall[1]) / 2.0
+	var depth := float(Depot6Skins.of(b["id"], cfg).get("depth", 0.0))
+	var s := depth if Depot6Skins.drawn(b["id"], cfg, "S", wall[2], mid_x) else 0.0
+	var n := depth if Depot6Skins.drawn(b["id"], cfg, "N", wall[3], mid_x) else 0.0
+	for e: Array in [[wall[2] + s, wall[2] + w], [wall[3] - w, wall[3] - n]]:
 		z.merge.extrude(prof, "z", e[0], e[1], z.palette_name(Depot6Zone.WEAR_WALL.get(Depot6Works._col(d, "wall"), "concrete")))
 	var mid: float = (q[0] + q[1]) / 2.0
 	for v: float in r["vents"]:
