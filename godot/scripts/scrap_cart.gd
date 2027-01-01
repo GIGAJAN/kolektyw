@@ -876,7 +876,7 @@ func rider_lost() -> void:
 		var ahead: Vector3 = bike.call("ahead")
 		var hook: Vector3 = bike.call("middle") - ahead * float(load("res://scripts/bike_tow.gd").call("data")["hitchBackM"])
 		var behind := hook - ahead * (back + HANDLE_Z)
-		if Vector2(behind.x - global_position.x, behind.z - global_position.z).length() < 2.0:
+		if Vector2(behind.x - global_position.x, behind.z - global_position.z).length() < float(GameData.load_data("bike")["net"]["riderLostM"]):
 			to = Vector3(behind.x, global_position.y, behind.z)
 			yaw = atan2(ahead.x, ahead.z)
 	_unhook()

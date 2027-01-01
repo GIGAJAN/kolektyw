@@ -592,21 +592,22 @@ func may_hitch(from: int, on: bool, at: Vector3, yaw: float, data: Dictionary, h
 	if hitched == on or (holder != 0 and holder != from) or bike_rider() != 0 or not sane_pose(data):
 		return false
 	var tow: Dictionary = GameData.load_data("bike")["TOW"]
+	var spare: Dictionary = GameData.load_data("bike")["net"]
 	var pos: Array = data["pos"]
 	var to := Vector3(pos[0], pos[1], pos[2])
 	if absf(to.y - at.y) > float(GameData.load_data("cart")["CART"]["netMaxStepM"]):
 		return false
 	if not on:
-		return _flat(at, to) <= float(tow["unhitchBackM"]) + 1.0
+		return _flat(at, to) <= float(tow["unhitchBackM"]) + float(spare["unhitchSpareM"])
 	var bike: NetBike = _net.bike
 	if bike == null or not bike.known:
 		return false   # I do not know where the bike is, so not how near the cart he is either
-	var reach := float(tow["hitchReachM"]) + 0.5
+	var reach := float(tow["hitchReachM"]) + float(spare["hitchSpareM"])
 	var ahead := Basis(Vector3.UP, bike.yaw) * Vector3.RIGHT
 	var hook: Vector3 = bike.spot - ahead * float(tow["hitchBackM"])
 	var handle := at + Basis(Vector3.UP, yaw) * Vector3(0.0, 0.0, CartDims.HANDLE_Z)
 	var handle_after := to + Basis(Vector3.UP, float(data["yaw"])) * Vector3(0.0, 0.0, CartDims.HANDLE_Z)
-	return minf(_flat(handle, hook), _flat(handle, bike.spot)) <= reach and _flat(handle_after, hook) <= 0.5
+	return minf(_flat(handle, hook), _flat(handle, bike.spot)) <= reach and _flat(handle_after, hook) <= float(spare["hitchedGapM"])
 
 static func _flat(a: Vector3, b: Vector3) -> float:
 	return Vector2(a.x - b.x, a.z - b.z).length()

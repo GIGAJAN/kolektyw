@@ -278,7 +278,19 @@
     "cartCorrectM": 0.4,
     "_cartCorrectM": "A cart towed by a friend is drawn from the bike seen (scripts/bike_tow_remote.gd). When its drawbar and the one the friend's game reports put the axle this many metres apart (it rounded a wall differently) ...",
     "cartCorrectS": 0.5,
-    "_cartCorrectS": "... for longer than these seconds, the drawn cart is eased over to the reported one."
+    "_cartCorrectS": "... for longer than these seconds, the drawn cart is eased over to the reported one.",
+    "cartAgreedM": 0.05,
+    "_cartAgreedM": "... until the two axles are this close again (metres).",
+    "cartStillAfterS": 0.2,
+    "_cartStillAfterS": "Seconds the friend's bike has stood still before the drawn cart closes up onto the reported one.",
+    "unhitchSpareM": 1.0,
+    "_unhitchSpareM": "The host lets a friend take the cart off the hook if it then stands at most TOW unhitchBackM plus this (metres) from where the host has it.",
+    "hitchSpareM": 0.5,
+    "_hitchSpareM": "The host lets a friend hook the cart on if its handle, as the host has it, is within TOW hitchReachM plus this (metres) of the hook or the middle of the bike.",
+    "hitchedGapM": 0.5,
+    "_hitchedGapM": "... and the handle, where the friend's game puts the cart afterwards, is at most this far (metres) from the hook.",
+    "riderLostM": 2.0,
+    "_riderLostM": "The rider's line is gone: the cart is stood behind the bike as the host sees it only if that is nearer than this (metres) to where the cart was last heard of, else it rolls back from where it is."
   },
   "WHEELS": {
     "_comment": "What turns on the bike you ride (#1178, scripts/bike_front.gd, wheel_spin.gd). The wheels turn by the ground that passes under them over their radius (0.255 m, from the model). Test: test/wheel_spin_test.gd.",
