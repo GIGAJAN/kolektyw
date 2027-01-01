@@ -165,6 +165,7 @@ func _ready() -> void:
 	_base_fov = _camera.fov
 	_apply_capsule(false)
 	floor_snap_length = float(_cfg["stepHeight"])  # walking down a small step keeps you on the ground
+	wall_min_slide_angle = 0.0  # Godot's 15 deg default stops you dead when walking almost straight into a wall (#1241)
 	_setup_flashlight()
 	_setup_hands()
 	add_to_group("player")
