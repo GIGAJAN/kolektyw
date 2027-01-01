@@ -64,7 +64,7 @@ func _look_at(man: BumFigure, pieces: Array) -> Array:
 			continue
 		for s in mi.mesh.get_surface_count():
 			var m := mi.get_active_material(s) as StandardMaterial3D
-			if m == null or not m.detail_enabled:
+			if m == null or m.albedo_texture != load(Coat.CLOTH):   # the rest of him: bum_kit_test.gd
 				continue
 			parts += 1
 			_check(m.texture_filter == BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS, "soft pixels on the coat")

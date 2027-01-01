@@ -124,7 +124,7 @@ func _sack(x: int, y: int) -> void:
 	if absf(hard.x) < 0.075:
 		var ridge := clampf(1.0 - absf(hard.y) / 0.012, 0.0, 1.0) * (1.0 - absf(hard.x) / 0.085)
 		_v += ridge * 0.22 - (0.20 if hard.y < -0.012 and hard.y > -0.045 else 0.0) * (1.0 - absf(hard.x) / 0.08)
-	_print(at - Vector2(-0.105, 0.335), p)
+	_print(at - Vector2(-0.125, 0.355), p)
 	for q: Array in SACK_PATCH:
 		_sewn_patch(at - Vector2(q[0], q[1] + 0.20), q)
 	_seam(absf(off) - 0.315, h, PX)
@@ -148,15 +148,15 @@ func _sack(x: int, y: int) -> void:
 	_hole = _corner(x - from, y, Vector2i([56, 98, 56, 98][face], size.y), 7 + int(mid * 5.0))
 
 func _print(off: Vector2, p: Vector3) -> void:
-	var cell := 0.0078
+	var cell := 0.0098
 	for line in 2:
-		var at := (off + Vector2(-0.018 * line, 0.072 * line)).rotated(0.05)
+		var at := (off + Vector2(-0.014 * line, 0.088 * line)).rotated(0.05)
 		var i := floori(at.x / (cell * 6.2))
 		if i < 0 or i > 3 or at.y > 0.0 or at.y < -7.0 * cell:
 			continue
 		var col := floori((at.x - i * cell * 6.2) / cell)
-		if col < 5 and str(PRINT[line * 4 + i][floori(-at.y / cell)])[col] == "1" and _mid.get_noise_3dv(p * 1.7) + _fine.get_noise_3dv(p) * 0.4 < 0.34:
-			_lay(Palette.GUARD_TIDY_COAT, 0.52)
+		if col < 5 and str(PRINT[line * 4 + i][floori(-at.y / cell)])[col] == "1" and _mid.get_noise_3dv(p * 1.7) + _fine.get_noise_3dv(p) * 0.3 < 0.40:
+			_lay(Palette.GUARD_TIDY_COAT, 0.72)
 
 func _sack_top(x: int, y: int) -> void:
 	var size := Kit.SACK_TOP.size
@@ -193,7 +193,7 @@ func _strap(x: int, y: int, i: int) -> void:
 	var fine := _fine.get_noise_3dv(p)
 	_v = 0.9
 	# Old webbing: brown-grey, ribbed along, polished black down the middle, threads pulled at the rims
-	_lay(Palette.GUARD_STUBBLE, 0.62 + mid * 0.3)
+	_lay(Palette.GUARD_STUBBLE, 0.58 + mid * 0.16)
 	if x in [3, 9]:
 		_lay(Palette.DIRT, 0.7 if (y + i) % 4 < 2 else 0.1)     # stitching
 	if x > 4 and x < 8 and mid > -0.25:
@@ -201,44 +201,47 @@ func _strap(x: int, y: int, i: int) -> void:
 	if y % 3 == 0:
 		_lay(Palette.SOOT, 0.35)
 	var worn := 1.0 - absf(y - long * (0.3 + 0.13 * (i % 3))) / 15.0 + mid * 0.8 + fine * 0.4
-	if worn > 0.35:
-		_lay(Palette.WOOL_DARK, 0.5)
-	if fine > 0.45:
-		_lay(Palette.DIRT, 0.55)
+	_lay(Palette.DIRT, clampf(worn * 0.5, 0.0, 0.5))
+	if fine > 0.6:
+		_lay(Palette.DIRT, 0.4)
 	_hole = mini(x, 12 - x) < int(clampf(_run.get_noise_2d(y * 0.3, i * 20.0 + (0.0 if x < 6 else 9.0)) * 3.4, 0.0, 2.0))
 	# One has a rusty buckle, one is mended with a knot of wire
 	var buckle := 84 if i == 0 else (40 if i == 3 else -99)
-	if absi(y - buckle) < 8:
+	if absi(y - buckle) < 7:
 		_hole = false
-		var rim := absi(y - buckle) > 5 or x < 2 or x > 10 or y == buckle
-		_over = Color(Palette.GUARD_BUCKLE if rim else Palette.SOOT, 1.0)
-		if rim and mid + fine > -0.1:
-			_lay(Palette.RUST_BRIGHT if fine > 0.1 else Palette.RUST, 0.8)
+		var rim := absi(y - buckle) > 4 or x < 2 or x > 10 or y == buckle
+		_over = Color(Palette.GUARD_STUBBLE if rim else Palette.SOOT, 1.0)
+		if rim and mid + fine > -0.2:
+			_lay(Palette.RUST, 0.55)
 	if i == 1 and absi(y - 58 - x / 3) < 6 and (y + x) % 3 == 0:
 		_over = Color(Palette.RUST, 0.9)
 
 # Knitted wool, pilled and matted: ribs, rows of loops, moth holes, faded and greasy.
 func _wool(x: int, y: int, p: Vector3, rib: int) -> void:
-	_old(p, 0.36)
-	_v += [0.10, 0.04, -0.20, -0.02, 0.06, -0.14][posmod(x, rib) % 6] * (0.75 + _mid.get_noise_3dv(p) * 0.8)
+	_old(p, 0.20)
+	_v += [0.12, 0.04, -0.24, -0.04, 0.08, -0.16][posmod(x, rib) % 6] * (0.85 + _mid.get_noise_3dv(p) * 0.8)
 	_v += 0.07 if (y + (x / rib) % 2) % 3 == 0 else -0.03
 	var mid := _mid.get_noise_3dv(p * 1.3 + Vector3(0, 9, 0))
 	if _fine.get_noise_3dv(p * 1.4) > 0.52:
 		_lay(Palette.TEXT_GREY, 0.45)      # pills
-	if mid > 0.22:
-		_lay(Palette.SOOT, 0.42)
-	elif mid < -0.42:
-		_lay(Palette.DIRT, 0.5)
+	_lay(Palette.SOOT, clampf(0.10 + mid * 0.55, 0.0, 0.36))
+	_lay(Palette.DIRT, clampf(-0.05 - mid * 0.5, 0.0, 0.28))
 
 func _knitted(x: int, y: int, r: Rect2i, moth: float) -> void:
 	var p := _at(x, y, r, r.size.x > 200)
 	_v = 0.74
-	_wool(x, y, p, 4)
+	if r == Kit.KNIT:      # thick ribs 3 cm wide: from a few metres they are all that is seen of the knitting
+		_old(p * 0.6, 0.06)
+		_v += [0.20, 0.14, 0.04, -0.10, -0.36, -0.30, -0.06, 0.10][posmod(x + int(_run.get_noise_2d(y * 0.12, 20.0) * 3.0), 8)]
+		_v += 0.06 if (y + (x / 8) % 2) % 3 == 0 else -0.03
+		_lay(Palette.DIRT, 0.10)
+	else:
+		_wool(x, y, p, 4)
 	if r == Kit.KNIT:
-		_lay(Palette.TEXT_GREY, clampf(0.30 - y / 60.0 + _mid.get_noise_3dv(p) * 0.3, 0.0, 0.3))
+		_lay(Palette.CONCRETE_DARK, clampf(0.22 - y / 60.0 + _mid.get_noise_3dv(p) * 0.2, 0.0, 0.24))
 		var bend := _run.get_noise_2d(x * 0.04, 50.0) * 7.0        # it has slipped down in rolls
 		for row: float in [13.0, 27.0]:
-			_v += _fold(Vector2(0, -y), Vector2(-1, -row - bend), Vector2(1, -row - bend), 3.0, 0.0) * 0.8
+			_v += _fold(Vector2(0, -y), Vector2(-1, -row - bend), Vector2(1, -row - bend), 4.0, 0.0) * 1.1
 		if Vector2(x - moth - 62.0, y - 21.0).length() < 3.2 or Vector2(x - moth - 110.0, (y - 12.0) * 1.5).length() < 2.6:
 			_lay(Palette.SOOT, 0.95)
 		# Darned with the wrong wool
@@ -272,10 +275,10 @@ func _hat_top(x: int, y: int) -> void:
 	var off := Vector2(x - 39.5, y - 39.5)
 	var p := _at(x, y, Kit.HAT_TOP)
 	_v = 0.72
-	_old(p, 0.34)
-	_v += 0.10 if posmod(int(off.angle() * 22.0 / TAU * 2.0), 2) == 0 else -0.08
-	_v -= 0.16 if int(off.length()) % 6 == 0 else 0.0
-	_lay(Palette.TEXT_GREY, clampf(0.30 - off.length() / 150.0 + _mid.get_noise_3dv(p) * 0.3, 0.0, 0.32))
+	_old(p, 0.14)
+	_v += 0.10 if posmod(floori(off.angle() * 30.0 / TAU), 2) == 0 else -0.08
+	_v -= 0.16 if int(off.length()) % 9 < 2 else 0.0
+	_lay(Palette.CONCRETE_DARK, clampf(0.26 - off.length() / 150.0 + _mid.get_noise_3dv(p) * 0.3, 0.0, 0.3))
 	if off.length() < 5.0:
 		_lay(Palette.SOOT, 0.6)
 
@@ -301,16 +304,15 @@ func _scarf_tail(x: int, y: int) -> void:
 	var mid := _mid.get_noise_3dv(p)
 	_v = 0.76
 	_wool(x, y, p, 4)
-	_lay(Palette.TEXT_GREY, clampf(0.16 + mid * 0.5, 0.0, 0.34))
-	if y in [57, 58, 62, 63]:             # two stripes that were light once
-		_lay(Palette.DIRT, 0.55)
+	_lay(Palette.CONCRETE_DARK, clampf(0.12 + mid * 0.4, 0.0, 0.28))
+	if y > 47 and y < 52 or y > 55 and y < 60:    # two stripes that were light once
+		_lay(Palette.WOOL_DARK, 0.75)
 	for f: Array in [[10, 3, 24, 40, 3.0, 0.0], [22, 30, 12, 62, 2.5, 0.0], [40, 4, 46, 50, 3.0, 0.0]]:
 		_v += _fold(Vector2(x, -y), Vector2(f[0], -f[1]), Vector2(f[2], -f[3]), f[4], f[5])
 	var spill := Vector2((x - 20.0) / 9.0, (y - 26.0) / 15.0).length() + mid * 0.8
 	if spill < 0.9:
-		_lay(Palette.SOOT, 0.5)
-	if y > 46 + mid * 30.0:
-		_lay(Palette.SOOT, 0.40)
+		_lay(Palette.SOOT, 0.38)
+	_lay(Palette.SOOT, clampf((y - 40) / 80.0 + mid * 0.3, 0.0, 0.42))
 	# Torn edges, and a fringe with gaps
 	var front := posmod(x - 7, 61)        # from the left edge of its front
 	var edge := mini(front, 22 - front) if front < 23 else 9
@@ -322,7 +324,7 @@ func _scarf_tail(x: int, y: int) -> void:
 
 func _skin(p: Vector3) -> void:
 	_v = 0.84 + _big.get_noise_3dv(p * 2.0) * 0.16 + _mid.get_noise_3dv(p * 2.0) * 0.14 + _fine.get_noise_3dv(p * 2.0) * 0.12
-	_lay(Palette.DIRT, 0.40)              # weathered and unwashed: no pink
+	_lay(Palette.DIRT, 0.60)              # weathered and unwashed: no pink
 	_lay(Palette.GUARD_STUBBLE, clampf(0.16 + _mid.get_noise_3dv(p * 1.5 + Vector3(4, 0, 0)) * 0.5, 0.0, 0.42))
 
 func _line(at: Vector2, a: Vector2, b: Vector2, wide: float) -> bool:
@@ -418,11 +420,11 @@ func _brow(x: int, y: int) -> void:
 
 # The front of the eye over the whole piece; its rim is the lid, which the thin sides of the box take too.
 func _eye(x: int, y: int) -> void:
-	_v = 0.80
-	_lay(Palette.EYE_BAG, 0.30)
+	_v = 0.95
+	_lay(Palette.EYE_BAG, 0.14)
 	if (x in [3, 12] and y > 4) or (x in [4, 11] and y == 5):
 		_lay(Palette.GUARD_VEINS, 0.6)
-	if y < 4 or y > 8 or x < 2 or x > 13:
+	if y < 3 or y > 8 or x < 1 or x > 14:
 		_over = Color(Palette.EYE_CREASE, 0.95)      # heavy lid
 		_v = 0.5
 	elif y == 8:
@@ -497,10 +499,10 @@ func _leg(x: int, y: int, i: int) -> void:
 	var t := (x + 0.5 - Kit.PAD) / (r.size.x - 2.0 * Kit.PAD) - 0.5      # 0 = the front, + = his left
 	var s := (y + 0.5) * PX
 	var p := _at(x, y, r, true)
-	_v = 0.86
-	_v += _big.get_noise_3dv(p) * 0.16 + _mid.get_noise_3dv(p) * 0.14 + _fine.get_noise_3dv(p) * 0.09
-	_v += 0.06 if (x + y) % 4 < 2 else -0.05                             # twill
-	_lay(Palette.DIRT, 0.34 + _mid.get_noise_3dv(p + Vector3(2, 0, 0)) * 0.25)
+	_v = 0.84
+	_v += _big.get_noise_3dv(p) * 0.16 + _mid.get_noise_3dv(p) * 0.10 + _fine.get_noise_3dv(p) * 0.05
+	_v += 0.05 if (x + y) % 4 < 2 else -0.04                             # twill
+	_lay(Palette.GUARD_STUBBLE, 0.34 + _mid.get_noise_3dv(p + Vector3(2, 0, 0)) * 0.20)
 	var mid := _mid.get_noise_3dv(p * 1.2)
 	var fine := _fine.get_noise_3dv(p)
 	var big := _big.get_noise_3dv(p + Vector3(0, 3, 0))
@@ -511,21 +513,23 @@ func _leg(x: int, y: int, i: int) -> void:
 			[-0.12, 0.45, 0.06, 0.48, 0.014, 0.02], [0.15, 0.43, -0.02, 0.50, 0.013, 0.02], [0.20, 0.36, 0.28, 0.40, 0.014, 0.01], [-0.20, 0.39, -0.28, 0.36, 0.014, 0.01], [0.24, 0.46, 0.14, 0.58, 0.013, 0.0],
 			[-0.16, 0.60, 0.05, 0.64, 0.015, 0.025], [0.17, 0.62, -0.04, 0.68, 0.014, 0.02], [-0.06, 0.54, -0.11, 0.66, 0.012, 0.0], [0.27, 0.64, 0.13, 0.67, 0.014, 0.02], [-0.27, 0.62, -0.14, 0.67, 0.014, 0.02]]:
 		_v += _fold(at, Vector2(f[0], -f[1]), Vector2(f[2], -f[3]), f[4], f[5])
+	# The baggy cloth lies in rolls: loose under the hip, tight over the knee, piled up on the boot
+	var roll := s + _mid.get_noise_3dv(p * Vector3(0.7, 0.3, 0.7)) * 0.05 + sin(t * TAU + i * 1.7) * 0.022
+	var piled := smoothstep(0.42, 0.66, s)
+	_v += sin(roll * lerpf(46.0, 92.0, piled)) * lerpf(0.05, 0.26, maxf(piled, smoothstep(0.34, 0.28, absf(s - 0.02)) * 0.3)) * clampf(0.7 + big, 0.2, 1.2)
 	_seam((absf(t) - 0.25) * 0.56, s, PX)
 	_seam(s - 0.70 - mid * 0.005, x * PX, PX)
 	# The knee: bald and pale, black dirt knelt into it
 	var knee := 1.0 - Vector2(t / 0.17, (s - 0.385) / 0.085).length() + mid * 0.35 + fine * 0.3
-	_lay(Palette.TEXT_GREY, clampf(knee * 0.45, 0.0, 0.34))
+	_lay(Palette.TEXT_GREY, clampf(knee * 0.55, 0.0, 0.42))
 	if knee > 0.05 and mid > 0.05:
 		_lay(Palette.SOOT, 0.5)
 	# Hands wiped on the thighs
 	var wiped := 1.0 - Vector2((t - side * 0.10) / 0.10, (s - 0.20) / 0.10).length() + mid * 0.6 + fine * 0.3
 	if wiped > 0.35:
 		_lay(Palette.SOOT, 0.5)
-	if _run.get_noise_2d(t * 26.0 + i * 40.0, s * 4.0) > 0.45:
-		_lay(Palette.SOOT, 0.35)
 	# Mud: caked on the cuffs, splashed to the knee, higher behind
-	var mud := (s - 0.50) / 0.22 + absf(t) * 0.5 + big * 0.5 + mid * 0.45 + fine * 0.2
+	var mud := (s - 0.54) / 0.24 + absf(t) * 0.5 + big * 0.5 + mid * 0.45 + fine * 0.2
 	_mud(mud - 0.15 + fine * 0.2, fine * 0.55 + mid * 0.2)
 	if mud < 0.35 and fine > 0.72 - maxf(0.0, s - 0.3) * 0.8:
 		_lay(Palette.DIRT, 0.75)
@@ -551,11 +555,9 @@ func _knee(x: int, y: int) -> void:
 func _leather(p: Vector3) -> void:
 	_v = 0.9
 	# Black once; grey-brown now, cracked
-	_lay(Palette.GUARD_STUBBLE, 0.50 + _mid.get_noise_3dv(p * 1.5) * 0.35)
-	if absf(_mid.get_noise_3dv(p * 2.4)) < 0.05:
-		_lay(Palette.SOOT, 0.7)
-	if _fine.get_noise_3dv(p * 1.4) > 0.42:
-		_lay(Palette.TEXT_GREY, 0.42)                # scuffs
+	_lay(Palette.GUARD_STUBBLE, 0.20 + _mid.get_noise_3dv(p * 1.5) * 0.25)
+	if _fine.get_noise_3dv(p * 1.1) > 0.50:
+		_lay(Palette.CONCRETE_DARK, 0.45)            # scuffs
 
 func _boot(x: int, y: int, i: int) -> void:
 	var r: Rect2i = Kit.BOOTS[i]
@@ -566,7 +568,7 @@ func _boot(x: int, y: int, i: int) -> void:
 	# The strip: his right side, the toe, his left side, the heel; "toe" = px from the middle of the toe
 	var toe := absf(x - 97.5)
 	if toe < 34.0 + mid * 12.0 and y > 4:
-		_lay(Palette.WOOL_DARK, 0.42 if fine > -0.15 else 0.12)       # the toe kicked bald
+		_lay(Palette.GUARD_STUBBLE, 0.75)       # the toe kicked bald
 	if absf(toe - 38.0 - (y - 15.0) * 0.25) < 1.2:
 		_lay(Palette.SOOT, 0.9)                      # the cap's seam
 	for crease: float in [52.0, 58.0, 65.0]:          # where the foot bends
@@ -579,13 +581,13 @@ func _boot(x: int, y: int, i: int) -> void:
 	if y < 3:
 		_lay(Palette.SOOT, 0.6)
 	# Mud dries pale along its upper edge
-	var mud := (y - 13.0) / 11.0 + _big.get_noise_3dv(p * 2.0) * 0.8 + mid * 0.6 + fine * 0.3
+	var mud := (y - 20.0) / 12.0 + _big.get_noise_3dv(p * 2.0) * 0.7 + mid * 0.5 + fine * 0.15
 	if mud > 0.55:
 		_lay(Palette.LOCUST_POD if mud > 0.8 else Palette.DIRT, 0.85)
 	elif mud > 0.38:
 		_lay(Palette.DIRT, 0.45)
-	if fine > 0.55:
-		_lay(Palette.DIRT, 0.7)
+	if fine > 0.7:
+		_lay(Palette.DIRT, 0.5)
 
 func _boot_top(x: int, y: int, i: int) -> void:
 	var p := _at(x, y, Kit.BOOT_TOPS[i])
@@ -593,7 +595,7 @@ func _boot_top(x: int, y: int, i: int) -> void:
 	var mid := _mid.get_noise_3dv(p * 1.2)
 	var off := absf(x - 20.5 + mid * 2.0)
 	if y > 56 + mid * 10.0:
-		_lay(Palette.WOOL_DARK, 0.45)                # the toe (the front is down the piece)
+		_lay(Palette.GUARD_STUBBLE, 0.6)             # the toe (the front is down the piece)
 	if absf(y - 52.0 - off * 0.3) < 1.2:
 		_lay(Palette.SOOT, 0.9)
 	if off < 7.0 and y < 50:
@@ -602,8 +604,8 @@ func _boot_top(x: int, y: int, i: int) -> void:
 			_lay(Palette.WOOL_DARK, 0.9)             # string for laces; the right one has lost some
 	elif off < 9.0 and y < 50 and y % 9 in [3, 4]:
 		_lay(Palette.RUST, 0.8)
-	if mid > 0.2:
-		_lay(Palette.DIRT, 0.7)
+	if mid > 0.34:
+		_lay(Palette.DIRT, 0.6)
 
 func _sole(x: int, y: int, i: int) -> void:
 	var p := _at(x, y, Kit.SOLES[i])
@@ -613,6 +615,7 @@ func _sole(x: int, y: int, i: int) -> void:
 	elif x % 7 < 2 and y > 5:
 		_lay(Palette.SOOT, 0.8)                      # the tread
 	_lay(Palette.LOCUST_POD if _fine.get_noise_3dv(p) < 0.1 else Palette.DIRT, 0.55 + _mid.get_noise_3dv(p * 1.5) * 0.5)
+	_lay(Palette.DIRT, 0.35)
 	if absf(x - 97.0 - i * 9.0) < 15.0 and y < 4:
 		_lay(Palette.SOOT, 0.9)                      # coming off at the toe
 
