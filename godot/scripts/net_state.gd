@@ -599,7 +599,7 @@ func _welcome(st: Dictionary) -> void:
 		return
 	var was_guest: bool = gs.net_guest
 	# Only the game's own connection: the side connections of a test share this GameState and walk nobody out of a raid.
-	if not was_guest and _net == get_node_or_null("/root/Net"):
+	if not was_guest and is_inside_tree() and _net == get_node_or_null("/root/Net"):  # a NetState outside the tree (tests) has no /root
 		var quit_note: String = load("res://scripts/raid_run.gd").settle_quit(gs)  # joining walks out of my own raid (#1207)
 		if quit_note != "":
 			last_message = quit_note
