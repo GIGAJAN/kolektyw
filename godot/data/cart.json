@@ -24,6 +24,27 @@
     "_caughtAfterPushS": "A cuffed player loses the cart's load if he is pushing it or was the last to push it at most this many seconds ago (#965); a friend as a guest too.",
     "_guardSees": "A loaded cart left standing: a guard walks over to look when it is this near (metres from his eyes), this far off where he looks (degrees, 60 = the edge of decent human sight) and nothing solid is between. No light needed: a big dark shape at 8 m."
   },
+  "TUG": {
+    "_comment": "A wedged hand-held cart (#1234, scripts/cart_tug.gd). Wedged = a movement key held for afterS while the cart moves less than stillM and turns less than stillDeg, and a dry try finds it cannot get freeM away (pushed, pulled, or turned up to freeTurnDeg and then either). Asked once; after a 'can' not again for retryS unless the cart moves. Space then jerks it to the nearest place from which it can: rings ringM apart up to reachM, `directions` ways round, its heading as it is and then turned by yawStepDeg up to yawMaxDeg; places with plain floor straight on win; of the others at most maxTries are tried, then it gives up (text.noPlace). cooldownS between two tugs. In the game the dry try and the search take at most sliceMs of each physics tick (and the drive in hand to its end). The knock is the ordinary clank (NOISE).",
+    "stillM": 0.05,
+    "stillDeg": 2,
+    "afterS": 1.2,
+    "retryS": 3.0,
+    "freeM": 1.0,
+    "freeTurnDeg": 45,
+    "ringM": 0.15,
+    "reachM": 2.5,
+    "directions": 16,
+    "yawStepDeg": 15,
+    "yawMaxDeg": 90,
+    "maxTries": 60,
+    "cooldownS": 1.0,
+    "sliceMs": 6,
+    "text": {
+      "stuck": "Wózek się zaklinował. %s: szarpnij.",
+      "noPlace": "Nie ma gdzie go postawić. Podczep rower."
+    }
+  },
   "NOISE": {
     "_comment": "The rattle (#851), in the player's noise scale: 1 = a sprint, which a guard hears 30 m away in the open and grows suspicious of at 43 m (so level x 30 = heard, level x 43 = he stops and listens). The cart may pass 1. empty / full = rolling on smooth floor at full push speed; a slower push is quieter, down to `slowShare` of it. max = ceiling of the rolling noise.",
     "empty": 0.45,

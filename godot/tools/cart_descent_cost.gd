@@ -1,17 +1,18 @@
 # What the pushed cart's way down (#1234, scripts/cart_descent.gd) costs in the real depot 6: the cart is put facing
 # three edges it does not go over, W is held 5 s into each, and the time of one call of Descent.ground and the longest
-# physics frame are printed, and what the bike's question before it lets the cart go takes there (bike_tow.gd).
+# physics frame are printed, and what the tug costs (cart_tug.gd): its dry try there, its search for a place, and both
+# again at places round the cart's spot where the try says the cart is wedged.
 # The three spots are looked for in the built place, so that they stay true when the depot changes.
 #   godot --headless --path godot -s res://tools/cart_descent_cost.gd --fixed-fps 60
 # Changes nothing and writes no save of yours. Ends "CART DESCENT COST DONE".
 extends SceneTree
 
 const Descent := preload("res://scripts/cart_descent.gd")
-const BikeTow := preload("res://scripts/bike_tow.gd")
 const TICKS := 300          # 5 s
 const GRID := 0.35          # metres between two places tried in the search
 const AROUND := 45.0        # ... this far from the cart's own spot, each way
 const AHEAD := 0.3          # the edge is looked for this far ahead of the cart
+const WEDGED := 20           # places the tug is timed at where the cart is wedged
 const KINDS := ["a low drop (6-13 cm)", "a low step up (6-13 cm)", "a high edge (over 14 cm)"]
 
 var _cart: CharacterBody3D
@@ -59,6 +60,7 @@ func _run() -> void:
 			print("%s: no such spot found" % kind)
 			continue
 		await _measure(kind, spots[kind])
+	await _wedged()
 	DirAccess.remove_absolute(gs.save_path)
 	print("CART DESCENT COST DONE")
 	quit(0)
@@ -183,16 +185,62 @@ func _measure(kind: String, spot: Array) -> void:
 			cold.append((Time.get_ticks_usec() - t0) / 1000.0)
 	_key(false)
 	await _ticks(10)
-	var tow: RefCounted = BikeTow.new()
-	tow.set("cfg", BikeTow.data())
-	tow.set("cart", _cart)
-	tow.set("_own_cfg", _cart.get("cfg"))
 	var t1 := Time.get_ticks_usec()
-	var lets: bool = tow.call("_hands_can_move", _player, _cart.global_position, _cart.rotation.y)
+	var can: bool = await _cart.tug.can_leave(_player, _cart.global_position, _cart.rotation.y)
 	var asked := (Time.get_ticks_usec() - t1) / 1000.0
+	t1 = Time.get_ticks_usec()
+	var found: Array = await _cart.tug.find(_player)
+	var searched := (Time.get_ticks_usec() - t1) / 1000.0
 	print("%s at (%.1f, %.2f, %.1f), heading %d deg: W went %.2f m in 5 s; %s" % [kind, spot[0].x, spot[0].y, spot[0].z, roundi(rad_to_deg(spot[1])), went, frames])
 	print("    Descent.ground per call: mean %.3f ms, max %.3f ms (%d calls); cold: mean %.3f ms, max %.3f ms" % [_mean(warm), warm.max(), warm.size(), _mean(cold), cold.max()])
-	print("    the bike's question there: %.1f ms, %s" % [asked, "lets go" if lets else "keeps the cart"])
+	print("    the tug's dry try there: %.1f ms, %s; a search for a place: %.1f ms, %s" % [asked, "can leave" if can else "wedged", searched, "none" if found.is_empty() else "found"])
+
+# Random places round the cart's spot where it stands free of things, but the try says no key gets it away: what the
+# try and the search for a place cost there.
+func _wedged() -> void:
+	var home := _cart.global_position
+	var space := _cart.get_world_3d().direct_space_state
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1
+	var tries: Array[float] = []
+	var searches: Array[float] = []
+	var none := 0
+	var looked := 0
+	while looked < 20000 and tries.size() < WEDGED:
+		looked += 1
+		var x := home.x + rng.randf_range(-AROUND, AROUND)
+		var z := home.z + rng.randf_range(-AROUND, AROUND)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(x, home.y + 2.0, z), Vector3(x, home.y - 2.0, z), 1, [_cart.get_rid(), _player.get_rid()]))
+		if hit.is_empty():
+			continue
+		var at: Vector3 = hit["position"]
+		var yaw := rng.randf() * TAU
+		_cart.global_position = at
+		_cart.rotation.y = yaw
+		if _cart.call("_heights", _player, at, yaw) == null or not _cart.call("_clear", _player, at, yaw) or not _player_fits(at, yaw):
+			continue
+		_player.global_position = _cart.call("handle_spot")
+		var t0 := Time.get_ticks_usec()
+		var can: bool = await _cart.tug.can_leave(_player, at, yaw)
+		var asked := (Time.get_ticks_usec() - t0) / 1000.0
+		if can:
+			continue
+		tries.append(asked)
+		t0 = Time.get_ticks_usec()
+		var found: Array = await _cart.tug.find(_player)
+		searches.append((Time.get_ticks_usec() - t0) / 1000.0)
+		none += 1 if found.is_empty() else 0
+	_cart.global_position = home
+	if tries.is_empty():
+		print("no wedged place found in %d looks" % looked)
+		return
+	print("tug at %d wedged places: dry try mean %.1f ms, max %.1f ms; search mean %.1f ms, max %.1f ms; %d with no place" % [tries.size(), _mean(tries), tries.max(), _mean(searches), searches.max(), none])
+
+# Room for the one at the handle of a cart at `at`, `yaw`.
+func _player_fits(at: Vector3, yaw: float) -> bool:
+	var spot := at + Basis(Vector3.UP, yaw).z * 1.1
+	var y: float = _cart.call("_stand_y", _player, spot)
+	return absf(y - at.y) <= 0.13 and _cart.call("_stand_free", _player, Vector3(spot.x, y + 0.06, spot.z))
 
 func _mean(v: Array[float]) -> float:
 	var sum := 0.0

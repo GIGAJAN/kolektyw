@@ -18,8 +18,6 @@ const View := preload("res://scripts/bike_tow_view.gd")
 const STILL := 0.00001      # metres or radians: less than this the cart has not moved
 const NO_BAR := 0.0001      # metres: with the axle this near under the hook the drawbar has no direction of its own
 const FLOOR_CLEAR := 0.06   # metres the standing-room test is held above the floor, so that the floor is not "in it"
-const HANDS_TICKS := 150    # physics ticks one try by hand gets in _hands_can_move (1 m takes about 0.8 s, loaded)
-const HANDS_TURN_STEP := 15.0   # degrees: a turn on the spot is tried this far, twice this, and so on
 const HITCH_META := "cart_hitch"   # on the bike's Interactable: the one thing hands on the cart may still use
 
 var cfg: Dictionary
@@ -86,73 +84,11 @@ func release(player: CharacterBody3D) -> bool:
 	if at == null or not _fits(player, stand, [cart.get_rid()]):
 		bike.call("_note", String(cfg["text"]["noRoomOff"]))
 		return false
-	if not _hands_can_move(player, at, cart.rotation.y):
-		bike.call("_note", String(cfg["text"]["stuckOff"]))
-		return false
 	cart.global_position = at
 	player.global_position = Vector3(stand.x, player.global_position.y, stand.z)
 	drop()
 	cart.call("_changed")   # it rolled back: saved (and told to friends) where it stands now, not where it hung
 	return true
-
-# Left at `at`, could the hands (their lower step) take the cart handsMoveM from there: pushed, pulled, or turned on
-# the spot by up to handsTurnDeg and then either? Tried out with the cart's own tick (scrap_cart.gd _advance) and put
-# back as it was. What the hands cannot move only the bike could fetch again (#1234).
-func _hands_can_move(player: CharacterBody3D, at: Vector3, yaw: float) -> bool:
-	var kept := {"cfg": cart.get("cfg"), "_speed": cart.get("_speed"), "_want_yaw": cart.get("_want_yaw")}
-	var was := cart.transform
-	cart.set("cfg", _own_cfg)
-	var health: Variant = player.get("health")
-	var factor: float = 1.0 if health == null else health.speed_factor()
-	var delta := 1.0 / Engine.physics_ticks_per_second
-	var most := deg_to_rad(float(cfg["handsTurnDeg"]))
-	var found := false
-	for side: float in [0.0, 1.0, -1.0]:
-		_set_down(at, yaw)
-		var turned := 0.0
-		var want := 0.0
-		var held := false
-		while not found and not held:
-			want = minf(most, want + deg_to_rad(HANDS_TURN_STEP))
-			while side != 0.0 and not held and turned < want - STILL:
-				var last := cart.rotation.y
-				cart.call("_advance", player, delta, 0.0, side, factor, true)
-				var by := absf(angle_difference(last, cart.rotation.y))
-				held = by <= STILL   # it turns no further: driven from as far as it got
-				turned += by
-			var from := cart.global_position
-			var heading := cart.rotation.y
-			for drive: float in [1.0, -1.0]:
-				_set_down(from, heading)
-				found = found or _drives(player, drive, delta, factor)
-			_set_down(from, heading)
-			if side == 0.0 or want >= most:
-				break
-		if found:
-			break
-	for key: String in kept:
-		cart.set(key, kept[key])
-	cart.transform = was
-	return found
-
-func _set_down(at: Vector3, yaw: float) -> void:
-	cart.global_position = at
-	cart.rotation.y = yaw
-	cart.set("_speed", 0.0)
-	cart.set("_want_yaw", yaw)
-
-# W (+1) or S (-1) held from a standstill: does the cart get handsMoveM from where it is?
-func _drives(player: CharacterBody3D, drive: float, delta: float, factor: float) -> bool:
-	var from := cart.global_position
-	for i in HANDS_TICKS:
-		var before := cart.global_position
-		var speed_before: float = cart.get("_speed")
-		cart.call("_advance", player, delta, drive, 0.0, factor, true)
-		if Vector2(cart.global_position.x - from.x, cart.global_position.z - from.z).length() >= float(cfg["handsMoveM"]):
-			return true
-		if cart.global_position == before and float(cart.get("_speed")) == speed_before:
-			return false   # held: the next tick would be this one again
-	return false
 
 # The link is gone; the cart stays where it is.
 func drop() -> void:

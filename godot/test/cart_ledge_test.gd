@@ -16,7 +16,6 @@ const NOSE := 0.66   # the cart's front floor points are this far ahead of the a
 const TAIL := 0.45   # and its rear ones this far behind
 const TICK := 0.05   # metres: a bit more than one tick's roll at full speed
 const Descent := preload("res://scripts/cart_descent.gd")
-const BikeTow := preload("res://scripts/bike_tow.gd")
 # The ordinary run takes some of checks 14 and 15, `-- full` all of them: these angles of 14, and of 15 every 25th of
 # the grid, every 6th of the starts over the edge, and these [deg, aside, along] that hands could not move before.
 const CI_DEGS := [0, 15, 35]
@@ -150,6 +149,7 @@ func _put(at: Vector3, yaw: float, me: Vector3) -> void:
 	_player.global_position = me
 	_player.velocity = Vector3.ZERO
 	_player.rotation.y = yaw
+	_cart.tug.rest()
 	await _ticks(3)
 
 # Where I stand at the handle of a cart at `at`, `yaw`: on whatever is under me there.
@@ -204,18 +204,14 @@ func _can_leave() -> bool:
 	await _put(at, yaw, me)
 	return went
 
-# The bike's question before it lets the cart go here (bike_tow.gd): would the hands get it away? Asked as it is in
-# the game, and nothing may have moved for it.
-func _lets_go() -> bool:
-	var tow: RefCounted = BikeTow.new()
-	tow.set("cfg", BikeTow.data())
-	tow.set("cart", _cart)
-	tow.set("_own_cfg", _cart.get("cfg"))
+# The tug's dry try here (cart_tug.gd can_leave): could the hands get it away? Asked as it is in the game, and nothing
+# may have moved for it.
+func _hands_could() -> bool:
 	var was := [_cart.transform, _player.global_transform, _cart.get("_speed"), _cart.get("_want_yaw")]
 	Descent._known = {}
 	Descent._memo = {}
 	var t0 := Time.get_ticks_usec()
-	var found: bool = tow.call("_hands_can_move", _player, _cart.global_position, _cart.rotation.y)
+	var found: bool = await _cart.tug.can_leave(_player, _cart.global_position, _cart.rotation.y)
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0
 	_probes += 1
 	_probe_ms += ms
@@ -232,7 +228,27 @@ func _wheels_on(size: Vector2, off: float, yaw: float) -> bool:
 			return false
 	return true
 
-# 14 to 16 (#1234, third try): never wedged. Returns false after _fail.
+# The cart is wedged where it stands: W held brings the offer, Space jerks it, and then a key rolls it again.
+func _tugged_free() -> bool:
+	_cart.tug.start()
+	_key(KEY_W, true)
+	for i in 120:
+		await physics_frame
+		if _cart.tug.offered:
+			break
+	_key(KEY_W, false)
+	await _ticks(2)
+	var tugs: int = _cart.tug.tugs
+	_key(KEY_SPACE, true)
+	await _ticks(3)
+	_key(KEY_SPACE, false)
+	for i in 600:
+		await physics_frame
+		if not _cart.tug.busy:
+			break
+	return _cart.tug.tugs == tugs + 1 and await _can_leave()
+
+# 14 to 16 (#1234): never wedged. Returns false after _fail.
 func _wedges(full: bool) -> bool:
 	# 14. Off a 0.8 x 1.2 m pallet (lying along the way, or across it) of 12 and 13 cm, met at any angle, off to a
 	# side, pushed and pulled: every start with both wheels up on it. The others only the bike can leave: check 15.
@@ -266,7 +282,7 @@ func _wedges(full: bool) -> bool:
 
 	# 15. Left astride as only the bike can leave it: the axle on a 12 cm pallet, any way round, off to a side
 	# (250 poses), and check 14's starts with a wheel over the edge (42 more, 12 and 13 cm). Each is either moved by
-	# hand, or the bike does not let it go there. Never let go and stuck.
+	# hand, or the tug knows it is wedged and frees it. Never stuck for good.
 	var sets: Array = []   # [pallet size, height, [[deg, aside, along], ...]]
 	var grid: Array = []
 	var n := 0
@@ -283,8 +299,7 @@ func _wedges(full: bool) -> bool:
 			sets.append([a[0], a[1], [[a[2], a[3], 0.0]]])
 	var poses := 0
 	var free := 0
-	var refused: Array = []
-	var could := 0   # refused although some key of mine would have moved it
+	var tugged: Array = []
 	var stuck: Array = []
 	var standing := Vector3.ZERO   # the pallet now in the world: (x, height, z)
 	for one: Array in sets:
@@ -300,21 +315,20 @@ func _wedges(full: bool) -> bool:
 			var yaw := deg_to_rad(float(p[0]))
 			await _put(at, yaw, _me_at(at, yaw))
 			poses += 1
-			var lets := _lets_go()
+			var could: bool = await _hands_could()
 			var moves := await _can_leave()
-			if not lets:
-				refused.append(p)
-				could += 1 if moves else 0
-			elif moves:
+			if moves:
 				free += 1
+			elif not could and await _tugged_free():
+				tugged.append(p)
 			else:
-				stuck.append([roundi(h * 100), size, p])
-	print("15. %s: left astride a pallet: %d poses, %d free, %d refused by the bike (%d of them a key would have moved), %d let go and stuck" % ["OK" if stuck.is_empty() else "STUCK", poses, free, refused.size(), could, stuck.size()])
-	print("    refused [deg, aside, along]: ", refused)
+				stuck.append([roundi(h * 100), size, p, "the try says it can" if could else "the tug did not help"])
+	print("15. %s: left astride a pallet: %d poses, %d free by hand, %d wedged and tugged free, %d stuck" % ["OK" if stuck.is_empty() else "STUCK", poses, free, tugged.size(), stuck.size()])
+	print("    tugged [deg, aside, along]: ", tugged)
 	if not stuck.is_empty():
-		print("    let go and stuck [cm, pallet, [deg, aside, along]]: ", stuck)
+		print("    stuck [cm, pallet, [deg, aside, along]]: ", stuck)
 
-	# 16. The bike's question says yes in the open: on flat ground, on a big pallet, and square on a small one.
+	# 16. The dry try says yes in the open, so no tug is offered there: flat ground, a big pallet, square on a small one.
 	var no: Array = []
 	var asked := 0
 	for open: Array in [["flat ground", Vector2.ZERO, 0.0], ["2.5 x 2.5 m, 12 cm", Vector2(2.5, 2.5), 0.12], ["2.5 x 2.5 m, 13 cm", Vector2(2.5, 2.5), 0.13],
@@ -328,12 +342,12 @@ func _wedges(full: bool) -> bool:
 			var at := Vector3(0, h, 0)
 			await _put(at, deg_to_rad(float(deg)), _me_at(at, deg_to_rad(float(deg))))
 			asked += 1
-			if not _lets_go():
+			if not await _hands_could():
 				no.append("%s at %d deg" % [open[0], deg])
-	print("16. %s: the bike lets the cart go on flat ground, on a 2.5 x 2.5 m pallet and square on a 0.8 x 1.2 one (12 and 13 cm): %d of %d refused %s" % ["OK" if no.is_empty() else "REFUSED", no.size(), asked, no])
+	print("16. %s: the dry try finds the cart free on flat ground, on a 2.5 x 2.5 m pallet and square on a 0.8 x 1.2 one (12 and 13 cm): %d of %d not %s" % ["OK" if no.is_empty() else "NO", no.size(), asked, no])
 	print("    the question took %.1f ms on average, %.1f ms at worst (%d asked); it moved something %d times" % [_probe_ms / maxi(_probes, 1), _probe_worst_ms, _probes, _moved_by_probe])
 	if not wedged.is_empty() or not stuck.is_empty() or not no.is_empty() or _moved_by_probe > 0:
-		_fail("14-16: %d wedged, %d let go and stuck, %d refused in the open, the question moved something %d times" % [wedged.size(), stuck.size(), no.size(), _moved_by_probe])
+		_fail("14-16: %d wedged, %d stuck for good, %d not free in the open, the dry try moved something %d times" % [wedged.size(), stuck.size(), no.size(), _moved_by_probe])
 		return false
 	return true
 

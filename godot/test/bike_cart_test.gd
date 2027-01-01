@@ -631,7 +631,6 @@ func _run() -> void:
 
 	# 19. What the bike takes the cart up, the hands take down (#1234): up on a pallet (12 cm, or 8; on the hook it
 	# rides over 13, by hand up only 5) it comes off the hook where it stands, and pushed on it rolls down to the ground.
-	# Where the hands could not move it at all (askew over a corner of a pallet) the bike keeps it and says so.
 	var on_pallet := []
 	# name, the pallet, where the cart's axle is taken (from the pallet's middle), where I stand (x) and whether up on it
 	for pallet: Array in [["across, 12 cm, I on the ground", Vector3(2.5, 0.12, 1.3), -0.55, 1.7, false],
@@ -660,9 +659,9 @@ func _run() -> void:
 			return _fail("19. %s: by hand off it: %.2f m (at least 1.5), the cart's floor at %.3f m (0.00)" % [pallet[0], went, down])
 		on_pallet.append("%s (cart %.2f m up): %.2f m by hand, down to %.3f m" % [pallet[0], up, went, down])
 	# Askew over a corner: the axle on a 12 cm pallet turned 35 deg to the cart and 0.3 m to its side. The pallet is
-	# put under the cart where the unhitching would leave it (unhitchBackM from the bike).
-	var stuck_text := String(_tow_cfg["text"]["stuckOff"])
-	var kept_on := []
+	# put under the cart where the unhitching leaves it (unhitchBackM from the bike). It comes off the hook like anywhere;
+	# by hand it will not stir there, and the tug (scripts/cart_tug.gd) jerks it free.
+	var tugged := []
 	for up_on_it: bool in [false, true]:
 		await _make()
 		_bike.get("cfg")["cruiseSpeed"] = 1.2
@@ -676,23 +675,36 @@ func _run() -> void:
 		_cart.global_position.y = 0.12
 		_player.global_position = Vector3(middle.x, 0.14, middle.z) if up_on_it else Vector3(1.7, 0.02, _cart.handle_spot().z)
 		await _ticks(20)
-		var hung := _cart.global_transform
-		_bike.set("last_note", "")
 		_cart.call("_on_handle")
-		if _tow() == null or _cart.get("hitch") == null or String(_bike.get("last_note")) != stuck_text or _cart.global_transform != hung:
-			return _fail("19. askew over a corner, I at %.2f m: unhitched %s, the bike says '%s', the cart moved %s" % [_player.global_position.y, _tow() == null, _bike.get("last_note"), _cart.global_transform != hung])
-		if float((_cart.get("cfg") as Dictionary)["maxStepM"]) != float(_bike.get("cfg")["rollOverM"]):
-			return _fail("19. askew: the refusal left the cart its own step on the hook")
-		kept_on.append("I at %.2f m" % _player.global_position.y)
-	# Back in the saddle and on, it comes off further along as anywhere.
-	_player.global_position = _bike.global_position + Vector3(1.0, 0.05, 0.9)
-	await _ticks(10)
-	if not _bike.call("mount", _player) or not await _ride_cart_to(-12.0) or not _bike.call("dismount"):
-		return _fail("19. askew: could not ride on after the refusal (cart at z %.2f)" % _cart.global_position.z)
+		if _tow() != null or _player.get("cart") != _cart:
+			return _fail("19. askew over a corner, I at %.2f m: not unhitched into my hands: '%s'" % [_player.global_position.y, _bike.get("last_note")])
+		var stirred := maxf(await _push(KEY_W, 1.0), await _push(KEY_S, 1.0))
+		if stirred > 0.3 or not _cart.tug.offered:
+			return _fail("19. askew: by hand %.2f m (wedged: under 0.3), the tug offered: %s" % [stirred, _cart.tug.offered])
+		var said: String = _cart.last_note
+		_key(KEY_SPACE, true)
+		await _ticks(3)
+		_key(KEY_SPACE, false)
+		await _ticks(90)
+		var after := maxf(await _push(KEY_W, 1.0), await _push(KEY_S, 1.0))
+		if _cart.tug.tugs != 1 or after < 1.0:
+			return _fail("19. askew: '%s', Space: %d tugs, then %.2f m by hand (at least 1)" % [said, _cart.tug.tugs, after])
+		tugged.append("I at %.2f m: '%s', then %.2f m" % [0.12 if up_on_it else 0.0, said, after])
+	# Flat ground in a 1.2 m wide passage with a wall 1.6 m beyond the cart: it comes off the hook (a dry try used to refuse).
+	await _make()
+	if not await _ride_cart_to(-14.0) or not _bike.call("dismount"):
+		return _fail("19. passage: could not ride the pair on and get off")
 	await _ticks(20)
+	var axle: Vector3 = _cart.global_position - _cart.global_basis.z * float(_tow_cfg["unhitchBackM"])
+	var beyond := -_cart.global_basis.z
+	for side: float in [-1.0, 1.0]:
+		_box(Vector3(axle.x + side * 0.7, 1.0, axle.z), Vector3(0.2, 2.0, 3.4))
+	_box(Vector3(axle.x, 1.0, axle.z + signf(beyond.z) * 1.7), Vector3(1.6, 2.0, 0.2))
+	_player.global_position = Vector3(1.7, 0.02, axle.z)
+	await _ticks(10)
 	_cart.call("_on_handle")
 	if _tow() != null or _player.get("cart") != _cart:
-		return _fail("19. askew: ridden on, still not unhitched: '%s'" % _bike.get("last_note"))
+		return _fail("19. a 1.2 m passage, a wall 1.6 m beyond the cart: not unhitched: '%s'" % _bike.get("last_note"))
 	# On flat ground it comes off too, and by hand goes 1 m back, forth, left and right.
 	await _make()
 	if not await _ride_cart_to(-14.0):
@@ -714,7 +726,7 @@ func _run() -> void:
 		await _push(KEY_S, 1.0)
 	if ways.min() < 1.0:
 		return _fail("19. unhitched on flat ground: by hand forward %.2f, back %.2f, one side %.2f, the other %.2f m (each at least 1)" % ways)
-	print("19. OK: unhitched up on a pallet and rolled off it by hand: %s; askew over a corner the bike keeps it, '%s' (%s), and lets go further on; on flat ground by hand %.2f m forward, %.2f back, %.2f and %.2f to the sides" % (["; ".join(on_pallet), stuck_text, ", ".join(kept_on)] + ways))
+	print("19. OK: unhitched up on a pallet and rolled off it by hand: %s; askew over a corner it comes off and is tugged free (%s); comes off in a 1.2 m passage with a wall 1.6 m beyond; on flat ground by hand %.2f m forward, %.2f back, %.2f and %.2f to the sides" % (["; ".join(on_pallet), "; ".join(tugged)] + ways))
 
 	# 23. On a slope, with the one unhitching lower than the cart, it comes off the hook as on the flat.
 	var slopes := []

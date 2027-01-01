@@ -177,9 +177,6 @@
     "_dragSpeed": "m/s: backing up with the drawbar folded to its limit, the cart is pushed round sideways at the limit and the pair goes no faster than this (reverseSpeed is 0.8). Also while getting free.",
     "wideOffM": 0.5,
     "_wideOffM": "Metres the cart must roll without a swing before the wider search (wideAfterTicks) is switched off again.",
-    "handsMoveM": 1.0,
-    "handsTurnDeg": 45,
-    "_hands": "Unhitching is refused (text.stuckOff) only where the hands could not move the cart from there: not handsMoveM metres pushed, pulled, or turned on the spot by up to handsTurnDeg degrees and then either (#1234, scripts/bike_tow.gd tries it out with the cart's own rules).",
     "limitBackDeg": 0.5,
     "_limitBackDeg": "Dragged round at the fold limit (backing up, or while getting free), the drawbar is held this far inside the limit.",
     "pairM": 3.0,
@@ -200,8 +197,7 @@
       "hitch": "Podczep wózek",
       "unhitch": "Odczep wózek",
       "noRoom": "Za rowerem nie ma miejsca na wózek.",
-      "noRoomOff": "Nie ma jak odczepić: za wózkiem ciasno.",
-      "stuckOff": "Tu wózek utknie. Zjedź niżej."
+      "noRoomOff": "Nie ma jak odczepić: za wózkiem ciasno."
     }
   },
   "LAMP": {

@@ -16,6 +16,7 @@ const CartSound := preload("res://scripts/cart_sound.gd")
 const Throwing := preload("res://scripts/throwing.gd")
 const MenuKeys := preload("res://scripts/menu_keys.gd")
 const Descent := preload("res://scripts/cart_descent.gd")
+const Tug := preload("res://scripts/cart_tug.gd")
 
 const GROUP := "scrap_cart"
 const HANDLE_Z := 1.1       # where your feet are, behind the axle
@@ -65,6 +66,7 @@ var spot_override: Dictionary = {}  # "pos" / "yawDeg" instead of data/cart.json
 var _ground_left := 0.0     # metres until the ground is looked at again
 var _clear_m := 0.0         # metres rolled since the last blocked knock
 var _clank_left := 0.0
+var tug: RefCounted          # the way out when it is wedged (cart_tug.gd)
 
 static func placed(id: String) -> Node:
 	var cart: Node = load("res://scripts/scrap_cart.gd").new()
@@ -107,6 +109,7 @@ func _ready() -> void:
 	_load_view = Node3D.new()
 	_load_view.name = "Load"
 	add_child(_load_view)
+	tug = Tug.new(self)
 	sound = CartSound.new()
 	sound.name = "Sound"
 	add_child(sound)
@@ -324,6 +327,7 @@ func grab(player: Node3D) -> bool:
 	ground = ""  # moved here by hand: standing on a rail is not crossing it
 	_clear_m = float(_noise["rearmM"])
 	body.set("cart", self)
+	tug.call("start")
 	var throwing := body.get_node_or_null("Throwing")
 	if throwing != null:
 		throwing.call("cancel")
@@ -344,6 +348,7 @@ func release() -> void:
 	holder = 0
 	_let_go_frame = Engine.get_physics_frames()
 	_speed = 0.0
+	tug.call("rest")
 	if is_instance_valid(body):
 		body.set("cart", null)
 		body.velocity = Vector3.ZERO
@@ -381,8 +386,11 @@ func push_tick(body: CharacterBody3D, delta: float, speed_factor: float, gravity
 	_was_e = e
 	# Crouching is off while pushing, so either crouch key is free: held, it means "gently".
 	slow = Input.is_action_pressed("crouch_hold") or Input.is_action_pressed("crouch_toggle")
+	tug.call("pull", body, delta)  # Space on a wedged cart jerks it free (cart_tug.gd)
 	var before := global_position
-	var step := _advance(body, delta, Input.get_axis("move_back", "move_forward"), Input.get_axis("move_right", "move_left"), speed_factor)
+	var drive := Input.get_axis("move_back", "move_forward")
+	var turn_in := Input.get_axis("move_right", "move_left")
+	var step := _advance(body, delta, drive, turn_in, speed_factor)
 	var motion: Vector3 = step[0]
 	var stopped: bool = step[1]  # could not roll on: a wall, a step, a door frame
 	var speed_was: float = step[2]
@@ -398,10 +406,11 @@ func push_tick(body: CharacterBody3D, delta: float, speed_factor: float, gravity
 	if went > 0.001:
 		rolled.emit(went, load_kg())
 	_send_pose(delta)
+	tug.call("watch", body, delta, drive, turn_in)
 
 # One tick of the cart itself for this drive (+1 nose first) and turn (+1 left): as much of both as is free. Returns
 # [the walk the one who pushes has to make, whether it could not roll on, the speed it tried]. `dry`: only tried out,
-# for the bike before it lets the cart go (bike_tow.gd), which puts the cart back.
+# by the tug asking whether the hands could get away (cart_tug.gd), which puts the cart back.
 func _advance(body: CharacterBody3D, delta: float, drive: float, turn_in: float, speed_factor: float, dry := false) -> Array:
 	var rate := deg_to_rad(float(cfg["turnRateDeg"]))
 	var lead_max := deg_to_rad(float(cfg["maxTurnLeadDeg"]))
@@ -680,12 +689,12 @@ func _follow(e: Dictionary, pos: Vector3, yaw: float) -> void:
 	var went := Vector2(global_position.x - from.x, global_position.z - from.z).length()
 	_lag = global_transform.affine_inverse() * seen
 	slow = bool(e.get("slow", false))
-	if went > 2.0:
-		_close_up()
-		return
 	if bool(e.get("clank", false)):
 		_clank_news = true  # the host passes it on
 		sound.clank(load_share())
+	if went > 2.0:
+		_close_up()
+		return
 	if went > 0.001:
 		_ground_left -= went
 		if ground == "" or _ground_left <= 0.0:
