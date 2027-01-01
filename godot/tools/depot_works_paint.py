@@ -366,18 +366,21 @@ RUBBLE = 0.55        # metres of a pier bare from edge to edge: longer than this
 
 
 def rubble(at, x0, wide, skin, weak):
-    """Height of the top of the longest stretch of a pier's front that is bare from edge to edge, or None if it is shorter than RUBBLE.
+    """(top, limit). top = height of the top of the longest stretch of a pier's front that is bare from edge to edge, or None if it is
+    shorter than RUBBLE. limit = (heights, the `skin` to use there) so that never more than half the width is bare: also a short band from
+    edge to edge looks like a course of stones.
     Measured on a grid of its own, so that the front and both sides of a pier get the same answer. weak = as post() lays it, by place."""
     step = 0.01
     u, y = np.meshgrid(x0 + wide * (np.arange(24) + 0.5) / 24, np.arange(at.foot, at.top, step))
     P = np.stack([u, y, np.full(u.shape, at.look["piers"]["cast"])], -1)
-    full = (skinless(P, np.array([at.drift, 0.0, at.drift * 0.7]), weak(P)) > skin).mean(1) > 0.9
+    worn = skinless(P, np.array([at.drift, 0.0, at.drift * 0.7]), weak(P))
+    full = (worn > skin).mean(1) > 0.9
     run = best = end = 0
     for i, hit in enumerate(full):
         run = run + 1 if hit else 0
         if run > best:
             best, end = run, i
-    return y[end, 0] if best * step > RUBBLE else None
+    return y[end, 0] if best * step > RUBBLE else None, (y[:, 0], np.maximum(skin, np.median(worn, 1)))
 
 
 def pockets(c, e, x0, wide, r):
@@ -414,8 +417,10 @@ def post(c, box=None, x0=0.0, lo=None, hi=None, spots=(), **_):
         return out
     seams, cap = [over(c.P, k) for k in range(len(lines))], None
     wide = next(2 * h for m, h in at.look["piers"]["at"] if abs(abs(m - at.start) - h - x0) < 0.01)      # the sides are not told it
-    top = rubble(at, x0, wide, skin, weak)
-    if top is not None:                                            # hung from the pour line nearest to it, if there is one
+    top, limit = rubble(at, x0, wide, skin, weak)
+    if top is None:
+        skin = np.interp(y, *limit)
+    else:                                                          # hung from the pour line nearest to it, if there is one
         near = min(range(len(lines)), key=lambda k: abs(lines[k][0] - top), default=None)
         e = y - top if near is None else seams[near]
         cap = pockets(c, e, x0, wide, np.random.default_rng(int(round(x0 * 100)) + 11))
