@@ -38,8 +38,11 @@ static func _pitch(jitter: float) -> float:
 static func _default_jitter() -> float:
 	return float((GameData.load_data("sfx")["SFX"] as Dictionary)["pitchJitter"])
 
+static var last_played := ""
+
 # A flat (heard the same everywhere) one-shot. jitter < 0 = the default from sfx.json.
 static func play(sound: String, volume: float, jitter := -1.0) -> AudioStreamPlayer:
+	last_played = sound  # tests read which sound was asked for (#1255): headless plays nothing
 	if not available():
 		return null
 	var st := stream(sound)
