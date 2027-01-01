@@ -185,10 +185,10 @@ func _apply_riding() -> void:
 	var body := parts["body"] as Node3D
 	body.position = on_bike * (RidePose.HIP * Vector3(1.0, 1.0, 0.0)) - Vector3(0.0, HIP_Y, 0.0)
 	var upper := parts["upper"] as Node3D
-	upper.rotation.x = RidePose.TRUNK_LEAN
-	upper.rotation.y = _ride.steer * RidePose.SHOULDER_SHARE
+	# The shoulders twist about his own spine: turned about the plumb line, a bent back would tip sideways out over the bike's lean.
+	upper.basis = Basis(Vector3.RIGHT, RidePose.TRUNK_LEAN) * Basis(Vector3.UP, _ride.steer * RidePose.SHOULDER_SHARE)
 	_ride.pose(body.transform * upper.transform * _ride_torso.get_parent().transform)
-	(parts["head"] as Node3D).rotation = Vector3(0.10 - RidePose.TRUNK_LEAN, 0.0, 0.0)   # up and looking where he rides
+	(parts["head"] as Node3D).basis = upper.basis.inverse() * Basis.from_euler(Vector3(0.10, _ride.steer * RidePose.SHOULDER_SHARE, 0.0))   # up and looking where he rides
 
 # --- build ------------------------------------------------------------------------------------------
 
