@@ -9,7 +9,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const Acoustics := preload("res://scripts/acoustics.gd")
 
 # Flat sounds that happen in the world and so ring with the room (#968); the rest (UI, coins, stamp) stays dry.
-const ROOM_SOUNDS: Array[String] = ["step"]
+const ROOM_SOUNDS: Array[String] = ["step", "stepGravel", "stepMetal", "stepDirt"]
 
 static var _cache: Dictionary = {}
 
