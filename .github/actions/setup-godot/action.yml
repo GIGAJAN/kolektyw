@@ -1,0 +1,41 @@
+# Godot, its export templates and the imported project: the shared start of every job in godot.yml.
+# GODOT_VERSION and GODOT_TEMPLATES_DIR come from that workflow.
+name: Set up Godot
+description: Installs Godot with its export templates (cached) and imports the project
+runs:
+  using: composite
+  steps:
+    # Cache the downloaded editor and templates (~700 MB together) so reruns take seconds.
+    - name: Cache Godot
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/godot-bin
+          ~/.local/share/godot/export_templates
+        key: godot-${{ env.GODOT_VERSION }}-linux
+
+    - name: Download Godot and export templates
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        base="https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}"
+        mkdir -p ~/godot-bin ~/.local/share/godot/export_templates "$RUNNER_TEMP/dl"
+        curl -fsSL -o "$RUNNER_TEMP/dl/godot.zip" "$base/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
+        curl -fsSL -o "$RUNNER_TEMP/dl/templates.tpz" "$base/Godot_v${GODOT_VERSION}_export_templates.tpz"
+        unzip -q "$RUNNER_TEMP/dl/godot.zip" -d ~/godot-bin
+        unzip -q "$RUNNER_TEMP/dl/templates.tpz" -d "$RUNNER_TEMP/dl/tpl"
+        mv "$RUNNER_TEMP/dl/tpl/templates" ~/.local/share/godot/export_templates/${GODOT_TEMPLATES_DIR}
+
+    - name: Prepare Godot
+      shell: bash
+      run: |
+        chmod +x ~/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64
+        ln -sf ~/godot-bin/Godot_v${GODOT_VERSION}_linux.x86_64 ~/godot-bin/godot
+        echo "$HOME/godot-bin" >> "$GITHUB_PATH"
+
+    # The first import builds the .godot cache. It may exit non-zero on harmless warnings,
+    # so the real checks are the smoke test and the export below.
+    - name: Import project
+      shell: bash
+      run: godot --headless --path godot --import || true

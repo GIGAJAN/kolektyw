@@ -74,6 +74,7 @@ func _run() -> void:
 	_gs = root.get_node("GameState")
 	root.get_node("Places").set("autostart", false)
 	_gs.reset_state()
+	(_gs.state["tools"] as Array).append("angle_grinder")  # two of the finds are thick cable (#1211)
 	await _visit()
 	var data: Array = GameData.load_data("pgr/loot")["kolkhoz"]
 	var spots := _spots()

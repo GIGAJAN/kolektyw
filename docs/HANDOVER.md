@@ -109,6 +109,12 @@ emptied the bar (#986). Add up `delta` instead (#991). The same went for a guard
 
 **Take pictures only in Forward+ too.** The whole road of #1189 was painted and judged on pictures from the OpenGL fallback; there lamps are brighter, haze thinner and the glow of the town is missing, so in the game the wood was a grey-black haze. In the cloud `VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json` gives Forward+ in software; `python godot/tools/quiet.py` sets it by itself when that file is there and no driver was chosen (`QUIET_NO_LAVAPIPE=1` stops it). Read the renderer in Godot's first line before you believe a picture.
 
+**A body moved by script is not where physics thinks it is until the next tick.** A friend's guest took the scrap cart off the bike's hook and asked the host for the handle: in that round trip his own player was shoved by the cart's old place into the bike, and the grab said "no room". A collision exception until the host answers (`cart_room.gd` `hold_off`; `net_bike_cart_test.gd` part c).
+
+**"Offline" does not yet mean "mine again".** A guest's own save got the host's scrap cart, load included: the room closed, `net_state` restored the guest's state at once, but the cart still stood where the room had it, and its next write (a physics tick, or `release()` in `_leave_room`) took `_link() == null` for "my own cart" and saved it. What a guest borrows from a room needs its own flag, set on joining and cleared only after his own has been put back (`cart_room.gd` `borrowed`; `net_cart_leave_test.gd` part 1).
+
+**A test that walks the player round depot 6 must switch the guards off**, unless it is about them. They draw new places every run, so the test fails only now and then: a guard hears the runner and cuffs them (held still, then sent off the other way), or the runner lands on his dog's back (0.6 m). Right after `add_child`: `_map.guards.process_mode = Node.PROCESS_MODE_DISABLED` (`depot6_walks_test.gd`); `roll_places = false` alone only keeps them on their own rounds.
+
 ## Decisions about the guard, as built
 
 The four questions that were open in `docs/NPC_RAILWAY_GUARD.md` were settled by the code:

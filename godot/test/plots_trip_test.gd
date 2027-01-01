@@ -34,6 +34,13 @@ func _wait_scene(title: String) -> bool:
 			return true
 	return false
 
+func _press(code: Key, pressed: bool) -> void:
+	var ev := InputEventKey.new()
+	ev.physical_keycode = code
+	ev.keycode = code
+	ev.pressed = pressed
+	Input.parse_input_event(ev)
+
 func _abs_minutes() -> float:
 	return NightGate.abs_now(_gs)
 
@@ -112,5 +119,14 @@ func _run() -> void:
 				"E at the bike did not sit me on it, or it left the plots, at " + when)
 		_check(_gs.state["bag"] == ["extension_cord", "extension_cord"], "the bag changed getting on the bike: %s" % [_gs.state["bag"]])
 		_check(JSON.stringify(_gs.state["picked"]) == picked, "'picked' changed")
+		# As it stands by the gate the bike points up the path, not at the watchman's hut: W alone takes it away.
+		var from := player.global_position
+		_press(KEY_W, true)
+		for i in 240:
+			await physics_frame
+		_press(KEY_W, false)
+		var went := Vector2(player.global_position.x - from.x, player.global_position.z - from.z).length()
+		var walls := int((ride.get("ground") as RefCounted).get("wall_ticks"))
+		_check(went >= 8.0 and walls == 0, "from the gate W for 4 s: %.2f m (at least 8), %d ticks against something, at %s" % [went, walls, when])
 	print("PLOTS_TRIP %s" % ("OK" if _bad == 0 else "FAIL"))
 	quit(0 if _bad == 0 else 1)

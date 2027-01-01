@@ -4,6 +4,7 @@
   python godot/test/run_tests.py              all of them, 4 at a time
   python godot/test/run_tests.py stove depot6 only the tests whose line contains one of these words
   python godot/test/run_tests.py --jobs 1     one after another (to rule out a clash between tests)
+  python godot/test/run_tests.py --part 2/4   the second of four equal parts (GitHub runs each on its own machine)
 
 Why: the `godot` check ran 90 tests one after another on a 4-core machine (about 10 of its 13 minutes).
 Each test here gets its own empty save folder (user://), so tests cannot read each other's save
@@ -55,6 +56,15 @@ def read_list(path: str) -> list[dict]:
     return tests
 
 
+def take_part(tests: list[dict], part: str) -> list[dict]:
+    """Part "2/4": every fourth test, starting with the second. Dealt out in turn because the slow tests stand
+    together at the top of the list; the `alone` ones are dealt last, so they spread over the parts too."""
+    m = re.fullmatch(r"(\d+)/(\d+)", part)
+    if not m or not 1 <= int(m.group(1)) <= int(m.group(2)):
+        sys.exit("run_tests.py: --part is not like 2/4: %s" % part)
+    return sorted(tests, key=lambda t: t["alone"])[int(m.group(1)) - 1::int(m.group(2))]
+
+
 def run_one(t: dict, godot: str, logs: str, locks: dict) -> None:
     home = tempfile.mkdtemp(prefix="zlomiarz_test_")
     env = dict(os.environ)
@@ -93,6 +103,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("only", nargs="*", help="run only tests whose line contains one of these words")
     ap.add_argument("--jobs", type=int, default=min(4, os.cpu_count() or 1))
+    ap.add_argument("--part", default="1/1", help="run only this part of the tests, e.g. 2/4")
     ap.add_argument("--godot", default="")
     ap.add_argument("--list", default=os.path.join(HERE, "ci_tests.txt"))
     ap.add_argument("--logs", default="", help="folder for the logs (default: a temporary one)")
@@ -100,6 +111,9 @@ def main() -> int:
     tests = [t for t in read_list(a.list) if not a.only or any(w in t["args"] for w in a.only)]
     if not tests:
         sys.exit("run_tests.py: no test matches %s" % a.only)
+    tests = take_part(tests, a.part)
+    if not tests:
+        sys.exit("run_tests.py: no test in part %s" % a.part)
     logs = a.logs or tempfile.mkdtemp(prefix="zlomiarz_logs_")
     os.makedirs(logs, exist_ok=True)
     godot = find_godot(a.godot)

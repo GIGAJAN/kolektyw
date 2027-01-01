@@ -7,6 +7,7 @@ extends Node3D
 const GameData := preload("res://scripts/game_data.gd")
 const InteractableScript := preload("res://scripts/interactable.gd")
 const ScrapCart := preload("res://scripts/scrap_cart.gd")
+const ThickCable := preload("res://scripts/thick_cable.gd")
 
 # Sheath colour, radius and cut-end metal per item (cableRuns.js STYLE).
 const STYLE := {
@@ -30,6 +31,7 @@ var length := 0.0    # 0: runLength of the item
 var snapped := false  # true once the spot found a wall
 var normal := Vector3(0, 0, 1)
 var tear_seconds := 0.0
+var net_loot: Node = null  # tests only, as in pickup_item.gd
 var wall_boxes: Array = []  # [[centre, size], ...] to snap to instead of the baked places/<id>.place.json (depot 6 builds its colliders at runtime)
 var _height := 0.0   # where the run actually hangs
 
@@ -73,6 +75,7 @@ func _ready() -> void:
 	it.add_box(Vector3(L, 0.5, 0.3), Vector3(0, h - 0.1, 0.12))
 	add_child(it)
 	it.used.connect(_on_used)
+	ThickCable.watch(it, item_id, false)  # no grinder: says so instead (#1211)
 	var loot := NetLoot.shared(self)
 	if loot != null:
 		loot.register(self)
@@ -86,6 +89,9 @@ func _tell_watch() -> void:
 			float(GameData.load_data("items")["ITEMS"][item_id]["weightKg"]))
 
 func _on_used() -> void:
+	if ThickCable.blocks(self, item_id, false):  # before ask(): the host is not bothered
+		ThickCable.refuse(self)
+		return
 	var loot := NetLoot.shared(self)  # in a joint raid the host decides who gets it (net_loot.gd)
 	if loot != null and loot.ask(self):
 		return
@@ -101,6 +107,7 @@ func net_take() -> bool:
 	if on_cart or gs.bag_add(item_id):  # no room in either: refused, the cable stays
 		gs.mark_picked(place_id, spot_id)
 		_tell_watch()
+		ThickCable.cut(self, item_id, false, _height)
 		queue_free()
 		return true
 	return false

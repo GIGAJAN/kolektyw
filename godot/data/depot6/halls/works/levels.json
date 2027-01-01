@@ -17,10 +17,7 @@
     {"id": "eleG2", "label": "podest wciągnika, zachód", "rect": {"x0": -2.65, "x1": -1.4, "z0": 79.75, "z1": 84.2}, "h": 12.5, "surface": "metal", "rails": ["x1", "z0", "z1"], "railGaps": [{"x0": -1.5, "x1": -1.3, "z0": 79.9, "z1": 80.7}, {"x0": -2.5, "x1": -1.5, "z0": 84.1, "z1": 84.3}], "posts": false, "girder": {"t": 0.06, "down": 0.32}},
     {"id": "eleB2", "label": "kładka przy wciągniku, poręcz z jednej strony", "rect": {"x0": -1.4, "x1": 4.6, "z0": 79.9, "z1": 80.7}, "h": 12.5, "surface": "metal", "rails": ["z0"], "railGaps": [{"x0": 1.0, "x1": 2.4, "z0": 79.8, "z1": 80.0}], "posts": false, "girder": {"t": 0.06, "down": 0.32}},
     {"id": "eleG1", "label": "podest wciągnika, wschód", "rect": {"x0": 4.6, "x1": 7.65, "z0": 79.8, "z1": 80.8}, "h": 12.5, "surface": "metal", "rails": ["z0", "z1"], "posts": false, "girder": {"t": 0.06, "down": 0.32}},
-    {"id": "wozP1", "label": "pomost pod wywietrznikami, południe", "rect": {"x0": 1.6, "x1": 2.8, "z0": 29.7, "z1": 40.2}, "h": 5.6, "surface": "metal", "rails": ["x0", "x1", "z0"], "railGaps": [{"x0": 2.7, "x1": 2.9, "z0": 35.6, "z1": 37.0}], "girder": {"t": 0.06, "down": 0.32}, "postsAt": [29.9, 33.2, 39.9]},
-    {"id": "wozP2", "label": "pomost pod wywietrznikami, północ", "rect": {"x0": 1.6, "x1": 2.8, "z0": 46.2, "z1": 58.4}, "h": 5.6, "surface": "metal", "rails": ["x0", "x1", "z1"], "railGaps": [{"x0": 2.7, "x1": 2.9, "z0": 50.6, "z1": 51.4}, {"x0": 1.5, "x1": 1.7, "z0": 53.6, "z1": 55.0}], "girder": {"t": 0.06, "down": 0.32}, "postsAt": [46.4, 50.9, 54.6, 58.2]},
-    {"id": "wozB1", "label": "kładka do wciągnika, poręcz z jednej strony", "rect": {"x0": 2.8, "x1": 5.4, "z0": 50.6, "z1": 51.4}, "h": 5.6, "surface": "metal", "rails": ["z0"], "posts": false, "girder": {"t": 0.06, "down": 0.32}},
-    {"id": "wozK", "label": "podest wciągnika na słupach", "rect": {"x0": 5.4, "x1": 7.0, "z0": 50.1, "z1": 51.9}, "h": 5.6, "surface": "metal", "rails": ["z0", "z1", "x0", "x1"], "railGaps": [{"x0": 5.3, "x1": 5.5, "z0": 50.6, "z1": 51.4}], "girder": {"t": 0.06, "down": 0.32}, "postsAt": [50.2, 51.8]}
+    {"id": "wozSuw", "label": "pomost suwnicy", "rect": {"x0": -2.3, "x1": 6.8, "z0": 44.4, "z1": 45.6}, "h": 5.6, "surface": "metal", "rails": ["z0", "z1", "x0", "x1"], "railGaps": [{"x0": -2.4, "x1": -2.2, "z0": 44.6, "z1": 45.4}, {"x0": 6.7, "x1": 6.9, "z0": 44.6, "z1": 45.4}], "posts": false, "girder": {"t": 0.06, "down": 0.32}}
   ],
   "LADDERS": [
     {"id": "drKot0", "rect": {"x0": -7.05, "x1": -6.45, "z0": 93.7, "z1": 94.3}, "to": 3.1, "exit": [-5.6, 3.1, 94.0], "face": [1, 0]},
@@ -31,7 +28,7 @@
     {"id": "drEle0", "rect": {"x0": 1.0, "x1": 1.6, "z0": 86.2, "z1": 86.8}, "to": 3.1, "exit": [0.1, 3.1, 86.5], "face": [-1, 0]},
     {"id": "drEleW", "rect": {"x0": -2.3, "x1": -1.7, "z0": 81.1, "z1": 81.7}, "to": 8, "from": 3.1},
     {"id": "drEleG", "rect": {"x0": -2.3, "x1": -1.7, "z0": 84.45, "z1": 85.05}, "to": 12.5, "from": 8, "exit": [-2.0, 12.5, 83.7], "face": [-1, 0]},
-    {"id": "drWozS", "rect": {"x0": 3.1, "x1": 3.7, "z0": 31.3, "z1": 31.9}, "to": 5.6},
-    {"id": "drWozN", "rect": {"x0": 1.9, "x1": 2.5, "z0": 58.7, "z1": 59.3}, "to": 5.6}
+    {"id": "drSuwW", "rect": {"x0": -2.94, "x1": -2.34, "z0": 44.7, "z1": 45.3}, "to": 5.6},
+    {"id": "drSuwE", "rect": {"x0": 6.84, "x1": 7.44, "z0": 44.7, "z1": 45.3}, "to": 5.6}
   ]
 }
