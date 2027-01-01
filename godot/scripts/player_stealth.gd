@@ -25,6 +25,7 @@ var light := 0.0          # 0..1: the light on your spot (your own torch counted
 var ambient := 0.0        # 0..1: the same without your own torch
 var beam := 0.0           # 0..1: how bright a light is on you (the eye's pupil shrinks); not a guard's beam yet
 var stance := "stand"     # "stand" / "crouch"
+var prone := false        # lying (#1243): stance stays "crouch" for those who ask (guards, dog, eye, the net); your noise and visibility use "prone"
 var move := "still"       # "still" / "walk" / "run" / "slide" / "ladder" / "ledge" (what the noise is based on)
 var surface := "concrete"
 var torch_on := false
@@ -108,6 +109,8 @@ func _update(st: Dictionary) -> void:
 	var speed_frac := float(st["speed"]) / maxf(0.01, float(st["run_speed"]))
 	torch_on = bool(st["torch"])
 	stance = "crouch" if bool(st["crouched"]) else "stand"
+	prone = bool(st.get("prone", false))
+	var pose := "prone" if prone else stance
 	if bool(st["ledge"]):
 		move = "ledge"
 	elif bool(st["climbing"]):
@@ -120,23 +123,25 @@ func _update(st: Dictionary) -> void:
 	else:
 		move = Sense.move_kind(speed_frac)
 	# Hurt legs (#763) make what your feet do louder (steps, a landing), not your breath or what your hands drop or tear.
-	var feet := Sense.noise(stance, move, surface, {"landing": _land_left > 0.0, "pace": _pace(float(st["speed"]))})
+	var feet := Sense.noise(pose, move, surface, {"landing": _land_left > 0.0, "pace": _pace(float(st["speed"]))})
 	if move != "ladder" and move != "ledge":
 		feet *= float(st.get("limp", 1.0))
-	var rest := Sense.noise(stance, "still", surface, {"panting": float(st["panting"]), "bump": _bump})
+	var rest := Sense.noise(pose, "still", surface, {"panting": float(st["panting"]), "bump": _bump})
 	noise = maxf(clampf(maxf(feet, rest), 0.0, 1.0), _cart)
 	var l_cfg: Dictionary = GameData.load_data("stealth")["LIGHT"]
 	var sky := {"moon": moon * float(l_cfg["moonPatch"])}
 	ambient = Sense.light_level(false, _lamps, sky)
 	beam = clampf(ambient / float(l_cfg["beam"]), 0.0, 1.0)
 	light = Sense.light_level(torch_on, _lamps, sky)
-	visibility = Sense.visibility(light, stance, speed_frac, {"torch_on": torch_on}) * cover
+	visibility = Sense.visibility(light, pose, speed_frac, {"torch_on": torch_on}) * cover
 
 # How fast you really go, as a share of the full pace of what you are doing on the legs you have (#931): pushing the cart or
 # starting to walk is below it. Hurt legs (or a dog holding you) lower the full pace too, so a limp stays as loud as #763 made it.
 func _pace(speed: float) -> float:
 	var p: Dictionary = GameData.load_data("player")["PLAYER"]
 	var full := float(p["crouchSpeed"] if stance == "crouch" else (p["runSpeed"] if move == "run" else p["walkSpeed"]))
+	if prone:
+		full = float(p["proneSpeed"])
 	var health: Node = _player.get("health")
 	if health != null:
 		full *= float(health.call("speed_factor"))
