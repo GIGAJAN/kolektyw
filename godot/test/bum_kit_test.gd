@@ -75,16 +75,24 @@ func _hem() -> void:
 	_check(holes == 0, "%d holes in the hem where his hands hang" % holes)
 
 # The same from every side: from points all over the skin of his hands a line goes to the eye of somebody behind him or before him,
-# up to 60 degrees to either side, level with the hem (lower than anybody's eyes are when he crouches) or above it, while he stands and at four moments of the swing of his arms. It may reach the eye past the
+# up to 60 degrees to either side, level with the hem (lower than anybody's eyes are when he crouches) or above it, while he stands and at four moments of the swing of his arms,
+# and the same, up to 45 degrees to either side, while he crouches and at four moments of a walk in a crouch. It may reach the eye past the
 # coat, but not through a gap in the hem: behind a gap there must be cloth. Faces turned away from the eye are not drawn, so they hide nothing.
 func _hem_slanted() -> void:
 	var man := BumFigure.create(Palette.BRICK, 7919)
 	root.add_child(man)
 	man.set_process(false)
 	var holes: Image = (load(Coat.CLOTH) as Texture2D).get_image()
+	for crouched: bool in [false, true]:
+		_hem_lines(man, holes, crouched)
+	man.queue_free()
+
+func _hem_lines(man: BumFigure, holes: Image, crouched: bool) -> void:
 	var lines := 0
 	var gaps := 0
 	var seen := 0
+	var widest := 45 if crouched else 60
+	man.set_crouched(crouched)
 	for moment in 5:
 		man.set_speed(0.0 if moment == 0 else 4.0)
 		man.snap()
@@ -92,6 +100,7 @@ func _hem_slanted() -> void:
 		man.call("_apply")
 		var cloth := []    # every triangle near the hem: [a, b, c, normal, their places on the picture or null]
 		var skin := []
+		var up_of_coat := (man.parts["upper"] as Node3D).global_basis.y   # he bends in a crouch and the coat with him
 		for mi: MeshInstance3D in man.find_children("*", "MeshInstance3D", true, false):
 			var at := man.global_transform.affine_inverse() * mi.global_transform
 			var a := mi.mesh.surface_get_arrays(0)
@@ -109,12 +118,12 @@ func _hem_slanted() -> void:
 						skin.append([p, n])
 				elif minf(minf(t[0].y, t[1].y), t[2].y) < 1.15:
 					var uv: PackedVector2Array = a[Mesh.ARRAY_TEX_UV]
-					var on_body := coat and uv[i].y * Coat.SIZE < Coat.BODY.end.y and absf(n.y) < 0.7
+					var on_body := coat and uv[i].y * Coat.SIZE < Coat.BODY.end.y and absf((man.global_basis * n).dot(up_of_coat)) < 0.7
 					cloth.append([t[0], t[1], t[2], n, [uv[i], uv[i + 1], uv[i + 2]] if on_body else null])
 		var frayed := cloth.filter(func(t: Array) -> bool: return t[4] != null)
 		var whole := cloth.filter(func(t: Array) -> bool: return t[4] == null)
 		for way in 2:
-			for turn in range(-60, 61, 10):
+			for turn in range(-widest, widest + 1, 15 if crouched else 10):
 				for up: float in [0.0, 12.0, 25.0, 40.0]:
 					var eye := Vector3.BACK.rotated(Vector3.RIGHT, deg_to_rad(-up)).rotated(Vector3.UP, deg_to_rad(turn) + way * PI)
 					for q: Array in skin:
@@ -137,9 +146,8 @@ func _hem_slanted() -> void:
 						gaps += 1
 						if not whole.any(func(t: Array) -> bool: return _through(q[0], eye, t) != Vector3.INF):
 							seen += 1
-	man.queue_free()
-	print("the torn hem: %d lines from the skin of his hands to an eye, %d cross a gap, %d of them see the skin" % [lines, gaps, seen])
-	_check(gaps > 50 and seen == 0, "the skin of his hands is seen through the torn hem on %d of %d lines" % [seen, gaps])
+	print("the torn hem, %s: %d lines from the skin of his hands to an eye, %d cross a gap, %d of them see the skin" % ["crouched" if crouched else "upright", lines, gaps, seen])
+	_check(gaps > 50 and seen == 0, "%s, the skin of his hands is seen through the torn hem on %d of %d lines" % ["crouched" if crouched else "upright", seen, gaps])
 
 # Where a line from `from` to an eye that way crosses a triangle turned towards the eye: its three shares, or INF.
 func _through(from: Vector3, eye: Vector3, t: Array) -> Vector3:

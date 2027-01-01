@@ -256,7 +256,7 @@ func _shape_shots(scene: Node, rider: Node3D, fill: Light3D, lights: Array, jack
 		await _look_from(boots + Vector3.UP * 0.35, far.call(Vector3(1.7, 0.1, 0.0)), to + "legs_side.png")      # the side without the plastic bag
 		man.set_speed(1.8)   # mid-step: a knee bent
 		man.set("_phase", 2.6)
-		man.call("_apply")
+		man.snap()
 		await _look_from(boots + Vector3.UP * 0.35, far.call(Vector3(1.6, 0.1, 0.6)), to + "legs_step.png")
 		man.set_speed(0.0)
 		man.set_crouched(true)
@@ -401,12 +401,21 @@ func _foot_polish(scene: Node, rider: Node3D, jackets: Array, far: Callable) -> 
 	man.set_speed(4.0)   # the walk of player.json
 	for i in 4:
 		man.set("_phase", i * PI / 2.0)
-		man.call("_apply")
+		man.snap()
 		await _view("walk_%d" % i, spot + Vector3.UP * 0.75, far.call(Vector3(1.9, 0.0, 0.5)))
+	for speed: float in [1.8, 4.0]:      # both steps from the side, the camera still: how much his head goes up and down
+		man.set_speed(speed)
+		for i in 8:
+			man.set("_phase", i * PI / 4.0)
+			man.snap()
+			await _view("bob_%d_%d" % [roundi(speed * 10.0), i], spot + Vector3.UP * 0.95, far.call(Vector3(2.9, 0.0, 0.0)))
 	man.set_speed(0.0)
 	man.set_crouched(true)
 	man.snap()
 	await _view("crouch", spot + Vector3.UP * 0.6, far.call(Vector3(-1.9, 0.3, 1.2)))
+	for side: float in [-30.0, 0.0, 30.0]:      # from behind, as somebody standing and somebody crouching there sees him
+		for up: Array in [["stood", 0.75], ["low", 0.05]]:
+			await _view("rump_%s_%d" % [up[0], roundi(side)], spot + Vector3.UP * 0.6, far.call(Vector3(sin(deg_to_rad(side)) * 1.5, up[1], -cos(deg_to_rad(side)) * 1.5)))
 	man.set_crouched(false)
 	man.snap()
 	# Across a slope of 8 degrees, steeper than any ground of the allotments (their paths and beds are level): his feet stay level

@@ -333,7 +333,7 @@ func _jacket(trunk: Node3D, col: Color, rng: RandomNumberGenerator) -> void:
 	for i in 4:
 		var x := -0.24 + i * 0.16 + rng.randf_range(-0.03, 0.03)
 		var len_ := rng.randf_range(0.05, 0.14)
-		var strip := G.at(G.box(0.10, len_, 0.04, dark if i % 2 == 0 else col), x, 0.73 - len_ / 2.0, 0.20 + rng.randf_range(-0.02, 0.03))
+		var strip := G.at(_rag(Vector3(0.10, len_, 0.04), dark if i % 2 == 0 else col), x, 0.73 - len_ / 2.0, 0.20 + rng.randf_range(-0.02, 0.03))
 		strip.rotation.z = rng.randf_range(-0.12, 0.12)
 		trunk.add_child(Coat.dress(strip, Coat.strip(0.73 - len_)))
 	# Pockets sag, one more than the other.
@@ -355,32 +355,33 @@ func _jacket(trunk: Node3D, col: Color, rng: RandomNumberGenerator) -> void:
 	tail.rotation.z = 0.12
 	trunk.add_child(Kit.box(tail, Kit.SCARF_TAIL, Kit.RAG, Kit.RAG))
 
-# What is seen under the skirt and through the gaps of its torn hem: its dark inside. A cloth hangs on each side between his leg and
-# his hand, the insides of the front and the back are there too, all turned inwards, so a gap itself stays open.
+# A torn strip: its frayed end is only in front. Its sides and back stop where the tears begin and it has no underside, which hung in
+# the air as a black bar under the torn end, seen from behind when he crouches.
+func _rag(size: Vector3, col: Color) -> MeshInstance3D:
+	const TEARS := 0.085
+	var h := size / 2.0
+	var pts := []
+	for y: float in [-h.y, minf(h.y, TEARS - h.y), h.y]:
+		for q: Vector2 in [Vector2(-h.x, h.z), Vector2(h.x, h.z), Vector2(h.x, -h.z), Vector2(-h.x, -h.z)]:
+			pts.append(Vector3(q.x, y, q.y))
+	return G.tri_mesh(pts, [0, 1, 8, 1, 9, 8,  5, 6, 9, 6, 10, 9,  6, 7, 10, 7, 11, 10,  7, 4, 11, 4, 8, 11,  8, 9, 11, 9, 10, 11], col)
+
+# What is seen under the skirt and through the gaps of its torn hem: one dark cloth, right behind the hem all the way round and closed
+# underneath, a little hollow. It hangs on the coat, so it goes with the hem when he crouches, and nothing is seen past it.
 func _lining(trunk: Node3D, col: Color) -> void:
-	const TOP := 0.785      # just under the coat's body
-	const SIDE := 0.232     # his thigh ends at 0.22, his hand begins at 0.245
-	const WIDE := Vector2(0.235, 0.327)     # the skirt has its corners cut off: half its flat front, half of all
-	const DEEP := Vector2(0.104, 0.207)
-	var pts := [Vector3.UP * TOP]
+	const HEM := 0.726      # a hair under the lower edge of the skirt
+	const TOP := 0.80       # over the highest tear
+	const HOLLOW := 0.775
+	const HALF := Vector2(0.326, 0.206)     # 4 mm inside the skirt
+	var pts := [Vector3.UP * HOLLOW]
 	var tris := []
 	for i in 8:
-		pts.append(Vector3(Kit.RIM[i].x * 0.327, TOP, Kit.RIM[i].y * DEEP.y))
-		tris.append_array([0, (i + 1) % 8 + 1, i + 1])
-	# from, to, its lower edge in even steps: uneven, like any old lining
-	for q: Array in [[Vector3(-WIDE.x, 0, DEEP.y), Vector3(WIDE.x, 0, DEEP.y), [0.752, 0.744, 0.755]], [Vector3(WIDE.x, 0, -DEEP.y), Vector3(-WIDE.x, 0, -DEEP.y), [0.746, 0.757, 0.749]],
-			[Vector3(SIDE, 0, DEEP.y), Vector3(SIDE, 0, -DEEP.y), [0.712, 0.700, 0.708, 0.698, 0.710]], [Vector3(-SIDE, 0, -DEEP.y), Vector3(-SIDE, 0, DEEP.y), [0.709, 0.702, 0.696, 0.708, 0.712]],
-			# ...and it hangs out a little before and behind his fingers
-			[Vector3(WIDE.y, 0, DEEP.x), Vector3(SIDE, 0, DEEP.y), [0.722, 0.702, 0.709, 0.700, 0.712]], [Vector3(-SIDE, 0, DEEP.y), Vector3(-WIDE.y, 0, DEEP.x), [0.709, 0.698, 0.711, 0.703, 0.724]],
-			[Vector3(SIDE, 0, -DEEP.y), Vector3(WIDE.y, 0, -DEEP.x), [0.710, 0.699, 0.706, 0.712, 0.720]], [Vector3(-WIDE.y, 0, -DEEP.x), Vector3(-SIDE, 0, -DEEP.y), [0.725, 0.708, 0.697, 0.710, 0.712]]]:
-		var low: Array = q[2]
-		for k in low.size():
-			var at: Vector3 = (q[0] as Vector3).lerp(q[1], float(k) / (low.size() - 1))
-			pts.append_array([at + Vector3.UP * float(low[k]), at + Vector3.UP * TOP])
-			if k > 0:
-				var i := pts.size() - 4
-				tris.append_array([i, i + 1, i + 2, i + 2, i + 1, i + 3])
-	trunk.add_child(Coat.dress(G.tri_mesh(pts, tris, col.darkened(0.5)), Coat.inside()))
+		var rim := Vector3(Kit.RIM[i].x * HALF.x, 0.0, Kit.RIM[i].y * HALF.y)
+		pts.append_array([rim + Vector3.UP * HEM, rim + Vector3.UP * TOP])
+		var a := 1 + i * 2
+		var b := 1 + (i + 1) % 8 * 2
+		tris.append_array([0, b, a, a, b, a + 1, a + 1, b, b + 1])
+	trunk.add_child(Coat.dress(G.tri_mesh(pts, tris, col.darkened(0.7)), Coat.inside()))
 
 # A raffia sack on his back (always) with a bottle neck out of it (sometimes), held by two worn straps.
 func _sack(trunk: Node3D, rng: RandomNumberGenerator) -> void:
