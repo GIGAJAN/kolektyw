@@ -13,9 +13,9 @@ const DEPTH := 0.24
 const BAY := Vector2(0.446, 0.706)
 const BOARD := 0.115  # how deep the nail board stands
 # Two nails under each tool in the bays, right where it rests (they follow "at" and "pose" in shop_kiosk.json): hacksaw by its
-# bow, pliers, wrench; gloves, crowbar. The board between the gloves and the crowbar is free for the voltage tester (#1288).
+# bow, pliers, wrench; gloves, voltage tester (#1288), crowbar.
 const NAILS: Array[Vector2] = [Vector2(-0.636, 0.469), Vector2(-0.57, 0.479), Vector2(-0.643, 0.277), Vector2(-0.532, 0.26), Vector2(-0.606, 0.091), Vector2(-0.541, 0.115),
-	Vector2(0.55, 0.372), Vector2(0.62, 0.356), Vector2(0.56, 0.07), Vector2(0.65, 0.087)]
+	Vector2(0.55, 0.372), Vector2(0.62, 0.356), Vector2(0.555, 0.217), Vector2(0.65, 0.215), Vector2(0.56, 0.07), Vector2(0.65, 0.087)]
 const BACK := Rect2(-0.744, -0.065, 1.488, 0.615)  # what the picture "back" covers: both boards and the inside between them
 
 func _init() -> void:
