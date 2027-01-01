@@ -88,6 +88,7 @@ func _skinned() -> void:
 			var longer: bool = (b["walls"] as Array).any(func(q: Dictionary) -> bool: return q["side"] == w["side"] and q["a"][1] - q["a"][0] > w["a"][1] - w["a"][0])
 			if (w["side"] in sides and not longer) or "%s%d" % [w["side"], int(w["c"])] in sides:
 				_skinned_wall(b, w)
+	_annex()
 	for b: Dictionary in Depot6Works.data()["BUILDINGS"]:
 		if b["id"] in ["kotlarnia", "elektrownia", "nastElek"]:
 			_check((looks.get(b["id"], {}).get("walls", {}) as Dictionary).size() == (b["walls"] as Array).size(), "%s wants all its outer walls baked" % b["id"])
@@ -221,6 +222,9 @@ func _under_arch(b: Dictionary, w: Dictionary, set_name: String) -> void:
 		return
 	var q: Array = roof[0]["rect"]
 	var t := float(Depot6Works.data()["roofT"])
+	if (look["walls"][w["side"]] as Dictionary).get("arch", false):
+		_up_to_arch(b, w, set_name, q, roof[0], t)
+		return
 	var step := (float(q[1]) - float(q[0])) / Depot6WorksRoofs.ARCH_N
 	var n := 0
 	var bad := 0
@@ -236,6 +240,59 @@ func _under_arch(b: Dictionary, w: Dictionary, set_name: String) -> void:
 		bad += int(v.y < under + 0.01 or v.y > under + t - 0.05)
 	print("%s %s: the beam under the arch goes %.3f m into the roof, %d points" % [b["id"], w["side"], near, n])
 	_check(n > 10 and bad == 0, "%s %s: %d of %d points of the beam under the arch miss the roof" % [b["id"], w["side"], bad, n])
+
+# An end wall that goes up into the arched roof (look "arch"): every 10 cm its one brick face is found from under the old top of the wall up
+# into the roof's slab, in the wall's own plane, and nothing of it comes out of the roof's top. Behind it only the inner strip is drawn.
+func _up_to_arch(b: Dictionary, w: Dictionary, set_name: String, q: Array, roof: Dictionary, t: float) -> void:
+	var line: Array[Vector2] = []
+	for i in Depot6WorksRoofs.ARCH_N + 1:
+		var x := lerpf(q[0], q[1], float(i) / Depot6WorksRoofs.ARCH_N)
+		line.append(Vector2(x, Depot6WorksRoofs.arch_y(x, q[0], q[1], roof["y"], float(roof["top"]) - t)))
+	var step := line[1].x - line[0].x
+	var under := func(x: float) -> float:
+		var i := clampi(floori((x - line[0].x) / step), 0, Depot6WorksRoofs.ARCH_N - 1)
+		return lerpf(line[i].y, line[i + 1].y, (x - line[i].x) / step)
+	var pts := _points(set_name, true)
+	var out := 1.0 if w["side"] == "N" else -1.0
+	var high := 0
+	for v in pts:
+		high += int(v.y > under.call(v.x) + t - 0.05)
+	_check(high == 0, "%s %s: %d points come out of the arched roof" % [b["id"], w["side"], high])
+	var n := 0
+	var open := 0
+	var x := float(w["a"][0]) + 0.05
+	while x < float(w["a"][1]):
+		var top: float = under.call(x) + 0.02
+		var y := float(w["y"][1]) - 0.05
+		while y < top + 0.1:
+			var h := minf(y, top)
+			var from := Vector3(x + 0.0013, h, float(w["c"]) + out * 0.02)
+			var to := Vector3(x + 0.0013, h, float(w["c"]) - out * 0.08)   # a brick gone is still shut at the back, 6 cm in
+			n += 1
+			var shut := false
+			for k in range(0, pts.size(), 3):
+				if Geometry3D.segment_intersects_triangle(from, to, pts[k], pts[k + 1], pts[k + 2]) != null:
+					shut = true
+					break
+			open += int(not shut)
+			y += 0.1
+		x += 0.1
+	print("%s %s: brick up to the arch, %d of %d spots open" % [b["id"], w["side"], open, n])
+	_check(n > 800 and open == 0, "%s %s: the brick misses %d of %d spots under the arch" % [b["id"], w["side"], open, n])
+
+# Two walls of the bogie hall stand on one line, the tall hall's and its annex's: the hall's shape must not claim the annex's wall (skins "only"
+# with from, to), which is still a whole box up to its face.
+func _annex() -> void:
+	var cfg: Dictionary = GameData.load_data("depot6/shells")
+	var b: Dictionary = (Depot6Works.data()["BUILDINGS"] as Array).filter(func(q: Dictionary) -> bool: return q["id"] == "halaWoz")[0]
+	var west: Array = (b["walls"] as Array).filter(func(q: Dictionary) -> bool: return q["side"] == "W")
+	_check(west.size() == 2 and west[0]["c"] == west[1]["c"], "the bogie hall's west walls do not stand on one line any more")
+	for w: Dictionary in west:
+		var tall: bool = float(w["y"][1]) > 5.0
+		_check(Depot6Skins.drawn("halaWoz", cfg, "W", w["c"], Depot6Works._mid(w)) == tall, "halaWoz W %s: the shape claims the wrong wall" % [w["a"]])
+		if not tall:
+			for q: Array in Depot6Works._seen(b, w, cfg):
+				_check(q[0].is_equal_approx(Vector2(w["a"][0], w["a"][1])) and q[1].is_equal_approx(Depot6Works.faces(w)), "the annex's west wall is cut: %s" % [q])
 
 # A stretch of bricks gone from a belt or a cornice is a black box from below: their courses run whole from pier to pier, window to window,
 # unless the wall asks for gaps (belt_gaps, cornice_gaps in works_looks.json). Every 2 cm something must stand out there as far as the course does.

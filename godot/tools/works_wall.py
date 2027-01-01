@@ -68,7 +68,7 @@ def main():
     if not a.no_bake:
         run(sys.executable, "godot/tools/bake_depot_props.py", "-", f"works_{a.building}_{a.side.lower()}")
     pieces = load("shells")["skins"].get(a.building, {}).get("pieces", [])
-    if a.side not in load("works_looks").get(a.building, {}).get("walls", {}) or not any([a.side, wall["c"]] in q.get("only", []) for q in pieces):
+    if a.side not in load("works_looks").get(a.building, {}).get("walls", {}) or not any([a.side, wall["c"]] == x[:2] for q in pieces for x in q.get("only", [])):
         sys.exit("The wall is not in the game yet: put its side in works_looks.json and the bake's line in shells.json, then run again.")
     run(a.godot, "--headless", "--path", "godot", "--import")
     run(a.godot, "--headless", "--path", "godot", "-s", "res://tools/depot6_index.gd")

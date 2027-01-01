@@ -5,7 +5,8 @@
 #   depth       how much of the wall's thickness (from the outside) belongs to the shape. The rest stays the old box, so the
 #               rooms look the same and no light gets through behind a window.
 #   only        optional: just these walls, [[side W | E | S | N, its line (m)], ...], as in lamps.json (#1018). Every other wall of the
-#               building stays the old box, corners included. No list = the shape is the whole outside.
+#               building stays the old box, corners included. No list = the shape is the whole outside. Works buildings only (#1177): where two
+#               walls stand on one line (a tall hall and its low annex) also [side, line, from, to] = only the one whose middle lies between these.
 #   at          optional: where the shape's origin stands, [x, y, z] in map metres, instead of the corner. A shape's points lie
 #               within 16 m of its origin (the .bin's numbers go no further), so a high or far wall needs its own.
 #   out         optional: which way the shape's front (+z) looks: N (as modelled, the default) | S | W | E.
@@ -30,22 +31,26 @@ static func of(id: String, cfg: Dictionary) -> Dictionary:
 static func pieces(k: Dictionary) -> Array:
 	return (k.get("pieces", [k]) as Array).filter(func(p: Dictionary) -> bool: return String(p.get("set", "")) != "")
 
+# Does this entry of an "only" list mean the wall? mid = the wall's middle along its line; who does not say gets every wall on the line.
+static func _is(w: Array, side: String, c: float, mid: float) -> bool:
+	return w[0] == side and absf(float(w[1]) - c) < 0.05 and (w.size() < 4 or is_nan(mid) or (mid > float(w[2]) and mid < float(w[3])))
+
 # Is this wall (its side and its line) drawn by a shape?
-static func drawn(id: String, cfg: Dictionary, side: String, c: float) -> bool:
+static func drawn(id: String, cfg: Dictionary, side: String, c: float, mid := NAN) -> bool:
 	return pieces(of(id, cfg)).any(func(p: Dictionary) -> bool:
-		return not p.has("only") or (p["only"] as Array).any(func(w: Array) -> bool: return w[0] == side and absf(float(w[1]) - c) < 0.05))
+		return not p.has("only") or (p["only"] as Array).any(func(w: Array) -> bool: return _is(w, side, c, mid)))
 
 # How high up the shape of this wall begins; -INF when it has the whole wall.
-static func from(id: String, cfg: Dictionary, side: String, c: float) -> float:
+static func from(id: String, cfg: Dictionary, side: String, c: float, mid := NAN) -> float:
 	for p: Dictionary in pieces(of(id, cfg)):
-		if p.has("from") and (p.get("only", []) as Array).any(func(w: Array) -> bool: return w[0] == side and absf(float(w[1]) - c) < 0.05):
+		if p.has("from") and (p.get("only", []) as Array).any(func(w: Array) -> bool: return _is(w, side, c, mid)):
 			return float(p["from"])
 	return -INF
 
 # The part of this wall that has no shape and stays a whole box, [along0, along1, y0, y1]; [] = none.
-static func cover(id: String, cfg: Dictionary, side: String, c: float) -> Array:
+static func cover(id: String, cfg: Dictionary, side: String, c: float, mid := NAN) -> Array:
 	for p: Dictionary in pieces(of(id, cfg)):
-		if p.has("cover") and (p.get("only", []) as Array).any(func(w: Array) -> bool: return w[0] == side and absf(float(w[1]) - c) < 0.05):
+		if p.has("cover") and (p.get("only", []) as Array).any(func(w: Array) -> bool: return _is(w, side, c, mid)):
 			return p["cover"]
 	return []
 
