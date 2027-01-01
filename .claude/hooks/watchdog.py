@@ -21,6 +21,7 @@ import hashlib, json, os, re, sys, tempfile, time
 LIMITS = {
     "zlomiarz-quick":   {"minutes": 10, "idle": 25},
     "zlomiarz-plan":    {"minutes": 25, "idle": None},  # read-only by design
+    "zlomiarz-audit":   {"minutes": 25, "idle": None},  # read-only by design
     "zlomiarz-dev":     {"minutes": 30, "idle": 40},
     "zlomiarz-stealth": {"minutes": 40, "idle": 40},
     "zlomiarz-art":     {"minutes": 60, "idle": 50},

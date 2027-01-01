@@ -491,8 +491,8 @@ ELEVATED@1 L30 · FIRE_WALLS@185 L1 · LADDERS@200 L14 · STAIRS_UP@279 L16 · U
 - zejWez · L399 · x 91.9…95.9 · z 83.8…85 · in wezel
 - zejZap · L363 · x -43.6…-38.4 · z 54…55.2 · in zaplecze
 
-## loot.json (671 lines)
-depot@1 L95 · _parts@663 L5
+## loot.json (683 lines)
+depot@1 L96 · _parts@675 L5
 
 ## loot_roll.json (287 lines)
 _comment@1 "Random loot of …" · areas@2 D14 · heavyKg@18 10 · tableY@19 L2 · cartSpots@20 L1 · exceptional@21 D2 · rare@29 D2 · boxes@38 D2

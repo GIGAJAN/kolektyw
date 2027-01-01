@@ -156,7 +156,8 @@ def works(c, tag="wall", **o):
     if tag in OWN:
         return OWN[tag](c, **o)
     rgb = F.foundry(c, tag, **o)
-    if tag == "trim" and o["place"].look.get("cornice"):           # a cornice whose courses run whole: chipped bricks, a few rusty tears
+    look = o["place"].look
+    if tag == "trim" and (look.get("cornice") or not look.get("belt_gaps")):      # courses that run whole: chipped bricks, a few rusty tears
         rgb = mix(rgb, ramp(c.fine, ["BRICK_RED", "BRICK_LIGHT"]), (c.n((0.09, 0.05, 0.09), 711, 2) > 0.76) * 0.5)
         rgb = mix(rgb, "RUST", (c.n((0.05, 0.9, 0.05), 712, 2) > 0.74) * 0.45)
     return own_bricks(c, rgb) if tag in SAME else rgb
