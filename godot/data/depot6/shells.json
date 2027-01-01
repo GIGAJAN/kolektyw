@@ -129,6 +129,9 @@
   "nastElek": {"depth": 0.2, "pieces": [
    {"set": "works_nastElek_e", "piece": "wall", "only": [["E", 3.5]], "at": [3.5, 5, 96.5], "out": "E"},
    {"set": "works_nastElek_n", "piece": "wall", "only": [["N", 100]], "at": [0.25, 5, 100], "out": "N"}
+  ]},
+  "halaWoz": {"depth": 0.2, "pieces": [
+   {"set": "works_halaWoz_e", "piece": "wall", "only": [["E", 8.5]], "at": [8.5, 4, 40.5], "out": "E"}
   ]}
  },
  "facade": {
