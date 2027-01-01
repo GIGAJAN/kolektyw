@@ -309,4 +309,5 @@ res://test/net_manhole_test.gd | NET MANHOLE OK | all | lock=net
 res://test/export_data_test.gd | EXPORT DATA OK | all | a raw data file type is missing from include_filter in export_presets.cfg: the downloaded game would not have it
 res://test/depot6_search_routes_test.gd | SEARCH ROUTES OK | all
 res://test/loading_screen_test.gd | LOADING SCREEN OK | all
+res://test/night_frame_test.gd | NIGHT FRAME OK | all
 res://test/wall_slide_test.gd --fixed-fps 60 | WALL SLIDE OK | all
