@@ -11,8 +11,8 @@
 #    your chest, your head and four points a body's radius around the chest, so a thin glazing bar does not hide a whole man.
 #    Feet and shins in the light (same spread, LIGHT.footHeights) count at LIGHT.moonFeet, for the pale floor you stand on,
 #    It goes into the same light sum as the lamps (the `moon` extra), eased over LIGHT.moonSmooth seconds of game time,
-#  - the floor under you: a collider (or its parent) may carry the meta "surface" ("metal", "grass" ...; a SURFACES key of
-#    stealth.json). Nothing tagged = concrete. Places can tag floors later; nothing here has to change.
+#  - the floor under you: Player.step_surface(), the same recognition as the step sound (#1254): the collider's "surface" tag
+#    (a SURFACES key of stealth.json), else the place's surface map (depot 6), else concrete.
 # Numbers measured on the world are refreshed every LIGHT.updateEvery seconds (like the JS game), the rest every frame.
 extends Node
 
@@ -160,7 +160,7 @@ func _measure(st: Dictionary) -> void:
 		i -= 1
 	lamps_near = _lamps.size()
 	_moon_now = _moonlight(chest.y - _player.global_position.y)
-	surface = _surface_under()
+	surface = _player.call("step_surface")  # here, not every frame: depot 6's map walks every track
 
 func _moonlight(chest_height: float) -> float:
 	if not is_instance_valid(_moon_drawn) or not _moon_drawn.is_inside_tree():
@@ -204,17 +204,3 @@ func _lamp_data(l: Light3D, chest: Vector3, space: PhysicsDirectSpaceState3D) ->
 	if not space.intersect_ray(q).is_empty():
 		return {}  # a wall or a crate is in the way: no light
 	return {"distance": d, "range": reach, "energy": l.light_energy}
-
-# The floor under your feet: meta "surface" on the collider or one of its parents (three levels), else concrete.
-func _surface_under() -> String:
-	var all: Dictionary = GameData.load_data("stealth")["SURFACES"]
-	var q := PhysicsRayQueryParameters3D.create(_player.global_position + Vector3.UP * 0.2, _player.global_position + Vector3.DOWN * 0.6, 1, [_player.get_rid()])
-	var hit := _player.get_world_3d().direct_space_state.intersect_ray(q)
-	var n: Node = hit.get("collider") as Node if not hit.is_empty() else null
-	for _k in 4:
-		if n == null:
-			break
-		if n.has_meta("surface") and all.has(String(n.get_meta("surface"))):
-			return String(n.get_meta("surface"))
-		n = n.get_parent()
-	return "concrete"
