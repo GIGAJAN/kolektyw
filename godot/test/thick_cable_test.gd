@@ -61,7 +61,7 @@ func _it(p: Node) -> Interactable:
 	return null
 
 func _whines() -> int:
-	return _parent.get_children().filter(func(c): return c is AudioStreamPlayer3D and not c.is_queued_for_deletion()).size()
+	return get_nodes_in_group("grinder_cut").filter(func(c): return not c.is_queued_for_deletion()).size()
 
 func _item_name(item: String) -> String:
 	return String(GameData.load_data("items")["ITEMS"][item]["name"])
@@ -160,6 +160,7 @@ func _run() -> void:
 		var spot: String = p.spot_id
 		_use(p)
 		_check(_gs.state["bag"] == [id] and _gs.is_picked(PLACE, spot), "%s with grinder: not taken" % id)
+		_check(_parent.get_children().all(func(c): return c.get("spot_id") != null), "%s: something that is no loot lies among the loot" % id)
 		_check(is_equal_approx(_player.stealth._bump, float(cfg["level"])) and _whines() == 1, "%s with grinder: noise %.2f, whines %d" % [id, _player.stealth._bump, _whines()])
 		await _wait(0.4)
 		_check(_player.stealth.noise >= float(cfg["level"]) - 0.001, "%s: the player's noise is %.2f" % [id, _player.stealth.noise])

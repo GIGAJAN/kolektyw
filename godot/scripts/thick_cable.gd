@@ -6,6 +6,7 @@ extends Node
 const GameData := preload("res://scripts/game_data.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Snd := preload("res://scripts/catalytic_sound.gd")
+const Acoustics := preload("res://scripts/acoustics.gd")
 
 const PROMPT := "%s:\npotrzebna szlifierka kątowa"  # two lines: one does not fit a 4:3 screen
 const NOTE := "Za gruby na ręczne cięcie. Potrzebna szlifierka kątowa."
@@ -58,11 +59,14 @@ static func cut(piece: Node3D, item_id: String, dropped: bool, height := 0.0) ->
 	var player := tree.get_first_node_in_group("player")
 	if player != null and player.get("stealth") != null:
 		player.stealth.bump_noise(float(cfg["level"]), float(cfg["holdS"]))
-	var at := piece.get_parent() as Node3D  # the piece frees itself, the whine must outlive it
-	if at == null:
-		return
-	var snd := Snd.player(at, "whine", float(cfg["volume"]))
-	snd.name = "GrinderCut"
+	# On the root: the piece frees itself, and the list of loot it hangs in may hold nothing but loot.
+	var snd := AudioStreamPlayer3D.new()
+	snd.bus = Acoustics.world_bus()
+	snd.stream = Snd.stream("whine")
+	snd.volume_db = Sfx.db(float(cfg["volume"]))
+	snd.unit_size = 4.0
+	snd.add_to_group("grinder_cut")
+	tree.root.add_child(snd)
 	snd.global_position = piece.global_position + Vector3(0.0, height, 0.0)
 	if Sfx.available():
 		snd.play()
