@@ -2,13 +2,12 @@
 # 127.0.0.1 (as net_test.gd), one bike and one rider in the world: first the host's side sends his pose and the guest's
 # side shows his figure, then the other way round. The rider gets on and rides a slalom for 5 s, then stops.
 #   godot --headless --path godot -s res://test/net_bike_test.gd --fixed-fps 60
-# A figure glides towards poses sent NET.sendPerSecond (10) times a second with NET.smoothing (10 a second), and poses
-# go unreliably (a lost one is replaced by the next), so it trails whoever moves by about speed x 0.2 s and more when
-# poses are lost: walking, running or riding alike (net_avatar.gd, not the bike). The audit asked for 0.5 m at all
-# times: that holds only while slow; at 5.5 m/s it is 0.9 m, and 2.0-2.6 m when half the poses are lost, as they are
-# from the host in this one-process room. So the test prints what it measures and fails only if the figure does not
-# follow at all: further than speed x 0.6 s + 0.6 m, further than 0.8 m while the rider is slower than 1.5 m/s, or not
-# within 0.1 m a second after he has stopped. Prints "NET BIKE OK" (exit 0) or "NET BIKE FAIL: <reason>" (exit 1).
+# The figure aims where the rider should be by now (net_avatar.gd, NET.predict*), so it must be within 0.5 m of him
+# (flat) in every frame after the first second of the slalom, never more than 0.3 m AHEAD of him while he brakes to a
+# stop, and within 0.1 m a second after it. Walking and lost poses: net_predict_test.gd.
+# The line here drops nothing on purpose: run fast-forward, ENet's own throttle takes the join's hitch for a bad line,
+# throws away every other pose the HOST sends and gets no real time to recover (22 of 43 arrived; the line delivers
+# 300 of 300 otherwise). Prints "NET BIKE OK" (exit 0) or "NET BIKE FAIL: <reason>" (exit 1).
 extends SceneTree
 
 const NetScript := preload("res://scripts/net.gd")
@@ -50,6 +49,19 @@ func _until(cond: Callable, ms := 4000) -> bool:
 		await process_frame
 	return cond.call()
 
+# ENet must not throw poses away here (see the header): never slow down, and climb back at the next answer.
+func _unthrottle(net: Node) -> void:
+	for p: ENetPacketPeer in (net.multiplayer.multiplayer_peer as ENetMultiplayerPeer).host.get_peers():
+		p.throttle_configure(1000, 32, 0)
+
+func _flat_off(figure: Node3D, player: Node3D) -> Vector2:
+	return Vector2(figure.global_position.x - player.global_position.x, figure.global_position.z - player.global_position.z)
+
+# How far the figure is in front of the rider, along the way he points (minus = behind).
+func _ahead(figure: Node3D, player: Node3D) -> float:
+	var way := Vector3.FORWARD.rotated(Vector3.UP, player.rotation.y)
+	return _flat_off(figure, player).dot(Vector2(way.x, way.z))
+
 func _keys(held: Array) -> void:
 	for a in ["move_forward", "move_back", "move_left", "move_right"]:
 		if held.has(a):
@@ -69,6 +81,8 @@ func _run() -> void:
 	_check(ok, "the guest did not join")
 	if not ok:
 		return _end()
+	_unthrottle(host)
+	_unthrottle(guest)
 	var world := Node3D.new()
 	root.add_child(world)
 	current_scene = world
@@ -113,36 +127,41 @@ func _run() -> void:
 		got[0] = 0
 		var worst := 0.0
 		var worst_at := 0.0
-		var worst_slow := 0.0
-		var over := 0.0
+		var sum := 0.0
 		var top := 0.0
 		for t in 300:   # 5 s: W, the bar left and right by turns
 			_keys(["move_forward", "move_left" if (t / 50) % 2 == 0 else "move_right"])
 			await physics_frame
 			var speed := float(bike.get("speed"))
-			var lag := Vector2(figure.global_position.x - player.global_position.x, figure.global_position.z - player.global_position.z).length()
 			top = maxf(top, speed)
+			if t < 60:
+				continue
+			var lag := _flat_off(figure, player).length()
+			sum += lag
 			if lag > worst:
 				worst = lag
 				worst_at = speed
-			if speed < 1.5:
-				worst_slow = maxf(worst_slow, lag)
-			over = maxf(over, lag - (speed * 0.6 + 0.6))
 		var poses: int = got[0]
 		watcher.pose_received.disconnect(count)
-		_keys(["move_back"])
-		for t in 150:
+		var ahead := 0.0
+		var braked := 0
+		_keys(["move_back"])   # held only until he stands: longer and the bike backs up
+		while float(bike.get("speed")) > 0.05 and braked < 300:
 			await physics_frame
+			braked += 1
+			ahead = maxf(ahead, _ahead(figure, player))
 		_keys([])
 		for t in 60:
 			await physics_frame
-		var rest := Vector2(figure.global_position.x - player.global_position.x, figure.global_position.z - player.global_position.z).length()
+			ahead = maxf(ahead, _ahead(figure, player))
+		var rest := _flat_off(figure, player).length()
 		var turned := rad_to_deg(absf(angle_difference(figure.rotation.y, player.rotation.y)))
-		_check(top > 5.0 and over <= 0.0 and worst_slow <= 0.8 and rest <= 0.1 and turned < 5.0 and bool(figure.call("is_shown")),
-				"%s: the figure trails by up to %.2f m at %.2f m/s (%.2f m more than speed x 0.6 s + 0.6 m), %.2f m while slower than 1.5 m/s, %.3f m and %.1f deg off a second after the stop, top speed %.2f" % [
-				who[0], worst, worst_at, over, worst_slow, rest, turned, top])
-		print("OK: %s, a slalom for 5 s up to %.2f m/s: the figure trails the rider by at most %.2f m (at %.2f m/s), %.2f m while he is slower than 1.5 m/s; a second after he stops it is %.3f m and %.1f deg off (%d poses in the 5 s)" % [
-				who[0], top, worst, worst_at, worst_slow, rest, turned, poses])
+		var mean := sum / 240.0
+		_check(top > 5.0 and worst <= 0.5 and ahead <= 0.3 and braked < 300 and rest <= 0.1 and turned < 5.0 and bool(figure.call("is_shown")),
+				"%s: the figure is up to %.2f m off at %.2f m/s (mean %.2f), %.2f m ahead while he stops, %.3f m and %.1f deg off a second later, top speed %.2f, %d poses" % [
+				who[0], worst, worst_at, mean, ahead, rest, turned, top, poses])
+		print("OK: %s, a slalom for 5 s up to %.2f m/s: the figure is at most %.2f m from the rider (mean %.2f m), %.2f m ahead of him as he stops, %.3f m and %.1f deg off a second later (%d poses)" % [
+				who[0], top, worst, mean, ahead, rest, turned, poses])
 	_keys([])
 	_end(host, guest)
 
