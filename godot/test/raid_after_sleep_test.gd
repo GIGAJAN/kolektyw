@@ -51,6 +51,7 @@ func _run() -> void:
 	_net.online = false  # a guest's save goes to the host, and there is none here
 	_gs.net_guest = true
 	await _case("guest", _guest, false)
+	await _again()
 	_gs.net_guest = false
 	print("RAID AFTER SLEEP OK" if _bad == 0 else "RAID AFTER SLEEP FAILED: %d" % _bad)
 	quit(0 if _bad == 0 else 1)
@@ -118,6 +119,32 @@ func _case(who: String, sleep: Callable, raided: bool) -> void:
 	for i in 60:
 		await process_frame
 	_check(not _raid.running and not paused, who + ": a raid for a guest")
+
+# A second sleep while the first one's screen is still fading: the bed does not open yet, and a room's sleep that comes then
+# keeps its own black screen to the end (the first one used to take it away, and the bed stayed busy for good).
+func _again() -> void:
+	var woke := [0]
+	var wake := func() -> String:
+		woke[0] += 1
+		return "x"
+	paused = false
+	_bed.room_sleep(wake)
+	var frames := 0
+	while frames < 600 and (_bed.busy or _dark() > 0.5):
+		await process_frame
+		frames += 1
+	_check(_dark() > 0.0, "again: not in the middle of the fade")
+	_bed.open(true)
+	_check(not _bed.is_open and not paused, "again: the bed opened behind the black screen")
+	_bed.close(true)
+	_bed.room_sleep(wake)
+	frames = 0
+	while frames < 600 and (_bed.busy or _bed.get("_fade") != null):
+		await process_frame
+		frames += 1
+	print("again: %d sleeps, the second took %d frames, busy %s" % [woke[0], frames, _bed.busy])
+	_check(woke[0] == 2 and not _bed.busy and _bed.get("_fade") == null and not paused, "again: the second sleep got stuck")
+	_check(_bed.find_children("*", "ColorRect", true, false).filter(func(r: Node) -> bool: return r.get_parent() == _bed._layer and not r.is_queued_for_deletion()).is_empty(), "again: a black screen was left behind")
 
 # The whole raid with W held: it starts from the knocking and he does not move.
 func _watch(who: String) -> void:

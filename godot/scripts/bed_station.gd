@@ -25,7 +25,6 @@ var _gs: Node
 var _cfg: Dictionary
 var _layer: CanvasLayer
 var _fade: ColorRect
-var _fade_label: Label
 var _stool: BedClock
 var _view: WalkUpView
 
@@ -121,7 +120,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()  # Esc must not also open the pause menu
 
 func open(instant := false) -> void:
-	if is_open or busy or _view.is_open():
+	if is_open or busy or covers() or _view.is_open():
 		return
 	is_open = true
 	get_tree().paused = true
@@ -221,35 +220,36 @@ func covers() -> bool:
 	return _fade != null
 
 func _through_black(act: Callable, after: Callable) -> void:
-	_fade = ColorRect.new()
-	_fade.color = Color.BLACK
-	_fade.modulate.a = 0.0
-	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_fade.mouse_filter = Control.MOUSE_FILTER_STOP
-	_layer.add_child(_fade)
-	_fade_label = Label.new()
-	_fade_label.add_theme_font_override("font", PixelFont.body())
-	_fade_label.add_theme_font_size_override("font_size", PixelFont.size_of(PixelFont.body(), maxi(1, roundi(get_window().size.y / 360.0))))
-	_fade_label.add_theme_color_override("font_color", Palette.TEXT_PAPER)
-	_fade_label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_fade_label.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_fade_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_fade_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_fade.add_child(_fade_label)
+	var fade := ColorRect.new()  # its own: a room's sleep may begin while this one still fades out
+	var label := Label.new()
+	fade.color = Color.BLACK
+	fade.modulate.a = 0.0
+	fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fade.mouse_filter = Control.MOUSE_FILTER_STOP
+	_layer.add_child(fade)
+	_fade = fade
+	label.add_theme_font_override("font", PixelFont.body())
+	label.add_theme_font_size_override("font_size", PixelFont.size_of(PixelFont.body(), maxi(1, roundi(get_window().size.y / 360.0))))
+	label.add_theme_color_override("font_color", Palette.TEXT_PAPER)
+	label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	label.set_anchors_preset(Control.PRESET_FULL_RECT)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	fade.add_child(label)
 	var fs := float(_cfg["fadeSeconds"])
 	var tw := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tw.tween_property(_fade, "modulate:a", 1.0, fs)
+	tw.tween_property(fade, "modulate:a", 1.0, fs)
 	await tw.finished
-	_fade_label.text = act.call()
+	label.text = act.call()
 	await get_tree().create_timer(float(_cfg["noteSeconds"])).timeout
 	busy = false  # first: _release() leaves the pause alone while you sleep, and the game stood still for good (#1297)
 	if after.is_valid():
 		after.call()
 	var tw2 := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tw2.tween_property(_fade, "modulate:a", 0.0, fs)
+	tw2.tween_property(fade, "modulate:a", 0.0, fs)
 	await tw2.finished
-	if _fade != null:
-		_fade.queue_free()
+	fade.queue_free()
+	if _fade == fade:
 		_fade = null
 
 func _exit_tree() -> void:
