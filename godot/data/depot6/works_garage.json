@@ -1,0 +1,68 @@
+{
+  "_comment": "How the truck garages of depot 6 look once they are baked shapes (#1273, tools/depot_works_garage_shapes.py and _paint.py). Only the look: sizes, openings, states and colliders stay in works.json. Places along the wall are map metres (z on the road wall), heights metres from the ground. garCiez = the walls, the keys of works_looks.json plus: piers at [[middle, half its width]], cast = how far out; beam = the cast beam over a gate: high, out, over (how far past the gate); eave = the cast band under the roof: from (height), out, lengths (in how many pieces it was cast); numbers [which, middle, top, width of a digit, width of the brush]; fallen = plaster gone, red brick showing [middle, height of the middle, width, height]; broken_edges = the same at an edge of a gate or at an end of the wall [where the edge is, from, to, how far in]. gates = the folding leaves, the keys of works_gates.json plus: size = a shut leaf (two sheets), folded = the width of one sheet of an open gate, rail = height of the middle rail, seam = the gap where a shut leaf folds, hinges = heights of the hinges that hold two folded sheets together; leaves = for the gate at that place (rounded): shut [lower coordinate, upper], folded [lower next to the hole, lower outside, upper next to the hole, upper outside]; a gate without an entry keeps its plain boards. Per sheet: coat = green (chalky grey-green) or red (red lead). A change of anything but set and leaves wants a new bake: python godot/tools/bake_depot_props.py - works_garCiez_w works_garCiez_gates.",
+  "garCiez": {
+    "seed": 1273,
+    "stone": "plaster",
+    "cornice": [],
+    "whole_beams": true,
+    "skin": 0.7,
+    "sills": "cast",
+    "panes": [0.4, 0.6],
+    "glass": {"smashed": 0.17, "cracked": 0.17, "papered": 0.0, "tin": 0.0},
+    "beam": {"high": 0.34, "out": 0.09, "over": 0.24},
+    "eave": {"from": 5.27, "out": 0.2, "lengths": 6},
+    "walls": {
+      "W": {
+        "piers": {"cast": 0.14, "at": [[92.85, 0.2], [97.85, 0.2], [102.95, 0.2], [108.05, 0.2]]},
+        "numbers": [[1, 95.8, 5.0, 0.52, 0.12], [2, 100.1, 4.97, 0.54, 0.12], [3, 105.3, 5.02, 0.52, 0.125], [4, 110.6, 4.98, 0.53, 0.12]],
+        "fallen": [
+          [91.5, 1.35, 2.0, 1.5],
+          [90.6, 4.9, 0.75, 0.45],
+          [93.95, 4.65, 1.75, 1.05],
+          [97.0, 4.15, 0.5, 0.35],
+          [101.75, 4.5, 1.7, 1.25],
+          [107.0, 4.85, 1.5, 0.65],
+          [109.05, 4.3, 1.0, 1.1],
+          [112.2, 4.75, 0.9, 0.7]
+        ],
+        "broken_edges": [
+          [97.2, 0.7, 2.9, 0.38],
+          [93.4, 1.9, 3.3, 0.26],
+          [98.5, 0.2, 1.5, 0.3],
+          [102.3, 1.6, 3.4, 0.3],
+          [103.6, 0.3, 1.7, 0.36],
+          [107.4, 1.4, 3.2, 0.36],
+          [108.7, 2.2, 3.3, 0.24],
+          [112.5, 0.9, 1.6, 0.14],
+          [90.0, 2.9, 4.0, 0.3],
+          [113.0, 2.0, 3.6, 0.26]
+        ]
+      }
+    }
+  },
+  "gates": {
+    "garCiez": {
+      "set": "works_garCiez_gates",
+      "size": [1.9, 3.56],
+      "folded": 0.9,
+      "rail": 1.74,
+      "seam": 0.03,
+      "hinges": [0.45, 1.9, 3.15],
+      "leaves": {"95": ["g1_s", "g1_n"], "100": ["g2_s0", "g2_s1", "g2_n0", "g2_n1"]},
+      "look": {
+        "g1_s": [
+          {"seed": 4127, "coat": "green", "ribs": 5, "rust": [0.42, 0.3], "fade": 0.7, "straps": [[0.42, 0.62, 0.0], [3.14, 0.6, 0.7]], "brace": [1, 1], "handle": null, "lock": null, "grease": 0.0},
+          {"seed": 4253, "coat": "green", "ribs": 5, "rust": [0.58, 0.4], "fade": 0.5, "straps": [[0.44, 0.3, 0.0], [1.95, 0.28, 0.0], [3.12, 0.3, -1.5]], "brace": [-1, -1], "handle": [1.3, 0.0], "lock": ["staple", 1.5], "scrapes": 4, "grease": 1.0}
+        ],
+        "g1_n": [
+          {"seed": 4391, "coat": "green", "ribs": 5, "rust": [0.3, 0.3], "fade": 0.85, "straps": [[0.4, 0.6, 0.0], [3.16, 0.36, 0.0]], "brace": [-1, 1], "handle": null, "lock": null, "patch": [0.06, 0.62, 0.5, 0.42, 3.0], "grease": 0.0},
+          {"seed": 4517, "coat": "red", "ribs": 5, "rust": [0.5, 0.42], "fade": 0.4, "straps": [[0.43, 0.3, 0.0], [1.94, 0.3, 1.0], [3.14, 0.27, 0.0]], "brace": [1, 0], "handle": [1.26, 4.0], "lock": ["bolt", 1.5], "scrapes": 3, "grease": 0.9}
+        ],
+        "g2_s0": {"seed": 4649, "coat": "red", "ribs": 5, "rust": [0.5, 0.45], "fade": 0.3, "straps": [], "brace": [1, 1], "handle": null, "lock": null, "grease": 0.0},
+        "g2_s1": {"seed": 4783, "coat": "red", "ribs": 5, "rust": [0.45, 0.45], "fade": 0.6, "straps": [[0.44, 0.34, 0.0], [1.95, 0.3, 0.0], [3.13, 0.34, 1.2]], "brace": [1, -1], "handle": [1.28, -6.0], "lock": ["torn", 1.5], "scrapes": 4, "grease": 0.8},
+        "g2_n0": {"seed": 4919, "coat": "red", "ribs": 5, "rust": [0.6, 0.55], "fade": 0.4, "straps": [], "brace": [-1, 1], "handle": null, "lock": null, "grease": 0.0},
+        "g2_n1": {"seed": 5051, "coat": "green", "ribs": 5, "rust": [0.62, 0.5], "fade": 0.6, "straps": [[0.43, 0.3, 0.0], [1.95, 0.34, -1.0], [3.14, 0.3, 0.0]], "brace": [1, 1], "handle": [1.3, 5.0], "lock": ["bolt", 1.5], "scrapes": 2, "grease": 0.9}
+      }
+    }
+  }
+}
