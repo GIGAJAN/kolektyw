@@ -151,7 +151,7 @@ func _screen_part() -> void:
 	_panel = phone.call("call_number", "shop")
 	_check(_panel != null and _panel.is_open and paused, "the phone's Kiosk call did not open the kiosk")
 	var v = _panel.view
-	_check(v.ids().size() == 28, "%d things to point at, expected 28" % v.ids().size())
+	_check(v.ids().size() == 30, "%d things to point at, expected 30" % v.ids().size())
 	for id: String in v.ids():
 		var p: Vector2 = v.on_picture(id)
 		_check(v.pick_at(p) == id and Rect2(Vector2.ZERO, v.vp.size).has_point(p), "pointing at %s (%s) picks '%s'" % [id, p, v.pick_at(p)])
