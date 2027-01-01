@@ -420,6 +420,8 @@ def post(c, box=None, x0=0.0, lo=None, hi=None, spots=(), **_):
     top, limit = rubble(at, x0, wide, skin, weak)
     if top is None:
         skin = np.interp(y, *limit)
+        for _, b, _, h in spots:                                   # no gravel beside a broken-off patch: together they would go from edge to edge
+            skin = skin + 0.6 * ss(1.45 * h + 0.25, 1.45 * h + 0.05, np.abs(y - b))
     else:                                                          # hung from the pour line nearest to it, if there is one
         near = min(range(len(lines)), key=lambda k: abs(lines[k][0] - top), default=None)
         e = y - top if near is None else seams[near]
