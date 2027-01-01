@@ -8,9 +8,8 @@
 # Messages go guest -> host -> everybody, never guest to guest. Offline (or outside a joint raid) shared() is null and
 # the pickups behave exactly as before. Tests set net_loot on a pickup or call ask() / announce_drop() directly.
 class_name NetLoot
-extends Node
+extends "res://scripts/net_loot_cart.gd"
 
-const GameData := preload("res://scripts/game_data.gd")
 const PickupSpawnerScript := preload("res://scripts/pickup_spawner.gd")
 const LootRoll := preload("res://scripts/loot_roll.gd")
 
@@ -19,7 +18,6 @@ var respawn_fn: Callable   # (place_id: String, spot_id: String) -> put a spot o
 var player_fn: Callable    # (place_id: String) -> my own player in that building (null = I am not there); tests replace it
 var last_message := ""     # the latest "too slow" note (tests read it)
 
-var _net: Node
 var _items := {}           # "place|spot" -> the floor node (pickup_item.gd / cable_run.gd) so the answers find it
 var _levers := {}          # host only: "place|box" -> false = the main switch of that electrical box is down this raid (#847)
 var _lever_nodes := {}     # "place|box" -> the box on my floor (fuse_box.gd)
@@ -38,7 +36,9 @@ func setup(net: Node) -> void:
 	respawn_fn = _default_respawn
 	player_fn = _default_player
 	_salt = "%04x" % (randi() & 0xFFFF)
-	net.left_room.connect(func(_r): _reset())
+	net.left_room.connect(func(_r):
+		_reset()
+		home = {"holder": 0, "hitched": false})
 	net.player_left.connect(_on_player_left)
 
 ## The NetLoot a floor piece must use, or null when it should behave as offline (no room, not in a joint raid).
@@ -443,6 +443,7 @@ func _default_respawn(place_id: String, spot_id: String) -> void:
 func _on_player_left(id: int) -> void:
 	if not _net.is_host:
 		return
+	_cart_let_go(id)
 	for k: String in _holds.keys():   # the car he was under is free again (the scrap cart frees itself, scrap_cart.gd)
 		if _holds[k] == id:
 			_holds.erase(k)
@@ -462,59 +463,20 @@ func _process(_delta: float) -> void:
 		_taken.clear()
 		_grants.clear()
 
-# ---- 4. the scrap cart (#850) ----
-# The host's cart is the truth: guests send wishes (scrap_cart.gd net_op), the host answers with the whole cart (net_down).
+# ---- 4. the scrap cart (#850): its messages are in net_loot_cart.gd, which this extends ----
 
-var cart: Node   # the cart in my scene (set by it)
-
-func my_id() -> int:
-	return _net.my_id()
-
-func has_player(id: int) -> bool:
-	return _net.players.has(id)
-
-# Is a friend still on the raid I am leaving?
-func others_inside() -> bool:
-	var raid: Node = _net.raid
-	return raid != null and raid.raid_states.keys().any(func(id: int) -> bool:
-		return id != my_id() and _net.players.has(id) and raid.raid_states[id] == "inside")
-
-# Host: the cart's load came home; everybody who was on the raid reads what was on it.
-func cart_home(ids: Array) -> void:
-	for other in _net.players:
-		if other != 1:
-			_cart_down.rpc_id(other, "home", {"items": ids})
-	_tell_home.call_deferred(ids)   # after the host's own "what you brought" note is set
-
-# On the waiting screen or fading home the line joins the note shown on arrival, otherwise it is shown now.
-func _tell_home(ids: Array) -> void:
-	var places := get_node_or_null("/root/Places")
-	if places != null:
-		load("res://scripts/raid_run.gd").cart_note(places, ids, places.fading or _net.raid.raid_place != "")
-
-func cart_send(op: String, data: Dictionary) -> void:
-	_cart_up.rpc_id(1, op, data)
-
-func cart_to(id: int, op: String, data: Dictionary) -> void:
-	_cart_down.rpc_id(id, op, data)
-
-func cart_broadcast(entry: Dictionary) -> void:
-	for other in _net.players:
-		if other != 1:
-			_cart_down.rpc_id(other, "sync", entry)
-
-@rpc("any_peer", "call_remote", "reliable")
-func _cart_up(op: String, data: Variant) -> void:
-	var from := multiplayer.get_remote_sender_id()
-	if _net.is_host and _net.players.has(from) and data is Dictionary and is_instance_valid(cart):
-		cart.net_op(from, op, data)
-
-@rpc("authority", "call_remote", "reliable")
-func _cart_down(op: String, data: Variant) -> void:
-	if data is Dictionary and op == "home":
-		_tell_home(data["items"])
-	elif data is Dictionary and is_instance_valid(cart):
-		cart.net_down(op, data)
+## The NetLoot the cart of `place_id` must use, or null for "behave as offline". A test gives the cart its own `net_loot`
+## (or something that only looks like one).
+static func for_cart(node: Node, place_id: String) -> Node:
+	var own: Variant = node.get("net_loot")
+	if own != null:
+		return null if place_id == HOME and own is NetLoot and not (own as NetLoot)._net.online else own as Node
+	if place_id != HOME:
+		return shared(node)
+	var net := node.get_node_or_null("/root/Net")
+	if net == null or not net.online or net.loot == null:
+		return null
+	return net.loot as NetLoot
 
 # ---- 5. thrown things (#759, thrown_stone.gd) ----
 # The flight is plain maths, so only its beginning travels: kind, start, velocity, where the thrower stood, seed. Everybody flies

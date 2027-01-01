@@ -29,7 +29,9 @@ func _run() -> void:
 	await physics_frame
 	var run := b.get_node("RaidRun")
 	_check(run.get("vehicle_kind") == "bike", "the exit is not a bike")
-	_check(String(b.get_node("BikeDoor").get("prompt_text")).contains("rower"), "the door prompt does not mention the bike")
+	# The ride ends at home (the allotments), so the prompt must not promise the cellar (#1213).
+	var door_text := String(b.get_node("BikeDoor").get("prompt_text"))
+	_check(door_text == "Wsiądź na rower i wracaj do domu", "the door prompt is '%s'" % door_text)
 	var em := b.get_node("ExitMarkers") as CanvasLayer
 	var labels: Array = em.get_children().filter(func(c): return c is Label)
 	_check(labels.size() == 1, "%d labels (want 1: the bike)" % labels.size())

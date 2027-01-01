@@ -21,6 +21,19 @@ res://test/depot6_levels_test.gd --fixed-fps 60 | DEPOT6 LEVELS OK | all
 res://test/throwing_test.gd --fixed-fps 60 | THROWING OK | all
 res://test/cart_test.gd --fixed-fps 60 | CART OK | script
 res://test/cart_rattle_test.gd --fixed-fps 60 | CART RATTLE OK | script
+res://test/bike_ride_test.gd --fixed-fps 60 -- part=a | BIKE RIDE OK | all
+res://test/bike_ride_test.gd --fixed-fps 60 -- part=b | BIKE RIDE OK | all
+res://test/bike_ride_test.gd --fixed-fps 60 -- part=c | BIKE RIDE OK | all
+res://test/bike_ride_test.gd --fixed-fps 60 -- part=d | BIKE RIDE OK | all
+res://test/bike_cart_test.gd --fixed-fps 60 | BIKE CART OK | all
+res://test/bike_cart_blend_test.gd --fixed-fps 144 | BIKE CART BLEND OK | all
+res://test/bike_view_smooth_test.gd --fixed-fps 144 | BIKE VIEW OK | all
+res://test/bike_view_smooth_test.gd --fixed-fps 240 | BIKE VIEW OK | all
+res://test/bike_hitch_test.gd --fixed-fps 60 | BIKE HITCH OK | all
+res://test/bike_hands_test.gd --fixed-fps 60 | BIKE HANDS OK | all
+res://test/bike_lamp_test.gd --fixed-fps 60 | BIKE LAMP OK | all
+res://test/wheel_spin_test.gd --fixed-fps 60 | WHEEL SPIN OK | all
+res://test/wheel_spin_test.gd --fixed-fps 144 | WHEEL SPIN OK | all
 res://test/sausage_test.gd --fixed-fps 60 | SAUSAGE OK | all
 res://test/throw_switch_test.gd --fixed-fps 60 | THROW SWITCH OK | all
 res://test/throw_hand_test.gd --fixed-fps 60 | THROW HAND OK | all
@@ -101,6 +114,7 @@ res://test/bag_travel_test.gd | BAG_TRAVEL OK | all
 res://test/vehicles_test.gd | VEHICLES OK | all
 res://test/folding_bike_test.gd | FOLDING BIKE OK | all
 res://test/cable_test.gd | CABLE OK | all
+res://test/thick_cable_test.gd | THICK CABLE OK | all
 res://test/stove_test.gd | STOVE OK | all
 res://test/strip_test.gd | STRIP OK | all
 res://test/dismantle_test.gd | DISMANTLE OK | all
@@ -126,6 +140,7 @@ res://test/heat_test.gd | HEAT OK | all
 res://test/karma_test.gd | KARMA OK | all
 res://test/elevator_test.gd | ELEVATOR OK | all
 res://test/raid_test.gd | RAID OK | all
+res://test/test_quit_mid_raid.gd --fixed-fps 60 | QUIT MID RAID OK | all
 res://test/raid_watch_test.gd --fixed-fps 60 | RAID WATCH OK | all
 res://test/cuffed_state_test.gd | CUFFED OK | all
 res://test/cuffs_rub_test.gd | CUFFS RUB OK | all
@@ -193,10 +208,14 @@ res://test/exit_markers_test.gd | EXIT MARKERS OK | all
 res://test/stealth_test.gd | STEALTH OK | all
 res://test/moonlight_visibility_test.gd --fixed-fps 60 | MOONLIGHT_VISIBILITY OK | all
 res://test/step_noise_test.gd --fixed-fps 60 | STEP NOISE OK | all
+res://test/step_surface_test.gd --fixed-fps 60 | STEP SURFACE OK | all
 res://test/dog_test.gd --fixed-fps 60 | DOG OK | all | lock=net
 res://test/dog_loose_test.gd --fixed-fps 60 | DOG LOOSE OK | all
 res://test/dog_bite_test.gd --fixed-fps 60 | DOG BITE OK | all
+res://test/dog_step_test.gd --fixed-fps 60 | DOG STEP OK | all
 res://test/bum_figure_test.gd | BUM FIGURE OK | script
+res://test/bum_coat_test.gd | BUM COAT OK | all
+res://test/bum_kit_test.gd | BUM KIT OK | all
 res://test/worker_model_test.gd | WORKER MODEL OK | all
 res://test/net_test.gd | NET OK | script | lock=net
 res://test/raid_vote_test.gd | RAID VOTE OK | script | lock=net
@@ -206,6 +225,12 @@ res://test/net_stash_test.gd | NET STASH OK | script | lock=net
 res://test/net_spend_test.gd | NET SPEND OK | script | lock=net
 res://test/net_car_test.gd | NET CAR OK | script | lock=net
 res://test/net_cart_test.gd | NET CART OK | script | lock=net
+res://test/net_bike_test.gd --fixed-fps 60 | NET BIKE OK | script | lock=net
+res://test/net_bike_seat_test.gd --fixed-fps 60 | NET BIKE SEAT OK | script | lock=net
+res://test/net_bike_pose_test.gd --fixed-fps 60 | NET BIKE POSE OK | script | lock=net
+res://test/net_bike_cart_test.gd --fixed-fps 60 | NET BIKE CART OK | script | lock=net
+res://test/net_cart_leave_test.gd --fixed-fps 60 | NET CART LEAVE OK | script | lock=net
+res://test/net_predict_test.gd | NET PREDICT OK | script | lock=net
 res://test/net_sleep_vote_test.gd | NET SLEEP VOTE OK | script | lock=net
 res://test/net_guest_bag_test.gd | NET GUEST BAG OK | script | lock=net
 res://test/net_host_drop_test.gd --fixed-fps 60 | NET HOST DROP OK | all | lock=net
@@ -285,3 +310,4 @@ res://test/net_manhole_test.gd | NET MANHOLE OK | all | lock=net
 res://test/export_data_test.gd | EXPORT DATA OK | all | a raw data file type is missing from include_filter in export_presets.cfg: the downloaded game would not have it
 res://test/depot6_search_routes_test.gd | SEARCH ROUTES OK | all
 res://test/loading_screen_test.gd | LOADING SCREEN OK | all
+res://test/wall_slide_test.gd --fixed-fps 60 | WALL SLIDE OK | all

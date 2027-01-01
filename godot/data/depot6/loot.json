@@ -344,6 +344,18 @@
       "$part": "w18"
     },
     {
+      "id": "w19",
+      "item": "telephone_cable",
+      "spot": "wall",
+      "pos": [
+        21.3,
+        0.0,
+        41.4
+      ],
+      "h": 1.9,
+      "snap": true
+    },
+    {
       "id": "gt1",
       "item": "telephone_cable",
       "pos": [

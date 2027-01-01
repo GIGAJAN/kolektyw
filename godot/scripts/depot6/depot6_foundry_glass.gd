@@ -54,26 +54,27 @@ static func build(zone: Depot6Zone, cfg: Dictionary) -> void:
 	rounds = []
 	for w: Dictionary in windows():
 		if Depot6Skins.drawn(ID, cfg, w["side"], w["c"]):
-			_window(zone, cfg, w)
+			records.append(draw(zone, cfg, w, float(cfg["wallT"])))
 	for w: Dictionary in GameData.load_data("depot6/foundry_windows")["round"]:
 		if Depot6Skins.drawn(ID, cfg, w["side"], w["c"]):
 			_round(zone, cfg, w)
 	Depot6SteelWindows.flush(zone)  # the walls were flushed before this
 
-static func _window(zone: Depot6Zone, cfg: Dictionary, w: Dictionary) -> void:
-	var s := {"side": w["side"], "axis": "z" if _along_z(w) else "x", "c": float(w["c"]), "T": float(cfg["wallT"])}
+# One window; returns its record. T = the wall's thickness, inside = the material of the reveal ("" = the hall's own brick). Also for the works (#1175).
+static func draw(zone: Depot6Zone, cfg: Dictionary, w: Dictionary, T: float, inside := "") -> Dictionary:
+	var s := {"side": w["side"], "axis": "z" if _along_z(w) else "x", "c": float(w["c"]), "T": T, "inside": inside}
 	var deep := float(GameData.load_data("depot6/foundry_windows")["glass"])
 	# a point of the window: u to the right of its middle as seen from outside, o out of the wall's face
 	var at := func(u: float, y: float, o: float) -> Vector3: return Depot6SteelWindows._p(s, float(w["at"]) + float(w["dir"]) * u, o, y)
 	_reveal(zone, s, w, at, deep)
 	_steel(zone, s, w, at, deep)
-	_glass(zone, cfg, s, w, at, deep)
+	return _glass(zone, cfg, s, w, at, deep)
 
 # The hole's own brick: sides, the soffit under the arch with the wall over its corners, a concrete sill or the bricked-up part.
 static func _reveal(zone: Depot6Zone, s: Dictionary, w: Dictionary, at: Callable, deep: float) -> void:
-	var inside := WallPhoto.INSIDE
+	var inside: String = s["inside"] if s["inside"] != "" else WallPhoto.INSIDE
 	for q: Dictionary in WallPhoto.walls:
-		if q["id"] == ID and q["side"] == s["side"] and absf(float(q["c"]) - float(s["c"])) < 0.5 and float(w["at"]) > float(q["a0"]) and float(w["at"]) < float(q["a1"]):
+		if s["inside"] == "" and q["id"] == ID and q["side"] == s["side"] and absf(float(q["c"]) - float(s["c"])) < 0.5 and float(w["at"]) > float(q["a0"]) and float(w["at"]) < float(q["a1"]):
 			inside = q["inside"]
 			zone.merge.wall_data = Vector2(float(q["h"]), float(hash(ID) % 1000) / 1000.0)  # the wall's own top and building seed: its dirt runs on
 	var m := zone.merge
@@ -124,7 +125,7 @@ static func _steel(zone: Depot6Zone, s: Dictionary, w: Dictionary, at: Callable,
 static func _back(zone: Depot6Zone, s: Dictionary, p: Array, col: String) -> void:
 	zone.merge.quad(p[0], p[1], p[2], p[3], -Depot6SteelWindows._out_normal(s), zone.palette_name(col))
 
-static func _glass(zone: Depot6Zone, cfg: Dictionary, s: Dictionary, w: Dictionary, at: Callable, deep: float) -> void:
+static func _glass(zone: Depot6Zone, cfg: Dictionary, s: Dictionary, w: Dictionary, at: Callable, deep: float) -> Dictionary:
 	var SW: Dictionary = cfg["steelWindow"]
 	var few: Dictionary = cfg["foundry"]["glass"]
 	var rng := RandomNumberGenerator.new()
@@ -184,9 +185,9 @@ static func _glass(zone: Depot6Zone, cfg: Dictionary, s: Dictionary, w: Dictiona
 				cracked.append(cell)
 				Depot6BrokenBlocks.cracks(g, func(x: float, y: float) -> Vector3: return at.call(ua + x * pw, top - ph + y * ph, 0.004 - deep), 1.0, out, rng, cracks.merged({"crackW": float(cracks["crackW"]) / pw}, true))
 	_face_out(g)
-	records.append({"name": w["name"], "side": w["side"], "axis": s["axis"], "c": s["c"], "out": 1.0 if w["side"] in ["N", "E"] else -1.0, "at": float(w["at"]), "dir": float(w["dir"]),
+	return {"name": w["name"], "side": w["side"], "axis": s["axis"], "c": s["c"], "out": 1.0 if w["side"] in ["N", "E"] else -1.0, "at": float(w["at"]), "dir": float(w["dir"]),
 		"a0": float(w["at"]) - half, "a1": float(w["at"]) + half, "y0": float(w["y0"]), "low": _lowest(w), "yt": float(w["y1"]), "rise": float(w["rise"]), "nc": nc, "nr": nr,
-		"fill": w["fill"], "tin": w["tin"], "broken": gone, "cracked": cracked, "papered": papered})  # panes: [column from the left seen from outside, row from the top]
+		"fill": w["fill"], "tin": w["tin"], "broken": gone, "cracked": cracked, "papered": papered}  # panes: [column from the left seen from outside, row from the top]
 
 # What there is of the pane ua..ub, y0..y1: pieces [ua, ub, y0, top at ua, top at ub], over the bricked-up part and, in the top row, up to the arch.
 static func _parts(w: Dictionary, ua: float, ub: float, y0: float, y1: float, arched: bool) -> Array:

@@ -14,6 +14,7 @@ const BagWindowScript := preload("res://scripts/bag_window.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const StairsScript := preload("res://scripts/player_stairs.gd")
 const LedgeScript := preload("res://scripts/player_ledge.gd")
+const DogStepScript := preload("res://scripts/player_dog_step.gd")
 const LeanScript := preload("res://scripts/player_lean.gd")
 const SlideScript := preload("res://scripts/player_slide.gd")
 const LadderScript := preload("res://scripts/player_ladder.gd")
@@ -76,6 +77,8 @@ var _hover := 0.0        # seconds after a step-up lift: the feet are just above
 var _launch_y := 0.0    # feet height where we last stood on something (a ledge's reach counts from there)
 var _stairs: StairsScript
 var _ledge: LedgeScript
+var _dog_step := DogStepScript.new()
+var _dog_up := 0.0       # standing on a guard's dog: feet this far above its ground; a jump or a climb gets nothing from it
 var _lean: LeanScript
 var _slide: SlideScript
 var _ladder: LadderScript
@@ -89,6 +92,7 @@ var _fall_speed := 0.0   # m/s downwards in the last tick of a fall
 var ladder_active: bool:  # read by Ladder to hide its prompt while climbing
 	get: return _ladder != null and _ladder.active
 var cart: Node = null    # the scrap cart in my hands (#850, scrap_cart.gd): it drives, both hands are on it
+var bike: Node = null    # the bike I sit on (#1178, ride_bike.gd): it drives, both hands are on the bar
 var _slide_roll := 0.0   # eased camera tilt of the slide
 var _lean_want := Vector2.ZERO  # x: -1 left .. 1 right, y: 0..1 forward (Alt + A / D / W)
 var _stamina := 1.0
@@ -113,16 +117,18 @@ var aimed: InteractableScript:
 # Handcuffs (#241, scripts/cuffs.gd): cuffed hands can walk the body but use almost nothing.
 var cuffs: Node
 var hands_free: bool:
-	get: return cart == null and (cuffs == null or bool(cuffs.hands_free))
+	get: return cart == null and bike == null and (cuffs == null or bool(cuffs.hands_free))
 
 func may_use(it: InteractableScript) -> bool:
-	return cart == null and (cuffs == null or bool(cuffs.may_use(it)))
+	return (cart == null or cart.may_use(it)) and (bike == null or it == bike.seat) and (cuffs == null or bool(cuffs.may_use(it)))
 
 # A guard has grabbed you: off the ladder.
 func on_hands_bound() -> void:
 	_ladder.stop()
 	if cart != null:
 		cart.release()
+	if bike != null:
+		bike.dismount(true)
 
 # The arms rig (and the torch model in it) gives way to the cuffed hands, or comes back (cuffs.gd).
 func show_arms(on: bool) -> void:
@@ -162,6 +168,7 @@ func _ready() -> void:
 	_base_fov = _camera.fov
 	_apply_capsule(false)
 	floor_snap_length = float(_cfg["stepHeight"])  # walking down a small step keeps you on the ground
+	wall_min_slide_angle = 0.0  # Godot's 15 deg default stops you dead when walking almost straight into a wall (#1241)
 	_setup_flashlight()
 	_setup_hands()
 	add_to_group("player")
@@ -445,6 +452,9 @@ func _room_to_stand() -> bool:
 # Turns the view by a mouse movement, at once (no smoothing). Separate from _input so a headless test can call it.
 func look(counts: Vector2) -> void:
 	var sens := _mouse_rad * _mouse_sens * float(Engine.get_meta("mouse_mult", 1.0))  # menu setting
+	if bike != null:
+		bike.turn_head(counts * sens)  # the head only: the bar steers the bike
+		return
 	if cart != null:
 		cart.turn(-counts.x * sens)
 	else:
@@ -514,10 +524,14 @@ func _physics_process(delta: float) -> void:
 	if cart != null:
 		_cart_tick(delta)
 		return
+	if bike != null:
+		_bike_tick(delta)
+		return
 	_jump_buf = maxf(0.0, _jump_buf - delta)
 	if on_floor:
 		_coyote = _coyote_time
-		_launch_y = global_position.y
+		_dog_up = _dog_step.height(self, _shape.shape as CapsuleShape3D)
+		_launch_y = global_position.y - _dog_up
 	else:
 		_coyote = maxf(0.0, _coyote - delta)
 		if _slide.active:
@@ -542,7 +556,7 @@ func _physics_process(delta: float) -> void:
 
 	# Jump (Space, buffered a moment): the ground or just-left ground (coyote time) and room above; it also gets you out of a crouch.
 	if _jump_buf > 0.0 and (on_floor or _coyote > 0.0) and _room_to_stand():
-		velocity.y = _jump_speed * health.jump_speed_factor()
+		velocity.y = DogStepScript.jump_speed(_jump_speed * health.jump_speed_factor(), _dog_up, _gravity)
 		_slide.stop()
 		_crouch_toggle = false
 		_air_run = _running and Input.is_action_pressed("sprint")  # asked again at every take-off: a chain of hops ends with Shift
@@ -687,6 +701,37 @@ func _cart_tick(delta: float) -> void:
 	_was_on_floor = true
 	_footsteps(delta, true)
 	_update_camera(delta, true)
+	_update_arm_pullback(delta)
+	if _hands != null:
+		_hands.call("set_walk", _bob_amt * _bob_scale(), _bob_phase)
+
+# In the saddle: no walking, jumping, crouching or leaning; the bike moves me and sets the view (ride_bike.gd ride_tick).
+func _bike_tick(delta: float) -> void:
+	_stairs.stop()
+	_jump_buf = 0.0
+	_slide.stop()
+	_crouch_toggle = false
+	_running = false
+	_air_run = false
+	_load_factor = 1.0
+	_lean_want = Vector2.ZERO
+	if _crouched and _room_to_stand():
+		_apply_capsule(false)
+	if _winded and _stamina >= _sprint_again_at:
+		_winded = false
+	var ridden := bike
+	# Pedalling hard costs the same breath as running.
+	if ridden.ride_tick(self, delta, health.speed_factor(), not _winded and health.can_sprint(), _gravity):
+		_stamina = maxf(0.0, _stamina - delta / _sprint_seconds)
+		_winded = _stamina <= 0.0
+	else:
+		_stamina = minf(1.0, _stamina + delta / (_refill_walking * health.breath_time_factor()))
+	_peak_y = global_position.y
+	_was_on_floor = true
+	_eye = ridden.eye  # getting off, the view rises from the saddle's height
+	_update_camera(delta, bike == null)  # no head bob in the saddle
+	ridden.pose_view(delta)
+	_store_view()
 	_update_arm_pullback(delta)
 	if _hands != null:
 		_hands.call("set_walk", _bob_amt * _bob_scale(), _bob_phase)
@@ -845,18 +890,31 @@ func _raid_sounds(section: String) -> Dictionary:
 func _sfx_volume(key: String) -> float:
 	return float(_raid_sounds("ui")[key + "Volume"])
 
-# One concrete step sound (3 variants, pitch jitter as placeSounds.js). `bad`: the hurt leg's foot, heavy and dragged (#763).
+# The sfx.json key for a step on `surface` (a stealth.json SURFACES key, #1242); a floor without its own files yet sounds as concrete ("step").
+static func step_sound_name(surface: String) -> String:
+	var row: Variant = (GameData.load_data("stealth")["SURFACES"] as Dictionary).get(surface)
+	var sound := String((row as Dictionary)["sound"]) if row is Dictionary else ""
+	return sound if (GameData.load_data("sfx")["SFX"]["sounds"] as Dictionary).has(sound) else "step"
+
+# The floor under your feet, for the step sound: as a thrown stone finds it (the collider's "surface" tag, else the place's
+# surface map: depot 6's yard is one untagged slab). Guards' hearing reads only the tag (player_stealth.gd).
+func step_surface() -> String:
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.2, global_position + Vector3.DOWN * 0.6, 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return "concrete" if hit.is_empty() else ThrowingScript.surface_of_hit(hit, self)
+
+# One step sound of the floor under you (3 variants, pitch jitter as placeSounds.js). `bad`: the hurt leg's foot, heavy and dragged (#763).
 func _step_sound(volume: float, bad := false) -> void:
 	var cfg: Dictionary = GameData.load_data("health")["LIMP"]
 	if bad:
 		volume *= float((cfg["heavyStep"] as Array)[health.level("legs")])
 		health.drag_step()
-	var p := Sfx.play("step", volume, float(_raid_sounds("player")["pitchJitter"]))
+	var p := Sfx.play(step_sound_name(step_surface()), volume, float(_raid_sounds("player")["pitchJitter"]))
 	if bad and p != null:
 		p.pitch_scale *= float(cfg["heavyPitch"])
 
 # Footsteps by distance walked, not time (as placeSounds.js): slow creeping is slow and quiet, running is louder.
-# Concrete only for now: no floor types yet.
+# Which sound a step makes depends on the floor (_step_sound).
 # (Counted in --headless too, where nothing is heard: the limping view follows these steps.)
 func _footsteps(_delta: float, on_floor: bool) -> void:
 	var ps := _raid_sounds("player")
