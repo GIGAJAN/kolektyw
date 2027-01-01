@@ -248,8 +248,97 @@ def dentil(c, **_):
     return W.tooth(c)
 
 
+# ---------------------------------------------------------------- the bogie hall: felt laid across a low arch, tin vents on its ridge
+
+def felt(c, box, patches, sheets, torn, lifted, vents, soot, eave, **_):
+    """u along the hall, s over the arch from the west eave to the east one. The strips, joints and blisters are the flat roofs' (tar)."""
+    u, s = c.u, box[3] - c.v - box[2]
+    ridge = c.h / 2
+    down = np.abs(s - ridge)                                       # how far down from the ridge
+    px, py = np.floor(u * PPM), np.floor(s * PPM)
+    rgb = tar(c, box, patches, [], [], soot)
+    strip = np.floor((u + 0.10 * np.sin(s * 0.45) + 0.05 * np.sin(s * 1.3 + 2)) / 0.98)
+    own = h2(strip, strip * 0, 951)
+    rgb = rgb * (0.90 + 0.20 * own)[..., None]                     # no two strips have weathered alike
+    # bitumen that ran and water that dried, in wide tongues the way the roof falls; narrow streaks here would turn felt into planks
+    run = 0.55 * c.n((0.75, 2.4, 0.75), 952, 3) + 0.45 * c.n((0.22, 0.6, 0.22), 953, 3) + 0.05 * np.clip(down - 2.0, -2, 2)
+    rgb = mix(rgb, "COAL", (run > 0.60) * 0.34)
+    rgb = mix(rgb, "MORTAR_GREY", (c.n((0.6, 1.5, 0.6), 954, 3) + 0.03 * down > 0.70) * (c.fine > 0.25) * 0.22)
+    for m, (x, y, w, l) in enumerate(torn):                        # the top layer is gone: a greyer old one under it, black glue along its edge
+        e = np.minimum(w / 2 - np.abs(u - x), l / 2 - np.abs(s - y)) + 0.34 * (c.n(0.33, 961 + m, 3) - 0.5)
+        old = ramp(0.45 + 0.9 * (c.n(0.3, 971, 3) - 0.5) + 0.3 * (c.fine - 0.5), ["SOOT", "CINDER", "CONCRETE_DARK", "MORTAR_GREY"])
+        rgb = np.where((e > 0)[..., None], old, rgb)
+        rgb = mix(rgb, "COAL", ((e > -0.03) & (e < 0.05)) * 0.8)
+    for m, (x, y, w, l, turn) in enumerate(sheets):                # a sheet of roofing iron laid over a leak
+        t = np.radians(turn)
+        p, q = (u - x) * np.cos(t) + (s - y) * np.sin(t), (s - y) * np.cos(t) - (u - x) * np.sin(t)
+        e = np.minimum(w / 2 - np.abs(p), l / 2 - np.abs(q))
+        k = c.n(0.5, 981 + m, 3)
+        rgb = np.where((e > 0)[..., None], photo("rolling_rust", np.where(k > 0.55, 1, 2), px + 40 * m, py + 71 * m) * 0.8, rgb)
+        rgb = mix(rgb, "COAL", ((e > -0.045) & (e <= 0.0)) * 0.75)
+    for x, a, b, side in lifted:                                   # the black gap under an edge the wind got under
+        d = (u - x) * side
+        rgb = mix(rgb, "COAL", ((s > a) & (s < b) & (d > -0.01) & (d < 0.07 + 0.05 * c.fine)) * 0.9)
+    for m, (x, west, east) in enumerate(vents):                    # tar round the skirt, then rust that the rain took down the roof
+        d = np.maximum(np.abs(u - x), down)
+        rgb = mix(rgb, "COAL", (d < 1.0 + 0.16 * (c.n(0.2, 985, 2) - 0.5)) * 0.6)
+        for long, half in ((west, s < ridge), (east, s >= ridge)):
+            tongue = c.n((0.10, 9, 9), 986 + m, 2) * 0.7 + 0.3 * c.n((0.05, 0.5, 0.05), 987, 2)
+            reach = 0.8 + long * np.clip((tongue - 0.36) * 2.4, 0, 1) * np.clip(1.3 - np.abs(u - x) / 0.7, 0, 1)
+            on = half & (down > 0.6) & (down < reach) & (np.abs(u - x) < 0.95)
+            k = np.clip((reach - down) / np.maximum(reach - 0.6, 0.1), 0, 1)
+            rgb = mix(rgb, ramp(c.fine, ["SOOT", "RUST", "OXIDE_RED"]), on * np.where(k > 0.45, 0.62, 0.34) * (c.fine + 0.6 * k > 0.3))
+    foot = ridge - down                                            # wet at the eaves: dark first, then moss in cushions
+    wet = foot < eave * (0.55 + 1.1 * c.n((0.5, 9, 9), 991, 3))
+    rgb = mix(rgb, "TAR", wet * 0.4)
+    moss = 0.65 * c.n(0.28, 992, 3) + 0.35 * c.n(1.6, 993, 2) - 0.20 * np.clip(foot - 0.1, 0, 4)
+    return mix(rgb, ramp(0.15 + 0.7 * c.fine, ["GRASS_DARK", "MOSS", "MOSS_LIGHT"]), (moss > 0.46) * (c.fine > 0.15) * 0.75)
+
+
+def slab(c, **_):
+    """The raw edge and under side of a cast roof slab: cloudy, damp from above, lime where the water came through."""
+    under = c.N[..., 1].mean() < -0.5
+    t = 0.45 + 0.6 * (c.n(0.9, 1001, 3) - 0.5) + 0.25 * (c.n(0.16, 1002, 2) - 0.5) + 0.14 * (c.fine - 0.5)
+    rgb = ramp(t, ["TAR", "MORTAR_DARK", "CONCRETE_DARK", "MORTAR_GREY"])
+    rgb = mix(rgb, "TAR", (c.n((0.45, 0.45, 0.45), 1003, 3) > 0.57) * 0.55)
+    lime = c.n((0.3, 0.6, 0.3), 1004, 3)
+    rgb = mix(rgb, "SILICATE_DARK", ((lime > 0.69) & (c.fine > 0.2)) * 0.4)
+    chip = c.n(0.5, 1005, 2) + 0.5 * (c.n(0.08, 1006, 2) - 0.5) - 1.6 * np.minimum(c.v, c.h - c.v)
+    rgb = mix(rgb, ramp(c.n(0.04, 1007, 1), ["MORTAR_DARK", "SILICATE_DARK"]), (chip > 0.64) * 0.6)
+    if under:
+        return mix(rgb * 0.8, "MOSS", (c.n(0.3, 1008, 3) > 0.66) * 0.35)
+    wet = c.v < 0.10 + 0.22 * (c.n(0.22, 1009, 2) - 0.4)           # what drips over the tin
+    rgb = mix(rgb, "TAR", wet * 0.55)
+    return mix(rgb, ramp(c.fine, ["RUST", "OXIDE_RED"]), (c.n((0.14, 1.5, 0.14), 1010, 2) > 0.66) * 0.5)
+
+
+def duct(c, dark=0.0, rusty=0.6, **_):
+    """The sheet of a vent: rust in big maps, old zinc between, rain marks down it, darker to the foot; dark = a panel black from the fumes."""
+    k = 0.6 * c.n(0.42, 1021, 3) + 0.4 * c.n((0.07, 0.6, 0.07), 1022, 2)
+    rgb = ramp(0.45 + 0.7 * (c.n(0.3, 1023, 3) - 0.5) + 0.2 * (c.fine - 0.5), ["CINDER", "LEAD_GREY", "MORTAR_GREY"]) * 0.9
+    eaten = k > 1.0 - rusty
+    at = c.n(0.35, 1024, 2)
+    rust = photo("rolling_rust", np.where(at > 0.62, 0, np.where(at > 0.34, 1, 2)), (c.P[..., 0] + c.P[..., 2] * 1.7) * PPM + 300, (c.P[..., 1] + c.P[..., 2] * 0.6) * PPM + 300)
+    rgb = np.where(eaten[..., None], rust * 0.85, rgb)             # the depot's own rusty sheet
+    rgb = mix(rgb, "RUST_BRIGHT", (k > 1.14 - rusty) * (c.fine > 0.5) * 0.25)
+    rgb = mix(rgb, "RUST", ((k > 0.92 - rusty) & ~eaten) * 0.6)
+    rgb = mix(rgb, "TAR", (c.n((0.06, 1.3, 0.06), 1025, 2) > 0.64) * 0.5)
+    edge = np.minimum(np.minimum(c.u, c.w - c.u), np.minimum(c.v, c.h - c.v))
+    rgb = mix(rgb, "COAL", (edge < 0.022) * (min(c.w, c.h) > 0.3) * 0.5)
+    return mix(rgb, "COAL", dark * (0.72 + 0.28 * (c.n(0.2, 1026, 2) > 0.45))) if dark else rgb
+
+
+def drip(c, **_):
+    """The thin folded edge of the arch: duller than the cornices' flashing, or the long line would glow."""
+    return mix(tin(c, 0.50) * 0.78, "COAL", ((c.u % 1.97) < 0.028) * 0.7)
+
+
+def hole(c, **_):
+    return ramp(0.3 * c.fine, ["COAL", "TAR"]) * 0.7
+
+
 TAGS = dict(shaft=shaft, hoop=hoop, rung=hoop, iron=hoop, sheets=sheets, laths=laths, lip=cap, cap=cap, fascia=fascia, rafter=fascia, strip=strip, collar=strip, tar=tar, cast=cast, flashing=flashing,
-            dentil=dentil, vent=tin, flue=F.flue, pipe=F.pipe)
+            dentil=dentil, felt=felt, slab=slab, duct=duct, drip=drip, hole=hole, vent=tin, flue=F.flue, pipe=F.pipe)
 
 
 def roofs(c, tag, **o):

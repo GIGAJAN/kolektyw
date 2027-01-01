@@ -1,6 +1,6 @@
 # Roofs, chimney and mast of the new works buildings (#1163, depot6_works.gd): flat slabs, the pitched roof between the stepped gables of the
 # boiler house, the low arch of the bogie hall with its vents, the head of the lift shaft. Sizes: works.json "roofs".
-# The boiler works', the power station's and the tall chimney's outside are baked shapes (#1175, works_roofs.json, tools/depot_works_roofs_shapes.py):
+# The boiler works', the power station's, the bogie hall's (#1177) and the tall chimney's outside are baked shapes (#1175, works_roofs.json, tools/depot_works_roofs_shapes.py):
 # under such a roof only a thin plain one is drawn, the ceiling of the hall. Colliders never change.
 class_name Depot6WorksRoofs
 extends RefCounted
@@ -23,7 +23,7 @@ static func build(z: Depot6Zone, b: Dictionary, r: Dictionary, d: Dictionary, cf
 	var t := float(d["roofT"])
 	var roof := Depot6Works._col(d, "roof")
 	var baked := look(b["id"])
-	if not baked.is_empty():
+	if not baked.is_empty() and r == b["roofs"][0]:   # the shapes are all the roofs of a building, placed once
 		_shapes(z, baked)
 	match String(r["kind"]):
 		"flat" when not baked.is_empty():
@@ -42,7 +42,7 @@ static func build(z: Depot6Zone, b: Dictionary, r: Dictionary, d: Dictionary, cf
 			_shell(z, line, float(baked.get("inner", t)), q[2], q[3], roof)
 			z.collider(q[0], q[1], y, y + t, q[2], q[3])
 		"arch":
-			_arch(z, b, r, t, d)
+			_arch(z, b, r, t, d, baked)
 		"shaft":
 			_shaft(z, b, r, t, d, cfg, info)
 
@@ -60,7 +60,7 @@ static func arch_y(x: float, x0: float, x1: float, y: float, top: float) -> floa
 	var u := x - (x0 + x1) / 2.0
 	return y + sqrt(maxf(0.0, rad * rad - u * u)) - (rad - rise)
 
-static func _arch(z: Depot6Zone, b: Dictionary, r: Dictionary, t: float, d: Dictionary) -> void:
+static func _arch(z: Depot6Zone, b: Dictionary, r: Dictionary, t: float, d: Dictionary, baked: Dictionary) -> void:
 	var q: Array = r["rect"]
 	var y := float(r["y"])
 	var top := float(r["top"]) - t
@@ -68,11 +68,14 @@ static func _arch(z: Depot6Zone, b: Dictionary, r: Dictionary, t: float, d: Dict
 	for i in ARCH_N + 1:
 		var x := lerpf(q[0], q[1], float(i) / ARCH_N)
 		line.append(Vector2(x, arch_y(x, q[0], q[1], y, top)))
-	_shell(z, line, t, q[2], q[3], Depot6Works._col(d, "roof"))
+	var wall: Array = b["rects"][0]
+	if baked.is_empty():
+		_shell(z, line, t, q[2], q[3], Depot6Works._col(d, "roof"))
+	else:  # only the ceiling between the walls: over them and outside there is the shape's own under side
+		_shell(z, _between(line, wall[0] + INSET, wall[1] - INSET), float(baked["inner"]), wall[2] + INSET, wall[3] - INSET, Depot6Works._col(d, "roof"))
 	for i in ARCH_N:  # solid along the arch, not flat across: you stand up on the walkway under it
 		z.collider(line[i].x, line[i + 1].x, minf(line[i].y, line[i + 1].y), maxf(line[i].y, line[i + 1].y) + t, q[2], q[3])
-	var wall: Array = b["rects"][0]   # the ends of the building go up to the arch
-	var w := float(d["wallT"])
+	var w := float(d["wallT"])   # the ends of the building go up to the arch
 	var prof := PackedVector2Array([Vector2(wall[1], y), Vector2(wall[0], y)])
 	for i in ARCH_N + 1:
 		var x := clampf(line[i].x, wall[0], wall[1])
@@ -85,10 +88,25 @@ static func _arch(z: Depot6Zone, b: Dictionary, r: Dictionary, t: float, d: Dict
 	var n := depth if Depot6Skins.drawn(b["id"], cfg, "N", wall[3], mid_x) else 0.0
 	for e: Array in [[wall[2] + s, wall[2] + w], [wall[3] - w, wall[3] - n]]:
 		z.merge.extrude(prof, "z", e[0], e[1], z.palette_name(Depot6Zone.WEAR_WALL.get(Depot6Works._col(d, "wall"), "concrete")))
+	if not baked.is_empty():
+		return
 	var mid: float = (q[0] + q[1]) / 2.0
 	for v: float in r["vents"]:
 		z.box(mid - 0.6, mid + 0.6, top, top + t + 0.8, v - 0.6, v + 0.6, Depot6Works._col(d, "steel"), false)
 		z.box(mid - 0.85, mid + 0.85, top + t + 0.8, top + t + 0.88, v - 0.85, v + 0.85, Depot6Works._col(d, "roof"), false)
+
+# The part of `line` (from west to east) between two x.
+static func _between(line: PackedVector2Array, x0: float, x1: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in line.size() - 1:
+		var p := line[i]
+		var q := line[i + 1]
+		if q.x <= x0 or p.x >= x1:
+			continue
+		if out.is_empty():
+			out.append(p.lerp(q, maxf(0.0, (x0 - p.x) / (q.x - p.x))))
+		out.append(p.lerp(q, minf(1.0, (x1 - p.x) / (q.x - p.x))))
+	return out
 
 # The head of the lift shaft over the roof, with one window [side, at, sill, w, h].
 static func _shaft(z: Depot6Zone, b: Dictionary, r: Dictionary, t: float, d: Dictionary, cfg: Dictionary, info: Dictionary) -> void:

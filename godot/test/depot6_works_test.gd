@@ -425,6 +425,9 @@ func _roofs() -> void:
 		var look := Depot6WorksRoofs.look(b["id"])
 		if look.is_empty():
 			continue
+		if b["id"] == "halaWoz":
+			_arched_roof(b, look)
+			continue
 		var r: Dictionary = b["roofs"][0]
 		var q: Array = r["rect"]
 		var wall: Array = b["rect"]
@@ -457,6 +460,110 @@ func _roofs() -> void:
 		_check(_hard(mid + Vector3.UP * (t - 0.02)) and not _hard(mid + Vector3.UP * (t + 0.03)) and not _hard(mid + Vector3.DOWN * 0.03), "%s: the roof's collider is another one" % b["id"])
 		var edge := Vector2(q[0], -1.0) if free[0] else Vector2(q[1], 1.0)
 		_check(_hard(Vector3(edge.x - 0.02 * edge.y, y + 0.1, mid.z)) and not _hard(Vector3(edge.x + 0.03 * edge.y, y + 0.1, mid.z)), "%s: the roof's collider ends elsewhere" % b["id"])
+
+# The bogie hall's roofs (#1177): an arch and the annex's flat roof, in one set. Straight down on every spot of both the felt lies within 3 cm of the
+# collider's top (a curled edge up to 6 cm higher); round the walls the under side lies on the line the walls were baked to; the
+# vents keep to the plain ones' outline; under the shape the plain ceiling starts exactly where that under side ends.
+func _arched_roof(b: Dictionary, look: Dictionary) -> void:
+	var t := float(Depot6Works.data()["roofT"])
+	var arch: Dictionary = b["roofs"][0]
+	var flat: Dictionary = b["roofs"][1]
+	var q: Array = arch["rect"]
+	var wall: Array = b["rects"][0]
+	var line: Array[Vector2] = []
+	for i in Depot6WorksRoofs.ARCH_N + 1:
+		var x := lerpf(q[0], q[1], float(i) / Depot6WorksRoofs.ARCH_N)
+		line.append(Vector2(x, Depot6WorksRoofs.arch_y(x, q[0], q[1], arch["y"], float(arch["top"]) - t)))
+	var under := func(x: float) -> float:
+		var i := clampi(floori((x - line[0].x) / (line[1].x - line[0].x)), 0, Depot6WorksRoofs.ARCH_N - 1)
+		return lerpf(line[i].y, line[i + 1].y, (x - line[i].x) / (line[i + 1].x - line[i].x))
+	var pts := _points("roofs_halaWoz", true)
+	_check(pts.size() > 1000 and pts.size() / 3 <= 1500, "halaWoz roof: %d triangles" % (pts.size() / 3))
+	var mid: float = (q[0] + q[1]) / 2.0
+	var vent := func(x: float, z: float, m: float) -> bool: return absf(x - mid) < m and (arch["vents"] as Array).any(func(v: float) -> bool: return absf(z - v) < m)
+	var out := [0, 0]   # spots looked at, spots where the felt is missing or off
+	var near := [9.0, -9.0]
+	for f: Array in [[q, 0.43], [flat["rect"], 0.27]]:
+		var fr: Array = f[0]
+		var x := float(fr[0]) + 0.021
+		while x < float(fr[1]):
+			var z := float(fr[2]) + 0.033
+			while z < float(fr[3]):
+				if f[0] != q and z < 55.35 or f[0] == q and vent.call(x, z, 0.9):   # turned up against the hall; under a vent
+					z += f[1]
+					continue
+				var want: float = (under.call(x) if f[0] == q else float(flat["y"])) + t
+				var hit := _down_on(pts, Vector2(x, z), want + 0.5)
+				out[0] += 1
+				near = [minf(near[0], hit - want), maxf(near[1], hit - want)]
+				out[1] += int(hit < want - 0.03 or hit > want + 0.065)
+				z += f[1]
+			x += f[1]
+	print("halaWoz roof: %d spots of arch and annex, felt %.3f..%.3f m from the collider's top, %d triangles" % [out[0], near[0], near[1], pts.size() / 3])
+	_check(out[0] > 2000 and out[1] == 0, "halaWoz roof: the felt misses %d of %d spots" % [out[1], out[0]])
+	# seen from below, round the walls: the under side, 2 cm inside the walls' faces and 10 cm outside them
+	var bad := 0
+	var n := 0
+	for e: float in [-0.1, 0.02]:
+		var spots: Array[Vector2] = []
+		for i in 60:
+			spots.append(Vector2(wall[0] + e, lerpf(wall[2] - 0.2, wall[3] + 0.2, i / 59.0)))
+			spots.append(Vector2(wall[1] - e, lerpf(wall[2] - 0.2, wall[3] + 0.2, i / 59.0)))
+			spots.append(Vector2(lerpf(wall[0] - 0.2, wall[1] + 0.2, i / 59.0) + 0.0017, wall[2] + e))
+			spots.append(Vector2(lerpf(wall[0] - 0.2, wall[1] + 0.2, i / 59.0) + 0.0017, wall[3] - e))
+		for p in spots:
+			n += 1
+			bad += int(absf(_up_on(pts, p, float(arch["y"]) - 0.6) - under.call(p.x)) > 0.004)
+	_check(bad == 0, "halaWoz roof: the under side is off the walls' line at %d of %d spots" % [bad, n])
+	var far := 0
+	for p in pts:
+		if p.y < float(arch["y"]) - 1.0:   # the annex's
+			far += int(p.x < float(flat["rect"][0]) - 0.1 or p.x > float(flat["rect"][1]) + 0.1 or p.z < float(flat["rect"][2]) - 0.01 or p.z > float(flat["rect"][3]) + 0.1 or p.y < float(flat["y"]) - 0.05 or p.y > float(flat["y"]) + t + 0.25)
+			continue
+		if vent.call(p.x, p.z, 1.0) and p.y > under.call(p.x) + t + 0.1:
+			far += int(not vent.call(p.x, p.z, 0.852) or p.y > under.call(mid) + t + 0.9)
+		else:
+			far += int(p.x < q[0] - 0.1 or p.x > q[1] + 0.1 or p.z < q[2] - 0.1 or p.z > q[3] + 0.1 or p.y < float(arch["y"]) - 0.2 or p.y > under.call(clampf(p.x, q[0], q[1])) + t + 0.065)
+	_check(far == 0, "halaWoz roof: %d corners stand out of its outline" % far)
+	# the plain ceiling: from wall to wall, its under side on the same line, thinner than the shape
+	var c := Depot6WorksRoofs._between(PackedVector2Array(line), wall[0] + Depot6WorksRoofs.INSET, wall[1] - Depot6WorksRoofs.INSET)
+	_check(is_equal_approx(c[0].x, wall[0] + Depot6WorksRoofs.INSET) and is_equal_approx(c[c.size() - 1].x, wall[1] - Depot6WorksRoofs.INSET), "halaWoz: the ceiling ends at %s" % [c])
+	for p in c:
+		_check(absf(p.y - under.call(p.x)) < 0.001, "halaWoz: the ceiling is off the arch at %.2f" % p.x)
+	_check(float(look["inner"]) < t - 0.1, "halaWoz: the ceiling comes through the felt")
+	# colliders as before: the slab along the arch, the annex's box, nothing at a vent
+	for p: Vector2 in [Vector2(-4.25, 30), Vector2(-3.1, 41), Vector2(0.4, 35), Vector2(2.2, 52), Vector2(7.9, 45), Vector2(8.75, 55.2)]:
+		var i := clampi(floori((p.x - line[0].x) / (line[1].x - line[0].x)), 0, Depot6WorksRoofs.ARCH_N - 1)
+		var top := maxf(line[i].y, line[i + 1].y) + t
+		_check(_hard(Vector3(p.x, top - 0.02, p.y)) and not _hard(Vector3(p.x, top + 0.03, p.y)) and not _hard(Vector3(p.x, minf(line[i].y, line[i + 1].y) - 0.03, p.y)), "halaWoz: the arch's collider is another one at %s" % p)
+	_check(not _hard(Vector3(mid, float(arch["top"]) + 0.4, arch["vents"][1])), "halaWoz: a vent got a collider")
+	_check(not _hard(Vector3(-4.35, 7.3, 40)) and not _hard(Vector3(8.85, 7.3, 40)) and not _hard(Vector3(2, 8.9, 25.65)), "halaWoz: the arch's collider ends elsewhere")
+	var fy := float(flat["y"])
+	_check(_hard(Vector3(0, fy + t - 0.02, 58)) and not _hard(Vector3(0, fy + t + 0.03, 58)) and _hard(Vector3(-4.28, fy + 0.1, 58)) and not _hard(Vector3(-4.33, fy + 0.1, 58)), "halaWoz: the annex roof's collider is another one")
+
+# The highest point of these triangles on the vertical line through x, z, not above `from`; -99 = none. Only front faces: what the player sees from there.
+func _down_on(pts: PackedVector3Array, at: Vector2, from: float) -> float:
+	return _through(pts, at, func(y: float, best: float) -> bool: return y <= from and y > best, -99.0, 1.0)
+
+func _up_on(pts: PackedVector3Array, at: Vector2, from: float) -> float:
+	return _through(pts, at, func(y: float, best: float) -> bool: return y >= from and y < best, 99.0, -1.0)
+
+func _through(pts: PackedVector3Array, at: Vector2, better: Callable, best: float, face: float) -> float:
+	for k in range(0, pts.size(), 3):
+		var a := pts[k]
+		var b := pts[k + 1]
+		var c := pts[k + 2]
+		if maxf(a.x, maxf(b.x, c.x)) < at.x or minf(a.x, minf(b.x, c.x)) > at.x or maxf(a.z, maxf(b.z, c.z)) < at.y or minf(a.z, minf(b.z, c.z)) > at.y:
+			continue
+		if (c - a).cross(b - a).y * face <= 0.0:   # Godot's front is clockwise
+			continue
+		var w := Geometry2D.point_is_inside_triangle(at, Vector2(a.x, a.z), Vector2(b.x, b.z), Vector2(c.x, c.z))
+		if not w:
+			continue
+		var hit: Variant = Plane(a, b, c).intersects_ray(Vector3(at.x, 100.0, at.y), Vector3.DOWN)
+		if hit != null and better.call(hit.y, best):
+			best = hit.y
+	return best
 
 # Ours narrows to the top and is as wide as ever on the floor; its collider is still the straight one. The foundry's is the plain cylinder it was.
 func _chimneys() -> void:
