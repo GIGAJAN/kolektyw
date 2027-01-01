@@ -271,3 +271,12 @@ Measured with the real rolls (200 nights of depot 6, values as in `loot_roll_tes
 
 A beginner is limited by the bag, not by the loot, so the start stays about as rich: 3-4 plain bags still buy the grinder.
 With the handcart too (80 kg in all) the loss is larger: 2-10 % over the whole depot, 28 % at the gate side and halls, 9-19 % in the PGR.
+
+## Unscrewing radiators and rims (#1287)
+
+Only pieces lying in their place; what you threw down is taken at once. Rods and beams are unchanged. "Heard" = by a calm guard with hearing 30 m, in the open.
+
+| | Radiator | Rim | Noise | Heard up to |
+|---|---|---|---|---|
+| Bare hands | 6 s | 4 s | 0.70 | 21 m |
+| Wrench | 1.5 s | 1.5 s | 0.18 | 5 m |
