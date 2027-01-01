@@ -88,7 +88,9 @@ def listed(sets):
 def write_works():
     """The same for the works buildings that have a baked wall (#1175): data/depot6/works_windows.json."""
     import depot_works_shapes as works
+    import depot_stolowka_shapes as stolowka
     rows = [dict(r, id=b) for b, f in works.windows() for r in listed([(b, f)])[0]]
+    rows += [dict(r, id=b) for b, f in stolowka.windows() for r in listed([(b, f)])[0]]          # #1274
     text = ('{"_comment": "The see-through windows in the baked walls of the works buildings (id = which one), written by tools/depot_foundry_windows.py, never by hand. '
             'What the keys mean: foundry_windows.json.",\n "glass": %s, "windows": [\n' % -GLASS)
     with open(os.path.join(DATA, "works_windows.json"), "w", encoding="utf8", newline="\n") as out:
