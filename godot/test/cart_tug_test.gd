@@ -1,10 +1,12 @@
 # Headless test of the tug (#1234, scripts/cart_tug.gd): a hand-held cart that no key moves is offered a jerk with
 # Space, and after one it drives again. 1. the poses the third audit found wedged; 2. random pallets and random
 # driving: never left wedged; 3. not offered against a wall, a kerb, stairs, a rail, a 14 cm drop or in the open;
-# 4. the tug lifts nothing, keeps the load, puts me at the handle, crosses no wall.
+# 4. the tug lifts nothing, keeps the load, puts me at the handle, crosses no wall; 5. nor a kerb, a low wall, a
+# railing or a fence, and it never lands in a friend.
 #   godot --headless --path godot -s res://test/cart_tug_test.gd --fixed-fps 60
 #   ... -- full       the random runs of 2 in full (600 of them; the ordinary run takes 30)
 #   ... -- seed=7 runs=200   other random runs
+#   ... -- part=main / part=pen   sections 1-4 / section 5 (the CI runs them apart, each under a minute)
 # Prints "CART TUG OK" (exit 0) or "CART TUG FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -12,6 +14,7 @@ const PlayerScene := preload("res://scenes/player.tscn")
 const Cart := preload("res://scripts/scrap_cart.gd")
 const Descent := preload("res://scripts/cart_descent.gd")
 const RideBike := preload("res://scripts/ride_bike.gd")
+const NetAvatar := preload("res://scripts/net_avatar.gd")
 const FREE_M := 1.0     # "not wedged": some key, or a turn and then a key, still rolls the axle this far ...
 const FREE_S := 4.0     # ... within this many seconds
 const HELD_TICKS := 60  # a cart that has not stirred for this long never will with the same keys
@@ -486,6 +489,130 @@ func _check_tug() -> bool:
 	print("4. OK: after a tug nothing is higher, the load is the same, I am at the handle; %s; shut in a pen: '%s', nothing moves" % ["; ".join(results), none])
 	return true
 
+# ---- low things: never over, never into a friend ----
+
+const PEN_X := 1.25     # the pen's sides, metres: x = +-PEN_X, z = PEN_Z0 .. PEN_Z1
+const PEN_Z0 := -1.35
+const PEN_Z1 := 1.9
+
+# The wedged cart (13 cm pallet, -30 deg) in a pen of 2 m walls with one low side: after Space neither the axle nor I
+# am on the far side of it.
+func _check_pen() -> bool:
+	var pallet := _pallets(Vector2(1.2, 0.8), 0.13)
+	var at := Vector3(-0.19, 0.13, -0.16)
+	var yaw := deg_to_rad(-30.0)
+	var mid_z := (PEN_Z0 + PEN_Z1) / 2.0
+	var long := PEN_Z1 - PEN_Z0
+	# [x, z, size on the ground plan]: -x, +x, -z, +z
+	var sides := [[-PEN_X, mid_z, Vector2(0.05, long)], [PEN_X, mid_z, Vector2(0.05, long)],
+			[0.0, PEN_Z0, Vector2(2.0 * PEN_X, 0.05)], [0.0, PEN_Z1, Vector2(2.0 * PEN_X, 0.05)]]
+	# [side, its line, its axis (0 = x, 2 = z), which side of it is outside]
+	var low := [["-x", -PEN_X, 0, -1.0], ["+x", PEN_X, 0, 1.0], ["-z", PEN_Z0, 2, -1.0]]
+	# [name, [[underside, height] ...]]
+	var kinds := [["kerb 13", [[0.0, 0.13]]], ["wall 30", [[0.0, 0.30]]], ["wall 40", [[0.0, 0.40]]],
+			["wall 45", [[0.0, 0.45]]], ["wall 60", [[0.0, 0.60]]], ["pipe rail at 55", [[0.55, 0.05]]],
+			["pipe rail at 65", [[0.65, 0.05]]], ["bar at 70", [[0.70, 0.05]]], ["bar at 80", [[0.80, 0.05]]],
+			["two-rail fence 40 + 90", [[0.40, 0.05], [0.90, 0.05]]]]
+	var crossed: Array = []
+	var wrong: Array = []
+	var inside := 0
+	var cases := 0
+	for i in low.size():
+		for k: Array in kinds:
+			var boxes: Array = pallet.duplicate()
+			for j in sides.size():
+				var size: Vector2 = sides[j][2]
+				for part: Array in (k[1] if j == i else [[0.0, 2.0]]):
+					boxes.append([sides[j][0], sides[j][1], Vector3(size.x, part[1], size.y), part[0]])
+			var name := "%s on %s" % [k[0], low[i][0]]
+			_fresh(boxes)
+			await _ticks(1)
+			if not await _take(at, yaw):
+				wrong.append(name + ": could not take the handle")
+				continue
+			if await _can_leave():
+				wrong.append(name + ": not wedged, nothing is shown by it")
+				continue
+			cases += 1
+			var why := await _tug_frees()
+			var axis: int = low[i][2]
+			if (_cart.global_position[axis] - float(low[i][1])) * float(low[i][3]) >= 0.0 \
+					or (_player.global_position[axis] - float(low[i][1])) * float(low[i][3]) >= 0.0:
+				crossed.append("%s: cart %s, me %s" % [name, _cart.global_position, _player.global_position])
+			elif why == "":
+				inside += 1
+			elif why != "no place":
+				wrong.append("%s: %s" % [name, why])
+	for w: String in crossed + wrong:
+		print("    ", w)
+	if not crossed.is_empty() or not wrong.is_empty() or cases < low.size() * kinds.size():
+		_fail("5. low sides: %d crossed of %d, %d wrong" % [crossed.size(), cases, wrong.size()])
+		return false
+	print("5. OK: 0 crossings of %d: kerb, low walls, pipe rails, bars and a fence on three sides (%d tugged inside the pen, %d '%s')" % [
+		cases, inside, cases - inside, _cart.tug.cfg["text"]["noPlace"]])
+	return true
+
+# A friend as heavy as the second player: my capsule, on the friends' layer (net_avatar.gd: player.gd's own default
+# layer is the world's), standing at `at`.
+func _friend(at: Vector3) -> void:
+	var body := CharacterBody3D.new()
+	body.collision_layer = 1 << (NetAvatar.FRIEND_LAYER - 1)
+	body.collision_mask = 0
+	var shape := CollisionShape3D.new()
+	var mine := _player.get_node("CollisionShape3D") as CollisionShape3D
+	shape.shape = mine.shape
+	shape.position = mine.position
+	body.add_child(shape)
+	body.position = Vector3(at.x, 0.0, at.z)
+	_world.add_child(body)
+
+func _in_friend(shape: Shape3D, at: Transform3D) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.transform = at
+	q.collision_mask = 1 << (NetAvatar.FRIEND_LAYER - 1)
+	return not _world.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+# Where the tug would put the cart, and where it would put me, a friend stands: after Space neither of us is in him.
+func _check_friend() -> bool:
+	var pallet := _pallets(Vector2(1.2, 0.8), 0.13)
+	var at := Vector3(-0.19, 0.13, -0.16)
+	var yaw := deg_to_rad(-30.0)
+	var spots: Array = []
+	var said: Array = []
+	for round_i in 3:   # 0: nobody there, to learn where it goes
+		_fresh(pallet)
+		await _ticks(1)
+		if not await _take(at, yaw):
+			_fail("5. friend: could not take the handle")
+			return false
+		if round_i > 0:
+			_friend(spots[round_i - 1])
+			_player.collision_mask |= 1 << (NetAvatar.FRIEND_LAYER - 1)   # as net_avatars.gd does with friends about
+		var why := await _tug_frees()
+		if why != "" and why != "no place":
+			_fail("5. friend: %s" % why)
+			return false
+		if round_i == 0:
+			if why != "":
+				_fail("5. friend: no tug even with nobody there")
+				return false
+			var fwd := -_cart.global_basis.z
+			spots = [_cart.global_position + fwd * 0.1, _player.global_position]
+			continue
+		var box := BoxShape3D.new()
+		box.size = Cart.BOX_SIZE
+		var mine := _player.get_node("CollisionShape3D") as CollisionShape3D
+		var cart_in := _in_friend(box, _cart.global_transform * Transform3D(Basis.IDENTITY, Cart.BOX_AT))
+		var me_in := _in_friend(mine.shape, Transform3D(Basis.IDENTITY, _player.global_position + mine.position + Vector3.UP * 0.02))
+		var where: String = "where the cart went" if round_i == 1 else "where I went"
+		if cart_in or me_in:
+			_fail("5. friend %s: the cart is in him: %s, I am in him: %s" % [where, cart_in, me_in])
+			return false
+		said.append("%s: %s" % [where, "tugged elsewhere" if why == "" else why])
+	print("5. OK: never into a friend (%s)" % "; ".join(said))
+	return true
+
 func _floor_y(at: Vector3) -> float:
 	var hit := _world.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP, at + Vector3.DOWN))
 	return 0.0 if hit.is_empty() else (hit["position"] as Vector3).y
@@ -496,17 +623,27 @@ func _run() -> void:
 	var runs := 30
 	var seed_of := 1
 	var only := ""
+	var part := ""
 	for a: String in OS.get_cmdline_user_args():
 		runs = 600 if a == "full" else (int(a.trim_prefix("runs=")) if a.begins_with("runs=") else runs)
 		seed_of = int(a.trim_prefix("seed=")) if a.begins_with("seed=") else seed_of
 		only = a.trim_prefix("only=") if a.begins_with("only=") else only
-	if (only == "" or only == "1") and not await _check_cases():
+		part = a.trim_prefix("part=") if a.begins_with("part=") else part
+	if part == "pen":
+		only = "5"
+	elif part == "main":
+		only = "1234"
+	if (only == "" or "1" in only) and not await _check_cases():
 		return
-	if (only == "" or only == "3") and not await _check_not_offered():
+	if (only == "" or "3" in only) and not await _check_not_offered():
 		return
-	if (only == "" or only == "4") and not await _check_tug():
+	if (only == "" or "4" in only) and not await _check_tug():
 		return
-	if (only == "" or only == "2") and not await _check_random(runs, seed_of):
+	if (only == "" or "2" in only) and not await _check_random(runs, seed_of):
+		return
+	if (only == "" or "5" in only) and not await _check_pen():
+		return
+	if (only == "" or "5" in only or only == "friend") and not await _check_friend():
 		return
 	print("searches for a place: %d, %.1f ms on average, %.1f ms at worst, done at most %d ticks after the key" % [_searches, _search_sum / maxi(_searches, 1), _search_worst, _slowest_ticks])
 	print("CART TUG OK")
