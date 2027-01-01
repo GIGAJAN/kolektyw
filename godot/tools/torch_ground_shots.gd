@@ -15,8 +15,9 @@ const CAMERAS := {
 	"hall": [34, 0.05, 112, -90, 0, true], "yard": [-19, 0.05, 17, 165, -8, true], "rails": [-14, 0.05, 118, 205, 0, true],
 	"down_on": [-60, 0.05, 19.5, 180, -30, true], "down_off": [-60, 0.05, 19.5, 180, -30, false], "wall": [-60, 0.05, 19.5, 180, 0, true, 2.0],
 	"wall1": [-60, 0.05, 19.5, 180, 0, true, 1.0],
+	"wall46": [-60, 0.05, 19.5, 180, 0, true, 4.6],
 }
-const CELLAR := {"cellar": [5.5, 0.05, 5.2, 90, 0, true], "cellar_door": [7.9, 1.4, 5.2, 90, 0, true]}   # with place=cellar
+const CELLAR := {"cellar": [5.5, 0.05, 5.2, 90, 0, true], "cellar_door": [7.9, 1.4, 5.2, 90, 0, true], "cellar_room": [2.5, 0.05, 0, 90, 0, true]}   # with place=cellar
 
 var _player: CharacterBody3D
 var _cam: Camera3D
@@ -89,7 +90,7 @@ func _run() -> void:
 			for kv in p.slice(1):
 				ground.get("cfg")[kv.get_slice("=", 0)] = float(kv.get_slice("=", 1))
 			ground.call("tune")
-			await _frames(40)   # the pool eases
+			await _frames(8)
 			var img := root.get_texture().get_image()
 			img.save_png("%s/%s_%s.png" % [out, id, p[0]])
 			print("%-9s %-10s %s  draw calls %d" % [id, p[0], _read(img, area), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
@@ -143,9 +144,12 @@ func _read(img: Image, area: Dictionary) -> String:
 	var w := img.get_width()
 	var sums := {"ground": 0.0, "sky": 0.0, "low": 0.0}
 	var white := 0
+	var lows := PackedFloat32Array([0.0])
 	for k: String in area:
 		for p: Vector2 in area[k]:
 			sums[k] += _luma(img.get_pixelv(p))
+			if k == "low":
+				lows.append(_luma(img.get_pixelv(p)))
 			white += int(k == "low" and _luma(img.get_pixelv(p)) > 230.0)
 	var upper := 0.0
 	var mid := 0.0
@@ -161,10 +165,11 @@ func _read(img: Image, area: Dictionary) -> String:
 			all.append(l)
 			burnt += int(l > 230.0)
 	all.sort()
-	return "ground %5.1f (%d px)  sky %5.2f (%d px)  upper %5.2f  black %4.1f %%  mid %5.1f  burnt %.2f %%  brightest 1 %% from %5.1f  wall below %5.1f, white %.1f %%" % [
+	lows.sort()
+	return "ground %5.1f (%d px)  sky %5.2f (%d px)  upper %5.2f  black %4.1f %%  mid %5.1f  burnt %.2f %%  brightest 1 %% from %5.1f  wall below %5.1f, white %.1f %%, its brightest 1 %% from %5.1f" % [
 		sums["ground"] / maxi(area["ground"].size(), 1), area["ground"].size(), sums["sky"] / maxi(area["sky"].size(), 1), area["sky"].size(),
 		upper / (w * (h * 2 / 5)), 100.0 * black / (w * h), mid / pow(h / 5 - 1, 2), 100.0 * burnt / (w * h), all[all.size() * 99 / 100],
-		sums["low"] / maxi(area["low"].size(), 1), 100.0 * white / maxi(area["low"].size(), 1)]
+		sums["low"] / maxi(area["low"].size(), 1), 100.0 * white / maxi(area["low"].size(), 1), lows[lows.size() * 99 / 100]]
 
 static func _luma(c: Color) -> float:
 	return (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * 255.0
