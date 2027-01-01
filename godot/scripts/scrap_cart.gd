@@ -352,8 +352,12 @@ func _pay_out(exit_at: Vector3, collect: bool) -> Array:
 	load_ids.clear()
 	_changed()
 	finished = true
-	(_gs().state["cart"] as Dictionary).erase(place_id)
+	forget(_gs(), place_id)
 	return brought
+
+# The raid took the cart: next time it is empty by the vehicle again. Also what a quit mid-raid costs (#1207).
+static func forget(gs: Node, place: String) -> void:
+	(gs.state["cart"] as Dictionary).erase(place)
 
 # ---- holding ----
 

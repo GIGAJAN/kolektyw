@@ -139,6 +139,7 @@ res://test/heat_test.gd | HEAT OK | all
 res://test/karma_test.gd | KARMA OK | all
 res://test/elevator_test.gd | ELEVATOR OK | all
 res://test/raid_test.gd | RAID OK | all
+res://test/test_quit_mid_raid.gd --fixed-fps 60 | QUIT MID RAID OK | all
 res://test/raid_watch_test.gd --fixed-fps 60 | RAID WATCH OK | all
 res://test/cuffed_state_test.gd | CUFFED OK | all
 res://test/cuffs_rub_test.gd | CUFFS RUB OK | all
@@ -206,6 +207,7 @@ res://test/exit_markers_test.gd | EXIT MARKERS OK | all
 res://test/stealth_test.gd | STEALTH OK | all
 res://test/moonlight_visibility_test.gd --fixed-fps 60 | MOONLIGHT_VISIBILITY OK | all
 res://test/step_noise_test.gd --fixed-fps 60 | STEP NOISE OK | all
+res://test/step_surface_test.gd --fixed-fps 60 | STEP SURFACE OK | all
 res://test/dog_test.gd --fixed-fps 60 | DOG OK | all | lock=net
 res://test/dog_loose_test.gd --fixed-fps 60 | DOG LOOSE OK | all
 res://test/dog_bite_test.gd --fixed-fps 60 | DOG BITE OK | all

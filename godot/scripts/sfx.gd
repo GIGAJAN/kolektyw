@@ -9,7 +9,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const Acoustics := preload("res://scripts/acoustics.gd")
 
 # Flat sounds that happen in the world and so ring with the room (#968); the rest (UI, coins, stamp) stays dry.
-const ROOM_SOUNDS: Array[String] = ["step"]
+const ROOM_SOUNDS: Array[String] = ["step", "stepGravel", "stepMetal", "stepDirt"]
 
 static var _cache: Dictionary = {}
 
@@ -38,8 +38,11 @@ static func _pitch(jitter: float) -> float:
 static func _default_jitter() -> float:
 	return float((GameData.load_data("sfx")["SFX"] as Dictionary)["pitchJitter"])
 
+static var last_played := ""
+
 # A flat (heard the same everywhere) one-shot. jitter < 0 = the default from sfx.json.
 static func play(sound: String, volume: float, jitter := -1.0) -> AudioStreamPlayer:
+	last_played = sound  # tests read which sound was asked for (#1255): headless plays nothing
 	if not available():
 		return null
 	var st := stream(sound)

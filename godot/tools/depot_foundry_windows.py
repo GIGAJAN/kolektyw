@@ -65,11 +65,12 @@ def built():
     return out
 
 
-def write(sets=None):
+def listed(sets):
+    """(windows, round windows) of finished walls, as the game reads them."""
     from depot_foundry_shapes import course
     n = lambda *v: [round(float(x), 4) for x in v]
     rows, round_ = [], []
-    for _, f in sets or built():
+    for _, f in sets:
         for p, (x, y), r, bars, smashed in f.round:
             dir = 1 if p.side in "NW" else -1
             round_.append({"side": p.side, "c": p.c, "at": n(p.start + dir * x)[0], "dir": dir, "y": y, "r": r, "bars": [n(*b) for b in bars], "smashed": [list(q) for q in smashed]})
@@ -81,6 +82,22 @@ def write(sets=None):
                          "bars": [n(a - m, b - m, c, d) for a, b, c, d in w.bars], "hung": [n(w.u0 + cw * 0.5 - m, w.y0 + k * rh - 0.10, cw * 0.98, 0.044, -13) for k in w.lone],
                          "tin": [n(w.u0 + u - m, w.y0 + (w.rows - row) * rh + dy, a, b, tilt) for u, row, dy, a, b, tilt, _ in w.tin],
                          "fill": [n(w.u0 + a - m, w.u0 + b - m, course(y)) for a, b, y in w.fill or []]})
+    return rows, round_
+
+
+def write_works():
+    """The same for the works buildings that have a baked wall (#1175): data/depot6/works_windows.json."""
+    import depot_works_shapes as works
+    rows = [dict(r, id=b) for b, f in works.windows() for r in listed([(b, f)])[0]]
+    text = ('{"_comment": "The see-through windows in the baked walls of the works buildings (id = which one), written by tools/depot_foundry_windows.py, never by hand. '
+            'What the keys mean: foundry_windows.json.",\n "glass": %s, "windows": [\n' % -GLASS)
+    with open(os.path.join(DATA, "works_windows.json"), "w", encoding="utf8", newline="\n") as out:
+        out.write(text + ",\n".join("  " + json.dumps(r) for r in rows) + "\n]}\n")
+    return len(rows)
+
+
+def write(sets=None):
+    rows, round_ = listed(sets or built())
     text = ('{"_comment": "The see-through windows of the foundry, written by tools/depot_foundry_windows.py from the Window definitions of the baked walls, never by hand. '
             'side, c = the wall and its face, at = the window\'s middle along the wall, dir = which way u runs on the map (u = metres to the right of the middle, seen from outside), '
             'panes from the top row down: o whole, c cracked, g smashed, p papered, s sheet over it. arc = its top; bars [u0, u1, y0, y1]; hung = bars that hang [u, y, length, width, tilt]; '
@@ -92,7 +109,7 @@ def write(sets=None):
 
 
 def main():
-    print("%d windows written" % write())
+    print("%d windows written" % (write() + write_works()))
 
 
 if __name__ == "__main__":

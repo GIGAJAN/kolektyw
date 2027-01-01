@@ -1,0 +1,4 @@
+{"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
+  {"piece": "heap", "layer": "solid", "at": 0, "vertices": 4763, "corners": 4860},
+  {"piece": "heap", "layer": "cut", "at": 86122, "vertices": 8, "corners": 12}
+]}

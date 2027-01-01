@@ -3,7 +3,7 @@
 The full rules for the main Claude session that hands work to helpers. `CLAUDE.md` holds the short version that every session loads. **Read this file before the first brief, review or merge of a session.** The text is moved from `CLAUDE.md` unchanged (#518).
 
 ## Workers
-The main Claude session is the **conductor**. Hands-on work goes to the shared workers in `.claude/agents/` (Sonnet, except `zlomiarz-art` on Opus and `zlomiarz-quick` on Haiku), whatever model the main session runs on:
+The main Claude session is the **conductor**. It runs on Opus (decided 2027-01-01, Maciej; the default is `model` in `.claude/settings.json`). Hands-on work goes to the shared workers in `.claude/agents/` (Sonnet, except `zlomiarz-art` on Opus and `zlomiarz-quick` on Haiku), whatever model the main session runs on:
 - **`zlomiarz-dev`**: any normal task (features, fixes, data tweaks, moodboard notes, Godot headless tests).
 - **`zlomiarz-stealth`**: anything about how bots notice the player (noise, visibility, light, line of sight, the HAŁAS / WIDOCZNOŚĆ bars).
 - **`zlomiarz-art`** (Opus, decided 2026-12-19: textures made on Sonnet looked too weak): how things look: shaders, textures and wear (dirt, soot, rust), atlases, materials, light and fog, simple geometry from sizes the conductor gives. Checks its work with before/after screenshots. Collisions, stairs and rotations stay with the conductor.

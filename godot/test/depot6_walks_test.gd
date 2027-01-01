@@ -60,8 +60,9 @@ func _run() -> void:
 	await _go("into the foundry", [Vector2(-28.4, 101.3), Vector2(-28.4, 110.3)], 5.25)
 	await _put(-23, 5.05, 84.2)
 	await _go("over the yard into the boiler works", [Vector2(-13, 84.2)], 5.0)
-	await _put(2.0, 1.2, 69.2)
-	await _go("up the conveyor", [Vector2(2.0, 75.0)], 4.05)
+	await _put(2.0, 1.45, 70.0)
+	await _go("up the conveyor", [Vector2(2.0, 75.0)], 3.98)
+	await _coal_yard()
 	var want := {"drPomS": 5.25, "drPomP": 5.25, "drPomO": 5.25, "drPomK": 5.0, "drOdlP": 5.25, "drKotP": 5.0, "drKotPg": 7.0, "drPow": 5.5}
 	for l: Dictionary in _map.levels["ladders"]:
 		if want.has(l["id"]):
@@ -72,6 +73,65 @@ func _run() -> void:
 	_old_windows()
 	print("DEPOT6 WALKS OK" if _fails.is_empty() else "DEPOT6 WALKS FAIL: " + "; ".join(_fails))
 	quit(0 if _fails.is_empty() else 1)
+
+# The bunker of the coal yard (#1177) gives no way into or up the power station: from the top of the belt, the heap and the
+# north wall a run with a jump ends outside its south wall (z = 76), and no higher than the belt's own end.
+func _coal_yard() -> void:
+	for q: Array in [["the top of the belt", Vector3(2.0, 4.05, 75.0)], ["the heap", Vector3(-2.0, 3.05, 72.0)], ["the east heap", Vector3(4.0, 3.05, 72.0)],
+			["the north wall", Vector3(-1.5, 2.05, 73.85)], ["the north wall, east", Vector3(5.5, 2.05, 73.85)], ["the west end", Vector3(-3.85, 2.05, 73.5)]]:
+		var health: Node = _p.health
+		health.heal("legs", 100.0)
+		await _put((q[1] as Vector3).x, (q[1] as Vector3).y, (q[1] as Vector3).z)
+		_p.rotation.y = PI
+		var top := 0.0
+		var north := 0.0
+		Input.action_press("move_forward")
+		Input.action_press("sprint")
+		for i in 180:
+			if i % 30 == 0 or i % 30 == 5:  # a real press: player.gd takes a jump from the event, not from the action's state
+				var key := InputEventKey.new()
+				key.physical_keycode = KEY_SPACE
+				key.pressed = i % 30 == 0
+				Input.parse_input_event(key)
+			await physics_frame
+			top = maxf(top, _p.global_position.y)
+			north = maxf(north, _p.global_position.z)
+		for a: String in ["move_forward", "sprint", "jump"]:
+			Input.action_release(a)
+		for i in 40:
+			await physics_frame
+		print("coal yard, from %s: as far north as z %.2f, as high as %.2f" % [q[0], north, top])
+		_check(north < 76.0 and top < (q[1] as Vector3).y + 1.5, "from %s you reach %s" % [q[0], _p.global_position])
+	await _from_the_road()
+
+# From the road, running at the dug end with jumps and ledge climbs (Space does both): the coal is too high to get up on.
+func _from_the_road() -> void:
+	for z: float in [71.5, 69.8, 73.2]:
+		_p.health.heal("legs", 100.0)
+		await _put(9.0, 0.05, z)
+		_p.rotation.y = PI / 2.0
+		var top := 0.0
+		var west := 9.0
+		Input.action_press("move_forward")
+		Input.action_press("sprint")
+		for i in 480:
+			if i % 24 == 0 or i % 24 == 5:
+				var key := InputEventKey.new()
+				key.physical_keycode = KEY_SPACE
+				key.pressed = i % 24 == 0
+				Input.parse_input_event(key)
+			await physics_frame
+			west = minf(west, _p.global_position.x)
+			if _p.is_on_floor() or _p._ledge.active:
+				top = maxf(top, _p.global_position.y)
+		for a: String in ["move_forward", "sprint", "jump"]:
+			Input.action_release(a)
+		for i in 60:
+			await physics_frame
+		top = maxf(top, _p.global_position.y)
+		print("coal yard, from the road at z %.1f: as far west as x %.2f, stood as high as %.2f" % [z, west, top])
+		_check(top < 0.5 and west < 7.7,  # 7.65 = right up against the coal
+			 "from the road at z %.1f you get up to %.2f m, x %.2f" % [z, top, west])
 
 # Nothing comes closer than 30 cm to a window of the old halls (those of the new buildings and the foundry: depot6_layout_test.gd).
 func _old_windows() -> void:

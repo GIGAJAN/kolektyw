@@ -1,5 +1,5 @@
 {
-  "_comment": "What goes with the pipe walkways of the works (#1165, plan #1162; scripts/depot6/depot6_walks.gd builds it). The decks and ladders themselves are in levels.json (pom*, drPom*) and halls/works/levels.json (kotPod). Metres. pipes: as works.json steel.pipes (axis x / z: at = [the other of the two, height], y: at = [x, z]); deck = the underside they hang from; in = the building whose room they stand in, else outdoors. collars [x0, x1, y0, y1, z0, z1]: a steel plate where a pipe goes into a wall. manholes [x, z]: lids where the heat channel under the ground ends (the dots of plan 14). conveyor: from the coal up to the south wall of the power station, along z; y = top of the belt at its two ends. doors: leaves in walls made by others, frame = a steel lining of the hole [x0, x1, y0, y1, z0, z1].",
+  "_comment": "What goes with the pipe walkways of the works (#1165, plan #1162; scripts/depot6/depot6_walks.gd builds it). The decks and ladders themselves are in levels.json (pom*, drPom*) and halls/works/levels.json (kotPod). Metres. pipes: as works.json steel.pipes (axis x / z: at = [the other of the two, height], y: at = [x, z]); deck = the underside they hang from; in = the building whose room they stand in, else outdoors. collars [x0, x1, y0, y1, z0, z1]: a steel plate where a pipe goes into a wall. manholes [x, z]: lids where the heat channel under the ground ends (the dots of plan 14). conveyor: from the coal up to the south wall of the power station, along z; y = top of the belt at its two ends, hopperBack = how far the hopper cheeks reach behind its low end. coal: the bunker of the coal yard (#1177), open to the road in the east; boxes [x0, x1, y0, y1, z0, z1]: walls of concrete; heap = only what you bump into (no higher step than 1.8 m may lead up from the road: that is what a player can reach); look = the baked coal you see (tools/depot_coal_shapes.py says what the numbers mean). doors: leaves in walls made by others, frame = a steel lining of the hole [x0, x1, y0, y1, z0, z1].",
   "pipes": [
     {"axis": "z", "at": [-12.9, 4.68], "a": [99.3, 101.15], "r": 0.16},
     {"axis": "z", "at": [-12.35, 4.68], "a": [99.3, 101.6], "r": 0.16},
@@ -26,7 +26,23 @@
     [-49.5, -48.5, 4.4, 4.96, 100.2, 100.26], [-24.0, -23.94, 4.1, 4.7, 83.65, 84.75], [-14.06, -14.0, 4.1, 4.7, 83.65, 84.75]
   ],
   "manholes": [[3.0, 101.3], [-52.4, 109.4], [9.3, 90.0], [16.4, 90.0], [9.3, 78.0], [16.9, 78.0], [9.3, 59.0]],
-  "conveyor": {"x": [1.3, 2.7], "z": [68.6, 76.0], "y": [1.1, 4.5], "side": 0.22, "legs": [71.2, 73.9], "roller": 0.9, "flap": [1.2, 2.8, 4.2, 5.7], "chute": {"x": [1.3, 2.7], "z": [76.4, 77.3], "y": [0.1, 4.7]}},
+  "conveyor": {"x": [1.3, 2.7], "z": [69.5, 76.0], "y": [1.1, 4.5], "side": 0.22, "legs": [72.2, 75.0], "hopperBack": 0.2, "roller": 0.9, "flap": [1.2, 2.8, 4.2, 5.7], "chute": {"x": [1.3, 2.7], "z": [76.4, 77.3], "y": [0.1, 4.7]}},
+  "coal": {
+    "walls": [[-4.0, -3.7, 0, 2.0, 69.0, 74.0], [-3.7, 8.0, 0, 2.0, 69.0, 69.3], [-3.7, 8.0, 0, 2.0, 73.7, 74.0]],
+    "heap": [
+      [-3.7, 0.9, 0, 2.2, 69.3, 73.7], [-3.7, 0.9, 2.2, 3.0, 70.4, 73.1],
+      [3.1, 7.3, 0, 2.2, 69.3, 73.7], [3.1, 5.2, 2.2, 3.0, 70.4, 73.1],
+      [0.9, 3.1, 0, 0.8, 69.3, 73.7]
+    ],
+    "look": {
+      "shape": ["coal_heap", "heap", 2.15, 71.5], "seed": 1177, "tonnesPerM3": [0.85, 0.9],
+      "inside": [-3.7, 8.0, 69.3, 73.7], "cells": [36, 13], "top": 3.06, "rim": [1.62, 1.93], "slope": 37, "rough": 0.11,
+      "belt": {"half": 1.0, "under": 0.38, "most": 1.7, "slope": 52},
+      "face": {"crest": 5.2, "slope": 55, "toe": 30, "toeAt": 0.62, "wave": 0.38, "rough": 0.13, "end": 7.75},
+      "lumps": {"toe": 26, "face": 16, "crown": 20, "size": [0.13, 0.34]},
+      "shovel": [6.95, 72.75]
+    }
+  },
   "doors": [
     {"axis": "x", "a": -28.9, "b": -27.9, "c0": 109.0, "c1": 109.4, "y": 5.25, "top": 2.0, "frame": [-28.9, -27.9, 5.25, 7.25, 108.95, 109.22]}
   ]
