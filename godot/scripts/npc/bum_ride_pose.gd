@@ -20,6 +20,7 @@ const CRANK := 0.15                          # from the bottom bracket to the pe
 const CRANK_DEG := -35.0                     # where the right one points when the cranks have not turned (as built)
 const PEDAL_Z := 0.135
 const ANKLE := Vector3(-0.05, 0.125, 0.025)  # from the middle of a pedal to the ankle: the ball of the foot on it, the boot clear of the crank
+const TREAD := 0.074                         # how far ahead of the ankle the sole lies on the pedal
 const SHOULDER := Vector3(0.29, 1.37, 0.0)   # in the figure's trunk, the left one
 const UPPER_ARM := 0.30
 const FOREARM := 0.36                        # from the elbow to the middle of the fist
@@ -205,7 +206,10 @@ func _pose_arm(side: float, shoulder: Vector3) -> void:
 func _pose_leg(side: float) -> void:
 	var out := Vector3(1.0, 1.0, side)
 	var hip := HIP * out
-	var ankle := pedal(side) + ANKLE * out
+	# The boot stays flat on the level pedal, the toe dips a little while the foot comes up behind: about the ball of the foot, so the heel rises.
+	var a := deg_to_rad(CRANK_DEG) - crank + (0.0 if side > 0.0 else PI)
+	var dip := 0.07 - 0.07 * cos(a)
+	var ankle := pedal(side) + ANKLE * out + Vector3(0.0, TREAD * sin(dip), 0.0)
 	var flat := Vector2(ankle.x - hip.x, ankle.y - hip.y)
 	var bend := two_bones(flat.length(), THIGH, SHIN)
 	var along := flat.normalized()
@@ -217,9 +221,6 @@ func _pose_leg(side: float) -> void:
 	var leg: Array = _legs[side]
 	(leg[0] as Node3D).transform = bone(hip, knee, front)
 	(leg[1] as Node3D).transform = bone(knee, ankle, front)
-	# The boot stays flat on the pedal, the toe dips a little while the foot comes up behind.
-	var a := deg_to_rad(CRANK_DEG) - crank + (0.0 if side > 0.0 else PI)
-	var dip := 0.07 - 0.07 * cos(a)
 	(leg[2] as Node3D).transform = bone(ankle, ankle + Vector3(-sin(dip), -cos(dip), 0.0), Vector3(cos(dip), -sin(dip), 0.0))
 
 # Two bones a and b between two ends `reach` apart: how far along the joint lies, and how far out of the line.

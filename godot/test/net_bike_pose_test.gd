@@ -130,7 +130,7 @@ func _read_model() -> void:
 		if not q.has("p"):
 			continue   # spokes, chainring, sprocket: flat sheets; the wheels are whole discs, see _inside()
 		var is_grip: bool = q["m"] == Bike.GRIP
-		if part == "cranks" and is_grip:
+		if part.begins_with("pedal"):
 			var side := signf((q["p"][0][0] as Vector3).z)
 			for row: Array in q["p"]:
 				for v: Vector3 in row:
@@ -176,6 +176,23 @@ func _points(part: Node3D) -> PackedVector3Array:
 	return out
 
 # ---- one frame of the ride ----
+
+# Each pedal as it is drawn: [degrees its top leans from the bike's up, how far the lowest corner of the sole over it is under its top face]
+func _treads(look: Node3D, rig: Node3D) -> Array:
+	var at := look.get_node("Look") as Node3D
+	var here := at.global_transform.affine_inverse()
+	var worst := [0.0, 0.0]
+	for side: float in [1.0, -1.0]:
+		var node := at.get_node("Cranks/PedalRight" if side > 0.0 else "Cranks/PedalLeft") as Node3D
+		var pedal := here * node.global_transform
+		worst[0] = maxf(worst[0], rad_to_deg(pedal.basis.y.angle_to(Vector3.UP)))
+		var middle := pedal * Bike.pedal(side)
+		var boot := rig.get("_legs")[side][2] as Node3D
+		for p: Vector3 in _points(boot):
+			var q := here * (boot.global_transform * p) - middle
+			if absf(q.x) < Bike.PEDAL.x / 2.0 and absf(q.z) < Bike.PEDAL.z / 2.0:
+				worst[1] = maxf(worst[1], Bike.PEDAL.y / 2.0 - q.y)
+	return worst
 
 # [ankle off its pedal, fist off its grip, least the knee is ahead of the hip-ankle line]
 func _limbs(look: Node3D, rig: Node3D) -> Array:
@@ -314,6 +331,7 @@ func _grid(g: Dictionary, figure: NetAvatar) -> void:
 	var lock := deg_to_rad(float(g["bike"].get("cfg")["maxSteerDeg"]))
 	var inside := {}
 	var count := 0
+	var level := [0.0, 0.0]
 	var off := 0.0
 	for i in 16:
 		for steer: float in [lock, 0.0, -lock]:
@@ -324,6 +342,8 @@ func _grid(g: Dictionary, figure: NetAvatar) -> void:
 			figure.figure.ride_pose(crank, steer)
 			var now := _limbs(_look(g), rig)
 			off = maxf(off, maxf(now[0], now[1]))
+			var tread := _treads(_look(g), rig)
+			level = [maxf(level[0], tread[0]), maxf(level[1], tread[1])]
 			var turned := (_look(g).get_node("Look/Cranks") as Node3D).transform
 			for part: Array in parts:
 				var at := (part[0] as Node3D).transform
@@ -333,6 +353,8 @@ func _grid(g: Dictionary, figure: NetAvatar) -> void:
 						count += 1
 						var key := "%s in %s, bar %.0f" % [part[0].get_index(), where, rad_to_deg(steer)]
 						inside[key] = int(inside.get(key, 0)) + 1
+	_check(level[0] < 1.0 and level[1] < 0.003, "e: a pedal leans %.2f deg, a sole is %.4f m inside it" % level)
+	print("OK e: at 16 crank angles each pedal is level to %.3f deg, the soles at most %.4f m under its top" % level)
 	var bags := 0
 	var carriers := 0
 	for look_seed in 8:   # every second man carries the bag: in the saddle it must not be seen at all

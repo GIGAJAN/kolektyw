@@ -105,11 +105,14 @@ func _stand_clear() -> String:
 	var ridden := Bike.new(0.0, true)
 	var stand := []
 	var cranks := []
+	var pedals := {1.0: [], -1.0: []}
 	for q: Dictionary in ridden.patches:
 		if q.has("stand"):
 			stand.append_array(_samples(q, 24, 4))
 		elif String(q.get("part", "")) == "cranks" and q.has("p"):
 			cranks.append_array(_samples(q, 5, 4))
+		elif String(q.get("part", "")).begins_with("pedal"):
+			pedals[-1.0 if q["part"] == "pedal_left" else 1.0].append_array(_samples(q, 5, 4))
 	var low := INF
 	var high := -INF
 	for p: Vector3 in stand:
@@ -119,8 +122,11 @@ func _stand_clear() -> String:
 	var at_deg := 0.0
 	for step in 72:
 		var turn := Basis(Vector3.BACK, deg_to_rad(step * 5.0))
-		for c: Vector3 in cranks:
-			var now := Bike.BB + turn * (c - Bike.BB)
+		var swept := cranks.map(func(c: Vector3) -> Vector3: return Bike.BB + turn * (c - Bike.BB))
+		for side: float in pedals:   # a pedal goes round with its crank and stays level
+			var away := Bike.BB + turn * (Bike.pedal(side) - Bike.BB) - Bike.pedal(side)
+			swept.append_array(pedals[side].map(func(c: Vector3) -> Vector3: return c + away))
+		for now: Vector3 in swept:
 			for p: Vector3 in stand:
 				if now.distance_squared_to(p) < nearest * nearest:
 					nearest = now.distance_to(p)
@@ -202,9 +208,9 @@ func _check() -> String:
 	var picture := (model.get_node("Look") as MeshInstance3D).material_override
 	var bike_meshes := model.find_children("*", "MeshInstance3D", true, false).filter(func(m: MeshInstance3D) -> bool: return m.material_override == picture).size()
 	var cart_meshes := (_cart.get_node("Look") as Node3D).find_children("*", "MeshInstance3D", true, false).size()
-	print("meshes: the ridden bike %d (body, front, two wheels, cranks), the cart %d (body, two wheels)" % [bike_meshes, cart_meshes])
-	if bike_meshes != 5 or cart_meshes != 3:
-		return "the ridden bike must be 5 meshes and the cart 3"
+	print("meshes: the ridden bike %d (body, front, two wheels, cranks, two pedals), the cart %d (body, two wheels)" % [bike_meshes, cart_meshes])
+	if bike_meshes != 7 or cart_meshes != 3:
+		return "the ridden bike must be 7 meshes and the cart 3"
 
 	# --- the bike's wheels ---
 	var went: Array = await _go(["move_forward"], 10.0)
