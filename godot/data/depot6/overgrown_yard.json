@@ -1,0 +1,12 @@
+{
+  "_comment": "The overgrown yard between the forge and the boiler works (#1275, look sample: the old boiler and the grass round it). Read by scripts/depot6/depot6_overgrown_yard.gd. The boiler's place and size are BOILER in works.json, the slabs YARD_PATH there. Metres.",
+  "_grass": "rect = [x0, x1, z0, z1] of the patch. Every plant is tried at a random spot and dropped when any part of its cards would touch the boiler, the wall, the slabs (+ path) or the clear ground in front of the open end. fade = metres from the slabs over which it grows from nothing to thick; edge = the same toward the patch's south and north ends; clump, clump_m = how patchy and how wide the patches are; dry = share of straw.",
+  "grass": {
+    "seed": 1275, "rect": [-19.7, -14.3, 83.0, 95.0], "path": 0.68, "fade": 1.9, "edge": 1.2, "clump": 0.55, "clump_m": 1.7, "dry": 0.5,
+    "tufts": 1500, "h": [0.6, 1.12], "low": 450, "low_h": [0.22, 0.45], "weeds": 90, "bushes": 10, "bush": [[0.7, 1.0], [0.8, 1.2]],
+    "foot": 260, "foot_h": [0.28, 0.75],
+    "wall": -14.06,
+    "_clear": "[x0, x1, z0, z1]: nothing at all, so the way into the boiler stays open and seen",
+    "clear": [[-16.7, -14.85, 91.1, 95.0]]
+  }
+}
