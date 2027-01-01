@@ -2,7 +2,7 @@
 # Space, and after one it drives again. 1. the poses the third audit found wedged; 2. random pallets and random
 # driving: never left wedged; 3. not offered against a wall, a kerb, stairs, a rail, a 14 cm drop or in the open;
 # 4. the tug lifts nothing, keeps the load, puts me at the handle, crosses no wall; 5. nor a kerb, a low wall, a
-# railing or a fence, and it never lands in a friend.
+# railing or a fence, and it never lands in a friend; yet a thin rod the cart already sits on does not hold it there.
 #   godot --headless --path godot -s res://test/cart_tug_test.gd --fixed-fps 60
 #   ... -- full       the random runs of 2 in full (600 of them; the ordinary run takes 30)
 #   ... -- seed=7 runs=200   other random runs
@@ -432,6 +432,27 @@ func _check_not_offered() -> bool:
 
 # ---- what a tug may do ----
 
+# A thin rod under the cart, between its floor points, holds it: what is under it already is no barrier to the tug.
+func _check_rod() -> bool:
+	var said: Array = []
+	for c: Array in [[0.10, -0.11, 0.0], [0.12, -0.11, 0.0]]:   # [rod height, its z, cart deg]
+		_fresh([[0.0, c[1], Vector3(1.6, c[0], 0.02)]])
+		await _ticks(1)
+		if not await _take(Vector3.ZERO, deg_to_rad(c[2])):
+			_fail("5. rod: could not take the handle")
+			return false
+		var name := "%d cm at z %.2f, %d deg" % [roundi(c[0] * 100), c[1], int(c[2])]
+		if await _can_leave():
+			_fail("5. rod %s: not wedged, nothing is shown by it" % name)
+			return false
+		var why := await _tug_frees()
+		if why != "":
+			_fail("5. rod %s: %s" % [name, why])
+			return false
+		said.append(name)
+	print("5. OK: astride a thin rod, tugged free: %s" % "; ".join(said))
+	return true
+
 # The cart askew on a pallet, wedged, with a thin wall 0.5 m beside it (either side), one behind me and one just past its
 # nose, across the way the tug takes with no wall: after the tug neither of us is on the other side. And with nowhere at all to go, nothing moves and the line says so.
 func _check_tug() -> bool:
@@ -650,6 +671,8 @@ func _run() -> void:
 	if (only == "" or "2" in only) and not await _check_random(runs, seed_of):
 		return
 	if (only == "" or "5" in only) and not await _check_pen():
+		return
+	if (only == "" or "5" in only or only == "rod") and not await _check_rod():
 		return
 	if (only == "" or "5" in only or only == "friend") and not await _check_friend():
 		return

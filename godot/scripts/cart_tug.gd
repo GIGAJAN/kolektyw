@@ -441,7 +441,8 @@ func _floor_ok(body: CharacterBody3D, at: Vector3, yaw: float, low: float, high:
 				return false
 	return true
 
-# The highest floor under the cart where it is, and a step more: nothing above this is ever crossed.
+# The highest floor under the cart where it is, and a step more: nothing above this is ever crossed. A thin rod can lie
+# between all the floor points (and the cart hang on it), so the room under the box is felt too, up to the box's bottom.
 func _top(body: CharacterBody3D) -> float:
 	var top := cart.global_position.y
 	var under: Variant = cart.call("_heights", body, cart.global_position, cart.rotation.y)
@@ -449,7 +450,25 @@ func _top(body: CharacterBody3D) -> float:
 		for row: Array in under:
 			for v: float in row:
 				top = maxf(top, v)
-	return top + float((cart.get("cfg") as Dictionary)["maxStepM"])
+	top += float((cart.get("cfg") as Dictionary)["maxStepM"])
+	var box_at: Vector3 = cart.get("BOX_AT")
+	var size: Vector3 = cart.get("BOX_SIZE")
+	var belly := cart.global_position.y + box_at.y - size.y * 0.5
+	var slab := BoxShape3D.new()
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = slab
+	q.collision_mask = int(cart.get("MASK"))
+	q.exclude = [cart.get_rid(), body.get_rid()]
+	var felt := top + SWEEP_CLEAR   # the bottom of what is felt for; it goes up until the room above it is empty
+	while felt < belly:
+		var tall := belly - felt
+		slab.size = Vector3(size.x, tall, size.z)
+		q.transform = Transform3D(Basis(Vector3.UP, cart.rotation.y), Vector3(cart.global_position.x, belly - tall * 0.5, cart.global_position.z)) \
+				* Transform3D(Basis.IDENTITY, Vector3(box_at.x, 0.0, box_at.z))
+		if cart.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty():
+			break
+		felt += 0.01
+	return top if is_equal_approx(felt, top + SWEEP_CLEAR) else felt + TOL
 
 # The floor right under the axle at `at`, or null.
 func _floor(body: CharacterBody3D, at: Vector3) -> Variant:
