@@ -271,7 +271,7 @@ def stencilled(c, rgb, at, box, brick, blown, joint):
             ink = np.maximum(ink, c.strokes(lines, width))
             mist = np.maximum(mist, c.strokes(lines, width * 1.9))
     hold = 0.50 * c.n(0.26, 751, 3) + 0.28 * brick + 0.22 * c.n((0.05, 0.35, 9), 752, 2)
-    keep = ((hold < 0.84) * 0.74 + (hold < 0.64) * 0.18) * np.where(joint, 0.75, 1.0) * ~blown
+    keep = ((hold < 0.95) * 0.84 + (hold < 0.72) * 0.12) * np.where(joint, 0.75, 1.0) * ~blown
     rgb = mix(rgb, "TAR", (mist > ink) * (c.fine > 0.72) * (hold < 0.5) * ~blown * 0.35)
     return mix(rgb, ramp(0.3 + 0.5 * c.n(0.10, 753, 2) + 0.2 * (c.fine - 0.5), ["COAL", "COAL", "TAR", "SOOT"]), (ink > 0.5) * keep)
 
