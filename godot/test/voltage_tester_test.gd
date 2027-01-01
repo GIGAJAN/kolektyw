@@ -1,7 +1,7 @@
 # Headless test of the voltage tester (#1288, fuse_box.gd) on box b1 of depot 6, with and without the tester and with and
 # without insulated gloves: the E prompt outside; the name, hint and footer of a live and a dead part (blind they read the
 # same but for the item's name); a seeded snatch on the live part; the switch down takes the warnings away; a tester
-# arriving mid-raid changes the prompt and the caption you are looking at.
+# arriving mid-raid changes the prompt and the caption you are looking at; a box with nothing live never warns.
 #   godot --headless --fixed-fps 60 --path godot -s res://test/voltage_tester_test.gd
 # Prints "VOLTAGE TESTER OK" (exit 0) or "VOLTAGE TESTER FAIL: <reason>" (exit 1).
 extends SceneTree
@@ -119,6 +119,8 @@ func _run() -> void:
 				return
 	if not await _arrives():
 		return
+	if not await _dead_boxes():
+		return
 	print("VOLTAGE TESTER OK")
 	quit(0)
 
@@ -215,3 +217,19 @@ func _arrives() -> bool:
 		return _no("the caption did not follow the tester")
 	_box.close(true)
 	return true
+
+# A box with nothing live in it stays quiet under the tester, whatever its switch says.
+func _dead_boxes() -> bool:
+	_gs.state["tools"] = ["voltage_tester"]
+	var seen := 0
+	for b: Node3D in _place.find_children("FuseBox_*", "Node3D", false, false):
+		if b._listed(b._spec["items"]).any(func(e: Dictionary) -> bool: return bool(e.get("live", false))):
+			continue
+		seen += 1
+		for up: bool in [false, true]:
+			b.set_live(up)
+			await _wait(0.1)
+			if b._it.prompt_text != _words["prompt"]:
+				return _no("dead box %s warns with its switch %s" % [b.name, "up" if up else "down"])
+	print("dead boxes that stay quiet: %d" % seen)
+	return seen > 0 or _no("no dead box in the depot to try")
