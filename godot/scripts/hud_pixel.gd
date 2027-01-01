@@ -27,6 +27,10 @@ func _exit_tree() -> void:
 
 # The window or the "Styl retro" setting changed (the setting has no signal; the check is two comparisons a frame).
 func _watch() -> void:
+	# A place swapped during this very signal (launch with a save, places.gd _start): Godot already has its list of whom
+	# to call, so a layer that has just left the tree is called once more, after _exit_tree unhooked it (#1214).
+	if not is_inside_tree():
+		return
 	var now := [Vector2(get_window().size), _retro()]
 	if now != _fitted_for:
 		fit(now[0], now[1])

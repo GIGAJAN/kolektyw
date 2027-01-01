@@ -143,12 +143,12 @@ func follow(e: Dictionary, pos: Vector3, yaw: float) -> void:
 	var went := Vector2(cart.global_position.x - from.x, cart.global_position.z - from.z).length()
 	cart._lag = cart.global_transform.affine_inverse() * seen
 	cart.slow = bool(e.get("slow", false))
+	if bool(e.get("clank", false)):   # before the jump check: a tug (#1234) can set the cart over 2 m away and is heard
+		cart._clank_news = true  # the host passes it on
+		cart.sound.clank(cart.load_share())
 	if went > 2.0:
 		cart._close_up()
 		return
-	if bool(e.get("clank", false)):
-		cart._clank_news = true  # the host passes it on
-		cart.sound.clank(cart.load_share())
 	if went > 0.001:
 		cart._ground_left -= went
 		if cart.ground == "" or cart._ground_left <= 0.0:

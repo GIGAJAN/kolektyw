@@ -58,7 +58,7 @@ func _run() -> void:
 	_apart()
 	_walls()
 	_fill()
-	await _walk("stove", [Vector3(1.5, 0, 16.9), _at("stove", -0.59, 2.4), _at("stove", -0.59, 0.42)], _at("stove", -0.62, -0.62, 0.6))
+	await _walk("stove", [Vector3(3.8, 0, 18.4), Vector3(1.2, 0, 18.2), _at("stove", -0.59, 2.4), _at("stove", -0.59, 0.42)], _at("stove", -0.62, -0.62, 0.6))
 	_check(_place.get_node("Stove").get("burning"), "E does not light the stove")
 	var here := await _burn(true)
 	print("PLOTS_SHEDS: burning, cellar %s, plots %s" % [burnt, here])

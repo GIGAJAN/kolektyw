@@ -2,7 +2,7 @@
   "_comment": "The whole allotment garden (#828, stage 2 of #825). Metres, +x east, +y up, +z south; 0, 0 = middle of the site; ry in degrees. Read by tools/bake_plots_site.py (ground, shapes, what stands where), tools/build_plots_site.gd (one scene of what you see) and scripts/plots/plots_site.gd (colliders, lamp, wood, spawn). After a change: bake (only 'layout' when just things moved, plus 'ground'), --import, tools/build_plots_site.gd.",
   "seed": 828,
   "spawn": {"_comment": "where you wake (#836): under the lean-to, a step from the bed, looking out of its open front: the gate's lamp over the watchman's hut, the path, the stove shed (#1049).", "at": [9.83, 0.05, 14.82], "ry": 106},
-  "vehicle": {"_comment": "the folding bike you can ride (#1178, numbers in data/bike.json): where it stands when the place loads, x, z of its middle, yaw 0 = pointing east along the south fence, 90 = north. It stands in the yard between the gate, the stove shed and the watchman's hut, at the east edge of the main path, pointing up it (#1183): W alone rides away, the walk from the path to the hut's door stays free south of it, there is room behind it to hook the cart on (3 m to the fence), and full lock from standstill has over 2 s either way before it meets the stove shed (left) or the hut (right). The yard is too small for more: a full-lock turn comes back 5.6 m south of where it began. Try a new spot with tools/bike_debug_ride.gd gate x z yaw.", "at": [3.2, 18.2], "yaw": 96},
+  "vehicle": {"_comment": "the folding bike you can ride (#1178, numbers in data/bike.json): where it stands when the place loads, x, z of its middle, yaw 0 = pointing east along the south fence, 90 = north. It stands at the east edge of the main path, pointing south at the gate (#1189): W alone rides out through the gate on to the old road, alone or with the cart on the hook (behind it, to the north, there is the whole path to hook it on), and the walk from the path to the hut's door stays free south of it. Try a new spot with tools/bike_debug_ride.gd gate x z yaw and test/plots_road_test.gd.", "at": [2.4, 16.5], "yaw": 270},
   "fence": {
     "_comment": "half = half of the site (x, z); the mesh stands on this line. gate = middle x and width, in the south side. body = height of the invisible part that stops the player. patches: piece, side, metres along the side from its west / north end; hole = the span that was cut open and closed again with bed slats.",
     "half": [30.0, 22.5], "span": 2.5, "gate": [2.0, 3.0], "body": 4.0, "sway": 0.11,
@@ -10,14 +10,20 @@
     "patches": [["tin", "n", 8.2], ["bedhead", "n", 24.4], ["slats", "n", 33.4], ["tin", "n", 47.1], ["rag", "n", 54.6], ["door", "e", 7.6], ["rag", "e", 29.8], ["bedhead", "e", 40.3],
       ["slats", "s", 5.4], ["tin", "s", 19.2], ["rag", "s", 38.7], ["bedhead", "s", 49.0], ["door", "w", 13.1], ["tin", "w", 24.6], ["slats", "w", 36.8]]
   },
-  "gate": {"_comment": "leaves hang on the posts at the two ends of the gap; the east one has lost its top hinge.", "leaf": 1.47, "ry": [-3, 184], "rz": [0.6, 6.5]},
+  "gate": {"_comment": "leaves hang on the posts at the two ends of the gap; the east one has lost its top hinge. Open, swung out to the south (#1189). chainAt = x, z where the chain and padlock hang now (the west post). body = thickness and height of the invisible part of each leaf. After a change of ry, rz or chainAt: the layout and the scene are rebuilt, see _comment above.", "leaf": 1.47, "ry": [-82, 274], "rz": [0.6, 6.5], "chainAt": [0.43, 22.51], "body": [0.1, 1.7]},
+  "woodWall": {"_comment": "Invisible wall along the whole edge.line (scripts/plots/plots_wood_wall.gd, #1189): its middle this far inside the line, so that you stop at the brush (edge.brush), never among the trunks.", "inside": 1.0, "height": 4.0, "thick": 0.4},
   "ground": {
-    "_comment": "tiles: x, z of the first corner, size of one picture (512 px = 40 px per metre), how many across and down. skirt = the coarse pictures round them (four quarters, 10 px per metre), far = plain ground beyond, under the wood. relief is only seen: the player walks on a flat floor at y = 0.",
-    "corner": [-32.0, -25.6], "tile": 12.8, "count": [5, 4], "cells": 31, "skirt": [-51.2, -51.2, 102.4], "far": 400, "bed_height": 0.12
+    "_comment": "tiles: x, z of the first corner, size of one picture (512 px = 40 px per metre), how many across and down. skirt = the coarse pictures round them (four quarters, 8 px per metre), far = plain ground beyond, under the wood. relief is only seen: the player walks on a flat floor at y = 0.",
+    "corner": [-32.0, -25.6], "tile": 12.8, "count": [5, 4], "cells": 31, "skirt": [-64.0, -64.0, 128.0], "far": 400, "bed_height": 0.12,
+    "_more": "fine tiles outside the gate (#1189): x, z of the corner, cells of the mesh (0 = as the others; twice as many under the road). fine = boxes x, z, x, z that cover all fine tiles together; at their rim the fine ground breaks up into the coarse.",
+    "more": [[-32.0, 25.6, 0], [-19.2, 25.6, 0], [-6.4, 25.6, 62], [6.4, 25.6, 0], [19.2, 25.6, 0], [-6.4, 38.4, 62], [6.4, 38.4, 62], [1.6, 51.2, 0]],
+    "_strip": "the way round outside the fence: flat pictures half as fine as the garden's (20 px per metre), x, z of the corner; the coarse skirt begins under the trees.",
+    "strip": [[-38.4, -38.4], [-12.8, -38.4], [12.8, -38.4], [-38.4, -12.8], [12.8, -12.8], [-38.4, 12.8], [12.8, 12.8]], "strip_size": 25.6,
+    "fine": [[-32.0, -25.6, 32.0, 38.4], [-6.4, -25.6, 19.2, 51.2], [1.6, -25.6, 14.4, 64.0]]
   },
   "paths": [
     {"w": 1.6, "pts": [[2.0, 22.5], [1.3, 16], [2.3, 9], [1.2, 1], [2.1, -7], [1.1, -14], [1.7, -21.2]]},
-    {"w": 2.8, "pts": [[2.0, 21.8], [2.4, 28], [4.5, 38], [8.5, 50]]},
+    {"w": 2.8, "road": true, "pts": [[2.0, 21.8], [2.4, 28], [4.5, 38], [8.5, 50]]},
     {"_comment": "the side paths leave the main one at four different places and never run straight (#949)", "w": 1.0, "pts": [[1.6, 6.2], [-2.6, 7.7], [-8.0, 8.4], [-13.4, 7.2], [-18.4, 5.9], [-22.2, 6.6], [-25.6, 8.9], [-27.4, 12.6]]},
     {"w": 1.0, "pts": [[2.1, 9.9], [6.6, 8.1], [11.2, 5.9], [15.6, 6.4], [19.6, 8.0], [24.2, 6.7], [27.4, 4.4]]},
     {"w": 1.0, "pts": [[1.6, -5.4], [-3.6, -8.2], [-8.4, -7.3], [-13.6, -9.4], [-18.8, -9.7], [-22.4, -8.2], [-26.8, -6.9]]},
@@ -29,6 +35,13 @@
     {"w": 0.7, "pts": [[-22.4, -8.4], [-23.6, -11.5], [-25.3, -16.8]]},
     {"w": 0.7, "pts": [[1.6, 0.8], [5.4, 0.2]]}
   ],
+  "road": {
+    "_comment": "The look of the old road outside the gate, the path with 'road' (#1189, tools/plots_site_ground.py road()); only seen, you ride on a flat floor. track = metres between the two wheel ruts, rut = half width of one, deep = of ruts and holes, of the ditch; ditch = metres from the middle, half width; turn = where the cars turned round; grass.none = x, z, x, z without high weeds: the things of the title screen stand there (data/menu.json gate.world); holes = x, z, half width, half length (some hold water: puddles with ry).",
+    "track": 1.36, "rut": 0.24, "deep": [0.062, 0.075], "ditch": [2.35, 0.34], "turn": {"at": [7.3, 47.2], "r": 1.9}, "grass": {"tries": 14000, "tall": 0.5, "verge": 0.9, "none": [0.0, 23.0, 7.0, 30.5]},
+    "_sticks": "fallen boughs beside the road, only seen (ankle high): x, z, ry, thickness and length as shares of the trunk of site_heaps",
+    "sticks": [[5.4, 32.6, 62, 0.34, 1.9], [2.2, 36.4, 118, 0.26, 1.8], [5.9, 37.9, 20, 0.22, 2.2], [3.4, 41.9, 74, 0.36, 1.7], [7.9, 42.0, 131, 0.28, 2.3], [1.0, 31.4, 95, 0.24, 1.6]],
+    "holes": [[2.9, 26.4, 0.5, 0.4], [3.75, 31.3, 0.55, 1.2], [2.9, 34.2, 0.45, 0.55], [3.5, 36.6, 0.5, 0.9], [5.4, 41.1, 1.0, 0.75], [4.4, 39.3, 0.4, 0.5], [7.5, 44.9, 0.5, 1.0]]
+  },
   "spots": [
     {"_comment": "trodden bare: the ground kept for the shelter (#830)", "at": [9.4, 15.0], "r": [3.7, 2.8]},
     {"_comment": "round the well", "at": [-3.4, 3.3], "r": [1.9, 1.7]},
@@ -51,8 +64,10 @@
   ],
   "weeds": {"_comment": "tries = spots thrown over the garden; open = how likely one grows far from fences, boards and things; tall = share of high grass where it is thick", "tries": 13000, "open": 0.06, "tall": 0.9},
   "sample_beds": 2,
-  "puddles": [{"at": [-9.7, 16.35], "r": [1.05, 0.72]}, {"at": [2.6, 11.4], "r": [0.75, 1.15]}, {"at": [1.0, -10.6], "r": [0.9, 0.6]}, {"at": [-13.4, 7.3], "r": [1.0, 0.45]}, {"at": [10.2, -8.1], "r": [1.15, 0.5]}, {"at": [3.4, 24.6], "r": [1.0, 0.6]}, {"at": [1.0, 3.2], "r": [0.42, 0.85]}, {"at": [2.4, -3.6], "r": [0.4, 0.7]}],
+  "puddles": [{"at": [-9.7, 16.35], "r": [1.05, 0.72]}, {"at": [2.6, 11.4], "r": [0.75, 1.15]}, {"at": [1.0, -10.6], "r": [0.9, 0.6]}, {"at": [-13.4, 7.3], "r": [1.0, 0.45]}, {"at": [10.2, -8.1], "r": [1.15, 0.5]}, {"at": [3.4, 24.6], "r": [1.0, 0.6], "ry": 9}, {"at": [1.0, 3.2], "r": [0.42, 0.85]}, {"at": [2.4, -3.6], "r": [0.4, 0.7]},
+    {"_comment": "on the road (#1189); ry = turned the way the rut runs", "at": [3.75, 31.3], "r": [0.40, 1.15], "ry": 12}, {"at": [3.5, 36.6], "r": [0.34, 0.80], "ry": 14}, {"at": [5.4, 41.1], "r": [0.80, 0.60], "ry": 20}, {"at": [7.5, 44.9], "r": [0.36, 0.95], "ry": 18}, {"at": [1.75, 28.6], "r": [0.30, 0.75], "ry": 8}],
   "water": -0.04,
+  "water_look": {"_comment": "The puddles of the road (shaders/plots_puddle.gdshader, #1189): sky = how strongly the sky lies in the black water, gaps = share of it between the trunks, tops = how high the mirrored tree tops stand (sine: lowest, how much more the highest).", "sky": 0.5, "gaps": 0.4, "tops": [0.18, 0.42]},
   "things": [
     {"_comment": "The accepted sample (#827) stands here whole, shifted by 'at'. body: box = [w, h, d] (turned with the thing, off = its middle) or post = [r, h].", "set": "shed", "at": [-7.8, 14.6], "sample": true, "body": {"box": [2.26, 2.6, 3.06], "off": [-3.2, -2.6], "ry": -5}},
     {"set": "roof", "at": [-7.8, 14.6], "sample": true, "body": {"post": [0.3, 0.88], "off": [-1.59, -1.35]}},
@@ -172,16 +187,37 @@
     "thicket": {"d": [11.5, 14.0], "w": 11.0, "step": 7.5, "h": [11, 17], "share": 0.4},
     "brush": {"d": -0.8, "w": 7.0, "step": 3.6, "h": [1.6, 4.0], "share": 0.3},
     "day": {
-      "_comment": "Between these hours the brush above is swapped for single plants with ragged ends and feet (#996); trees, thicket and the night stay as they are. rows: d = metres into the wood, tiles 0-1 = shrubs, 2-3 = tufts of dead grass (DAY_TILES in dark_edge.gd), w and h = metres from-to. haze = how much of the pale sky lies in them, so that the shaded side is not pure black.",
+      "_comment": "Between these hours the brush above is swapped for single plants with ragged ends and feet (#996); trees, thicket and the night stay as they are. rows: d = metres into the wood, tiles 0-1 = shrubs, 2-3 = tufts of dead grass (DAY_TILES in dark_edge.gd); with near (= share of the haze taken off) from the fine sheet: 0-2 bare bushes, 3 and 7 tangle, 4-5 dead grass, 6 dock (PLANTS in tools/bake_forest_sheet.py); w and h = metres from-to. haze = how much of the pale sky lies in them, so that the shaded side is not pure black.",
       "hours": [5.3, 20.5], "haze": 0.25,
+      "close": {
+        "_comment": "You can walk and ride right up to this wood (#1189, scripts/outdoor/dark_edge_clear.gd). It lies in 'day' because the title screen leaves that out and keeps its own wood. wall = woodWall.inside; over = how far a card may reach past that line; road = paths[1] and the metres kept free beside it; spots = x, z, radius (where the bike turns). At night the plants of 'rows' stand here too: lift = how little the foot of the first trees and of the plants is darkened (0-0.5), brush_d = how deep the closed black brush stands behind them, brush_deep and thicket_deep = the metres of wood that must lie between those black cards and the open ground.",
+        "wall": 1.0, "over": 0.3, "road": {"line": [[2.0, 21.8], [2.4, 28], [4.5, 38], [8.5, 50]], "by": 2.7}, "spots": [[7.7, 47.3, 5.1]],
+        "lift": [0.5, 0.32, 0.1], "brush_d": 5.5, "brush_deep": 2.5, "thicket_deep": 5.0,
+        "_near": "What stands within a few steps of you: clear = share of the haze taken off it, stem_deep = metres from the wall to the first stems, haze = haze of its own that lies on the trees and brush behind and on the closed thicket at night, so that the first trunks stand black before it; birch = thin birches: a clump every step metres, up to d deep, h and r in metres, lean = share of the height. lift[2] = the plants by day.",
+        "clear": 0.7, "stem_deep": 0.7, "haze": [0.15, 0.32],
+        "birch": {"step": 6.5, "clump": 3, "d": 2.2, "h": [4.5, 8.0], "r": [0.05, 0.095], "lean": 0.16},
+        "_sight": "the militia car's lamps (heat_signs.json PLOTS.car) must be seen through the open gate: eyes = x from, x to, z, height of the eye in the gateway; lamps = x, z, height of each. Move them with the car.",
+        "sight": {"eyes": [1.0, 3.0, 20.0, 1.7], "lamps": [[9.64, 57.04, 0.51], [10.6, 56.57, 0.51]]},
+        "_planted": "single stems and plants put by hand before the militia's car (heat_signs.json PLOTS.car, #1189): from the wood's edge they hide about half of it, but both lamps stay free on the lines from the gateway (x 1 to 3): at z = 54 those run through x 8.9-9.2 and 9.9-10.2. stem = tree of the near sheet, h its height; plant = tile of the near sheet, w and h in metres, near = share of the haze taken off; bush = big shrub; y = twigs growing out of a stem from that height, above the line of sight.",
+        "planted": [
+          {"at": [9.53, 54.0], "stem": 2, "h": 9.5}, {"at": [10.75, 54.4], "stem": 2, "h": 6.4}, {"at": [8.15, 54.3], "stem": 0, "h": 7.5},
+          {"at": [9.95, 56.1], "plant": 2, "w": 0.75, "h": 1.6, "near": 0.5, "turn": 5}, {"at": [11.55, 54.2], "plant": 1, "w": 1.7, "h": 1.7, "near": 0.5, "turn": 12}, {"at": [9.3, 54.15], "plant": 2, "y": 0.9, "w": 1.3, "h": 1.3, "near": 0.5, "turn": 8}, {"at": [9.75, 54.3], "plant": 1, "y": 1.0, "w": 1.3, "h": 1.5, "near": 0.5, "turn": -25},
+          {"at": [8.6, 53.2], "plant": 1, "y": 0.8, "w": 1.0, "h": 1.4, "near": 0.5, "turn": 15}, {"at": [8.75, 54.75], "plant": 1, "y": 0.75, "w": 1.1, "h": 1.4, "near": 0.5, "turn": 0}, {"at": [8.5, 54.3], "plant": 2, "w": 0.75, "h": 1.7, "near": 0.5, "turn": 5}, {"at": [8.6, 55.3], "plant": 1, "w": 0.9, "h": 1.7, "near": 0.5, "turn": -30},
+          {"at": [9.8, 54.9], "plant": 6, "w": 1.0, "h": 0.42, "near": 0.4, "turn": 10}, {"at": [9.2, 55.3], "plant": 4, "w": 1.0, "h": 0.4, "near": 0.4, "turn": -15}, {"at": [10.2, 55.5], "plant": 5, "w": 1.0, "h": 0.4, "near": 0.4, "turn": 0}, {"at": [9.0, 54.4], "plant": 3, "w": 0.9, "h": 0.45, "near": 0.4, "turn": 20},
+          {"at": [10.1, 53.8], "plant": 6, "w": 1.0, "h": 0.5, "near": 0.4, "turn": -10}, {"at": [9.3, 53.4], "plant": 3, "w": 1.0, "h": 0.5, "near": 0.4, "turn": 5}, {"at": [10.4, 56.3], "plant": 3, "w": 1.0, "h": 0.36, "near": 0.4, "turn": 0}, {"at": [9.5, 56.6], "plant": 7, "w": 1.0, "h": 0.36, "near": 0.4, "turn": 10},
+          {"at": [8.05, 55.0], "plant": 2, "w": 1.6, "h": 1.6, "near": 0.5, "turn": -10}
+        ]
+      },
       "rows": [
         {"d": 10.8, "step": 3.2, "jitter": 0.5, "w": [5.0, 7.5], "h": [2.0, 3.6], "turn": 0.2, "tiles": [0, 1]},
-        {"d": 1.2, "step": 2.6, "jitter": 1.0, "w": [3.4, 5.6], "h": [1.7, 3.4], "turn": 0.45, "tiles": [0, 1]},
-        {"d": -0.8, "step": 3.0, "jitter": 0.7, "w": [2.6, 4.6], "h": [1.1, 2.6], "turn": 0.45, "tiles": [0, 1]},
-        {"d": -1.6, "step": 1.0, "jitter": 0.9, "w": [0.9, 1.9], "h": [0.35, 0.95], "turn": 0.6, "tiles": [2, 3]}
+        {"d": 6.5, "step": 2.0, "jitter": 1.0, "w": [3.0, 4.6], "h": [2.1, 3.6], "turn": 0.45, "tiles": [0, 1]},
+        {"d": 3.8, "step": 2.2, "jitter": 0.8, "w": [2.4, 3.6], "h": [1.3, 2.6], "turn": 0.45, "tiles": [0, 1]},
+        {"near": 0.45, "d": 1.4, "step": 0.75, "jitter": 1.0, "w": [1.5, 2.5], "h": [1.4, 2.5], "turn": 0.6, "tiles": [0, 1, 2, 1, 2, 3]},
+        {"near": 0.6, "d": -0.5, "step": 0.8, "jitter": 0.6, "w": [1.1, 1.9], "h": [0.8, 1.7], "turn": 0.7, "tiles": [0, 1, 2, 3, 7, 6]},
+        {"near": 0.7, "d": -1.1, "step": 0.55, "jitter": 0.6, "w": [0.6, 1.2], "h": [0.35, 0.95], "turn": 0.8, "tiles": [4, 5, 4, 5, 6, 3]}
       ]
     },
-    "shader": {"cut": 0.4, "fog_most": 0.9, "tone_spread": 0.6, "patch_m": 19.0, "dry_most": 0.5, "foot_m": 5.0, "foot_dark": 0.4, "fallback_light": 0.8},
+    "shader": {"near_light": 1.6, "cut": 0.4, "fog_most": 0.9, "tone_spread": 0.6, "patch_m": 19.0, "dry_most": 0.5, "foot_m": 5.0, "foot_dark": 0.4, "fallback_light": 0.8},
     "dry": "LOCUST_POD",
     "far": {"haze": 0.1, "chimney": {"at": [-62, -118], "h": 57, "w": [3.4, 2.1]}, "pylons": [[78, -96, 46, 20], [128, -40, 46, 20], [30, -150, 46, 20]]}
   }

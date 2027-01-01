@@ -1,7 +1,8 @@
 # The scrap cart (#850): a handcart by your vehicle. E on the handle takes it, E or Esc lets go. While you hold it, this
 # script moves both of you (player.gd calls push_tick): the cart goes where its nose points, you walk behind the handle.
 # Nothing is pushed by physics forces, so nothing can jitter or be thrown through a wall: each tick a new pose is tried and
-# taken only if the cart's box is free, the floor under it has no step, and you can walk to the handle.
+# taken only if the cart's box is free, the floor under it has no step, and you can walk to the handle. Down a ledge of
+# up to maxDropM it does roll, where it can get all the way down (#1234, cart_descent.gd).
 # Its load is not the bag: it is the take-home only if the cart stands at the exit when you leave (raid_run.gd).
 # Online the host's cart is the truth: cart_room.gd and cart_room_host.gd. Numbers: data/cart.json. Test: test/cart_test.gd.
 extends CharacterBody3D
@@ -14,6 +15,8 @@ const Sfx := preload("res://scripts/sfx.gd")
 const CartSound := preload("res://scripts/cart_sound.gd")
 const Throwing := preload("res://scripts/throwing.gd")
 const MenuKeys := preload("res://scripts/menu_keys.gd")
+const Descent := preload("res://scripts/cart_descent.gd")
+const Tug := preload("res://scripts/cart_tug.gd")
 const Room := preload("res://scripts/cart_room.gd")
 const RoomHost := preload("res://scripts/cart_room_host.gd")
 
@@ -23,6 +26,7 @@ const BOX_SIZE := Vector3(0.84, 0.67, 1.2)
 const BOX_AT := Vector3(0.0, 0.465, -0.1)  # bottom at 0.13: kerbs are judged by the floor rays, not by the box
 const SAMPLE_X := [-0.38, 0.0, 0.38]
 const SAMPLE_Z := [-0.66, -0.44, -0.22, 0.0, 0.23, 0.45]
+const AXLE_ROW := 3          # SAMPLE_Z[3] = 0: the row under the wheels
 const MASK := WorldLayers.BODY | (1 << 2)  # world, wire mesh and the guard's dog
 
 # The wheels turned (#851): the sound listens (cart_sound.gd); the noise guards hear is _rattle() below.
@@ -64,6 +68,7 @@ var spot_override: Dictionary = {}  # "pos" / "yawDeg" instead of data/cart.json
 var _ground_left := 0.0     # metres until the ground is looked at again
 var _clear_m := 0.0         # metres rolled since the last blocked knock
 var _clank_left := 0.0
+var tug: RefCounted          # the way out when it is wedged (cart_tug.gd)
 
 static func placed(id: String) -> Node:
 	var cart: Node = load("res://scripts/scrap_cart.gd").new()
@@ -106,6 +111,7 @@ func _ready() -> void:
 	_load_view = Node3D.new()
 	_load_view.name = "Load"
 	add_child(_load_view)
+	tug = Tug.new(self)
 	sound = CartSound.new()
 	sound.name = "Sound"
 	add_child(sound)
@@ -340,6 +346,7 @@ func grab(player: Node3D) -> bool:
 	ground = ""  # moved here by hand: standing on a rail is not crossing it
 	_clear_m = float(_noise["rearmM"])
 	body.set("cart", self)
+	tug.call("start")
 	var throwing := body.get_node_or_null("Throwing")
 	if throwing != null:
 		throwing.call("cancel")
@@ -360,6 +367,7 @@ func release() -> void:
 	holder = 0
 	_let_go_frame = Engine.get_physics_frames()
 	_speed = 0.0
+	tug.call("rest")
 	if is_instance_valid(body):
 		body.set("cart", null)
 		body.velocity = Vector3.ZERO
@@ -397,95 +405,178 @@ func push_tick(body: CharacterBody3D, delta: float, speed_factor: float, gravity
 	_was_e = e
 	# Crouching is off while pushing, so either crouch key is free: held, it means "gently".
 	slow = Input.is_action_pressed("crouch_hold") or Input.is_action_pressed("crouch_toggle")
-	var drive := Input.get_axis("move_back", "move_forward")
-	var rate := deg_to_rad(float(cfg["turnRateDeg"]))
-	var lead_max := deg_to_rad(float(cfg["maxTurnLeadDeg"]))
-	var lead := clampf(wrapf(_want_yaw + Input.get_axis("move_right", "move_left") * rate * delta - rotation.y, -PI, PI), -lead_max, lead_max)
-	_want_yaw = rotation.y + lead
-	var yaw_step := clampf(lead, -rate * delta, rate * delta)
-	_speed = move_toward(_speed, drive * top_speed() * speed_factor, float(cfg["accel"]) * delta)
+	tug.call("pull", body, delta)  # Space on a wedged cart jerks it free (cart_tug.gd)
 	var before := global_position
-	var motion := Vector3.ZERO
-	var moved := false
-	var stopped := false  # could not roll on: a wall, a step, a door frame
-	var speed_was := absf(_speed)
-	for attempt: Array in [[_speed, yaw_step], [_speed, 0.0], [0.0, yaw_step]]:
-		var found: Variant = _try(body, float(attempt[0]) * delta, float(attempt[1]))
-		if found != null:
-			motion = found
-			moved = true
-			stopped = float(attempt[0]) == 0.0
-			break
-	if not moved:
-		stopped = true
-		_speed = 0.0
-		_want_yaw = rotation.y
+	var drive := Input.get_axis("move_back", "move_forward")
+	var turn_in := Input.get_axis("move_right", "move_left")
+	var step := _advance(body, delta, drive, turn_in, speed_factor)
+	var motion: Vector3 = step[0]
+	var stopped: bool = step[1]  # could not roll on: a wall, a step, a door frame
+	var speed_was: float = step[2]
 	body.rotation.y = rotation.y
 	body.velocity = Vector3(motion.x / delta, 0.0 if body.is_on_floor() else body.velocity.y - gravity * delta, motion.z / delta)
+	# What _try let me walk over (the ledge the cart came down) is higher than the round feet roll onto: step up.
+	var stairs: Variant = body.get("_stairs")
+	if stairs != null and body.is_on_floor():
+		stairs.call("step_up", body, motion)
 	body.move_and_slide()
 	var went := Vector2(global_position.x - before.x, global_position.z - before.z).length()
 	_rattle(delta, went, stopped and speed_was >= float(_noise["hitSpeed"]))
 	if went > 0.001:
 		rolled.emit(went, load_kg())
 	_send_pose(delta)
+	tug.call("watch", body, delta, drive, turn_in)
+
+# One tick of the cart itself for this drive (+1 nose first) and turn (+1 left): as much of both as is free. Returns
+# [the walk the one who pushes has to make, whether it could not roll on, the speed it tried]. `dry`: only tried out,
+# by the tug asking whether the hands could get away (cart_tug.gd), which puts the cart back.
+func _advance(body: CharacterBody3D, delta: float, drive: float, turn_in: float, speed_factor: float, dry := false) -> Array:
+	var rate := deg_to_rad(float(cfg["turnRateDeg"]))
+	var lead_max := deg_to_rad(float(cfg["maxTurnLeadDeg"]))
+	var lead := clampf(wrapf(_want_yaw + turn_in * rate * delta - rotation.y, -PI, PI), -lead_max, lead_max)
+	_want_yaw = rotation.y + lead
+	var yaw_step := clampf(lead, -rate * delta, rate * delta)
+	_speed = move_toward(_speed, drive * top_speed() * speed_factor, float(cfg["accel"]) * delta)
+	var speed_was := absf(_speed)
+	for attempt: Array in [[_speed, yaw_step], [_speed, 0.0], [0.0, yaw_step]]:
+		var found: Variant = _try(body, float(attempt[0]) * delta, float(attempt[1]), dry)
+		if found != null:
+			return [found, float(attempt[0]) == 0.0, speed_was]
+	_speed = 0.0
+	_want_yaw = rotation.y
+	return [Vector3.ZERO, true, speed_was]
 
 # Moves the cart if it can go there and returns the walk the player has to make; null = blocked (nothing changes).
-func _try(body: CharacterBody3D, dist: float, dyaw: float) -> Variant:
+# `dry`: nobody is at the handle yet, so the walk is asked of the place he would stand, not of where he is now.
+func _try(body: CharacterBody3D, dist: float, dyaw: float, dry := false) -> Variant:
 	var yaw := rotation.y + dyaw
 	var back := Basis(Vector3.UP, yaw).z
 	var to := global_position - back * dist
+	if not _lead_free(body, global_position, to, yaw, dist):
+		return null
 	var ground: Variant = _ground(body, to, yaw)
+	var free: bool = ground != null and _clear(body, Vector3(to.x, ground, to.z), yaw)
+	if not free:
+		# Not a floor it rolls on as it is: it may still be the way down off a low ledge (#1234, cart_descent.gd).
+		var down: Variant = Descent.ground(self, body, to, yaw, dist)
+		if down != null:
+			ground = down
+			free = true
 	if ground == null:
 		return null
 	to.y = ground
-	var walk := to + back * HANDLE_Z - body.global_position
+	var stands := body.global_transform
+	if dry:
+		stands.origin = handle_spot()
+		stands.origin.y = maxf(global_position.y, _stand_y(body, stands.origin))
+	var walk := to + back * HANDLE_Z - stands.origin
 	walk.y = 0.0
-	var from := body.global_transform
-	from.origin.y += float(cfg["maxStepM"]) + 0.03
-	if walk.length() > 0.0005 and body.test_move(from, walk):
+	# The one who pushes walks over what the cart came down from (maxDropM), so he is never the reason it stays
+	# half way down; he does not climb on: the floor at the handle is at most a ledge and a step above the wheels.
+	var from := stands
+	from.origin.y += float(cfg["maxDropM"]) + 0.03
+	# A dry try asks whether his capsule would be free there: test_move would take along whatever else is on him now.
+	if walk.length() > 0.0005 and ((not _stand_free(body, from.origin + walk) if dry else body.test_move(from, walk)) or _stand_y(body, to + back * HANDLE_Z) > to.y + float(cfg["maxDropM"]) + float(cfg["maxStepM"]) + Descent.TOL):
 		return null
 	# Already stuck in something (a door shut on it): backing out is allowed.
-	if not _clear(body, to, yaw) and (dist >= 0.0 or _clear(body, global_position, rotation.y)):
+	if not free and (dist >= 0.0 or _clear(body, global_position, rotation.y)):
 		return null
 	global_position = to
 	rotation.y = yaw
 	return walk
 
-func _clear(body: CharacterBody3D, at: Vector3, yaw: float) -> bool:
+# Between two ticks the floor points jump up to 4 cm, so a thing thinner than that (a rod, a pipe on the ground) could
+# pass between them unseen and leave the cart astride it, unable to roll either way (#1234). The leading row of points
+# is therefore also asked every centimetre of the way from `a` to `b`: nothing there may stand a step above it.
+const SWEEP_M := 0.01
+func _lead_free(body: CharacterBody3D, a: Vector3, b: Vector3, yaw: float, dist: float, every := SWEEP_M) -> bool:
+	if dist == 0.0:
+		return true
+	var space := get_world_3d().direct_space_state
+	var basis_at := Basis(Vector3.UP, yaw)
+	var lead: float = SAMPLE_Z[0] if dist > 0.0 else SAMPLE_Z[-1]
+	var most := float(cfg["maxStepM"]) + tan(deg_to_rad(float(cfg["maxSlopeDeg"]))) * 0.22
+	var n := maxi(1, ceili(absf(dist) / every))
+	var q := PhysicsRayQueryParameters3D.create(a, b, 1, [get_rid(), body.get_rid()])   # one query, aimed anew for each ray
+	for x: float in SAMPLE_X:
+		var ref := INF
+		for k in n:
+			var p := a.lerp(b, float(k) / n) + basis_at * Vector3(x, 0.0, lead)
+			p.y = a.y
+			q.from = p + Vector3.UP * 0.8
+			q.to = p + Vector3.DOWN * 0.6
+			var hit := space.intersect_ray(q)
+			if hit.is_empty():
+				continue
+			var y: float = (hit["position"] as Vector3).y
+			if y > ref + most:
+				return false
+			ref = minf(ref, y) if k > 0 else y
+	return true
+
+# Would the pusher's capsule, feet at `at`, touch nothing (the cart itself aside)?
+func _stand_free(body: CharacterBody3D, at: Vector3) -> bool:
+	var shape := body.get_node("CollisionShape3D") as CollisionShape3D
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape.shape
+	q.transform = Transform3D(Basis.IDENTITY, at + shape.position)
+	q.collision_mask = body.collision_mask
+	q.exclude = [get_rid(), body.get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+# The floor where the one who pushes would stand (far below when there is none: he may walk off an edge as before).
+func _stand_y(body: CharacterBody3D, at: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.8, at + Vector3.DOWN * 0.6, 1, [get_rid(), body.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return -INF if hit.is_empty() else (hit["position"] as Vector3).y
+
+# `lift`: the box's bottom is this much higher (on the way down a ledge of exactly 13 cm it only touches the edge).
+func _clear(body: CharacterBody3D, at: Vector3, yaw: float, lift := 0.0) -> bool:
 	var box := BoxShape3D.new()
-	box.size = BOX_SIZE
+	box.size = BOX_SIZE - Vector3(0.0, lift, 0.0)
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = box
-	q.transform = Transform3D(Basis(Vector3.UP, yaw), at) * Transform3D(Basis.IDENTITY, BOX_AT)
+	q.transform = Transform3D(Basis(Vector3.UP, yaw), at) * Transform3D(Basis.IDENTITY, BOX_AT + Vector3(0.0, lift * 0.5, 0.0))
 	q.collision_mask = MASK
 	q.exclude = [get_rid(), body.get_rid()]
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 # The floor height under the axle at this pose; null when there is a step, a kerb, too steep a slope or no floor.
 func _ground(body: CharacterBody3D, at: Vector3, yaw: float) -> Variant:
+	var h: Variant = _heights(body, at, yaw)
+	return null if h == null else _flat(h, global_position.y)
+
+# The floor under the cart's 6 x 3 points at this pose (rows front to back); null when one of them has none.
+func _heights(body: CharacterBody3D, at: Vector3, yaw: float) -> Variant:
 	var space := get_world_3d().direct_space_state
 	var basis_at := Basis(Vector3.UP, yaw)
-	var slope := tan(deg_to_rad(float(cfg["maxSlopeDeg"])))
-	var step := float(cfg["maxStepM"])
 	var h: Array = []
+	var q := PhysicsRayQueryParameters3D.create(at, at, 1, [get_rid(), body.get_rid()])   # one query, aimed anew for each ray
 	for z: float in SAMPLE_Z:
 		var row: Array = []
 		for x: float in SAMPLE_X:
 			var p := at + basis_at * Vector3(x, 0.0, z)
-			var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p + Vector3.DOWN * 0.6, 1, [get_rid(), body.get_rid()])
+			q.from = p + Vector3.UP * 0.8
+			q.to = p + Vector3.DOWN * 0.6
 			var hit := space.intersect_ray(q)
 			if hit.is_empty():
 				return null
 			row.append((hit["position"] as Vector3).y)
 		h.append(row)
+	return h
+
+# Those heights as a floor to roll on, coming from the height `from_y`: the axle's height, or null (a step, a slope).
+func _flat(h: Array, from_y: float) -> Variant:
+	var slope := tan(deg_to_rad(float(cfg["maxSlopeDeg"])))
+	var step := float(cfg["maxStepM"])
 	for i in SAMPLE_Z.size():
 		for j in SAMPLE_X.size():
 			if i > 0 and absf(h[i][j] - h[i - 1][j]) > step + slope * (SAMPLE_Z[i] - SAMPLE_Z[i - 1]):
 				return null
 			if j > 0 and absf(h[i][j] - h[i][j - 1]) > step + slope * (SAMPLE_X[j] - SAMPLE_X[j - 1]):
 				return null
-	var axle: float = h[3][1]
-	if absf(axle - global_position.y) > step + slope * 0.1:
+	var axle: float = h[AXLE_ROW][1]
+	if absf(axle - from_y) > step + slope * 0.1:
 		return null
 	return axle
 

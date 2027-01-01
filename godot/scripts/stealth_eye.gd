@@ -84,6 +84,13 @@ func refresh() -> void:
 func set_tick(t: Dictionary) -> void:
 	tick = t
 
+## He hears you right now: your REAL noise (past 100 on a loud floor or with the cart, #1254) against his threshold.
+func hearing_over() -> bool:
+	if _src == null or not tick.has("noise"):
+		return false
+	var loud := maxi(Sense.level(_src.noise), maxi(roundi(float(_src.noise) * 100.0), mini(100, roundi(alarm_noise))))
+	return float(loud) >= float(tick["noise"])
+
 func _next_blink() -> float:
 	var r: Array = _e["blinkEvery"]
 	return float(r[0]) + randf() * (float(r[1]) - float(r[0]))
@@ -149,10 +156,11 @@ func _process(delta: float) -> void:
 	var vis01: float = _src.visibility
 	var vis_level := Sense.level(vis01)
 	var noise_level := maxi(Sense.level(_src.noise), mini(100, roundi(alarm_noise)))
-	var has_tick := tick.has("vis") and tick.has("noise")
+	# A guard "matters" for the lid as before (one of his figures on the scale); a far one who could only hear a loud run does not.
+	var has_tick := tick.has("vis") and tick.has("noise") and (float(tick["vis"]) <= 100.0 or float(tick["noise"]) <= 100.0)
 	var seen := has_tick and float(vis_level) >= float(tick["vis"])
 	# Above his hearing threshold: the lid rims flash (once per time you cross it).
-	var over := has_tick and float(noise_level) >= float(tick["noise"])
+	var over := hearing_over()
 	if over and not _noise_over:
 		_rim_flash = float(_e["rimFlash"])
 	_noise_over = over
