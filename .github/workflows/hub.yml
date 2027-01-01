@@ -1,0 +1,55 @@
+# Team hub (hub/, https://gigajan.github.io/kolektyw/hub/): reads issues and pull requests, makes data.json
+# and small pictures, and puts them on the branch "hub-data", where the page picks them up.
+# hub-data always holds one commit and no game files. Never merge it. main is only read.
+name: hub
+
+on:
+  issues:
+    types: [opened, edited, closed, reopened, assigned, unassigned, labeled, unlabeled, deleted]
+  push:
+    branches: [main]
+  schedule:
+    - cron: '7,37 * * * *' # also catches pull request changes, votes and comments
+  workflow_dispatch:
+
+concurrency: # many changes at once: finish the current run, then one more
+  group: hub
+  cancel-in-progress: false
+
+permissions:
+  contents: write # only to push hub-data
+  issues: read
+  pull-requests: read
+
+jobs:
+  hub:
+    if: github.repository == 'GIGAJAN/kolektyw'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: hub
+
+      - name: Take over the pictures from the last run
+        run: |
+          git clone -q --depth 1 --branch hub-data "https://github.com/${GITHUB_REPOSITORY}.git" data || mkdir -p data
+          rm -rf data/.git
+
+      - name: Build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow==11.3.0 tzdata
+          python3 hub/build.py data
+
+      - name: Publish
+        run: |
+          cd data
+          git init -q -b hub-data
+          git add -A
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -q -m "Hub data"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -q --force "https://github.com/${GITHUB_REPOSITORY}.git" hub-data
+        env:
+          TOKEN: ${{ github.token }}

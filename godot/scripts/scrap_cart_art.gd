@@ -7,6 +7,7 @@ const PaletteScript := preload("res://scripts/palette.gd")
 
 const BED_Y := 0.42        # top of the planks: the load lies here
 const WHEEL_R := 0.28
+const WHEEL_X := 0.41       # the wheels stand this far either side of the middle
 const HANDLE := Vector3(0.0, 0.86, 0.74)
 const WRECK_LEAN := 13.0   # degrees the wreck sags to the side that lost its wheel
 const WRECK_RUST := 0.6    # how far the wreck's iron has gone over to rust
@@ -18,10 +19,24 @@ static func build() -> Node3D:
 	_legs(st, noise, [-0.35, 0.35])
 	_handle(st, noise)
 	_axle(st, noise)
-	for x: float in [-0.41, 0.41]:
-		_wheel(st, noise, Vector3(x, WHEEL_R, 0.0))
 	st.generate_normals()
-	return _look(st)
+	var look := _look(st)
+	# The wheels are parts of their own, each round its hub, so that they can turn (cart_wheels.gd). They are built
+	# where they stand, so their rust and mud are what they were, and then moved to the hub.
+	for x: float in [-WHEEL_X, WHEEL_X]:
+		var hub := Vector3(x, WHEEL_R, 0.0)
+		var part := _tool()
+		_wheel(part, noise, hub)
+		var one := _tool()
+		_add(one, part, Transform3D(Basis.IDENTITY, -hub))
+		var made := _look(one)
+		var wheel := made.get_child(0) as MeshInstance3D
+		made.remove_child(wheel)
+		made.free()
+		wheel.name = "WheelL" if x < 0.0 else "WheelR"
+		wheel.position = hub
+		look.add_child(wheel)
+	return look
 
 # The wreck on the allotments (#852), the same parts: the left wheel off and lying beside it, the bed down on that side,
 # a leg gone, the handle bent, weeds up through it, rust over everything.

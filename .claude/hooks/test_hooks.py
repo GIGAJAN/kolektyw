@@ -215,6 +215,15 @@ assert registry.names("", "Do #900.\nBranch: `900-mine`, from the latest `origin
 assert registry.names("", "Fix it.\nSee #5.\nIssue: #901\nIssue: #902") == (["901"], [])
 assert registry.names("", "Fix it, see the notes.\nBackground: #5.") == ([], [])
 
+# An audit of work just finished or still running is never called a duplicate, and gets medium effort and a budget.
+fresh_registry()
+send("w", "Build #920.\nBranch: `920-x`")
+assert registry.hook({"hook_event_name": "PreToolUse", "tool_use_id": "aud", "tool_input": {
+    "subagent_type": "zlomiarz-audit", "description": "Audit PR #921 (#920)", "prompt": "Audit #920.\nBranch: 920-x"}}, time.time()) is None
+got = run("pick_effort.py", {"tool_input": {"subagent_type": "zlomiarz-audit", "description": "Audit PR #1", "prompt": "typo"}})
+assert got["hookSpecificOutput"]["updatedInput"]["effort"] == "medium", got
+assert watchdog.LIMITS["zlomiarz-audit"] == {"minutes": 25, "idle": None}
+
 for first, again in (({"description": "Build #910"}, {"description": "Redo #910"}),
                      ({"prompt": "Task #910."}, {"prompt": "Follow-up #910."}),
                      ({"prompt": "Task.\nBranch: `910-x`"}, {"prompt": "More.\nbranch: 910-x, from main"})):

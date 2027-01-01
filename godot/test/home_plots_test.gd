@@ -156,7 +156,7 @@ func _home_has_it_all() -> void:
 	_gs.state["elevator"]["stage"] = 6
 	await _places.go_home()
 	await _frames(20)
-	for path: String in ["Bed", "Stash", "Radio", "Phone", "MapBoard", "ChalkBoard", "Stove", "StripBench", "ScrapStation", "BikeDoor", "PoliceRaid",
+	for path: String in ["Bed", "Stash", "Radio", "Phone", "MapBoard", "ChalkBoard", "Stove", "StripBench", "ScrapStation", "BikeRide", "PoliceRaid",
 			"ElevatorSite/ElevatorPanel", "ElevatorSite/Lever", "Build/Electronics/BenchPlace/ElectronicsBench"]:
 		_check(current_scene.has_node(path), "nothing at home called " + path)
 	_gs.state["sheds"] = {}
