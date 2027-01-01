@@ -4,12 +4,19 @@
 #  1. one untagged slab, the floor named only by a "surface_map" node (as depot 6's yard): the same walk is louder on gravel
 #     than on concrete, and quieter on dirt and grass;
 #  2. the real guard's and dog's hearing (their brains and data) carry it that much farther or shorter;
-#  3. a tagged floor body wins over the map.
+#  3. a tagged floor body wins over the map;
+#  4. a run on a loud floor (gravel, metal, glass) carries past a run on concrete; quiet floors, a full bag, hurt legs,
+#     a landing or a bump never pass a concrete run.
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
+const Sense := preload("res://scripts/stealth_sense.gd")
 const PlayerScene := preload("res://scenes/player.tscn")
-const FLOORS := ["gravel", "concrete", "dirt", "grass"]
+const FLOORS := ["gravel", "concrete", "dirt", "grass", "metal", "glass"]
+# Metres a guard / the dog hears (guard 30 m and dog 35 m for a run on concrete, suchar).
+const GUARD_WALK := {"concrete": 15.0, "gravel": 18.75, "dirt": 12.0, "grass": 10.5, "metal": 21.0, "glass": 25.5}
+const GUARD_RUN := {"concrete": 30.0, "gravel": 37.5, "dirt": 24.0, "grass": 21.0, "metal": 42.0, "glass": 45.0}
+const DOG_RUN := {"concrete": 35.0, "gravel": 43.75, "dirt": 28.0, "grass": 24.5, "metal": 49.0, "glass": 52.5}
 const LANE := Vector3(40, 0.05, 0)        # where he walks on the untagged slab
 const TAGGED := Vector3(-40, 0.05, 0)     # the tagged slab
 
@@ -112,6 +119,8 @@ func _run() -> void:
 	var walk := {}
 	var far := {}
 	var dog_far := {}
+	var run_far := {}
+	var run_dog := {}
 	for name: String in FLOORS:
 		_map.floor_name = name
 		walk[name] = await _walk(LANE)
@@ -120,12 +129,35 @@ func _run() -> void:
 		far[name] = _reach(guard, walk[name])
 		dog_far[name] = _reach(_dog, walk[name])
 		var run := await _walk(LANE, true)
+		run_far[name] = _reach(guard, run)
+		run_dog[name] = _reach(_dog, run)
 		print("%-8s walk: noise %.3f guard %.1f m dog %.1f m | run: noise %.3f guard %.1f m dog %.1f m" %
-			[name, walk[name], far[name], dog_far[name], run, _reach(guard, run), _reach(_dog, run)])
+			[name, walk[name], far[name], dog_far[name], run, run_far[name], run_dog[name]])
 	for d: Array in [["noise", walk], ["guard distance", far], ["dog distance", dog_far]]:
 		var v: Dictionary = d[1]
 		if not (v["gravel"] > v["concrete"] and v["concrete"] > v["dirt"] and v["concrete"] > v["grass"]):
 			return _fail("%s should be gravel > concrete > dirt and grass: %s" % [d[0], v])
+	for d: Array in [["walk, guard", far, GUARD_WALK], ["run, guard", run_far, GUARD_RUN], ["run, dog", run_dog, DOG_RUN]]:
+		for name: String in FLOORS:
+			if absf(float(d[1][name]) - float(d[2][name])) > 0.1:
+				return _fail("%s on %s should carry %.2f m, carries %.2f m" % [d[0], name, d[2][name], d[1][name]])
+	# Only a loud floor's own steps pass 1.
+	var full := {"load": 1.0}
+	var limp := {"limp": 2.0, "load": 1.0}
+	var jolts := {"landing": true, "panting": 5.0, "bump": 5.0, "limp": 2.0}
+	for name: String in ["concrete", "dirt", "grass", "sand"]:
+		if Sense.noise("stand", "run", name, full) > 1.0 or Sense.noise("stand", "run", name, limp) > 1.0:
+			return _fail("a run on %s with a full bag or hurt legs must stay within 1" % name)
+	if Sense.noise("stand", "run", "concrete", full) != 1.0 or Sense.noise("stand", "run", "concrete", limp) != 1.0:
+		return _fail("a run on concrete with a full bag or hurt legs should be exactly 1")
+	if not is_equal_approx(Sense.noise("stand", "run", "gravel", limp), 1.25):
+		return _fail("hurt legs must not push a gravel run past the gravel cap: %.3f" % Sense.noise("stand", "run", "gravel", limp))
+	for name: String in ["concrete", "gravel", "glass"]:
+		if Sense.noise("stand", "still", name, jolts) != 1.0:
+			return _fail("a landing, panting or bump must not pass 1 on %s: %.3f" % [name, Sense.noise("stand", "still", name, jolts)])
+	# The glass cap is the tunable, not glass's own 1.7.
+	if not is_equal_approx(Sense.step_cap("glass"), float(GameData.load_data("stealth")["NOISE"]["stepMax"])):
+		return _fail("a step on glass should cap at NOISE.stepMax, caps at %.3f" % Sense.step_cap("glass"))
 	# The guard's own number: a full walk on concrete is half a sprint, so half of hearRunning.
 	var half := float(_brain.cfg["hearRunning"]) * float(GameData.load_data("stealth")["NOISE"]["walk"])
 	if absf(float(far["concrete"]) - half) > 0.5:

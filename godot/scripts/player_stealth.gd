@@ -1,5 +1,5 @@
 # The player's side of stealth: a child of the Player that measures the light on you and how you move, and keeps three numbers
-# (0..1; the pushed scrap cart alone may take noise past 1) up to date for everyone who reads them later (the eye HUD now, the guards' brain on the host later):
+# (0..1; noise alone may pass 1: a run on a loud floor, the pushed scrap cart) up to date for everyone who reads them later (the eye HUD now, the guards' brain on the host later):
 #   visibility - how well you stand out (StealthSense.visibility), noise - how loud you are (StealthSense.noise),
 #   light - the light on your spot before posture (StealthSense.light_level).
 # The maths is all in stealth_sense.gd (pure functions); this node only gathers the inputs from the world:
@@ -20,7 +20,7 @@ const GameData := preload("res://scripts/game_data.gd")
 const Sense := preload("res://scripts/stealth_sense.gd")
 
 var visibility := 0.0     # 0..1
-var noise := 0.0          # 0..1
+var noise := 0.0          # 0..1, past 1 for a run on a loud floor (Sense.step_cap) and the cart
 var light := 0.0          # 0..1: the light on your spot (your own torch counted)
 var ambient := 0.0        # 0..1: the same without your own torch
 var beam := 0.0           # 0..1: how bright a light is on you (the eye's pupil shrinks); not a guard's beam yet
@@ -120,11 +120,10 @@ func _update(st: Dictionary) -> void:
 	else:
 		move = Sense.move_kind(speed_frac)
 	# Hurt legs (#763) make what your feet do louder (steps, a landing), not your breath or what your hands drop or tear.
-	var feet := Sense.noise(stance, move, surface, {"landing": _land_left > 0.0, "pace": _pace(float(st["speed"]))})
-	if move != "ladder" and move != "ledge":
-		feet *= float(st.get("limp", 1.0))
+	var limp := 1.0 if move == "ladder" or move == "ledge" else float(st.get("limp", 1.0))
+	var feet := Sense.noise(stance, move, surface, {"landing": _land_left > 0.0, "pace": _pace(float(st["speed"])), "limp": limp})
 	var rest := Sense.noise(stance, "still", surface, {"panting": float(st["panting"]), "bump": _bump})
-	noise = maxf(clampf(maxf(feet, rest), 0.0, 1.0), _cart)
+	noise = maxf(maxf(feet, rest), _cart)  # may pass 1: a run on a loud floor (#1254), the cart
 	var l_cfg: Dictionary = GameData.load_data("stealth")["LIGHT"]
 	var sky := {"moon": moon * float(l_cfg["moonPatch"])}
 	ambient = Sense.light_level(false, _lamps, sky)
