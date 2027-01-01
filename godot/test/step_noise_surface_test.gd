@@ -6,7 +6,9 @@
 #  2. the real guard's and dog's hearing (their brains and data) carry it that much farther or shorter;
 #  3. a tagged floor body wins over the map;
 #  4. a run on a loud floor (gravel, metal, glass) carries past a run on concrete; quiet floors, a full bag, hurt legs,
-#     a landing or a bump never pass a concrete run.
+#     a landing or a bump never pass a concrete run;
+#  5. the HUD says so: with the real guard and dog brains, a run heard from past 30 m (a threshold above 100) puts the tick
+#     at the bar's full end, turns the bar red and meets the eye's flash condition; on concrete there, no tick.
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -25,6 +27,13 @@ class FakeMap extends Node:
 	func surface_at(_p: Vector3) -> String:
 		return floor_name
 
+class EyeSrc extends Node:   # a crouched man as loud as asked (the eye only works while crouched)
+	var stance := "crouch"
+	var noise := 0.0
+	var visibility := 0.05
+	var beam := 0.0
+	var torch_on := false
+
 class Heard extends Node3D:   # stands where we ask, as loud as the real player was
 	var stealth_noise := 0.0
 
@@ -36,7 +45,7 @@ var _dog: DogBrain
 
 func _initialize() -> void:
 	DirAccess.remove_absolute("user://save.json")
-	create_timer(60.0).timeout.connect(_fail.bind("timed out"))
+	create_timer(90.0).timeout.connect(_fail.bind("timed out"))
 	_run.call_deferred()
 
 func _fail(reason: String) -> void:
@@ -59,6 +68,85 @@ func _slab(at: Vector3, size: Vector3, tag := "") -> void:
 	if tag != "":
 		body.set_meta("surface", tag)
 	_root.add_child(body)
+
+# A new guard and dog standing at `at`, brains stepped by hand: no memory of the case before.
+func _new_guard(at: Vector3) -> GuardPatrol:
+	var cfg := GameData.load_data("depot6/guards")
+	var guard := GuardPatrol.create({"id": "T", "variant": "suchar", "speed": 1.6, "runSpeed": 5.4, "start": 0,
+		"route": [{"x": at.x, "z": at.z, "pause_s": 1000.0, "look_yaw": 0}]}, cfg["tuning"], true)
+	_root.add_child(guard)
+	guard.drive_enabled = false
+	guard.set_physics_process(false)
+	_brain = GuardBrain.attach(guard)
+	_brain.set_physics_process(false)
+	_brain.age = 100.0   # past arrivalGrace: he notices from the start
+	_dog = DogBrain.attach(guard)
+	_dog.set_physics_process(false)
+	return guard
+
+# The real player runs on `floor_name` and the guard (or only the dog) is `metres` to his side. Returns what the HUD says.
+func _hud(floor_name: String, metres: float, dog := false) -> Dictionary:
+	var eye: Node = _player.get_node("StealthEye")
+	var bar: Node = _player.get_node("NoiseBar")
+	eye.call("set_tick", {})
+	eye.remove_meta("tick_claim")
+	bar.call("clear_dog", _dog.get_instance_id())
+	(_dog.get_parent() as Node).free()
+	_map.floor_name = floor_name
+	_player.global_position = LANE
+	_player.velocity = Vector3.ZERO
+	_player.set("_stamina", 1.0)
+	await _ticks(30)
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	await _ticks(45)
+	var guard := _new_guard(Vector3(_player.global_position.x - metres, 0.0, _player.global_position.z))
+	await _ticks(2)
+	for i in 10:
+		guard.global_position = Vector3(_player.global_position.x - metres, 0.0, _player.global_position.z)
+		if dog:   # what its sniff does for a sneaking player's bar (a runner is not asked, only its figures matter here)
+			_dog._feed_bar(bar, _dog.perceive(_player, true), true)
+		else:
+			_brain.tick(1.0 / 60.0, [_player])
+		await _ticks(1)
+	var out := {"tick": float(bar.get("dog_tick" if dog else "guard_tick")), "red": bool(bar.call("over_a_tick")),
+		"eye": bool(eye.call("hearing_over")), "fill": float(bar.call("fill_fraction")), "noise": float(_player.stealth_noise)}
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	print("HUD %s %-8s at %2.0f m: noise %.2f, tick %.1f, bar full %.2f, red %s, eye %s" %
+		["dog  " if dog else "guard", floor_name, metres, out["noise"], out["tick"], out["fill"], out["red"], out["eye"]])
+	return out
+
+# [floor, metres, tick expected (-1 = none), heard]
+func _check_hud(rows: Array, dog: bool) -> bool:
+	for row: Array in rows:
+		var r := await _hud(row[0], row[1], dog)
+		var heard: bool = row[3]
+		var slack := 3.0 if dog else 1.0   # the dog stands at heel, not exactly on the guard's spot
+		var ok := absf(float(r["tick"]) - float(row[2])) < slack and bool(r["red"]) == heard and float(r["fill"]) > 0.99
+		if not dog:
+			ok = ok and bool(r["eye"]) == heard
+		if not ok:
+			_fail("HUD, %s on %s at %.0f m: tick %.1f (want %.1f), red %s, eye %s (want %s), fill %.2f" %
+				["dog" if dog else "guard", row[0], row[1], r["tick"], row[2], r["red"], r["eye"], heard, r["fill"]])
+			return false
+	return true
+
+# The eye itself (crouched only): its lid rims flash at a threshold above 100 when the real noise passes it.
+func _eye_flashes(noise: float) -> bool:
+	var eye: Node = _player.get_node("StealthEye")
+	var src := EyeSrc.new()
+	src.noise = noise
+	_root.add_child(src)
+	eye.call("setup", src)
+	eye.set("_noise_over", false)
+	eye.set("_rim_flash", 0.0)
+	eye.set("_since", 99.0)
+	eye.call("_process", 0.5)
+	var flashed := float(eye.get("_rim_flash")) > 0.0
+	eye.call("setup", _player.stealth)
+	src.free()
+	return flashed
 
 # Walks (or runs) for a second from `at`; returns the player's noise at full pace.
 func _walk(at: Vector3, run := false) -> float:
@@ -104,16 +192,7 @@ func _run() -> void:
 	_root.add_child(_map)
 	_player = PlayerScene.instantiate() as CharacterBody3D
 	_root.add_child(_player)
-	var cfg := GameData.load_data("depot6/guards")
-	var guard := GuardPatrol.create({"id": "T", "variant": "suchar", "speed": 1.6, "runSpeed": 5.4, "start": 0,
-		"route": [{"x": 0, "z": 100, "pause_s": 1000.0, "look_yaw": 0}]}, cfg["tuning"], true)
-	_root.add_child(guard)
-	guard.drive_enabled = false
-	guard.set_physics_process(false)
-	_brain = GuardBrain.attach(guard)
-	_brain.set_physics_process(false)
-	_dog = DogBrain.attach(guard)
-	_dog.set_physics_process(false)
+	var guard := _new_guard(Vector3(0, 0, 100))
 	await _ticks(5)
 
 	var walk := {}
@@ -168,5 +247,18 @@ func _run() -> void:
 	var on_metal := await _walk(TAGGED)
 	if _player.stealth.surface != "metal" or on_metal <= float(walk["concrete"]):
 		return _fail("the tagged metal floor should win over the map: %s, noise %.3f" % [_player.stealth.surface, on_metal])
+	# The HUD past 30 m (a guard's threshold there is above 100): 35 m = 116.7, 43 m = 143, 50 m = 167 (out of reach).
+	if not await _check_hud([["gravel", 35.0, 116.7, true], ["concrete", 35.0, -1.0, false], ["gravel", 50.0, -1.0, false],
+			["metal", 35.0, 116.7, true], ["metal", 41.0, 136.7, true], ["glass", 43.0, 143.3, true]], false):
+		return
+	# The dog (35 m per 100): 39 m = 111; it tells the bar only within its hudRange unless it hears you.
+	if not await _check_hud([["gravel", 39.0, 111.5, true], ["concrete", 39.0, -1.0, false], ["glass", 48.0, 137.2, true],
+			["gravel", 50.0, -1.0, false]], true):
+		return
+	await _hud("gravel", 35.0)
+	if not _eye_flashes(1.25):
+		return _fail("the eye's rims should flash: noise 125 against the guard's 116.7")
+	if _eye_flashes(1.0):
+		return _fail("the eye's rims must not flash at noise 100 against 116.7")
 	print("STEP NOISE SURFACE OK")
 	quit(0)

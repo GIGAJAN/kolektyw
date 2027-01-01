@@ -99,7 +99,19 @@ static func pace_factor(share: float) -> float:
 ## How loud one step can get on this floor: a full run on concrete is 1, a loud floor goes past it by its own SURFACES noise,
 ## up to NOISE.stepMax (#1254). Quiet floors and unknown names stay at 1.
 static func step_cap(surface: String) -> float:
-	return clampf(surface_noise(surface), 1.0, maxf(1.0, float(_sec("NOISE")["stepMax"])))
+	return clampf(surface_noise(surface), 1.0, step_cap_max())
+
+## The loudest any step can get, in HUD levels (NOISE.stepMax x 100): a hearing threshold above it is out of reach for good.
+static func noise_limit() -> float:
+	return 100.0 * step_cap_max()
+
+static func step_cap_max() -> float:
+	return maxf(1.0, float(_sec("NOISE")["stepMax"]))
+
+## The highest hearing threshold that still gets a tick on the HUD (#1254): what a step can reach on the floor under you
+## (100 on concrete, past it on a loud floor), or what you make right now if that is more (the pushed cart, a manhole lid).
+static func tick_limit(surface: String, noise01: float) -> float:
+	return 100.0 * maxf(step_cap(surface), noise01)
 
 ## How loud you are, 0..1 (JS reportMovement). Only your own steps on a loud floor may pass 1, up to step_cap(surface).
 ## stance: "stand" / "crouch" / "prone". move: a kind ("still", "walk", "run", "slow", "slide", "ladder", "vault", "ledge") or a

@@ -40,6 +40,7 @@ extends Node3D
 const GameData := preload("res://scripts/game_data.gd")
 const WallCount := preload("res://scripts/wall_count.gd")
 const Sense := preload("res://scripts/npc/guard_sense.gd")
+const Steps := preload("res://scripts/stealth_sense.gd")
 const Sound := preload("res://scripts/npc/dog_sound.gd")
 const G := preload("res://scripts/npc/guard_gfx.gd")
 const NavReady := preload("res://scripts/npc/nav_ready.gd")
@@ -564,11 +565,11 @@ func leave_alone(p: Node, seconds: float) -> void:
 
 # Tells a player's noise bar where this dog's ears are (the noise level it needs to hear you from here) and what it finds of you now.
 func _feed_bar(bar: Node, r: Dictionary, listening: bool) -> void:
-	if float(r["dist"]) > float(cfg["hudRange"]):
+	if float(r["dist"]) > float(cfg["hudRange"]) and not bool(r["hear"]):
 		bar.call("clear_dog", get_instance_id())
 		return
 	bar.call("set_dog", get_instance_id(), float(r["dist"]), {
-		"noise": minf(101.0, float(r["need"])),
+		"noise": minf(Steps.noise_limit() + 1.0, float(r["need"])),
 		"smell": listening and bool(r["smell"]),
 		"hear": listening and bool(r["hear"]),
 	})
