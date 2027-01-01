@@ -60,6 +60,8 @@ func _run() -> void:
 		await _walk(w[0], w[1], w[2])
 	await _boiler()
 	await _high()
+	await _crane()
+	await _beat()
 	_check(int(_b.works["yard"]["lorries"]) == 4, "four lorries wanted")
 	_growth()
 	_skinned()
@@ -80,25 +82,41 @@ func _skinned() -> void:
 	for b: Dictionary in Depot6Works.data()["BUILDINGS"]:
 		if not looks.has(b["id"]):
 			continue
-		var sides: Array = (looks[b["id"]]["walls"] as Dictionary).keys()
-		for w: Dictionary in b["walls"]:
-			if w["side"] in sides or "%s%d" % [w["side"], int(w["c"])] in sides:
-				_skinned_wall(b, w)
+		var seen := []
+		for key: String in (looks[b["id"]]["walls"] as Dictionary):
+			var fit := _named(b, key)
+			_check(fit.size() == 1 and not fit[0] in seen, "%s: %s names %d walls, or one that has another key too" % [b["id"], key, fit.size()])
+			if fit.size() == 1:
+				seen.append(fit[0])
+				_skinned_wall(b, fit[0], key)
+	_annex()
 	for b: Dictionary in Depot6Works.data()["BUILDINGS"]:
-		if b["id"] in ["kotlarnia", "elektrownia", "nastElek"]:
+		if b["id"] in ["kotlarnia", "elektrownia", "nastElek", "halaWoz"]:
 			_check((looks.get(b["id"], {}).get("walls", {}) as Dictionary).size() == (b["walls"] as Array).size(), "%s wants all its outer walls baked" % b["id"])
 
-func _skinned_wall(b: Dictionary, w: Dictionary) -> void:
-	var what := "%s %s" % [b["id"], w["side"]]
+# The walls a key of works_looks.json names, as find() in tools/depot_works_shapes.py reads it: N = the longest on that side, N60 = the one on
+# the line 60, W@57 = the one that has the place 57 along it (two walls on one line: the bogie hall and its annex).
+func _named(b: Dictionary, key: String) -> Array:
+	var line := key.get_slice("@", 0).substr(1)
+	var fit: Array = (b["walls"] as Array).filter(func(w: Dictionary) -> bool:
+		var at := float(key.get_slice("@", 1)) if "@" in key else Depot6Works._mid(w)
+		return w["side"] == key[0] and (line == "" or absf(float(w["c"]) - float(line)) < 0.05) and at > float(w["a"][0]) and at < float(w["a"][1]))
+	if key.length() == 1:
+		var long := func(w: Dictionary) -> float: return float(w["a"][1]) - float(w["a"][0])
+		fit = fit.filter(func(w: Dictionary) -> bool: return fit.all(func(q: Dictionary) -> bool: return long.call(q) <= long.call(w)))
+	return fit
+
+func _skinned_wall(b: Dictionary, w: Dictionary, key: String) -> void:
+	var what := "%s %s" % [b["id"], key]
 	var cfg: Dictionary = GameData.load_data("depot6/shells")
-	_check(Depot6Skins.drawn(b["id"], cfg, w["side"], w["c"]), "%s is not drawn by its shape" % what)
-	var name_of := "works_%s_%s" % [b["id"], String(w["side"]).to_lower()]
+	_check(Depot6Skins.drawn(b["id"], cfg, w["side"], w["c"], Depot6Works._mid(w)), "%s is not drawn by its shape" % what)
+	var name_of := "works_%s_%s" % [b["id"], key.to_lower().replace("@", "-at")]
 	var shapes := 0
 	for z: Depot6Zone in _b.zones.values():
-		shapes += z.shapes.filter(func(p: Dictionary) -> bool: return String(p["set"]).begins_with(name_of)).size()
+		shapes += z.shapes.filter(func(p: Dictionary) -> bool: return p["set"] == name_of).size()
 	_check(shapes == 1, "%s: %d shapes stand there" % [what, shapes])
-	_relief(b, w, cfg, name_of)
-	_whole_courses(b, w, name_of)
+	_relief(b, w, key, cfg, name_of)
+	_whole_courses(b, w, key, name_of)
 	var space := _b.get_world_3d().direct_space_state
 	var along_z := Depot6Works.axis_of(w) == "z"
 	var into := 1.0 if w["side"] in ["W", "S"] else -1.0
@@ -176,12 +194,13 @@ func _boarded(what: String, w: Dictionary, win: Dictionary) -> void:
 
 # The shape keeps off what stands round it: out of the rooms of a lower house (skins "cover", where the whole wall is still a box), under a
 # flat roof, and no further out than 0.25 m where somebody could bump into it.
-func _relief(b: Dictionary, w: Dictionary, cfg: Dictionary, set_name: String) -> void:
-	var what := "%s %s" % [b["id"], w["side"]]
+func _relief(b: Dictionary, w: Dictionary, key: String, cfg: Dictionary, set_name: String) -> void:
+	var what := "%s %s" % [b["id"], key]
 	var along_z := Depot6Works.axis_of(w) == "z"
 	var out := 1.0 if w["side"] in ["N", "E"] else -1.0
-	var cover := Depot6Skins.cover(b["id"], cfg, w["side"], w["c"])
-	var flat: bool = (b["roofs"] as Array).all(func(r: Dictionary) -> bool: return r["kind"] == "flat")
+	var cover := Depot6Skins.cover(b["id"], cfg, w["side"], w["c"], Depot6Works._mid(w))
+	# a flat roof on the whole building, or on this lower part of it
+	var flat: bool = (b["roofs"] as Array).all(func(r: Dictionary) -> bool: return r["kind"] == "flat" or float(r["y"]) > float(w["y"][1]) + 0.01)
 	var far := 0.0
 	var top := 0.0
 	var inside := 0
@@ -201,19 +220,113 @@ func _relief(b: Dictionary, w: Dictionary, cfg: Dictionary, set_name: String) ->
 	print("%s: stands out %.3f m below 10 m, up to %.3f m high" % [what, far, top])
 	_check(far < 0.252, "%s: stands out %.3f m where one walks" % [what, far])
 	_check(not flat or top < float(w["y"][1]), "%s: reaches into the roof, %.3f m" % [what, top])
+	_under_arch(b, w, key, set_name)
 	if cover.is_empty():
 		return
 	_check(inside == 0, "%s: %d points of the shape poke into the house in front of it" % [what, inside])
 	var mid := Vector2((cover[0] + cover[1]) / 2.0, (cover[2] + cover[3]) / 2.0)
 	_check(Depot6Works._seen(b, w, cfg).any(func(q: Array) -> bool: return q[0].x < mid.x and q[0].y > mid.x and q[2].x < mid.y and q[2].y > mid.y and q[1].is_equal_approx(Depot6Works.faces(w))), "%s: the wall behind the lower house is not whole" % what)
 
-# A stretch of bricks gone from a belt or a cornice is a black box from below: their courses run whole from pier to pier, window to window,
-# unless the wall asks for gaps (belt_gaps, cornice_gaps in works_looks.json). Every 2 cm something must stand out there as far as the course does.
-func _whole_courses(b: Dictionary, w: Dictionary, set_name: String) -> void:
-	var what := "%s %s" % [b["id"], w["side"]]
+# Under an arched roof the cast beam (look "eave") ends inside the roof's slab all along: lower and the night shows over the wall, higher
+# and it comes out of the roof's top.
+func _under_arch(b: Dictionary, w: Dictionary, key: String, set_name: String) -> void:
 	var looks: Dictionary = GameData.load_data("depot6/works_looks")[b["id"]]
 	var look := looks.duplicate()
-	look.merge((looks["walls"] as Dictionary).get(w["side"], {}), true)
+	look.merge(looks["walls"][key], true)
+	var roof: Array = (b["roofs"] as Array).filter(func(r: Dictionary) -> bool: return r["kind"] == "arch")
+	if roof.is_empty() or float(roof[0]["y"]) > float(w["y"][1]) + 0.01:   # none, or this wall is a lower part's: another roof
+		return
+	var q: Array = roof[0]["rect"]
+	var t := float(Depot6Works.data()["roofT"])
+	if look.get("arch", false):
+		_up_to_arch(b, w, set_name, q, roof[0], t)
+		return
+	var step := (float(q[1]) - float(q[0])) / Depot6WorksRoofs.ARCH_N
+	var n := 0
+	var bad := 0
+	var near := INF
+	for v: Vector3 in _points(set_name, true):
+		if v.y < float(w["y"][1]) + 0.01:
+			continue
+		var i := floorf((v.x - float(q[0])) / step)
+		var ends := [0.0, 1.0].map(func(k: float) -> float: return Depot6WorksRoofs.arch_y(q[0] + (i + k) * step, q[0], q[1], roof[0]["y"], float(roof[0]["top"]) - t))
+		var under := lerpf(ends[0], ends[1], (v.x - float(q[0])) / step - i)
+		n += 1
+		near = minf(near, v.y - under)
+		bad += int(v.y < under + 0.01 or v.y > under + t - 0.05)
+	print("%s %s: the beam under the arch goes %.3f m into the roof, %d points" % [b["id"], w["side"], near, n])
+	_check(n > 10 and bad == 0, "%s %s: %d of %d points of the beam under the arch miss the roof" % [b["id"], w["side"], bad, n])
+
+# An end wall that goes up into the arched roof (look "arch"): every 10 cm its one brick face is found from under the old top of the wall up
+# into the roof's slab, in the wall's own plane, and nothing of it comes out of the roof's top. Behind it only the inner strip is drawn.
+func _up_to_arch(b: Dictionary, w: Dictionary, set_name: String, q: Array, roof: Dictionary, t: float) -> void:
+	var line: Array[Vector2] = []
+	for i in Depot6WorksRoofs.ARCH_N + 1:
+		var x := lerpf(q[0], q[1], float(i) / Depot6WorksRoofs.ARCH_N)
+		line.append(Vector2(x, Depot6WorksRoofs.arch_y(x, q[0], q[1], roof["y"], float(roof["top"]) - t)))
+	var step := line[1].x - line[0].x
+	var under := func(x: float) -> float:
+		var i := clampi(floori((x - line[0].x) / step), 0, Depot6WorksRoofs.ARCH_N - 1)
+		return lerpf(line[i].y, line[i + 1].y, (x - line[i].x) / step)
+	var pts := _points(set_name, true)
+	var out := 1.0 if w["side"] == "N" else -1.0
+	var high := 0
+	for v in pts:
+		high += int(v.y > under.call(v.x) + t - 0.05)
+	_check(high == 0, "%s %s: %d points come out of the arched roof" % [b["id"], w["side"], high])
+	var n := 0
+	var open := 0
+	var x := float(w["a"][0]) + 0.05
+	while x < float(w["a"][1]):
+		var top: float = under.call(x) + 0.02
+		var y := float(w["y"][1]) - 0.05
+		while y < top + 0.1:
+			var h := minf(y, top)
+			var from := Vector3(x + 0.0013, h, float(w["c"]) + out * 0.02)
+			var to := Vector3(x + 0.0013, h, float(w["c"]) - out * 0.08)   # a brick gone is still shut at the back, 6 cm in
+			n += 1
+			var shut := false
+			for k in range(0, pts.size(), 3):
+				if Geometry3D.segment_intersects_triangle(from, to, pts[k], pts[k + 1], pts[k + 2]) != null:
+					shut = true
+					break
+			open += int(not shut)
+			y += 0.1
+		x += 0.1
+	print("%s %s: brick up to the arch, %d of %d spots open" % [b["id"], w["side"], open, n])
+	_check(n > 800 and open == 0, "%s %s: the brick misses %d of %d spots under the arch" % [b["id"], w["side"], open, n])
+
+# Two walls of the bogie hall stand on one line, the tall hall's and its annex's: each has a shape of its own, which claims that wall alone
+# (skins "only" with from, to), and behind each only the inner strip is drawn. Where the annex's walls meet the hall's north wall, that one
+# goes on whole behind them.
+func _annex() -> void:
+	var cfg: Dictionary = GameData.load_data("depot6/shells")
+	var depth := float(Depot6Skins.of("halaWoz", cfg)["depth"])
+	var b: Dictionary = (Depot6Works.data()["BUILDINGS"] as Array).filter(func(q: Dictionary) -> bool: return q["id"] == "halaWoz")[0]
+	var west := _named(b, "W") + _named(b, "W@57")
+	_check(west.size() == 2 and west[0] != west[1] and west[0]["c"] == west[1]["c"], "the bogie hall's west walls do not stand on one line any more")
+	var sets := []
+	for w: Dictionary in west:
+		var own := Depot6Skins.pieces(Depot6Skins.of("halaWoz", cfg)).filter(func(p: Dictionary) -> bool:
+			return (p["only"] as Array).any(func(q: Array) -> bool: return Depot6Skins._is(q, "W", w["c"], Depot6Works._mid(w))))
+		_check(own.size() == 1, "halaWoz W %s: %d shapes claim it" % [w["a"], own.size()])
+		sets += own.map(func(p: Dictionary) -> String: return p["set"])
+		for q: Array in Depot6Works._seen(b, w, cfg):
+			_check(is_equal_approx(q[1].x, float(w["c"]) + depth), "halaWoz W %s: more than the inner strip is drawn: %s" % [w["a"], q])
+	_check(sets == ["works_halaWoz_w", "works_halaWoz_w-at57"], "the bogie hall's west walls do not have a shape each: %s" % [sets])
+	var north: Dictionary = _named(b, "N")[0]
+	for y: float in [1.0, 5.0]:
+		var boxes := Depot6Works._seen(b, north, cfg).filter(func(q: Array) -> bool: return q[2].x < y and q[2].y > y)
+		for x: float in [3.65, 3.95, 4.05, 4.15, 4.35]:
+			_check(boxes.any(func(q: Array) -> bool: return q[0].x < x and q[0].y > x), "halaWoz N: a hole in the wall behind the annex at %.2f, %.1f" % [x, y])
+
+# A stretch of bricks gone from a belt or a cornice is a black box from below: their courses run whole from pier to pier, window to window,
+# unless the wall asks for gaps (belt_gaps, cornice_gaps in works_looks.json). Every 2 cm something must stand out there as far as the course does.
+func _whole_courses(b: Dictionary, w: Dictionary, key: String, set_name: String) -> void:
+	var what := "%s %s" % [b["id"], key]
+	var looks: Dictionary = GameData.load_data("depot6/works_looks")[b["id"]]
+	var look := looks.duplicate()
+	look.merge(looks["walls"][key], true)
 	var along_z := Depot6Works.axis_of(w) == "z"
 	var out := 1.0 if w["side"] in ["N", "E"] else -1.0
 	var lo := float(w["a"][0])
@@ -476,7 +589,6 @@ func _high() -> void:
 		"boiler house, under the roof": [Vector3(-4.0, 10.4, 86.6), Vector3(-4.0, 10.4, 93.5), Vector3(-12.6, 10.4, 93.5)],
 		"power station, round": [Vector3(-2.0, 8, 91.5), Vector3(-2.0, 8, 84.5), Vector3(5.77, 8, 84.5), Vector3(5.77, 8, 88.75), Vector3(7.0, 8, 88.75)],
 		"power station, under the roof": [Vector3(-2.0, 12.5, 83.7), Vector3(-2.0, 12.5, 80.3), Vector3(6.6, 12.5, 80.3)],
-		"bogie hall, crane driver's stand": [Vector3(2.2, 5.6, 58.0), Vector3(2.2, 5.6, 51.0), Vector3(6.2, 5.6, 51.0)],
 	}
 	for what: String in lines:
 		await _follow(what, PackedVector3Array(lines[what]), lines[what][-1])
@@ -488,10 +600,132 @@ func _high() -> void:
 	await _leap("boiler house, back", Vector3(-3.7, 7, 89.4), Vector3(-5.0, 7, 89.4))
 	await _leap("power station", Vector3(-2.3, 8, 88.75), Vector3(-0.6, 8, 88.75))
 	await _leap("power station, back", Vector3(7.3, 8, 88.75), Vector3(5.2, 8, 88.75))
-	await _leap("bogie hall", Vector3(2.2, 5.6, 36.0), Vector3(2.2, 5.6, 40.2))
-	await _leap("bogie hall, back", Vector3(2.2, 5.6, 50.0), Vector3(2.2, 5.6, 46.2))
 	await _leap("off the hoist walkway", Vector3(-6.5, 10.4, 93.3), Vector3(-6.5, 10.4, 93.9))
 	await _leap("through the lost railing", Vector3(-7.9, 7, 85.6), Vector3(-7.9, 7, 86.3))
+
+# The deck of the standing crane (#1177): up one ladder, across, down the other, and back the other way; a floor under every
+# step of the deck, its sides hold you, and no part of the crane is where a climber's head goes.
+func _crane() -> void:
+	var lv := GameData.load_data("depot6/halls/works/levels")
+	var deck: Dictionary = (lv["ELEVATED"] as Array).filter(func(e: Dictionary) -> bool: return e["id"] == "wozSuw")[0]
+	var r := Depot6Levels.rect(deck["rect"])
+	var h := float(deck["h"])
+	var space := _b.get_world_3d().direct_space_state
+	var holes := 0
+	var rays := 0
+	for i in int(r.size.x / 0.1) - 1:
+		for j in int(r.size.y / 0.1) - 1:
+			var at := Vector3(r.position.x + 0.1 * (i + 1), h, r.position.y + 0.1 * (j + 1))
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.05, at + Vector3.DOWN * 0.3, 1))
+			rays += 1
+			holes += int(hit.is_empty() or absf((hit["position"] as Vector3).y - h) > 0.02)
+	print("crane deck: floor under %d of %d points" % [rays - holes, rays])
+	_check(holes == 0, "the crane deck: no floor at %d of %d points" % [holes, rays])
+	var ends := {}  # id -> the Ladder node
+	for l: Dictionary in _b.levels["ladders"]:
+		if l["id"] in ["drSuwW", "drSuwE"]:
+			for n: Node in _b.find_children("*", "Node3D", true, false):
+				if n is Ladder and (n as Ladder).base.is_equal_approx(l["base"]):
+					ends[l["id"]] = n
+	_check(ends.size() == 2, "the crane's ladders are not there")
+	if ends.size() != 2:
+		return
+	var crane: Dictionary = (Depot6Works.data()["BUILDINGS"] as Array).filter(func(b: Dictionary) -> bool: return b["id"] == "halaWoz")[0]["crane"]
+	for l: Ladder in ends.values():
+		var y := l.base.y
+		while y <= l.top_y:
+			var body := AABB(Vector3(l.base.x - 0.35, y, l.base.z - 0.35), Vector3(0.7, 1.85, 0.7))
+			for id: String in crane:
+				for q: Array in crane[id]["boxes"]:
+					_check(not body.intersects(AABB(Vector3(q[0], q[2], q[4]), Vector3(q[1] - q[0], q[3] - q[2], q[5] - q[4]))), "a climber at %s hits the crane's %s" % [Vector3(l.base.x, y, l.base.z), id])
+			y += 0.1
+	for way: Array in [["drSuwW", "drSuwE"], ["drSuwE", "drSuwW"]]:
+		var up: Ladder = ends[way[0]]
+		var down: Ladder = ends[way[1]]
+		_heal()
+		await _climb("%s, up" % way[0], up, "move_forward", up.base)
+		_check(absf(_player.global_position.y - h) < 0.1 and r.has_point(Vector2(_player.global_position.x, _player.global_position.z)), "%s: the climb ends at %s, not on the deck" % [way[0], _player.global_position])
+		var far := Vector3(down.exit.x, h, down.exit.z)
+		await _follow("across the crane from %s" % way[0], PackedVector3Array([_player.global_position, far]), far)
+		_check(_player.stealth.surface == "metal", "the crane deck does not ring")
+		await _climb("%s, down" % way[1], down, "move_back", far)
+		_check(absf(_player.global_position.y - down.base.y) < 0.1, "%s: the climb down ends at %s" % [way[1], _player.global_position])
+		print("crane %s -> %s: ends at %s" % [way[0], way[1], _player.global_position])
+	for side: float in [r.position.y - 1.0, r.end.y + 1.0]:  # walking into either railing keeps you up
+		for x: float in [-1.5, 0.9, 3.3, 5.9]:
+			_player.global_position = Vector3(x, h + 0.05, r.get_center().y)
+			_player.velocity = Vector3.ZERO
+			_player.rotation.y = 0.0 if side < r.get_center().y else PI
+			await _ticks(3)
+			Input.action_press("move_forward")
+			Input.action_press("sprint")
+			await _ticks(60)
+			Input.action_release("move_forward")
+			Input.action_release("sprint")
+			_check(absf(_player.global_position.y - h) < 0.1, "off the crane deck through the railing at x %.1f, ends at %s" % [x, _player.global_position])
+
+# Looks at the ladder from where a player would stand, sees the [E], grabs it and holds `key` until off.
+func _climb(what: String, l: Ladder, key: String, from: Vector3) -> void:
+	var stand := from
+	if from.is_equal_approx(l.base):
+		stand = l.base - l.face * 0.6
+	_player.global_position = stand + Vector3.UP * 0.05
+	_player.velocity = Vector3.ZERO
+	await _ticks(3)
+	var head := _player.get_node("Head") as Node3D
+	var eye := head.global_position
+	var aim := Vector3(l.base.x, clampf(eye.y - 0.4, l.base.y + 0.3, l.top_y + 0.5), l.base.z) + l.face * 0.3
+	var d := aim - eye
+	_player.rotation.y = atan2(-d.x, -d.z)
+	head.rotation.x = atan2(d.y, Vector2(d.x, d.z).length())
+	await _ticks(5)
+	_check(_player.aimed != null and _player.aimed.get_parent() == l, "%s: no [E] on the ladder from %s" % [what, stand])
+	head.rotation.x = 0.0
+	_player.call("start_climb", l)
+	Input.action_press(key)
+	for i in 600:
+		await physics_frame
+		if not _player.ladder_active:
+			break
+	Input.action_release(key)
+	_check(not _player.ladder_active, "%s: still on the ladder at %s" % [what, _player.global_position])
+	await _ticks(10)
+
+# The guard of the power station's round (guards.json "zaklady") walks all of it, and between the annex and the coal in
+# straight lines that nothing stands in (#1177: it led through the coal yard before).
+func _beat() -> void:
+	var cfg := GameData.load_data("depot6/guards")
+	var poi: Dictionary = (cfg["pois"] as Array).filter(func(p: Dictionary) -> bool: return p["id"] == "zaklady")[0]
+	var g := GuardPatrol.create({"id": "T", "route": poi["route"], "speed": 1.6}, cfg.get("tuning", {}))
+	g.drive_enabled = false
+	_b.add_child(g)
+	var n := g.route.size()
+	g.global_position = g.route[0].pos + Vector3.UP * 0.05
+	for i in 30:
+		await physics_frame
+	var space := _b.get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.35
+	cap.height = 1.7
+	for i in range(n - 3, n + 1):  # the legs through the passage
+		var a: Vector3 = g.route[i % n].pos
+		var b: Vector3 = g.route[(i + 1) % n].pos
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = cap
+		q.collision_mask = 1
+		var hard := 0
+		for k in ceili(a.distance_to(b) / 0.2) + 1:
+			q.transform = Transform3D(Basis(), a.move_toward(b, 0.2 * k) + Vector3.UP * 1.0)
+			hard += int(not space.intersect_shape(q, 1).is_empty())
+		_check(hard == 0, "the guard's way from %s to %s runs into something (%d spots)" % [a, b, hard])
+	var steps := 0
+	while steps < 60 * 400 and range(n).any(func(i: int) -> bool: return int(g.visits.get(i, 0)) < 1):
+		g.step(1.0 / 60.0)
+		steps += 1
+	print("guard's round 'zaklady': %d of %d points in %.0f s, stuck %d times" % [g.visits.size(), n, steps / 60.0, g.stuck_count])
+	_check(g.visits.size() == n, "the guard reaches %d of %d points of his round" % [g.visits.size(), n])
+	_check(g.stuck_count == 0, "the guard got stuck %d times on his round" % g.stuck_count)
+	g.queue_free()
 
 # Over the edge at a run, with the jump held or without: down you go.
 func _leap(what: String, from: Vector3, edge: Vector3) -> void:

@@ -114,6 +114,7 @@ res://test/bag_travel_test.gd | BAG_TRAVEL OK | all
 res://test/vehicles_test.gd | VEHICLES OK | all
 res://test/folding_bike_test.gd | FOLDING BIKE OK | all
 res://test/cable_test.gd | CABLE OK | all
+res://test/thick_cable_test.gd | THICK CABLE OK | all
 res://test/stove_test.gd | STOVE OK | all
 res://test/strip_test.gd | STRIP OK | all
 res://test/dismantle_test.gd | DISMANTLE OK | all
@@ -139,6 +140,7 @@ res://test/heat_test.gd | HEAT OK | all
 res://test/karma_test.gd | KARMA OK | all
 res://test/elevator_test.gd | ELEVATOR OK | all
 res://test/raid_test.gd | RAID OK | all
+res://test/test_quit_mid_raid.gd --fixed-fps 60 | QUIT MID RAID OK | all
 res://test/raid_watch_test.gd --fixed-fps 60 | RAID WATCH OK | all
 res://test/cuffed_state_test.gd | CUFFED OK | all
 res://test/cuffs_rub_test.gd | CUFFS RUB OK | all
@@ -211,7 +213,10 @@ res://test/step_surface_test.gd --fixed-fps 60 | STEP SURFACE OK | all
 res://test/dog_test.gd --fixed-fps 60 | DOG OK | all | lock=net
 res://test/dog_loose_test.gd --fixed-fps 60 | DOG LOOSE OK | all
 res://test/dog_bite_test.gd --fixed-fps 60 | DOG BITE OK | all
+res://test/dog_step_test.gd --fixed-fps 60 | DOG STEP OK | all
 res://test/bum_figure_test.gd | BUM FIGURE OK | script
+res://test/bum_coat_test.gd | BUM COAT OK | all
+res://test/bum_kit_test.gd | BUM KIT OK | all
 res://test/worker_model_test.gd | WORKER MODEL OK | all
 res://test/net_test.gd | NET OK | script | lock=net
 res://test/raid_vote_test.gd | RAID VOTE OK | script | lock=net

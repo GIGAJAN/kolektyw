@@ -76,7 +76,7 @@ static func hitch(to_bike: Node3D, the_cart: CharacterBody3D, player: CharacterB
 			break
 	return tow
 
-# The room says the cart hangs on this bike, hooked on by a friend (#1186, scrap_cart.gd _match_hitch): the same link and
+# The room says the cart hangs on this bike, hooked on by a friend (#1186, cart_room.gd match_hitch): the same link and
 # rules as my own hitch, but nothing is moved; the cart is where the room has it. It is pulled only while I ride.
 static func adopt(to_bike: Node3D, the_cart: CharacterBody3D) -> void:
 	var tow: RefCounted = (load("res://scripts/bike_tow.gd") as GDScript).new()
