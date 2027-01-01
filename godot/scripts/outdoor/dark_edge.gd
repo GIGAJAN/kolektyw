@@ -73,7 +73,7 @@ static func _wood(title: String, cfg: Dictionary, mat: Material, close: bool) ->
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return mi
 
-# The same wood along the road edge.more, as a cfg of its own. leave = [x, z, radius]: nothing of it grows there.
+# The same wood along the road edge.more, as a cfg of its own. leave = [x, z, radius]: nothing of it grows there. close, day = what differs in those blocks.
 static func _beside_road(cfg: Dictionary) -> Dictionary:
 	var out := cfg.duplicate(true)
 	var own: Dictionary = (cfg["more"]["wood"] as Dictionary).duplicate(true)
@@ -84,8 +84,7 @@ static func _beside_road(cfg: Dictionary) -> Dictionary:
 	near["spots"] = (near["spots"] as Array) + own["leave"]
 	near["planted"] = []
 	near.merge(own.get("close", {}), true)
-	if own.has("day_rows"):
-		out["day"]["rows"] = own["day_rows"]
+	(out["day"] as Dictionary).merge(own.get("day", {}), true)
 	for k: String in own:
 		if out.has(k) and k != "day":
 			out[k] = own[k]

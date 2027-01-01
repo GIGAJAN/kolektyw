@@ -132,7 +132,7 @@ def bake_ground(cfg, pool, all_of_it=True):
     kit.NOT_USED = keep
     bake_puddles(cfg)
     bake_ground_mesh(cfg)
-    print("PLOTS SITE OK: ground, %d pictures, %.0f s" % (len(names), time.time() - t0))
+    print("PLOTS SITE OK: ground, %d pictures, %.0f s" % (len(names) if all_of_it else len(touched), time.time() - t0))
 
 
 def bake_ground_mesh(cfg):
@@ -306,6 +306,7 @@ def wood_side(cfg):
     stub past the turning place, which the wood takes back."""
     m, r, out = cfg["road"]["more"], np.random.default_rng(cfg["seed"] + 1190), []
     x0, z0, x1, z1 = m["grass"]["box"]
+    middle = m["grass"]["middle"]
     for _ in range(m["grass"]["tries"]):
         x, z = r.uniform(x0, x1), r.uniform(z0, z1)
         X, Z = np.array([[x]]), np.array([[z]])
@@ -320,11 +321,12 @@ def wood_side(cfg):
         clump = float(kit.n3(np.array([[x, 0.0, z]]), 1.5, 421, 2)[0])
         edge = np.exp(-((deep + 0.9) / 1.0) ** 2)
         want = max(1.3 * edge * k["close"], 1.2 * k["mid"], 0.9 * k["ditch"], m["grass"]["verge"] * k["verge"], stub, 0.08) * (0.1 + 1.7 * max(clump - 0.25, 0))
-        if r.random() > want:
+        island = np.hypot(x - middle[0], z - middle[1]) < middle[2]    # the middle of the lay-by, where no wheel goes: it also breaks the pale line of its far floor
+        if r.random() > max(want, island * (0.15 + 0.9 * max(clump - 0.3, 0))):
             continue
-        tall = k["mid"] < 0.2 and r.random() < m["grass"]["tall"] * (0.3 + edge + 0.5 * stub)
+        tall = (k["mid"] < 0.2 or island) and r.random() < m["grass"]["tall"] * (0.3 + edge + 0.5 * stub + 0.6 * island)
         name = ("site_grown", "tall%d" % r.integers(5)) if tall else ("site_green", "weed%d" % int(r.choice(12, p=[0.055] * 4 + [0.07] * 3 + [0.114] * 5)))
-        size = r.uniform(0.6, 1.2) if tall else r.uniform(0.4, 0.7) if k["mid"] > 0.2 else r.uniform(0.8, 1.5)
+        size = r.uniform(0.6, 1.2) if tall else r.uniform(0.4, 0.7) if k["mid"] > 0.2 and not island else r.uniform(0.8, 1.5)
         out.append({"set": name[0], "piece": name[1], "at": [round(x, 3), -0.03, round(z, 3)], "ry": round(r.uniform(0, 360), 1), "rz": 0.0, "stretch": 1.0, "scale": round(size, 3),
                     "flip": bool(r.random() < 0.5), "tint": round(r.uniform(0.5, 0.95), 3), "sway": False, "road": True})
     for x, z, ry, thick, far in m["sticks"]:

@@ -128,6 +128,21 @@ def wood_road(x, z, cfg):
     return {"y": y, "rut": rut, "mid": mid, "mud": mud, "hole": hole * on, "ditch": ditch, "tread": tread, "verge": verge, "close": inner * (1 - ss(-0.5, 2.0, deep))}
 
 
+def litter(x, z, cfg):
+    """Where the floor of the wood is painted and not just black, 0-1: along the road in the wood and round the places of road.more.floor."""
+    m = cfg["road"].get("more")
+    if not m:
+        return np.zeros_like(x)
+    more = cfg["edge"]["more"]
+    d = to_path(x, z, more["path"])[0] - more["by"]
+    for a, b, r in more["rooms"]:
+        d = np.minimum(d, np.hypot(x - a, z - b) - r)
+    out = ss(9.0, 5.0, d)
+    for a, b, r in m["floor"]:
+        out = np.maximum(out, ss(r, r * 0.6, np.hypot(x - a, z - b)))
+    return out * ss(41.0, 45.0, z)
+
+
 def first_road(x, z, cfg):
     """The old road outside the gate (#1189): two wheel ruts, a brim pushed up beside them, grass in the middle, holes, a shallow ditch on both
     sides. Everything runs along it and wanders; at its end the cars have turned round. Masks 0-1; y = how much higher or lower the ground is."""
@@ -374,8 +389,11 @@ def paint(cfg, box):
     rgb = mix(rgb, ramp((lf * 7.3) % 1, "BRICK_SOOT RUST WOOD WOOD_DARK WOOL_DARK VARNISH WOOD_DARK".split()), fallen * 0.85)
     chip = (N(218, 0.045, 1) > 0.86) * ss(0.2, 0.8, path + 0.3 * N(219, 1.0) + 0.35 * flat + 0.9 * R["hole"] + 0.35 * R["mud"] * (N(228, 2.6) > 0.5))
     rgb = mix(rgb, ramp(fine, ["CONCRETE_DARK", "SILICATE_DARK", "BRICK_SOOT"]), chip * 0.85)
-    rgb = rgb * (1 - 0.62 * ss(-3.2, 2.2, deep + 2.4 * (N(229, 0.9) - 0.5)))[..., None]   # under the trees: black needles, no light
-    rgb = rgb * (1 - 0.65 * ss(1.5, 5.0, deep))[..., None]
+    lit = litter(x, z, cfg)                                    # where you stand close by day: needles, twigs and wet leaves, or the floor shows as a black hole between the trunks
+    needles = ramp(0.30 + 0.9 * (clod - 0.5) + 0.7 * (N(233, 1.1, 3) - 0.5) + 0.3 * (fine - 0.5), "GUARD_BOOTS MUD SOOT WOOD_DARK ROBINIA_BARK CINDER WOOD".split())
+    rgb = mix(rgb, needles, lit * ss(-0.5, 1.5, deep) * (1 - 0.75 * m))
+    rgb = rgb * (1 - (0.62 - 0.20 * lit) * ss(-3.2, 2.2, deep + 2.4 * (N(229, 0.9) - 0.5)))[..., None]   # under the trees: black needles, no light
+    rgb = rgb * (1 - (0.65 - 0.42 * lit) * ss(1.5, 5.0, deep))[..., None]
     rgb = rgb * (1 - cfg["road"].get("more", {}).get("shade", 0) * R["close"])[..., None]
     rgb = rgb * (1 - 0.42 * ss(1.7, 0.9, wet))[..., None]
 
