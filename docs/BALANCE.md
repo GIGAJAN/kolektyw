@@ -186,6 +186,7 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 | Screwdriver (kiosk; fuse box work time halved: 2.7 s to 1.35 s, #848) | 60 rub |
 | Pliers (kiosk; a fuse box gives x1.5 things: 4 to 6, 2 to 3) | 90 rub |
 | Insulated gloves (kiosk; no shock from a live fuse box) | 500 rub, unchanged |
+| Crowbar (kiosk; a manhole lid in 4 s instead of 12 s, a little louder, #1212) | 300 rub, unchanged |
 
 **The choice for each converter (#865, breaking it open decided by Maciej 23.12):**
 - Sell it whole: 220 rub now, Heat +8 at the pawnshop (decided by Maciej 23.12, #1070; was 160).
@@ -254,3 +255,19 @@ Measured over 1000 nights (average value about 9100 rub, 608 kg):
 
 Best 20 kg bag: 3712 rub on average, 2583-4835.
 Elevator stage 5 (best case, everything with precious metal taken): about **10 raids** (gold 1.5 g and palladium 1.1 g a night), silver alone 1 raid. With the fixed layout of #1099 it was about 5.
+
+## Thick cable needs the angle grinder (#1211)
+
+Copper (8 kg, 198 rub) and lead (15 kg, 212 rub) cable and catenary wire (15 kg, 540 rub) stay on the floor until you own the grinder (1500 rub). Aluminium (6 kg) is free to take.
+Measured with the real rolls (200 nights of depot 6, values as in `loot_roll_test`); "plain" = no rare or exceptional things, no box parts, no relays.
+
+| Place | All loot lying there | Best 20 kg bag |
+|---|---|---|
+| Depot 6, everything | 11007 -> 7618 rub (-31 %) | 3849 -> 3849 (0 %) |
+| Depot 6, plain loot | 7108 -> 3720 (-48 %) | 657 -> 657 (0 %) |
+| Depot 6, only the gate side and the halls, without the boxes | 1635 -> 1148 (-30 %) | 627 -> 593 (-5 %) |
+| PGR, everything | 3138 -> 2742 (-13 %) | 1889 -> 1807 (-4 %) |
+| PGR, plain loot | 1659 -> 1263 (-24 %) | 453 -> 382 (-16 %) |
+
+A beginner is limited by the bag, not by the loot, so the start stays about as rich: 3-4 plain bags still buy the grinder.
+With the handcart too (80 kg in all) the loss is larger: 2-10 % over the whole depot, 28 % at the gate side and halls, 9-19 % in the PGR.

@@ -533,13 +533,17 @@ func _feed_eye() -> void:
 			continue
 		var me := get_instance_id()
 		var claim: Array = eye.get_meta(TICK_CLAIM, [0, INF, 0.0])
-		if float(r["dist"]) <= float(cfg["eyeFeedRange"]):
+		# farther than eyeFeedRange only while he really hears you (a run on metal or glass carries 42-45 m, #1254)
+		if float(r["dist"]) <= float(cfg["eyeFeedRange"]) or float(r["hear"]) >= 1.0:
 			var th := Sense.thresholds_for(r["inputs"])
+			# past the full bar only while he really hears you: else he is out of reach and must not take the ticks from the next guard (#1254)
+			if th["noise"] != null and float(th["noise"]) > 100.0 and float(r["hear"]) < 1.0:
+				th["noise"] = null
 			if touch.has((r["player"] as Object).get_instance_id()):
 				th = {"noise": 1.0, "vis": 1.0}   # at arm's reach anything of you is enough: the bars go red (#1085)
 			if th["noise"] != null or th["vis"] != null:
 				if claim[0] == me or not is_instance_id_valid(claim[0]) or _claim_stale(claim) or float(r["dist"]) <= float(claim[1]):
-					eye.call("set_tick", {"vis": 101.0 if th["vis"] == null else float(th["vis"]), "noise": 101.0 if th["noise"] == null else float(th["noise"])})
+					eye.call("set_tick", {"vis": 101.0 if th["vis"] == null else float(th["vis"]), "noise": INF if th["noise"] == null else float(th["noise"])})   # INF: 101 is a real threshold now (#1254)
 					eye.set_meta(TICK_CLAIM, [me, float(r["dist"]), age])
 				continue
 		if claim[0] == me:

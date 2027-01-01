@@ -7,8 +7,6 @@ class_name NetAvatar
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
-const RIDING_NAME_UP := 0.45  # in the saddle the name hangs this far above the middle of his head, wherever the bike leans it
-const STILL_SPEED := 0.15   # m/s: slower than this he stands, and the figure aims at the pose itself (a friend as a step must not jitter)
 const FRIEND_LAYER := 4   # physics layer 4: only the local player's mask has it, so guards' rays and the navmesh ignore friends
 ## Name colour by colour index: brass, good green, fire orange (the same three as in the JS game).
 const NAME_COLOURS := [Palette.BRASS, Palette.GOOD_GREEN, Palette.FIRE]
@@ -139,7 +137,7 @@ func _process(delta: float) -> void:
 	# Aim where he is by now: the pose's age, plus the glide's own trail (1 / smoothing), less predictHoldS kept back
 	# so a dead stop does not carry him far past. Capped: a friend whose line dropped stops a step further on.
 	var lead := minf(_age + 1.0 / float(_cfg["smoothing"]) - float(_cfg["predictHoldS"]), float(_cfg["predictMaxS"]))
-	if _vel.length() < STILL_SPEED:
+	if _vel.length() < float(_cfg["predictStillSpeed"]):
 		lead = 0.0
 	# Sideways only: guessing a fall ahead put a landing friend under the floor, and his box is a step others stand on.
 	position = position.lerp(_target + Vector3(_vel.x, 0.0, _vel.z) * lead, k)
@@ -170,7 +168,7 @@ func place_name() -> void:
 	_label.position = Vector3(0.0, _name_y, 0.0)
 	if _name_ride > 0.0:
 		var head := figure.global_transform.affine_inverse() * (figure.parts["head"] as Node3D).global_position
-		_label.position = _label.position.lerp(figure.transform * head + Vector3.UP * RIDING_NAME_UP, _name_ride)
+		_label.position = _label.position.lerp(figure.transform * head + Vector3.UP * float(_cfg["ridingNameUpM"]), _name_ride)
 
 # True when my body already overlaps his box sideways and my feet are well below his top (he walked into me).
 func _overlaps_my_feet() -> bool:

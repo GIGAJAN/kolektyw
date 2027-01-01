@@ -40,6 +40,7 @@ extends Node3D
 const GameData := preload("res://scripts/game_data.gd")
 const WallCount := preload("res://scripts/wall_count.gd")
 const Sense := preload("res://scripts/npc/guard_sense.gd")
+const Steps := preload("res://scripts/stealth_sense.gd")
 const Sound := preload("res://scripts/npc/dog_sound.gd")
 const G := preload("res://scripts/npc/guard_gfx.gd")
 const NavReady := preload("res://scripts/npc/nav_ready.gd")
@@ -564,13 +565,17 @@ func leave_alone(p: Node, seconds: float) -> void:
 
 # Tells a player's noise bar where this dog's ears are (the noise level it needs to hear you from here) and what it finds of you now.
 func _feed_bar(bar: Node, r: Dictionary, listening: bool) -> void:
-	if float(r["dist"]) > float(cfg["hudRange"]):
+	var hears := listening and bool(r["hear"])
+	if float(r["dist"]) > float(cfg["hudRange"]) and not hears:
 		bar.call("clear_dog", get_instance_id())
 		return
+	var need := float(r["need"])
+	if need > 100.0 and not hears:
+		need = Steps.noise_limit() + 1.0   # past the full bar only while it really hears you, as for the guard (#1254)
 	bar.call("set_dog", get_instance_id(), float(r["dist"]), {
-		"noise": minf(101.0, float(r["need"])),
+		"noise": minf(Steps.noise_limit() + 1.0, need),
 		"smell": listening and bool(r["smell"]),
-		"hear": listening and bool(r["hear"]),
+		"hear": hears,
 	})
 
 ## How far the dog smells you in the open right now, by how you carry yourself (data/dog.json "smell"): running or sliding is the

@@ -103,13 +103,13 @@ func _pure() -> String:
 		return "speed 0 should be silent"
 	if Sense.noise("stand", "walk", "no_such_floor") != Sense.noise("stand", "walk", "concrete"):
 		return "an unknown floor should count as concrete"
-	# Everything stays inside 0..1 and level() inside 1..100, whatever we throw at it.
+	# Everything stays inside 0..1 (a step on a loud floor: 0..step_cap, #1254) and level() inside 1..100, whatever we throw at it.
 	for stance in ["stand", "crouch", "prone"]:
 		for move in ["still", "walk", "run", "slow", "slide", "ladder", "vault", "ledge", 0.0, 0.4, 2.0]:
 			for floor_name in ["concrete", "metal", "glass", "grass", "sand", "nothing"]:
 				var n := Sense.noise(stance, move, floor_name, {"load": 3.0, "panting": 2.0, "landing": true, "bump": 5.0, "sky_noise": 4.0})
-				if n < 0.0 or n > 1.0:
-					return "noise out of 0..1: %s %s %s = %.2f" % [stance, str(move), floor_name, n]
+				if n < 0.0 or n > Sense.step_cap(floor_name):
+					return "noise out of 0..%.2f: %s %s %s = %.2f" % [Sense.step_cap(floor_name), stance, str(move), floor_name, n]
 		for lt in [-1.0, 0.0, 0.5, 1.0, 9.0]:
 			for sp in [0.0, 0.5, 1.0, 5.0]:
 				var v := Sense.visibility(lt, stance, sp, {"torch_on": true, "skyline": true, "covered": false})
