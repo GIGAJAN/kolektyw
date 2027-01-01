@@ -12,6 +12,10 @@ const DEPTH := 0.24
 # hangs there is big. x from the post to the frame, y as the window.
 const BAY := Vector2(0.446, 0.706)
 const BOARD := 0.115  # how deep the nail board stands
+# Two nails under each tool in the bays, right where it rests (they follow "at" and "pose" in shop_kiosk.json): hacksaw by its
+# bow, pliers, wrench; gloves, crowbar. The board between the gloves and the crowbar is free for the voltage tester (#1288).
+const NAILS: Array[Vector2] = [Vector2(-0.636, 0.469), Vector2(-0.57, 0.479), Vector2(-0.643, 0.277), Vector2(-0.532, 0.26), Vector2(-0.606, 0.091), Vector2(-0.541, 0.115),
+	Vector2(0.55, 0.372), Vector2(0.62, 0.356), Vector2(0.56, 0.07), Vector2(0.65, 0.087)]
 const BACK := Rect2(-0.744, -0.065, 1.488, 0.615)  # what the picture "back" covers: both boards and the inside between them
 
 func _init() -> void:
@@ -81,13 +85,8 @@ func _bars() -> void:
 		for s: float in [-1.0, 1.0]:
 			_bx(st, _at(Vector3(r.get_center().x + side * 0.008, WIN.get_center().y + s * (WIN.size.y * 0.5 + 0.012), 0.007)), Vector3(r.size.x + 0.05, 0.028, 0.02), 0.52)
 		_bx(st, _at(Vector3(r.get_center().x, 0.485, 0.019), Vector3(0, 0, -0.5 * side)), Vector3(r.size.x, 0.018, 0.006), 0.52)
-		for q: Array in [[0.334, 1.2], [0.090, -0.8]]:  # the nails: over the hacksaw / the gloves, and over the pliers
-			if side > 0.0 and float(q[0]) < 0.2:  # the crowbar (#1212) lies on its two: right under the bar, tips up
-				for at: Vector2 in [Vector2(0.554, 0.0725), Vector2(0.659, 0.111)]:
-					_bx(st, _at(Vector3(at.x, at.y, -0.09), Vector3(-8, 0, 0)), Vector3(0.005, 0.005, 0.055), 0.52)
-				continue
-			for x: float in [-0.055, 0.05]:
-				_bx(st, _at(Vector3(r.get_center().x + x, float(q[0]) + 0.13, -BOARD + 0.018), Vector3(12, 0, 0)), Vector3(0.005, 0.005, 0.04), 0.52)
+	for at: Vector2 in NAILS:
+		_bx(st, _at(Vector3(at.x, at.y, -0.09), Vector3(-8, 0, 0)), Vector3(0.005, 0.005, 0.055), 0.52)
 	_done(st, "bars")
 	st = _st()
 	_pane(st, WIN, -0.004, WIN)
