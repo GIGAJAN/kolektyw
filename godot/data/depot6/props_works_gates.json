@@ -1,0 +1,8 @@
+{"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
+  {"piece": "g1_s", "layer": "solid", "at": 0, "vertices": 440, "corners": 660},
+  {"piece": "g1_n", "layer": "solid", "at": 8800, "vertices": 500, "corners": 750},
+  {"piece": "g2_s", "layer": "solid", "at": 18800, "vertices": 412, "corners": 618},
+  {"piece": "g2_n", "layer": "solid", "at": 27040, "vertices": 500, "corners": 750},
+  {"piece": "g3_s", "layer": "solid", "at": 37040, "vertices": 492, "corners": 888},
+  {"piece": "g3_n", "layer": "solid", "at": 47480, "vertices": 500, "corners": 750}
+]}
