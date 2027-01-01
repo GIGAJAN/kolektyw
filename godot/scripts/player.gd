@@ -896,8 +896,8 @@ static func step_sound_name(surface: String) -> String:
 	var sound := String((row as Dictionary)["sound"]) if row is Dictionary else ""
 	return sound if (GameData.load_data("sfx")["SFX"]["sounds"] as Dictionary).has(sound) else "step"
 
-# The floor under your feet, for the step sound: as a thrown stone finds it (the collider's "surface" tag, else the place's
-# surface map: depot 6's yard is one untagged slab). Guards' hearing reads only the tag (player_stealth.gd).
+# The floor under your feet, for the step sound and for how loud the step is to guards and dogs (player_stealth.gd, #1254):
+# as a thrown stone finds it (the collider's "surface" tag, else the place's surface map: depot 6's yard is one untagged slab).
 func step_surface() -> String:
 	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.2, global_position + Vector3.DOWN * 0.6, 1, [get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
