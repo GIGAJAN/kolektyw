@@ -1,6 +1,6 @@
 """The outside of the works buildings of depot 6 (#1175): one baked shape per outer wall, made from data. The boiler works came first.
 
-  python godot/tools/bake_depot_props.py - works_kotlarnia_n        building id + side as in works.json (n100 when a side has more walls)
+  python godot/tools/bake_depot_props.py - works_kotlarnia_n        building id + side as in works.json (n60 or w-at57 when a side has more walls: find())
 
 Sizes (wall, windows, openings, steps, what must stay free) are read from data/depot6/works.json, where the colliders come from too, so
 the holes always match; the collars of the walkways' pipes from works_walks.json. The look comes from data/depot6/works_looks.json; what is broken
@@ -12,7 +12,7 @@ made: depot_foundry_shapes.py, depot_foundry_sides.py. The game keeps the inner 
 Nothing stands out more than 0.25 m below 10 m. A wall whose foot is hidden by a lower house (look "from") is made from that height up;
 below it the game keeps the whole wall; the same for a part of a wall that a lower house covers (look "cover").
 """
-import json, os
+import json, os, re
 import numpy as np
 from cellar_props_kit import MATS
 from depot_canteen_shapes import A, UP
@@ -40,21 +40,25 @@ def listed():
 
 
 def set_name(b, key):
-    return "works_%s_%s" % (b, key.lower())
+    """Also the name of its files: @ is written -at there."""
+    return "works_%s_%s" % (b, key.lower().replace("@", "-at"))
 
 
 def from_name(name):
-    """works_kotlarnia_n -> (kotlarnia, N)"""
+    """works_kotlarnia_n -> (kotlarnia, N), works_halaWoz_w-at57 -> (halaWoz, W@57)"""
     b, key = name[len("works_"):].rsplit("_", 1)
-    return b, key.upper()
+    return b, key.replace("-at", "@").upper()
 
 
 def find(walls, key):
-    fit = [w for w in walls if w["side"] == key[0] and (len(key) == 1 or abs(w["c"] - float(key[1:])) < 0.05)]
-    if len(key) == 1 and fit:                                      # just a side: its longest wall (the bogie hall has a low annex on the same side)
+    """The one wall a key names: N = the longest on that side; N60 = the one on the line 60; W@57 = the one that has the place 57 along it
+    (two walls on one line: the tall bogie hall and its low annex); also both, W-4@57."""
+    side, line, place = re.fullmatch(r"([NESW])(-?[\d.]+)?(?:@(-?[\d.]+))?", key).groups()
+    fit = [w for w in walls if w["side"] == side and (line is None or abs(w["c"] - float(line)) < 0.05) and (place is None or w["a"][0] < float(place) < w["a"][1])]
+    if len(key) == 1 and fit:
         longest = max(w["a"][1] - w["a"][0] for w in fit)
         fit = [w for w in fit if w["a"][1] - w["a"][0] == longest]
-    assert len(fit) == 1, "%d walls answer to %s, say which: %s" % (len(fit), key, [w["side"] + "%g" % w["c"] for w in walls])
+    assert len(fit) == 1, "%d walls answer to %s, say which: %s" % (len(fit), key, ["%s%g@%g" % (w["side"], w["c"], sum(w["a"]) / 2) for w in walls])
     return fit[0]
 
 
@@ -152,7 +156,7 @@ class Works(Sides):
     def taller(self, m):
         """Does a higher neighbour's wall go on in the same plane from this end (map metres)? Then the end is hidden."""
         return any(q["side"] == self.w["side"] and abs(q["c"] - self.w["c"]) < 0.01 and min(abs(q["a"][0] - m), abs(q["a"][1] - m)) < 0.01 and q["y"][1] > self.top
-                   for b in load("works")["BUILDINGS"] if b["id"] != self.building["id"] for q in b["walls"])
+                   for b in load("works")["BUILDINGS"] for q in b["walls"])
 
     # -- what must stay clear
     def fits(self, u, y, w, h):
@@ -246,7 +250,7 @@ class Works(Sides):
         rise = q["w"] / 2 if q.get("arch") else 0.0
         r, (pw, ph) = self.r, self.look["panes"]
         y0, y1 = float(q["sill"]), q["sill"] + q["h"] - rise
-        w = Window("%s_%s%d" % (self.building["id"], self.key, i), (lo + hi) / 2, float(q["w"]), y0, y1, rise, max(2, round(q["w"] / pw)), max(2, round((y1 - y0) / ph)), "", self.look["seed"] + i)
+        w = Window("%s_%s%d" % (self.building["id"], self.key + "_" * (len(self.key) > 1), i), (lo + hi) / 2, float(q["w"]), y0, y1, rise, max(2, round(q["w"] / pw)), max(2, round((y1 - y0) / ph)), "", self.look["seed"] + i)
         w.panes = self.panes(w)
         w.notches = self.notches(y0, y1, 1)
         if rise:
@@ -747,7 +751,7 @@ class Works(Sides):
         row = lambda y, z, wob: [A(u, y + (r.uniform(-wob, wob) if 0 < i < n else 0.0), z) for i, u in enumerate(us)]
         back, top, low, under = row(y1, 0.0, 0), row(y1 - k, d, 0.004), row(y0, d, 0.004), row(y0, 0.0, 0)
         o = dict(at=y0, burst=False)
-        self.sheet([back, top], "coping", (0, 1, 0.3), 40)
+        self.sheet([back, top], "sill" if "stone" in self.look else "coping", (0, 1, 0.3), 40)
         self.sheet([top, low], "lintel", (0, 0, 1), 56, **o)
         self.sheet([low, under], "lintel", (0, -1, 0), 32, **o)
         for u, s, i in ((a, -1, 0), (b, 1, -1)):

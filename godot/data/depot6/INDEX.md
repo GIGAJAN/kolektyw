@@ -693,10 +693,19 @@ _comment@1 "Written by tool…" · meshes@1 L1
 ## props_works_halaWoz_e.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1
 
+## props_works_halaWoz_e4.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
+
 ## props_works_halaWoz_n.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1
 
+## props_works_halaWoz_n60.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
+
 ## props_works_halaWoz_s.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
+
+## props_works_halaWoz_w-at57.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1
 
 ## props_works_halaWoz_w.json (3 lines)
@@ -741,20 +750,20 @@ _comment@1 "Depot 6 roofs (…" · shader@2 D16
 ## sheds.json (14 lines)
 _comment@1 "Depot 6 garages…" · shader@2 D11 · fencePhoto@7 D12
 
-## shells.json (401 lines)
+## shells.json (404 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D62 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D19 · heightDefault@22 3.2
 _flushStepsComment@23 "The wall of the…" · flushSteps@24 D2 · partHeight@25 D4 · wallColor@32 D12 · wallColorDefault@38 "brick" · roofColor@39 D3
 roofColorDefault@40 "tar" · roof@42 D7 · roofGroups@46 L1 · foundry@54 D20 · roofFlatT@83 0.3 · roofWalk@84 L3 · roofKerb@85 D5
-_roofWalkComment@90 "#607: flat roof…" · saw@91 D14 · gableRise@92 3 · noPilasters@94 L2 · wear@95 D11 · pilaster@96 D5 · skins@97 D6 · facade@140 D42
-steelWindow@152 D43 · wallDetails@171 D7 · door@183 D5 · garageDoor@184 D4 · extraDoors@185 D7 · _noLeafComment@194 "Buildings whose…" · noLeaf@195 L1
-doorOverride@196 D0 · _windowsComment@197 "Real see-throug…" · windows@198 D5 · _blockWindowsComment@205 "Glass-block win…" · blockWindows@206 D1
-_blindWallsComment@207 "building id:sid…" · blindWalls@208 L1 · _windowRowsComment@209 "Hand-placed win…" · windowRows@210 D1 · patchColor@218 D2
-patchKinds@219 L2 · patchH@220 0.1 · dockH@222 1.2 · bund@223 D3 · tankVH@224 10 · tankHR@225 1.5 · chimneyH@226 L2 · dystrH@227 1.8 · trafo@228 D5
-skip@230 L7 · props@231 L6 · wallKinds@232 L4 · oldModels@233 D9 · zones@245 D15 · cells@263 D7 · cellFloor@267 D6
-_hallFloorComment@268 "Hall floors by …" · hallFloor@269 D3 · _cellsComment@274 "hale = one cell…" · openWalls@275 L3
-_openWallsComment@280 "Shared walls re…" · columns@281 D6 · openRange@282 12 · _cellRange@283 "openRange of si…" · cellRange@284 D1 · cellOpenings@285 D1
-cellCheckSeconds@286 0.3 · floorH@287 0.1 · _floorHComment@288 "The JS floor wa…" · streaming@290 D10 · ground@303 D5 · fence@311 D23 · meshFence@319 D8
-tracks@324 D22 · table@339 D13 · levels@350 D11 · bounds@360 D3 · nav@361 D16 · graveyardGrowth@369 D9 · oldParts@387 D4
+_roofWalkComment@90 "#607: flat roof…" · saw@91 D14 · gableRise@92 3 · noPilasters@94 L2 · wear@95 D11 · pilaster@96 D5 · skins@97 D6 · facade@143 D42
+steelWindow@155 D43 · wallDetails@174 D7 · door@186 D5 · garageDoor@187 D4 · extraDoors@188 D7 · _noLeafComment@197 "Buildings whose…" · noLeaf@198 L1
+doorOverride@199 D0 · _windowsComment@200 "Real see-throug…" · windows@201 D5 · _blockWindowsComment@208 "Glass-block win…" · blockWindows@209 D1
+_blindWallsComment@210 "building id:sid…" · blindWalls@211 L1 · _windowRowsComment@212 "Hand-placed win…" · windowRows@213 D1 · patchColor@221 D2
+patchKinds@222 L2 · patchH@223 0.1 · dockH@225 1.2 · bund@226 D3 · tankVH@227 10 · tankHR@228 1.5 · chimneyH@229 L2 · dystrH@230 1.8 · trafo@231 D5
+skip@233 L7 · props@234 L6 · wallKinds@235 L4 · oldModels@236 D9 · zones@248 D15 · cells@266 D7 · cellFloor@270 D6
+_hallFloorComment@271 "Hall floors by …" · hallFloor@272 D3 · _cellsComment@277 "hale = one cell…" · openWalls@278 L3
+_openWallsComment@283 "Shared walls re…" · columns@284 D6 · openRange@285 12 · _cellRange@286 "openRange of si…" · cellRange@287 D1 · cellOpenings@288 D1
+cellCheckSeconds@289 0.3 · floorH@290 0.1 · _floorHComment@291 "The JS floor wa…" · streaming@293 D10 · ground@306 D5 · fence@314 D23 · meshFence@322 D8
+tracks@327 D22 · table@342 D13 · levels@353 D11 · bounds@363 D3 · nav@364 D16 · graveyardGrowth@372 D9 · oldParts@390 D4
 
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8
@@ -911,7 +920,7 @@ lockText@9 "Zamknięte" · BUILDINGS@10 L9 · GARAGE_STRIP@853 D1 · LORRY@854 D
 - woz_szatnia · L673 · ordinary/szatnia · x -1.8…-0.1 · z 56.7…59.6 · in halaWoz_N
 - woz_wc · L672 · ordinary/toaleta · x -3.6…-1.9 · z 56.7…59.6 · in halaWoz_N
 
-## works_looks.json (126 lines)
+## works_looks.json (157 lines)
 _comment@1 "How the outer w…" · kotlarnia@2 D12 · elektrownia@21 D14 · nastElek@42 D16 · halaWoz@63 D16
 
 ## works_roofs.json (53 lines)
@@ -944,8 +953,8 @@ rails@29 L3 · lintels@34 L2 · shut@38 L4 · shutTop@44 2
 ## works_walks.json (49 lines)
 _comment@1 "What goes with …" · pipes@2 L19 · collars@23 L6 · manholes@27 L7 · conveyor@28 D9 · coal@29 D3 · doors@45 L1
 
-## works_windows.json (48 lines)
-_comment@1 "The see-through…" · glass@2 0.2 · windows@2 L45
+## works_windows.json (51 lines)
+_comment@1 "The see-through…" · glass@2 0.2 · windows@2 L48
 
 ## wrecks.json (48 lines)
 _comment@1 "The wrecks of d…" · solids@2 D14 · wagons@18 L12 · loco@32 D12 · stacks@46 D4

@@ -82,28 +82,41 @@ func _skinned() -> void:
 	for b: Dictionary in Depot6Works.data()["BUILDINGS"]:
 		if not looks.has(b["id"]):
 			continue
-		var sides: Array = (looks[b["id"]]["walls"] as Dictionary).keys()
-		for w: Dictionary in b["walls"]:
-			# a bare side is its longest wall (the bogie hall has an annex with a wall on the same side)
-			var longer: bool = (b["walls"] as Array).any(func(q: Dictionary) -> bool: return q["side"] == w["side"] and q["a"][1] - q["a"][0] > w["a"][1] - w["a"][0])
-			if (w["side"] in sides and not longer) or "%s%d" % [w["side"], int(w["c"])] in sides:
-				_skinned_wall(b, w)
+		var seen := []
+		for key: String in (looks[b["id"]]["walls"] as Dictionary):
+			var fit := _named(b, key)
+			_check(fit.size() == 1 and not fit[0] in seen, "%s: %s names %d walls, or one that has another key too" % [b["id"], key, fit.size()])
+			if fit.size() == 1:
+				seen.append(fit[0])
+				_skinned_wall(b, fit[0], key)
 	_annex()
 	for b: Dictionary in Depot6Works.data()["BUILDINGS"]:
-		if b["id"] in ["kotlarnia", "elektrownia", "nastElek"]:
+		if b["id"] in ["kotlarnia", "elektrownia", "nastElek", "halaWoz"]:
 			_check((looks.get(b["id"], {}).get("walls", {}) as Dictionary).size() == (b["walls"] as Array).size(), "%s wants all its outer walls baked" % b["id"])
 
-func _skinned_wall(b: Dictionary, w: Dictionary) -> void:
-	var what := "%s %s" % [b["id"], w["side"]]
+# The walls a key of works_looks.json names, as find() in tools/depot_works_shapes.py reads it: N = the longest on that side, N60 = the one on
+# the line 60, W@57 = the one that has the place 57 along it (two walls on one line: the bogie hall and its annex).
+func _named(b: Dictionary, key: String) -> Array:
+	var line := key.get_slice("@", 0).substr(1)
+	var fit: Array = (b["walls"] as Array).filter(func(w: Dictionary) -> bool:
+		var at := float(key.get_slice("@", 1)) if "@" in key else Depot6Works._mid(w)
+		return w["side"] == key[0] and (line == "" or absf(float(w["c"]) - float(line)) < 0.05) and at > float(w["a"][0]) and at < float(w["a"][1]))
+	if key.length() == 1:
+		var long := func(w: Dictionary) -> float: return float(w["a"][1]) - float(w["a"][0])
+		fit = fit.filter(func(w: Dictionary) -> bool: return fit.all(func(q: Dictionary) -> bool: return long.call(q) <= long.call(w)))
+	return fit
+
+func _skinned_wall(b: Dictionary, w: Dictionary, key: String) -> void:
+	var what := "%s %s" % [b["id"], key]
 	var cfg: Dictionary = GameData.load_data("depot6/shells")
-	_check(Depot6Skins.drawn(b["id"], cfg, w["side"], w["c"]), "%s is not drawn by its shape" % what)
-	var name_of := "works_%s_%s" % [b["id"], String(w["side"]).to_lower()]
+	_check(Depot6Skins.drawn(b["id"], cfg, w["side"], w["c"], Depot6Works._mid(w)), "%s is not drawn by its shape" % what)
+	var name_of := "works_%s_%s" % [b["id"], key.to_lower().replace("@", "-at")]
 	var shapes := 0
 	for z: Depot6Zone in _b.zones.values():
-		shapes += z.shapes.filter(func(p: Dictionary) -> bool: return String(p["set"]).begins_with(name_of)).size()
+		shapes += z.shapes.filter(func(p: Dictionary) -> bool: return p["set"] == name_of).size()
 	_check(shapes == 1, "%s: %d shapes stand there" % [what, shapes])
-	_relief(b, w, cfg, name_of)
-	_whole_courses(b, w, name_of)
+	_relief(b, w, key, cfg, name_of)
+	_whole_courses(b, w, key, name_of)
 	var space := _b.get_world_3d().direct_space_state
 	var along_z := Depot6Works.axis_of(w) == "z"
 	var into := 1.0 if w["side"] in ["W", "S"] else -1.0
@@ -181,12 +194,13 @@ func _boarded(what: String, w: Dictionary, win: Dictionary) -> void:
 
 # The shape keeps off what stands round it: out of the rooms of a lower house (skins "cover", where the whole wall is still a box), under a
 # flat roof, and no further out than 0.25 m where somebody could bump into it.
-func _relief(b: Dictionary, w: Dictionary, cfg: Dictionary, set_name: String) -> void:
-	var what := "%s %s" % [b["id"], w["side"]]
+func _relief(b: Dictionary, w: Dictionary, key: String, cfg: Dictionary, set_name: String) -> void:
+	var what := "%s %s" % [b["id"], key]
 	var along_z := Depot6Works.axis_of(w) == "z"
 	var out := 1.0 if w["side"] in ["N", "E"] else -1.0
-	var cover := Depot6Skins.cover(b["id"], cfg, w["side"], w["c"])
-	var flat: bool = (b["roofs"] as Array).all(func(r: Dictionary) -> bool: return r["kind"] == "flat")
+	var cover := Depot6Skins.cover(b["id"], cfg, w["side"], w["c"], Depot6Works._mid(w))
+	# a flat roof on the whole building, or on this lower part of it
+	var flat: bool = (b["roofs"] as Array).all(func(r: Dictionary) -> bool: return r["kind"] == "flat" or float(r["y"]) > float(w["y"][1]) + 0.01)
 	var far := 0.0
 	var top := 0.0
 	var inside := 0
@@ -206,7 +220,7 @@ func _relief(b: Dictionary, w: Dictionary, cfg: Dictionary, set_name: String) ->
 	print("%s: stands out %.3f m below 10 m, up to %.3f m high" % [what, far, top])
 	_check(far < 0.252, "%s: stands out %.3f m where one walks" % [what, far])
 	_check(not flat or top < float(w["y"][1]), "%s: reaches into the roof, %.3f m" % [what, top])
-	_under_arch(b, w, set_name)
+	_under_arch(b, w, key, set_name)
 	if cover.is_empty():
 		return
 	_check(inside == 0, "%s: %d points of the shape poke into the house in front of it" % [what, inside])
@@ -215,14 +229,16 @@ func _relief(b: Dictionary, w: Dictionary, cfg: Dictionary, set_name: String) ->
 
 # Under an arched roof the cast beam (look "eave") ends inside the roof's slab all along: lower and the night shows over the wall, higher
 # and it comes out of the roof's top.
-func _under_arch(b: Dictionary, w: Dictionary, set_name: String) -> void:
-	var look: Dictionary = GameData.load_data("depot6/works_looks")[b["id"]]
+func _under_arch(b: Dictionary, w: Dictionary, key: String, set_name: String) -> void:
+	var looks: Dictionary = GameData.load_data("depot6/works_looks")[b["id"]]
+	var look := looks.duplicate()
+	look.merge(looks["walls"][key], true)
 	var roof: Array = (b["roofs"] as Array).filter(func(r: Dictionary) -> bool: return r["kind"] == "arch")
-	if not look.has("eave") or roof.is_empty():
+	if roof.is_empty() or float(roof[0]["y"]) > float(w["y"][1]) + 0.01:   # none, or this wall is a lower part's: another roof
 		return
 	var q: Array = roof[0]["rect"]
 	var t := float(Depot6Works.data()["roofT"])
-	if (look["walls"][w["side"]] as Dictionary).get("arch", false):
+	if look.get("arch", false):
 		_up_to_arch(b, w, set_name, q, roof[0], t)
 		return
 	var step := (float(q[1]) - float(q[0])) / Depot6WorksRoofs.ARCH_N
@@ -280,27 +296,37 @@ func _up_to_arch(b: Dictionary, w: Dictionary, set_name: String, q: Array, roof:
 	print("%s %s: brick up to the arch, %d of %d spots open" % [b["id"], w["side"], open, n])
 	_check(n > 800 and open == 0, "%s %s: the brick misses %d of %d spots under the arch" % [b["id"], w["side"], open, n])
 
-# Two walls of the bogie hall stand on one line, the tall hall's and its annex's: the hall's shape must not claim the annex's wall (skins "only"
-# with from, to), which is still a whole box up to its face.
+# Two walls of the bogie hall stand on one line, the tall hall's and its annex's: each has a shape of its own, which claims that wall alone
+# (skins "only" with from, to), and behind each only the inner strip is drawn. Where the annex's walls meet the hall's north wall, that one
+# goes on whole behind them.
 func _annex() -> void:
 	var cfg: Dictionary = GameData.load_data("depot6/shells")
+	var depth := float(Depot6Skins.of("halaWoz", cfg)["depth"])
 	var b: Dictionary = (Depot6Works.data()["BUILDINGS"] as Array).filter(func(q: Dictionary) -> bool: return q["id"] == "halaWoz")[0]
-	var west: Array = (b["walls"] as Array).filter(func(q: Dictionary) -> bool: return q["side"] == "W")
-	_check(west.size() == 2 and west[0]["c"] == west[1]["c"], "the bogie hall's west walls do not stand on one line any more")
+	var west := _named(b, "W") + _named(b, "W@57")
+	_check(west.size() == 2 and west[0] != west[1] and west[0]["c"] == west[1]["c"], "the bogie hall's west walls do not stand on one line any more")
+	var sets := []
 	for w: Dictionary in west:
-		var tall: bool = float(w["y"][1]) > 5.0
-		_check(Depot6Skins.drawn("halaWoz", cfg, "W", w["c"], Depot6Works._mid(w)) == tall, "halaWoz W %s: the shape claims the wrong wall" % [w["a"]])
-		if not tall:
-			for q: Array in Depot6Works._seen(b, w, cfg):
-				_check(q[0].is_equal_approx(Vector2(w["a"][0], w["a"][1])) and q[1].is_equal_approx(Depot6Works.faces(w)), "the annex's west wall is cut: %s" % [q])
+		var own := Depot6Skins.pieces(Depot6Skins.of("halaWoz", cfg)).filter(func(p: Dictionary) -> bool:
+			return (p["only"] as Array).any(func(q: Array) -> bool: return Depot6Skins._is(q, "W", w["c"], Depot6Works._mid(w))))
+		_check(own.size() == 1, "halaWoz W %s: %d shapes claim it" % [w["a"], own.size()])
+		sets += own.map(func(p: Dictionary) -> String: return p["set"])
+		for q: Array in Depot6Works._seen(b, w, cfg):
+			_check(is_equal_approx(q[1].x, float(w["c"]) + depth), "halaWoz W %s: more than the inner strip is drawn: %s" % [w["a"], q])
+	_check(sets == ["works_halaWoz_w", "works_halaWoz_w-at57"], "the bogie hall's west walls do not have a shape each: %s" % [sets])
+	var north: Dictionary = _named(b, "N")[0]
+	for y: float in [1.0, 5.0]:
+		var boxes := Depot6Works._seen(b, north, cfg).filter(func(q: Array) -> bool: return q[2].x < y and q[2].y > y)
+		for x: float in [3.65, 3.95, 4.05, 4.15, 4.35]:
+			_check(boxes.any(func(q: Array) -> bool: return q[0].x < x and q[0].y > x), "halaWoz N: a hole in the wall behind the annex at %.2f, %.1f" % [x, y])
 
 # A stretch of bricks gone from a belt or a cornice is a black box from below: their courses run whole from pier to pier, window to window,
 # unless the wall asks for gaps (belt_gaps, cornice_gaps in works_looks.json). Every 2 cm something must stand out there as far as the course does.
-func _whole_courses(b: Dictionary, w: Dictionary, set_name: String) -> void:
-	var what := "%s %s" % [b["id"], w["side"]]
+func _whole_courses(b: Dictionary, w: Dictionary, key: String, set_name: String) -> void:
+	var what := "%s %s" % [b["id"], key]
 	var looks: Dictionary = GameData.load_data("depot6/works_looks")[b["id"]]
 	var look := looks.duplicate()
-	look.merge((looks["walls"] as Dictionary).get(w["side"], {}), true)
+	look.merge(looks["walls"][key], true)
 	var along_z := Depot6Works.axis_of(w) == "z"
 	var out := 1.0 if w["side"] in ["N", "E"] else -1.0
 	var lo := float(w["a"][0])

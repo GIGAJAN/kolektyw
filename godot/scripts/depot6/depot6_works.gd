@@ -225,6 +225,7 @@ static func _seen_across(b: Dictionary, w: Dictionary, cfg: Dictionary, y: float
 	return Vector2(c.x + depth, c.y) if w["side"] in ["W", "S"] else Vector2(c.x, c.y - depth)
 
 # A wall round the corner from such a wall ends at its strip, or its end would show in the face of the shape. a = from, to: the wall or a part.
+# Only at the wall's own ends: where a lower house's wall meets it half way along (the bogie hall's annex) it goes on whole behind it.
 static func _seen_along(b: Dictionary, w: Dictionary, cfg: Dictionary, y: float, a: Vector2) -> Vector2:
 	# where both have a shape the strip along x fills the corner, short of the other shape's face
 	var both := axis_of(w) == "x" and _shaped(b, w, cfg, y, (a.x + a.y) / 2.0)
@@ -232,9 +233,9 @@ static func _seen_along(b: Dictionary, w: Dictionary, cfg: Dictionary, y: float,
 	for o: Dictionary in b.get("walls", []):
 		if axis_of(o) == axis_of(w) or not _shaped(b, o, cfg, y, float(w["c"])) or float(w["c"]) < float(o["a"][0]) - 0.01 or float(w["c"]) > float(o["a"][1]) + 0.01:
 			continue
-		if absf(float(o["c"]) - a.x) < 0.01:
+		if absf(float(o["c"]) - a.x) < 0.01 and absf(float(w["a"][0]) - a.x) < 0.01:
 			a.x += pull
-		elif absf(float(o["c"]) - a.y) < 0.01:
+		elif absf(float(o["c"]) - a.y) < 0.01 and absf(float(w["a"][1]) - a.y) < 0.01:
 			a.y -= pull
 	return a
 

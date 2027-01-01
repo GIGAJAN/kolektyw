@@ -484,9 +484,20 @@ def eave(c, box=None, lo=None, joints=(), spots=(), **_):
     return mix(rgb * (0.62 if low else 1.0), ramp(c.fine, ["GRASS_DARK", "MOSS"]), (c.n(0.13, 844, 3) > 0.66) * 0.45)
 
 
+def unbroken(c, bare):
+    """Stops the bake when a low cast piece (beam, course, sill) is bare from its lower edge to its upper one: the rule of guard(), lying down.
+    Only for a look that says "skin"."""
+    full, run = np.any(bare, 0).mean(0) > 0.9, 0
+    for hit in full:
+        run = run + 1 if hit else 0
+        if run * c.px > 0.03:
+            raise ValueError("wall %s: a cast beam is bare from edge to edge: another seed, or more \"skin\"" % c.o["place"].side)
+
+
 def slab(c, **_):
     """Sills: concrete, moss and dirt lying on top, black where the water hangs on the edge."""
-    rgb = concrete(c, 0.0, 0.66)
+    skin = c.o["place"].look.get("skin")                           # how much of it low pieces keep; none = the big hall's
+    rgb = concrete(c, 0.0, skin or 0.66)
     if c.N[..., 1].mean() > 0.5:
         return mix(rgb, ramp(c.fine, ["MUD", "MOSS", "GRASS_DARK"]), (c.n(0.16, 851, 3) > 0.50) * 0.65)
     return burst(c, rgb, c.n((0.20, 0.06, 0.20), 852, 2) > 0.80)
@@ -494,10 +505,17 @@ def slab(c, **_):
 
 def beam(c, at=0.0, **_):
     """The cast beam over a window: rust at its lower edge where the steel frame is built in."""
-    rgb, y = concrete(c, 0.0, 0.66), c.P[..., 1]
+    place, skin, seen = c.o["place"], c.o["place"].look.get("skin"), []
+    hold = skin or 0.66
+    if skin and c.N[..., 2].mean() > 0.5:                          # never more than two fifths of its height bare, the rest keeps its skin
+        hold = np.maximum(skin, np.quantile(skinless(c.P, np.array([place.drift, 0.0, place.drift * 0.7])), 0.6, axis=0))
+    rgb, y = concrete(c, 0.0, hold, seen=seen), c.P[..., 1]
     if c.N[..., 2].mean() > 0.5:
+        deep = (0.05 if skin else 0.10) * ss(0.62, 0.78, c.n((0.30, 9, 9), 862, 3))
+        if skin:
+            unbroken(c, seen + [(y - at) < deep])
         rgb = mix(rgb, ramp(c.fine, ["RUST", "OXIDE_RED"]), (c.n((0.06, 9, 9), 861, 2) > 0.66) * ss(0.16, 0.0, y - at) * 0.55)
-        rgb = burst(c, rgb, (y - at) < 0.10 * ss(0.62, 0.78, c.n((0.30, 9, 9), 862, 3)))
+        rgb = burst(c, rgb, (y - at) < deep)
     return rgb
 
 
