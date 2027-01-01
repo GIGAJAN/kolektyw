@@ -67,6 +67,7 @@ func _run() -> void:
 	_skinned()
 	_roofs()
 	_chimneys()
+	_gate_leaves()
 	if _fails.is_empty():
 		print("DEPOT6 WORKS OK")
 		quit(0)
@@ -460,6 +461,61 @@ func _roofs() -> void:
 		_check(_hard(mid + Vector3.UP * (t - 0.02)) and not _hard(mid + Vector3.UP * (t + 0.03)) and not _hard(mid + Vector3.DOWN * 0.03), "%s: the roof's collider is another one" % b["id"])
 		var edge := Vector2(q[0], -1.0) if free[0] else Vector2(q[1], 1.0)
 		_check(_hard(Vector3(edge.x - 0.02 * edge.y, y + 0.1, mid.z)) and not _hard(Vector3(edge.x + 0.03 * edge.y, y + 0.1, mid.z)), "%s: the roof's collider ends elsewhere" % b["id"])
+
+# The bogie hall's gates (#1177): the leaves are baked shapes, their colliders the plain boards they were (written out here as they stood
+# before: a change of them must be meant), and no shape leaves its board by more than the limits.
+const LEAVES := {   # piece -> [middle, size]: gate 1, gate 2 with its northern leaf open outwards, gate 3
+	"g1_s": [Vector3(-3.8, 2.7, 27.225), Vector3(0.06, 5.36, 1.55)], "g1_n": [Vector3(-3.8, 2.7, 28.775), Vector3(0.06, 5.36, 1.55)],
+	"g2_s": [Vector3(-3.8, 2.7, 34.225), Vector3(0.06, 5.36, 1.55)], "g2_n": [Vector3(-4.775, 2.7, 36.61), Vector3(1.55, 5.36, 0.06)],
+	"g3_s": [Vector3(-3.8, 2.7, 41.225), Vector3(0.06, 5.36, 1.55)], "g3_n": [Vector3(-3.8, 2.7, 42.775), Vector3(0.06, 5.36, 1.55)],
+}
+
+func _gate_leaves() -> void:
+	for piece: String in LEAVES:
+		var board := AABB((LEAVES[piece][0] as Vector3) - (LEAVES[piece][1] as Vector3) / 2.0, LEAVES[piece][1])
+		var solid := 0
+		var pts := PackedVector3Array()
+		var idx := PackedInt32Array()
+		for z: Depot6Zone in _b.zones.values():
+			solid += z.boxes.filter(func(q: Array) -> bool: return (q[0] as Vector3).distance_to(LEAVES[piece][0]) < 0.001 and (q[1] as Vector3).distance_to(LEAVES[piece][1]) < 0.001 and q[2] == 0.0 and q[3] == 0.0).size()
+			for p: Dictionary in z.shapes:
+				if p["set"] == "works_gates" and p["piece"] == piece:
+					pts.append_array(Transform3D(Basis(Vector3.UP, p["yaw"]), p["pos"]) * (p["layer"]["pos"] as PackedVector3Array))
+					idx.append_array(p["layer"]["idx"])
+		_check(solid == 1, "gate leaf %s: %d colliders where its board stood" % [piece, solid])
+		for why in leaf_faults(board, pts, idx):
+			_check(false, "gate leaf %s: %s" % [piece, why])
+		# the same leaf 5 cm aside or a little short must be caught, or this check is worth nothing
+		_check(not leaf_faults(board, Transform3D(Basis(), Vector3(0.05, 0, 0.05)) * pts, idx).is_empty(), "a gate leaf standing 5 cm aside goes unseen")
+		_check(not leaf_faults(board, Transform3D(Basis.from_scale(Vector3(1, 0.99, 1)), Vector3.ZERO) * pts, idx).is_empty(), "a gate leaf 5 cm short goes unseen")
+	var all := 0
+	for z: Depot6Zone in _b.zones.values():
+		all += z.shapes.filter(func(p: Dictionary) -> bool: return p["set"] == "works_gates").size()
+	_check(all == LEAVES.size(), "%d baked gate leaves stand in the map" % all)
+
+# What is wrong with a leaf in its board: it ends where the board ends on all four edges; its faces stay within 4 cm of it, only small iron
+# (hinges, handle, bolt: no triangle longer than 40 cm) may reach 7 cm.
+static func leaf_faults(board: AABB, pts: PackedVector3Array, idx: PackedInt32Array) -> Array[String]:
+	var out: Array[String] = []
+	if pts.is_empty():
+		return ["no shape"] as Array[String]
+	var box := AABB(pts[0], Vector3.ZERO)
+	for p in pts:
+		box = box.expand(p)
+	var thin := 0 if board.size.x < board.size.z else 2
+	for axis in [1, 2 - thin]:
+		if absf(box.position[axis] - board.position[axis]) > 0.002 or absf(box.end[axis] - board.end[axis]) > 0.002:
+			out.append("it runs %.3f..%.3f, its board %.3f..%.3f" % [box.position[axis], box.end[axis], board.position[axis], board.end[axis]])
+	for i in range(0, idx.size(), 3):
+		var tri := [pts[idx[i]], pts[idx[i + 1]], pts[idx[i + 2]]]
+		var long := maxf((tri[0] as Vector3).distance_to(tri[1]), maxf((tri[1] as Vector3).distance_to(tri[2]), (tri[2] as Vector3).distance_to(tri[0])))
+		var limit := 0.071 if long < 0.4 else 0.041
+		for p: Vector3 in tri:
+			var off := maxf(board.position[thin] - p[thin], p[thin] - board.end[thin])
+			if off > limit:
+				out.append("%.3f m out of its board at %s" % [off, p])
+				return out
+	return out
 
 # The bogie hall's roofs (#1177): an arch and the annex's flat roof, in one set. Straight down on every spot of both the felt lies within 3 cm of the
 # collider's top (a curled edge up to 6 cm higher); round the walls the under side lies on the line the walls were baked to; the

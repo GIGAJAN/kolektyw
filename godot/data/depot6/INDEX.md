@@ -929,7 +929,7 @@ lockText@9 "Zamknięte" · BUILDINGS@10 L9 · GARAGE_STRIP@853 D1 · LORRY@854 D
 ## works_gates.json (17 lines)
 _comment@1 "Gate leaves of …" · halaWoz@2 D5
 
-## works_looks.json (158 lines)
+## works_looks.json (163 lines)
 _comment@1 "How the outer w…" · kotlarnia@2 D12 · elektrownia@21 D14 · nastElek@42 D16 · halaWoz@63 D17
 
 ## works_roofs.json (79 lines)
