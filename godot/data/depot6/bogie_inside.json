@@ -1,0 +1,32 @@
+{
+  "_comment": "What stands inside the bogie hall of depot 6 (#1277, scripts/depot6/depot6_bogie_inside.gd). For now ONE sample: the wheel-repair post in the north bay. props: the same format as interiors.json (k, x, z, ax, piece, flip, l/d/h/r; defs and floor height come from there and from shells.json), plus y = metres above the floor for what stands on something. Keep free: the ladders of the crane walkway (x -2.9..-2.3 and 6.8..7.4, z 44.7..45.3) and 1.5 m before the annex door (x 0, z 55), and the loot spots of loot_roll.json; test/depot6_bogie_inside_test.gd checks it. rails: short loose rails on sleepers along x (gauge as the tracks, tops at y = h). stains: oil on the floor, r = reach in metres. swarf: heaps of turnings, r and h in metres. Stains and swarf are only to look at.",
+  "props": [
+    {"k": "wheel_lathe", "x": 5.8, "z": 50.5, "ax": "z", "flip": true},
+    {"k": "hall_wheelset", "x": 3.6, "z": 50.3, "ax": "z", "piece": "wheelset_a", "y": 0.2},
+    {"k": "hall_wheelset", "x": 2.5, "z": 52.75, "ax": "x", "piece": "wheelset_b"},
+    {"k": "bench", "x": 6.1, "z": 54.28, "ax": "x"},
+    {"k": "shelf", "x": 2.75, "z": 54.4, "ax": "x"},
+    {"k": "drum", "x": 7.75, "z": 54.2},
+    {"k": "drum", "x": 7.8, "z": 53.45},
+    {"k": "pallet", "x": 7.55, "z": 47.4, "ax": "x"},
+    {"k": "trolley", "x": 4.45, "z": 54.35, "ax": "x"}
+  ],
+  "rails": [
+    {"x": 3.65, "z": 50.3, "l": 1.6, "h": 0.2}
+  ],
+  "stains": [
+    {"x": 4.75, "z": 50.9, "r": 0.85, "seed": 3},
+    {"x": 4.55, "z": 48.9, "r": 0.5, "seed": 8},
+    {"x": 2.9, "z": 51.9, "r": 0.4, "seed": 5}
+  ],
+  "swarf": [
+    {"x": 4.85, "z": 49.75, "r": 0.34, "h": 0.12, "seed": 2},
+    {"x": 5.75, "z": 47.6, "r": 0.5, "h": 0.2, "seed": 7}
+  ],
+  "lamp": {
+    "_comment": "The one lamp of the hall that still burns. wall = [x of the wall, y, z] where the pipe arm is bolted on (the pier between two windows), at = [x, y, z] of the bulb. light = a real SpotLight3D, so it also lights the player for the guards: energy, range m, angle deg, tilt = degrees from straight down towards the lathe, fades in metres.",
+    "wall": [8.2, 3.75, 50.2],
+    "at": [5.0, 3.15, 50.2],
+    "light": {"energy": 3.2, "range": 6.5, "angle": 62.0, "attenuation": 1.2, "angleAttenuation": 0.4, "tilt": 12.0, "shadow": true, "fadeBegin": 30.0, "fadeLength": 8.0}
+  }
+}
