@@ -1,6 +1,7 @@
 # Who dropped (#1070): a host and a guest in ONE process, the guest with his own save file, mirrored guards and a stand-in
 # player. The host vanishes (closes the room, crashes, or his line just goes silent): a calm guest keeps his bag, one a
-# guard had (cuffed, gripped, chased, seen a moment ago) loses the haul. The guest's own leaving always loses it.
+# guard had (cuffed, gripped, chased, seen a moment ago) loses the haul. The guest's own leaving pays the share of the bag that
+# closing the game costs (#1266).
 #   godot --headless --path godot -s res://test/net_host_drop_test.gd --fixed-fps 60
 # Prints "NET HOST DROP OK" (exit 0) or "NET HOST DROP FAIL: <reason>" (exit 1). A silent line is the nearest thing here to a
 # pulled cable (ENet gives up on it); two real machines cannot be checked.
@@ -10,10 +11,10 @@ const GameData := preload("res://scripts/game_data.gd")
 const NetScript := preload("res://scripts/net.gd")
 const GameStateScript := preload("res://scripts/save_state.gd")
 const Cart := preload("res://scripts/scrap_cart.gd")
+const RaidRun := preload("res://scripts/raid_run.gd")
 
 const FILE := "user://save_hostdrop_guest.json"
 const HOST_FILE := "user://save_hostdrop_host.json"
-const LOST := "Połączenie zerwane w trakcie wypadu: łup z tej wyprawy przepadł."
 const KEPT := "Gospodarz zniknął w trakcie wypadu: zabierasz to, co masz w plecaku."
 const SEEN := "Gospodarz zniknął, a strażnik miał cię na oku: łup z tej wyprawy przepadł."
 const NEAR := Vector3(0, 0, -6)
@@ -292,14 +293,21 @@ func _run() -> void:
 
 	# His own leaving: menu, and closing the window.
 	await _raid()
+	_mark("depot")
 	g.leave()
 	await _play(0.2)
-	_expect("left by the menu", HOME, LOST)
+	var left := HAUL.size() - roundi(HAUL.size() * float(GameData.load_data("raid")["RAID"]["failDropShare"]))
+	var f := _file(FILE)
+	print("  left by the menu: bag %s, file %s, '%s'" % [str(gs.state["bag"]), str(f.get("bag")), g.state_sync.last_message])
+	_check(gs.state["bag"].size() == left and f.get("bag") == gs.state["bag"] and f.get("raidOn") == "" and _homes == 1
+			and g.state_sync.last_message.begins_with("Wyszedłeś w środku wyprawy."),
+			"left by the menu: bag %s, file %s, homes %d, '%s'" % [str(gs.state["bag"]), str(f), _homes, g.state_sync.last_message])
 	await _drop()
 
 	await _raid()
+	_mark("depot")
 	g.state_sync.notification(Node.NOTIFICATION_WM_CLOSE_REQUEST)
-	_check(_file(FILE).get("bag") == HOME, "closed the window: file %s" % str(_file(FILE).get("bag")))
+	_check(_file(FILE).get("bag") == HAUL and _file(FILE).get("raidOn") == "depot", "closed the window: file %s" % str(_file(FILE)))
 	await _drop()
 
 	await _cart()
@@ -311,6 +319,12 @@ func _run() -> void:
 	else:
 		print("NET HOST DROP FAIL: " + "; ".join(_fails))
 		quit(1)
+
+# What RaidRun does at the start of a raid (this test has no raid scene).
+func _mark(place: String) -> void:
+	RaidRun.as_player = true
+	RaidRun.mark_raid(gs, place)
+	RaidRun.as_player = false
 
 # What he put on the cart is the room's: it is not in his bag, and only the host's save has it.
 func _cart() -> void:

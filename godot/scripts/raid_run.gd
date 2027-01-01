@@ -75,19 +75,19 @@ static var as_player := false  # only the quit test: a script that plays the par
 static func tool_run() -> bool:
 	return not as_player and Engine.get_main_loop().get_script() != null
 
-# The save remembers that a raid is on ("" = none), so closing the game is not a free way out (#1207). Not for a guest:
-# his unfinished haul is gone anyway (#1038), and what he wrote here would be sent into the host's save.
+# The save remembers that a raid is on ("" = none), so closing the game is not a free way out (#1207). Each player has
+# his own mark (#1266): a guest's save_game() writes HIS file through keep_own (net_state.gd), never the host's.
 # A tool run marks nothing, so no later save of it can carry the mark into the player's file.
 # Saved at once (a killed game gets no chance to later), but never over a save that was not loaded: a sample started
 # from the editor has a fresh state.
 static func mark_raid(gs: Node, place: String) -> void:
-	if gs.net_guest or (place != "" and tool_run()):
+	if place != "" and tool_run():
 		return
 	gs.state["raidOn"] = place
-	if gs.owns_file or not gs.has_save():
+	if gs.net_guest or gs.owns_file or not gs.has_save():
 		gs.save_game()
 
-# At launch (places.gd), or on joining a friend (net_state.gd): a raid still marked means it was walked out of. It costs
+# At launch (places.gd), on joining a friend or on leaving his room (net_state.gd): a raid still marked means it was walked out of. It costs
 # what the dawn costs (share of the bag, the cart's load), once. Returns the note to show, "" when there was no raid.
 static func settle_quit(gs: Node) -> String:
 	var place := String(gs.state["raidOn"])
