@@ -589,6 +589,11 @@ func _check_friend() -> bool:
 		if round_i > 0:
 			_friend(spots[round_i - 1])
 			_player.collision_mask |= 1 << (NetAvatar.FRIEND_LAYER - 1)   # as net_avatars.gd does with friends about
+		var box := BoxShape3D.new()
+		box.size = Cart.BOX_SIZE
+		if round_i > 0 and _in_friend(box, _cart.global_transform * Transform3D(Basis.IDENTITY, Cart.BOX_AT)):
+			_fail("5. friend %d: the cart is in him before the tug, nothing is shown by it" % round_i)
+			return false
 		var why := await _tug_frees()
 		if why != "" and why != "no place":
 			_fail("5. friend: %s" % why)
@@ -597,11 +602,14 @@ func _check_friend() -> bool:
 			if why != "":
 				_fail("5. friend: no tug even with nobody there")
 				return false
-			var fwd := -_cart.global_basis.z
-			spots = [_cart.global_position + fwd * 0.1, _player.global_position]
+			# The corner of the cart's new footprint farthest from where it stands now: he must not be in it already.
+			var far := Vector3.ZERO
+			for corner: Vector2 in [Vector2(-0.35, -0.6), Vector2(0.35, -0.6), Vector2(-0.35, 0.4), Vector2(0.35, 0.4)]:
+				var p := _cart.global_transform * Vector3(corner.x, 0.0, corner.y)
+				if Vector2(p.x - at.x, p.z - at.z).length() > Vector2(far.x - at.x, far.z - at.z).length() or far == Vector3.ZERO:
+					far = p
+			spots = [far, _player.global_position]
 			continue
-		var box := BoxShape3D.new()
-		box.size = Cart.BOX_SIZE
 		var mine := _player.get_node("CollisionShape3D") as CollisionShape3D
 		var cart_in := _in_friend(box, _cart.global_transform * Transform3D(Basis.IDENTITY, Cart.BOX_AT))
 		var me_in := _in_friend(mine.shape, Transform3D(Basis.IDENTITY, _player.global_position + mine.position + Vector3.UP * 0.02))

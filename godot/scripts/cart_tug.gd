@@ -2,7 +2,7 @@
 # (astride two pallets, askew on a narrow one). Instead of one more rule in cart_descent.gd for each of them, the one who
 # holds it may jerk it to the nearest place from which it drives again. Offered only when he holds a movement key, the
 # cart does not stir and a dry try says the hands cannot get it freeM away; it is loud, never lifts the cart, never takes
-# it down a drop and never through anything. The dry try and the search take up to a few tenths of a second in depot 6,
+# it down a drop, never over anything higher than what is already under it, nor into a friend. The dry try and the search take up to a few tenths of a second in depot 6,
 # so in the game they are done sliceMs at a time over several ticks, the cart put back between slices.
 # Numbers and the lines on screen: data/cart.json TUG. Test: test/cart_tug_test.gd.
 extends RefCounted
@@ -15,7 +15,11 @@ const TRY_TICKS := 150     # physics ticks one dry try by hand gets (1 m takes a
 const STILL := 0.00001     # metres or radians: less than this the cart has not moved
 const TOL := 0.005         # metres of slack on the heights
 const FLOOR_CLEAR := 0.06  # metres the holder's standing room is asked above the floor, so the floor is not "in it"
-const CHEST := 0.9         # metres above the floor: where "nothing between" is asked for the one who holds it
+const CHEST := 0.9         # metres above the floor: where nothing may part the one who holds it from the cart
+const FLOOR_EVERY := 0.05  # metres between two floor rays along the way there
+const BODY_EVERY := 0.10   # metres between two places the box and the holder are tried along it
+const SWEEP_CLEAR := 0.02  # metres they are tried above the highest floor already under the cart
+const CORNER := 0.82       # metres from the axle to the box's farthest corner: a turn sweeps that far
 const ROOM_SHORT := 0.05    # metres short of freeM the room is asked: a tick rolls less than this
 const RUN_STEP := 0.22      # metres between two looks along a straight run: the spacing of the floor points
 const HINT_EVERY := 2.0    # s: the line is said again before it has faded
@@ -84,7 +88,8 @@ func _jerk(body: CharacterBody3D) -> void:
 	if run != _run:   # it moved by itself after all, or was let go
 		return
 	search_ms = (Time.get_ticks_usec() - t0) / 1000.0
-	if found.is_empty():
+	# Asked again: a friend may have walked there while the search went on.
+	if found.is_empty() or not _way_open(body, found[0], found[1], found[2], _top(body)):
 		_say(String(cfg["text"]["noPlace"]), HINT_EVERY * 2.0)
 	else:
 		_put(body, found[0], found[1], found[2])
@@ -227,8 +232,8 @@ func _set_down(at: Vector3, yaw: float) -> void:
 # the holder's side first, at each point the heading as it is, then turned more and more; places with plain floor straight
 # on win over nearer ones that would need a turn or go along an edge. A place must be:
 # an ordinary floor with the box free; no higher than a step above the axle now and no lower than a step under the
-# lowest floor now under the cart (never onto anything, never down a drop); with nothing solid between; with room for
-# the holder at the handle, whom nothing parts from it; and one the hands can drive on from.
+# lowest floor now under the cart (never onto anything, never down a drop); with room for the holder at the handle,
+# whom nothing parts from it; with the whole way there open for both (_way_open); and one the hands can drive on from.
 func find(body: CharacterBody3D, sliced := false) -> Array:
 	var run := _run
 	var at := cart.global_position
@@ -240,6 +245,7 @@ func find(body: CharacterBody3D, sliced := false) -> Array:
 		for row: Array in under:
 			for v: float in row:
 				low = minf(low, v)
+	var top := _top(body)
 	low = maxf(low, at.y - float((cart.get("cfg") as Dictionary)["maxDropM"])) - step - TOL
 	var high := at.y + step + TOL
 	var box_at: Vector3 = cart.get("BOX_AT")
@@ -267,6 +273,7 @@ func find(body: CharacterBody3D, sliced := false) -> Array:
 					continue   # where it is now
 				var heading := yaw + dyaw
 				var back := Basis(Vector3.UP, heading).z
+				# Two thin rays first: cheap, and what they hit the sweep further down would hit too.
 				if not _open(body, centre, to + Basis(Vector3.UP, heading) * box_at, int(cart.get("MASK"))):
 					continue
 				if not cart.call("_clear", body, to, heading) or not _floor_ok(body, to, heading, low, high):
@@ -283,6 +290,11 @@ func find(body: CharacterBody3D, sliced := false) -> Array:
 					continue
 				if not _room_beyond(body, to, heading):
 					continue
+				# The dearest look but for the try itself, so asked last: only of places that pass everything else.
+				if sliced and not await _breathe(run):
+					return []
+				if not _way_open(body, to, heading, spot, top):
+					continue
 				# Plain floor straight ahead or behind: the try there takes a few milliseconds, and W or S just works.
 				if not _plain_run(body, to, heading):
 					others.append([to, heading, spot])
@@ -296,6 +308,75 @@ func find(body: CharacterBody3D, sliced := false) -> Array:
 		if run != _run:
 			return []
 	return []
+
+# May the cart and the one who holds it be jerked from where they are to `to`, `heading`, him to `spot`? Swept along the
+# straight line: thin rays at one height jumped kerbs, low walls and railings, and friends are not in the cart's MASK.
+#  - the floor, on three lines across the cart and one under him: never higher than `top` (what is already under the
+#    cart), and beyond the ground the cart stands over now never up again once it has gone down (a kerb as high as the
+#    pallet it sits on);
+#  - the box's footprint from just above `top` to its own top, and his capsule lifted to just above `top`: they touch
+#    nothing (pipe rails, fences, friends).
+func _way_open(body: CharacterBody3D, to: Vector3, heading: float, spot: Vector3, top: float) -> bool:
+	var at := cart.global_position
+	var yaw := cart.rotation.y
+	var turn := angle_difference(yaw, heading)
+	var me := body.global_position
+	# He may stand higher than the cart does (it rolled down a ledge): what is under him is not in his way either.
+	var his_top := maxf(top, me.y + float((cart.get("cfg") as Dictionary)["maxStepM"]))
+	if not _no_rise(body, at, to, yaw, turn, cart.get("SAMPLE_X"), top) or not _no_rise(body, me, spot, yaw, turn, [0.0], his_top):
+		return false
+	var box_at: Vector3 = cart.get("BOX_AT")
+	var size: Vector3 = cart.get("BOX_SIZE")
+	var bottom := top + SWEEP_CLEAR
+	var roof := at.y + box_at.y + size.y * 0.5
+	var box := BoxShape3D.new()
+	box.size = Vector3(size.x, maxf(0.01, roof - bottom), size.z)
+	var mine := body.get_node("CollisionShape3D") as CollisionShape3D
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.collision_mask = int(cart.get("MASK")) | (1 << (NetAvatar.FRIEND_LAYER - 1))
+	q.exclude = [cart.get_rid(), body.get_rid()]
+	var space := cart.get_world_3d().direct_space_state
+	var far := maxf(Vector2(to.x - at.x, to.z - at.z).length(), absf(turn) * CORNER)
+	var n := maxi(1, ceili(far / BODY_EVERY))
+	q.shape = box
+	for i in n + 1:
+		var s := float(i) / n
+		var p := at.lerp(to, s)
+		q.transform = Transform3D(Basis(Vector3.UP, yaw + turn * s), Vector3(p.x, (bottom + roof) * 0.5, p.z)) \
+				* Transform3D(Basis.IDENTITY, Vector3(box_at.x, 0.0, box_at.z))
+		if not space.intersect_shape(q, 1).is_empty():
+			return false
+	n = maxi(1, ceili(Vector2(spot.x - me.x, spot.z - me.z).length() / BODY_EVERY))
+	q.shape = mine.shape
+	for i in n + 1:
+		var p := me.lerp(spot, float(i) / n)
+		q.transform = Transform3D(Basis.IDENTITY, Vector3(p.x, his_top + SWEEP_CLEAR, p.z) + mine.position)
+		if not space.intersect_shape(q, 1).is_empty():
+			return false
+	return true
+
+# The floor rays of _way_open along `a` to `b`, `across` the metres left and right of the line (turning from `yaw` by
+# `turn`). A hole (no floor) closes the way too.
+func _no_rise(body: CharacterBody3D, a: Vector3, b: Vector3, yaw: float, turn: float, across: Array, top: float) -> bool:
+	var step := float((cart.get("cfg") as Dictionary)["maxStepM"])
+	var here := cart.global_transform.affine_inverse()
+	var box_at: Vector3 = cart.get("BOX_AT")
+	var half: Vector3 = (cart.get("BOX_SIZE") as Vector3) * 0.5
+	var n := maxi(1, ceili(Vector2(b.x - a.x, b.z - a.z).length() / FLOOR_EVERY))
+	for x: float in across:
+		var low := INF
+		for i in n + 1:
+			var s := float(i) / n
+			var p := a.lerp(b, s) + Basis(Vector3.UP, yaw + turn * s) * Vector3(x, 0.0, 0.0)
+			var y: Variant = _floor(body, Vector3(p.x, cart.global_position.y, p.z))
+			if y == null or y > top:
+				return false
+			low = minf(low, y)
+			if y > low + step:
+				var in_cart := here * p
+				if absf(in_cart.x - box_at.x) > half.x or absf(in_cart.z - box_at.z) > half.z:
+					return false
+	return true
 
 # freeM straight on, nose or handle first, looked at every RUN_STEP: the cart's ordinary floor, its box free, nothing
 # thin in the leading row's way.
@@ -352,13 +433,23 @@ func _floor_ok(body: CharacterBody3D, at: Vector3, yaw: float, low: float, high:
 				return false
 	return true
 
+# The highest floor under the cart where it is, and a step more: nothing above this is ever crossed.
+func _top(body: CharacterBody3D) -> float:
+	var top := cart.global_position.y
+	var under: Variant = cart.call("_heights", body, cart.global_position, cart.rotation.y)
+	if under != null:
+		for row: Array in under:
+			for v: float in row:
+				top = maxf(top, v)
+	return top + float((cart.get("cfg") as Dictionary)["maxStepM"])
+
 # The floor right under the axle at `at`, or null.
 func _floor(body: CharacterBody3D, at: Vector3) -> Variant:
 	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.8, at + Vector3.DOWN * 0.6, 1, [cart.get_rid(), body.get_rid()])
 	var hit := cart.get_world_3d().direct_space_state.intersect_ray(q)
 	return null if hit.is_empty() else (hit["position"] as Vector3).y
 
-# Nothing solid on the straight line from `a` to `b`: no wall, fence or door is jumped.
+# Nothing solid on the straight line from `a` to `b`.
 func _open(body: CharacterBody3D, a: Vector3, b: Vector3, mask: int) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(a, b, mask, [cart.get_rid(), body.get_rid()])
 	return cart.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
