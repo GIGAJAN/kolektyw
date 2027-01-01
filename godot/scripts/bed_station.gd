@@ -216,6 +216,10 @@ func room_sleep(act: Callable) -> void:
 	busy = true
 	_through_black(act, Callable())
 
+# The black screen of a sleep is up, or still fading: what should be seen has to wait (police_raid.gd, #1297).
+func covers() -> bool:
+	return _fade != null
+
 func _through_black(act: Callable, after: Callable) -> void:
 	_fade = ColorRect.new()
 	_fade.color = Color.BLACK
@@ -238,9 +242,9 @@ func _through_black(act: Callable, after: Callable) -> void:
 	await tw.finished
 	_fade_label.text = act.call()
 	await get_tree().create_timer(float(_cfg["noteSeconds"])).timeout
+	busy = false  # first: _release() leaves the pause alone while you sleep, and the game stood still for good (#1297)
 	if after.is_valid():
 		after.call()
-	busy = false
 	var tw2 := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tw2.tween_property(_fade, "modulate:a", 0.0, fs)
 	await tw2.finished
