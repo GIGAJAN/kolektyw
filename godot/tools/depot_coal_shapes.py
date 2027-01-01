@@ -107,7 +107,7 @@ class Heap:
             z, s = r.uniform(z0 + 0.3, z1 - 0.3), size() * 1.05
             line = np.linspace(6.0, 8.0, 60)
             foot = line[np.argmax(self.height(line, np.full(60, z)) < 0.05)]
-            self.lump(min(foot + r.uniform(-0.25, 0.35), x1 - 0.72 * s), z, s, 0.12, 0.8)
+            self.lump(min(foot + r.uniform(-0.25, 0.35), x1 - 0.95 * s), z, s, 0.12, 0.8)
         for _ in range(q["face"]):
             self.lump(r.uniform(5.3, 6.7), r.uniform(z0 + 0.35, z1 - 0.35), size(), 0.25, 1.0)
         n = 0
