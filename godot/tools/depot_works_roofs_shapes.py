@@ -1,6 +1,6 @@
-"""The roofs of the boiler works, the power station and its control room and the tall chimney of depot 6 (#1175), baked by bake_depot_props.py:
+"""The roofs of the boiler works, the power station and its control room, the bogie hall (#1177) and the tall chimney of depot 6 (#1175), baked by bake_depot_props.py:
 
-  python godot/tools/bake_depot_props.py - roofs_chimney roofs_kotlarnia roofs_elektrownia roofs_nastElek
+  python godot/tools/bake_depot_props.py - roofs_chimney roofs_kotlarnia roofs_elektrownia roofs_nastElek roofs_halaWoz
 
 Sizes come from data/depot6/works.json, the look from data/depot6/works_roofs.json (which explains every number). Look only: the colliders
 are the old flat boxes and the straight cylinder. The game still draws a plain roof under each shape, so no gap here ever shows the sky.
@@ -517,6 +517,216 @@ class Leaning(Flat):
             self.sheet([[low(k) + UP * 0.05 for k in pts], [low(k + inn * 0.2) + UP * 0.008 for k in pts]], "strip", UP + inn * 0.3, 40)
 
 
+# ---------------------------------------------------------------- the bogie hall: a low arch under felt with four tin vents, and its annex's flat roof
+
+class Arched(Flat):
+    """Top and under side follow the plain slab's straight pieces (depot6_works_roofs.gd _arch, ARCH_N): the walls were baked to meet those."""
+    N = 8
+    IN = 0.05                                                      # the under side ends this far in the walls, where the plain ceiling begins (INSET)
+
+    def make(self):
+        self.q = next(r for r in self.b["roofs"] if r["kind"] == "arch")
+        self.t = float(load("works")["roofT"])
+        at = self.open("arch", Place("N", 0.0, 0.0, foot=0.0, top=10.0))
+        self.c = A(at[2], 0, at[4])
+        x0, x1, z0, z1 = self.q["rect"]
+        half, rise = (x1 - x0) / 2, self.q["top"] - self.t - self.q["y"]
+        rad = (half * half + rise * rise) / (2 * rise)
+        mid = (x0 + x1) / 2
+        self.X = np.linspace(x0, x1, self.N + 1)
+        self.Y = self.q["y"] + np.sqrt(np.maximum(0, rad * rad - (self.X - mid) ** 2)) - (rad - rise)     # the under side, map metres
+        self.S_ = np.concatenate([[0], np.cumsum(np.hypot(np.diff(self.X), np.diff(self.Y)))])             # metres over the arch from the west eave
+        self.R = [unit(A(x - mid, y - (self.q["y"] + rise - rad), 0)) for x, y in zip(self.X, self.Y)]
+        self.Z = np.linspace(z0, z1, self.d["lengths"] + 1)
+        dip = self.d["dip"]
+        self.H = np.array([[0.0 if i in (0, self.N) or k in (0, len(self.Z) - 1) else self.r.uniform(-dip, dip * 0.5) for k in range(len(self.Z))] for i in range(self.N + 1)])
+        self.skin()
+        self.edges(x0, x1, z0, z1)
+        for v in self.d["vents"]:
+            self.vent_box(v)
+        self.annex()
+
+    def under(self, x):
+        return float(np.interp(x, self.X, self.Y))
+
+    def top_at(self, x, z):
+        return self.under(x) + self.t + float(np.interp(z, self.Z, [np.interp(x, self.X, self.H[:, k]) for k in range(len(self.Z))]))
+
+    def p(self, x, y, z):
+        return A(x, y, z) - self.c
+
+    def over(self, x):
+        return float(np.interp(x, self.X, self.S_))
+
+    def skin(self):
+        d, X, Z, z0 = self.d, self.X, self.Z, self.Z[0]
+        c = self.c                                                 # kept: mesh() runs after the annex has moved it
+        p = lambda x, y, z: A(x, y, z) - c
+        P = lambda i, k: (p(X[i], self.Y[i] + self.t + self.H[i, k], Z[k]), self.R[i], (Z[k] - z0, BASE + self.S_[i]))
+        spot = lambda x, z: (z - z0, self.over(x))
+        vents = [(v["z"] - z0, *v["runs"]) for v in d["vents"]]
+
+        def mesh(emit):
+            for i in range(self.N):
+                for k in range(len(Z) - 1):
+                    a, b, e, f = P(i, k), P(i, k + 1), P(i + 1, k + 1), P(i + 1, k)
+                    for t in (((a, b, e), (a, e, f)) if (i + k) % 2 else ((a, b, f), (b, e, f))):
+                        emit(t)
+            for x0, x1, z, side, high in d["lifted"]:              # the edge of a strip curls up
+                xs = np.linspace(x0, x1, 4)
+                up = [0.004, high, high * 0.6, 0.004]
+                line = lambda w, h: [(p(x, self.top_at(x, z + w * side) + h * u + 0.003, z + w * side), (z + w * side - z0, BASE + self.over(x))) for x, u in zip(xs, up)]
+                low, top = line(-0.30, 0.0), line(0.0, 1.0)
+                n = unit(A(0, 1, -0.25 * side))
+                for a, b, e, f in zip(low, low[1:], top[1:], top):
+                    for m in (n, -n):
+                        emit([(q, m, uv) for q, uv in (a, b, e)])
+                        emit([(q, m, uv) for q, uv in (a, e, f)])
+        s = d["soot"]
+        self.face(self.F, (0.0, Z[-1] - z0, BASE, BASE + self.S_[-1]), "felt", mesh, dens=40, patches=[(*spot(*q[:2]), *q[2:]) for q in d["patches"]], sheets=[(*spot(*q[:2]), *q[2:]) for q in d["sheets"]],
+                  torn=[(*spot(*q[:2]), *q[2:]) for q in d["torn"]], lifted=[(z - z0, self.over(a), self.over(b), side) for a, b, z, side, _ in d["lifted"]], vents=vents,
+                  soot=(*spot(s["at"][0], self.Z[-1]), s["r"], *s["wind"]), eave=d["eave"])
+
+    def edges(self, x0, x1, z0, z1):
+        """The slab's raw edge, its under side out to the walls, and the tin over both, mitred at the corners."""
+        wx0, wx1, wz0, wz1 = self.b["rects"][0]
+        t, r, X = self.t, self.r, list(self.X)
+        zs = np.linspace(z0, z1, 15)
+        bent = {(s, m): k for s, m, k in self.d["tin_bent"]}
+        for s, x, n in (("W", x0, -1), ("E", x1, 1)):
+            i = wx0 + self.IN if n < 0 else wx1 - self.IN
+            y = self.q["y"]
+            self.sheet([[self.p(x, y + t, z) for z in (z0, z1)], [self.p(x, y, z) for z in (z0, z1)]], "slab", (n, 0, 0), 40)
+            self.sheet([[self.p(x, y, z) for z in (wz0 + self.IN, wz1 - self.IN)], [self.p(i, self.under(i), z) for z in (wz0 + self.IN, wz1 - self.IN)]], "slab", (0, -1, 0), 40)
+            line = sorted(list(zs) + [m + k for q, m in bent if q == s for k in (-0.4, 0, 0.4)])
+            self.drip([(A(x, 0, z), A(n, 0, 0), A(0, 0, -1 if k == 0 else 1 if k == len(line) - 1 else 0), 0.0 if k in (0, len(line) - 1) else r.uniform(-0.012, 0.012), bent.get((s, z), 0.0)) for k, z in enumerate(line)])
+        for s, z, n, i in (("S", z0, -1, wz0 + self.IN), ("N", z1, 1, wz1 - self.IN)):
+            self.sheet([[self.p(x, self.under(x) + t, z) for x in X], [self.p(x, self.under(x), z) for x in X]], "slab", (0, 0, n), 40)
+            self.sheet([[self.p(x, self.under(x), z) for x in X], [self.p(x, self.under(x), i) for x in X]], "slab", (0, -1, 0), 40)
+            line = sorted(X + [m for q, m in bent if q == s])
+            self.drip([(A(x, 0, z), A(0, 0, n), A(-1 if k == 0 else 1 if k == len(line) - 1 else 0, 0, 0), 0.0 if k in (0, len(line) - 1) else r.uniform(-0.01, 0.01), bent.get((s, x), 0.0)) for k, x in enumerate(line)])
+        for s, m, wide, drop in self.d["rags"]:                    # felt torn loose at the edge hangs down over the tin
+            n = {"W": A(-1, 0, 0), "E": A(1, 0, 0), "S": A(0, 0, -1), "N": A(0, 0, 1)}[s]
+            along = A(0, 0, 1) if s in "WE" else A(1, 0, 0)
+            foot = A({"W": x0, "E": x1}.get(s, m), 0, {"S": z0, "N": z1}.get(s, m))
+            row = lambda half, out, up, skew=0.0: [(lambda q: A(q[0], self.under(np.clip(q[0], x0, x1)) + t + up, q[2]) - self.c)(foot + along * (k * half + skew) + n * out) for k in (-1, 1)]
+            rows = [row(wide / 2, -0.35, 0.02), row(wide / 2, 0.045, 0.026), row(wide * 0.36, 0.07, -drop * 0.6, 0.04), row(wide * 0.12, 0.055, -drop, wide * 0.16)]
+            self.sheet(rows, "strip", n + UP * 0.4, 40)
+            self.sheet(rows[1:], "strip", -n, 20)
+
+    def drip(self, line):
+        """Tin folded over the edge: line = (foot point, out, out along it at a corner, its wobble, how far it is bent down)."""
+        def row(out, up, free=0.0, sink=0.0):
+            pts = []
+            for q, n, e, j, b in line:
+                g = q + (n + e) * (out + free * (abs(j) + b * 0.5))
+                x = np.clip(g[0], self.X[0], self.X[-1])
+                pts.append(A(g[0], self.under(x) + self.t + up + free * j - sink * b, g[2]) - self.c)
+            return pts
+        n = line[0][1]
+        rows = [row(-0.13, 0.012), row(0.03, 0.016, 0.0, 0.3), row(0.038, -0.07, 1.0, 1.0), row(0.0, -0.062, 0.4, 1.0)]
+        self.sheet(rows[:2], "drip", UP, 40)
+        self.sheet(rows[1:3], "drip", n, 48)
+        self.sheet(rows[2:], "drip", -UP, 24)
+
+    def vent_box(self, v):
+        """A tin box on the ridge: louvres to the yard and to the road, plain panels to the ends, a hat on four legs, a skirt on the felt."""
+        x, z, r = (self.X[0] + self.X[-1]) / 2, float(v["z"]), self.r
+        o = dict(rusty=v["rusty"])
+        y = self.top_at(x, z)                                      # the ridge; the sides go down into the felt
+        low, top, w = y - 0.09, y + 0.66, 0.6
+        for sx in (-1, 1):
+            for sz in (-1, 1):                                     # corner posts
+                a, b = sorted((x + sx * w, x + sx * (w - 0.08))), sorted((z + sz * w, z + sz * (w - 0.08)))
+                self.bar(self.p(a[0], low, b[0]), self.p(a[1], top, b[1]), "duct", "tb" + ("k" if sz > 0 else "f"), dens=40, **o)
+        for s in (-1, 1):
+            n, along = A(s, 0, 0), A(0, 0, 1)
+            P = lambda u, h, out: self.p(x + s * out, h, z + u)
+            g = w - 0.08
+            dark = v["dark"] == ("W" if s < 0 else "E")
+            self.quad(P(-g, top, w - 0.09), P(g, top, w - 0.09), P(g, low, w - 0.09), P(-g, low, w - 0.09), "hole", 20, face=n)
+            self.quad(P(-g, y + 0.17, w - 0.015), P(g, y + 0.17, w - 0.015), P(g, low, w - 0.015), P(-g, low, w - 0.015), "duct", 40, face=n, **o)
+            self.quad(P(-g, top, w - 0.01), P(g, top, w - 0.01), P(g, top - 0.07, w - 0.01), P(-g, top - 0.07, w - 0.01), "duct", 40, face=n, **o)
+            for k in range(4):                                     # the slats; one may be gone, one may hang
+                if [("W" if s < 0 else "E"), k] in v["gone"]:
+                    continue
+                h = top - 0.07 - k * 0.105
+                hang = 0.07 if [("W" if s < 0 else "E"), k] in v["hangs"] else 0.0
+                q = P(-g, h, w - 0.085), P(g, h - hang, w - 0.085), P(g, h - 0.10 - hang, w - 0.005), P(-g, h - 0.10, w - 0.005)
+                self.quad(*q, "duct", 40, face=n + UP * 0.6, dark=0.7 if dark else 0.0, **o)
+                self.quad(*q, "hole", 16, face=-n - UP * 0.6)
+            m = A(0, 0, s)
+            Q = lambda u, h: self.p(x + u, h, z + s * (w - 0.02))
+            dark = v["dark"] == ("S" if s < 0 else "N")
+            self.quad(Q(-g, top), Q(g, top), Q(g, low), Q(-g, low), "duct", 40, face=m, dark=0.85 if dark else 0.0, **o)
+        self.quad(self.p(x - w, top, z - w), self.p(x + w, top, z - w), self.p(x + w, top, z + w), self.p(x - w, top, z + w), "hole", 16, face=UP)
+        a = [(x - w + 0.01, z - w + 0.01), (x + w - 0.01, z - w + 0.01), (x + w - 0.01, z + w - 0.01), (x - w + 0.01, z + w - 0.01)]      # the skirt, four flat pieces of sheet
+        b = [(x + np.sign(p[0] - x) * 0.84, z + np.sign(p[1] - z) * 0.84) for p in a]
+        for k in range(4):
+            j = (k + 1) % 4
+            hi = [self.p(q[0], self.top_at(*q) + 0.13, q[1]) for q in (a[k], a[j])]
+            lo = [self.p(q[0], self.top_at(*q) + 0.014, q[1]) for q in (b[k], b[j])]
+            if k % 2:                                              # seen from the sides the roof is straight, from the ends it has its ridge in the middle
+                self.sheet([hi, lo], "duct", UP, 40, rusty=v["rusty"] + 0.08)
+            else:
+                zz = [a[k][1], b[k][1]]
+                self.sheet([[hi[0], self.p(x, self.top_at(x, zz[0]) + 0.13, zz[0]), hi[1]], [lo[0], self.p(x, self.top_at(x, zz[1]) + 0.014, zz[1]), lo[1]]], "duct", UP, 40, rusty=v["rusty"] + 0.08)
+        # the hat: a low pyramid with a rim
+        tilt, lean, turn, half, drop = v["cap"]
+        t, l, a = np.radians((tilt, lean, turn))
+        up = unit(A(np.sin(t), 1.0, np.sin(l)))
+        ex = unit(np.cross(up, A(-np.sin(a), 0, np.cos(a))))
+        ez = np.cross(ex, up)
+        mid = self.p(x, y + 0.75 - drop, z)
+        K = lambda i, j, h, k=1.0: mid + (ex * i + ez * j) * half * k + up * h
+        ring = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+        for k in range(4):
+            p, q = ring[k], ring[(k + 1) % 4]
+            n = ex * (p[0] + q[0]) / 2 + ez * (p[1] + q[1]) / 2
+            self.sheet([[K(0, 0, 0.115, 0) - ex * 1e-3, K(0, 0, 0.115, 0) + ex * 1e-3], [K(*p, 0.045), K(*q, 0.045)]], "duct", up, 40, **o)
+            self.quad(K(*p, 0.045), K(*q, 0.045), K(*q, 0.0), K(*p, 0.0), "duct", 40, face=n, **o)
+            foot = self.p(x + p[0] * 0.54, top - 0.02, z + p[1] * 0.54)      # its legs
+            self.tube([foot, mid + (ex * p[0] + ez * p[1]) * 0.56 + up * 0.03], 0.022, 3, "duct", caps=False, dens=32)
+        self.quad(K(-1, -1, 0), K(1, -1, 0), K(1, 1, 0), K(-1, 1, 0), "duct", 24, face=-up, dark=0.6, **o)
+
+    def annex(self):
+        """Flat, its edge like the arch's: the slab's raw edge under folded tin on the three free sides, turned up against the hall."""
+        q = next(r for r in self.b["roofs"] if r["kind"] == "flat")
+        x0, x1, z0, z1 = q["rect"]
+        wall = self.b["rects"][1]
+        self.d = dict(self.d["annex"], shapes=self.d["shapes"], seed=self.d["seed"] + 411)
+        at = self.open("annex", Place("N", 0.0, 0.0, foot=0.0, top=5.0))
+        self.c = A(at[2], 0, at[4])
+        self.y = q["y"] + self.t + 0.002
+        xs, zs = np.linspace(x0 + 0.02, x1 - 0.02, 6), np.linspace(z0, z1 - 0.02, 5)
+        W, H = xs[-1] - xs[0], zs[-1] - zs[0]
+        self.flat_y = lambda x, z: self.y + self.d["dip"] * min(1.0, min(x - xs[0], xs[-1] - x, zs[-1] - z) / 1.2) * np.sin(x * 1.3 + 0.6) * np.cos(z * 0.9 + 0.5)
+        P = lambda x, z: (self.p(x, self.flat_y(x, z), z), UP, (x - xs[0], BASE + z - zs[0]))
+        spot = lambda x, z: (x - xs[0], z - zs[0])
+
+        def mesh(emit):
+            for a, b in zip(xs, xs[1:]):
+                for e, f in zip(zs, zs[1:]):
+                    emit([P(a, e), P(b, e), P(b, f)])
+                    emit([P(a, e), P(b, f), P(a, f)])
+        s = self.d["soot"]
+        self.face(self.F, (0.0, W, BASE, BASE + H), "tar", mesh, dens=40, patches=[(*spot(*k[:2]), *k[2:]) for k in self.d["patches"]], puddles=[(*spot(*k[:2]), k[2]) for k in self.d["puddles"]],
+                  vents=[], soot=(*spot(*s["at"]), s["r"], *s["wind"]))
+        hx, hz = (wall[1] - wall[0]) / 2, (wall[3] - wall[2]) / 2
+        mid = self.p((wall[0] + wall[1]) / 2, 0, (wall[2] + wall[3]) / 2)
+        for name, m, right, half, stop in (("N", A(0, 0, hz), A(1, 0, 0), hx, (None, None)), ("W", A(-hx, 0, 0), A(0, 0, 1), hz, (-hz, None)), ("E", A(hx, 0, 0), A(0, 0, -1), hz, (None, hz))):
+            F = Side(name, mid + m, right, half, (0, 0))
+            self.edge4(name, F, half, stop)
+            if name == "W":                                        # west of the hall's corner this end is free
+                out, y = self.d["cornice"][1]
+                self.quad(*[F.flat(-hz, h, e) for e, h in ((0, self.y), (out, self.y), (out, y), (0, y))], "cast", 40, face=-F.right)
+        us = np.linspace(wall[0] + 0.02, wall[1] - 0.02, 6)        # the felt turned up against the hall
+        high = [self.r.uniform(0.15, 0.22) for _ in us]
+        row = lambda out, up: [self.p(u, (self.y if up is None else self.flat_y(u, z0 + out)) + (h if up is None else up), z0 + out) for u, h in zip(us, high)]
+        self.sheet([row(0.012, None), row(0.03, 0.04)], "strip", (0, 0, 1), 40)
+        self.sheet([row(0.03, 0.04), row(0.24, 0.008)], "strip", (0, 1, 0.3), 40)
+
+
 def chimney(S):
     Chimney(S, "chimney").build()
 
@@ -531,3 +741,7 @@ def elektrownia(S):
 
 def nastElek(S):
     Leaning(S, "nastElek").build()
+
+
+def halaWoz(S):
+    Arched(S, "halaWoz").build()
