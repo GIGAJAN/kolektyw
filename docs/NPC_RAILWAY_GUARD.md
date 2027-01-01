@@ -172,7 +172,8 @@ the ears. Together they are a real threat; alone, neither is.
   **6 m** when you are crouched and still, **9 m** creeping crouched, **14 m** standing or walking, **18 m** running or sliding; every
   wall between you thins it to **x0.6** (two walls at most). The dog must keep the scent for **1.2 s** before it whines (was 0.6). Hearing
   is unchanged. The dog has a small body (0.3 x 0.6 x 0.8 m, physics layer 3) that the player's body cannot walk through; the guard,
-  his path and every ray ignore it.
+  his path and every ray ignore it. It is **no step up** (#1267): you can land on its back, but a jump or a climb from there reaches no
+  higher than from the ground (`player_dog_step.gd`).
 - **On the lead** (default) the dog pulls toward anything it smells and drags him off his patrol route. You
   hear the dog whine and growl *before* the man notices anything. He swears at it and gets yanked around.
 - **Off the lead** the dog is **faster than a sprinting player** and **bites** (about every second,

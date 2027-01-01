@@ -14,6 +14,7 @@ const BagWindowScript := preload("res://scripts/bag_window.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const StairsScript := preload("res://scripts/player_stairs.gd")
 const LedgeScript := preload("res://scripts/player_ledge.gd")
+const DogStepScript := preload("res://scripts/player_dog_step.gd")
 const LeanScript := preload("res://scripts/player_lean.gd")
 const SlideScript := preload("res://scripts/player_slide.gd")
 const LadderScript := preload("res://scripts/player_ladder.gd")
@@ -76,6 +77,8 @@ var _hover := 0.0        # seconds after a step-up lift: the feet are just above
 var _launch_y := 0.0    # feet height where we last stood on something (a ledge's reach counts from there)
 var _stairs: StairsScript
 var _ledge: LedgeScript
+var _dog_step := DogStepScript.new()
+var _dog_up := 0.0       # standing on a guard's dog: feet this far above its ground; a jump or a climb gets nothing from it
 var _lean: LeanScript
 var _slide: SlideScript
 var _ladder: LadderScript
@@ -165,6 +168,7 @@ func _ready() -> void:
 	_base_fov = _camera.fov
 	_apply_capsule(false)
 	floor_snap_length = float(_cfg["stepHeight"])  # walking down a small step keeps you on the ground
+	wall_min_slide_angle = 0.0  # Godot's 15 deg default stops you dead when walking almost straight into a wall (#1241)
 	_setup_flashlight()
 	_setup_hands()
 	add_to_group("player")
@@ -526,7 +530,8 @@ func _physics_process(delta: float) -> void:
 	_jump_buf = maxf(0.0, _jump_buf - delta)
 	if on_floor:
 		_coyote = _coyote_time
-		_launch_y = global_position.y
+		_dog_up = _dog_step.height(self, _shape.shape as CapsuleShape3D)
+		_launch_y = global_position.y - _dog_up
 	else:
 		_coyote = maxf(0.0, _coyote - delta)
 		if _slide.active:
@@ -551,7 +556,7 @@ func _physics_process(delta: float) -> void:
 
 	# Jump (Space, buffered a moment): the ground or just-left ground (coyote time) and room above; it also gets you out of a crouch.
 	if _jump_buf > 0.0 and (on_floor or _coyote > 0.0) and _room_to_stand():
-		velocity.y = _jump_speed * health.jump_speed_factor()
+		velocity.y = DogStepScript.jump_speed(_jump_speed * health.jump_speed_factor(), _dog_up, _gravity)
 		_slide.stop()
 		_crouch_toggle = false
 		_air_run = _running and Input.is_action_pressed("sprint")  # asked again at every take-off: a chain of hops ends with Shift
@@ -885,18 +890,31 @@ func _raid_sounds(section: String) -> Dictionary:
 func _sfx_volume(key: String) -> float:
 	return float(_raid_sounds("ui")[key + "Volume"])
 
-# One concrete step sound (3 variants, pitch jitter as placeSounds.js). `bad`: the hurt leg's foot, heavy and dragged (#763).
+# The sfx.json key for a step on `surface` (a stealth.json SURFACES key, #1242); a floor without its own files yet sounds as concrete ("step").
+static func step_sound_name(surface: String) -> String:
+	var row: Variant = (GameData.load_data("stealth")["SURFACES"] as Dictionary).get(surface)
+	var sound := String((row as Dictionary)["sound"]) if row is Dictionary else ""
+	return sound if (GameData.load_data("sfx")["SFX"]["sounds"] as Dictionary).has(sound) else "step"
+
+# The floor under your feet, for the step sound: as a thrown stone finds it (the collider's "surface" tag, else the place's
+# surface map: depot 6's yard is one untagged slab). Guards' hearing reads only the tag (player_stealth.gd).
+func step_surface() -> String:
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.2, global_position + Vector3.DOWN * 0.6, 1, [get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return "concrete" if hit.is_empty() else ThrowingScript.surface_of_hit(hit, self)
+
+# One step sound of the floor under you (3 variants, pitch jitter as placeSounds.js). `bad`: the hurt leg's foot, heavy and dragged (#763).
 func _step_sound(volume: float, bad := false) -> void:
 	var cfg: Dictionary = GameData.load_data("health")["LIMP"]
 	if bad:
 		volume *= float((cfg["heavyStep"] as Array)[health.level("legs")])
 		health.drag_step()
-	var p := Sfx.play("step", volume, float(_raid_sounds("player")["pitchJitter"]))
+	var p := Sfx.play(step_sound_name(step_surface()), volume, float(_raid_sounds("player")["pitchJitter"]))
 	if bad and p != null:
 		p.pitch_scale *= float(cfg["heavyPitch"])
 
 # Footsteps by distance walked, not time (as placeSounds.js): slow creeping is slow and quiet, running is louder.
-# Concrete only for now: no floor types yet.
+# Which sound a step makes depends on the floor (_step_sound).
 # (Counted in --headless too, where nothing is heard: the limping view follows these steps.)
 func _footsteps(_delta: float, on_floor: bool) -> void:
 	var ps := _raid_sounds("player")

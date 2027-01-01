@@ -28,6 +28,7 @@ func _ready() -> void:
 	var we := $WorldEnvironment as WorldEnvironment
 	we.environment = we.environment.duplicate(true)  # the light changes with the hour (#979): the next visit must not start from this one's
 	_body("GroundBody", _box(Vector3(110, 1, 110)), Transform3D(Basis.IDENTITY, Vector3(0, -0.5, 0)))
+	get_node("GroundBody").set_meta("surface", "dirt")  # bare earth (#1242): steps, thrown things and what guards hear
 	_fence()
 	_things()
 	LampPost.build(self, _cfg["lamp"])

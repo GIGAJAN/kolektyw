@@ -1,6 +1,6 @@
 # The dynamo lamp of the folding bike (#1182): a bottle dynamo rubbing the front tyre feeds the lamp on the front.
-# No wheel turning, no light: dark when the bike stands or nobody rides, weak and wavering at walking pace, steady
-# from lampFullSpeed on. There is nothing in a 1980s dynamo to store light, so it is dark as soon as you stop
+# No wheel turning, no light: dark when the bike stands or nobody rides, weak and wavering when slow, steady from
+# flickerBelowSpeed on and brighter with speed up to lampFullSpeed. There is nothing in a 1980s dynamo to store light, so it is dark as soon as you stop
 # (eased over easeSeconds, only so that it does not pop).
 #   - the dynamo, its wire and tape: one mesh from the bike add-ons' picture (bike_hitch_art.gd "dynamo");
 #   - the lit glass: a flat unshaded patch over the lens that fills in by a few dithered steps, never a halo;
@@ -89,7 +89,7 @@ func _beam() -> void:
 	light.spot_range = float(cfg["rangeM"])
 	light.spot_angle = float(cfg["angleDeg"])
 	light.spot_angle_attenuation = float(cfg["edgeSoftness"])
-	light.spot_attenuation = float(GameData.load_data("flashlight")["TORCH_DECAY"])
+	light.spot_attenuation = float(cfg["decay"])
 	light.shadow_enabled = false   # as the hand torch: no shadow pass
 	light.light_specular = 0.0
 	# -z of the light along the bike's +X, then down by dipDeg

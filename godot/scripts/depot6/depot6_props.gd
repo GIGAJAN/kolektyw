@@ -78,4 +78,7 @@ static func tanks(zone: Depot6Zone, tank_list: Array, cfg: Dictionary) -> void:
 static func chimney(zone: Depot6Zone, chimneys: Array, i: int, cfg: Dictionary) -> void:
 	var c: Array = chimneys[i]
 	var h: float = cfg["chimneyH"][i]
+	if i == 0 and not Depot6WorksRoofs.look("chimney").is_empty():  # a baked shape with a taper (#1175); here only its collider, as it always was
+		zone.collider(c[0] - c[2], c[0] + c[2], 0.0, h, c[1] - c[2], c[1] + c[2])
+		return
 	cylinder(zone, c[0], h / 2.0, c[1], c[2], h, "y", WallPhoto.round_skin(c[0], c[1], c[2], h))
