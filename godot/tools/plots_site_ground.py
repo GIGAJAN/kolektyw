@@ -495,6 +495,12 @@ def tile_mesh(cfg, box, cells=0):
     X, Z = np.meshgrid(xs, zs)
     e, h = 0.05, lambda x, z: shape(x, z, cfg)[0]
     Y = np.where(rim_of(X, Z, g) < big - 1e-3, -0.012, h(X, Z))  # flat for one step where the fine tiles end: the flat pictures begin there
+    for k in (0, -1):                                          # a tile whose corner lies between two lines: the neighbour's edge runs straight past it
+        x0 = g["corner"][0] + np.floor((xs[k] - g["corner"][0]) / big + 1e-6) * big
+        f = (xs[k] - x0) / big
+        for i in (0, -1):
+            if f > 1e-3 and rim_of(X[i, k], Z[i, k], g) >= big:
+                Y[i, k] = (1 - f) * float(h(np.array([[x0]]), Z[i:][:1, :1])[0, 0]) + f * float(h(np.array([[x0 + big]]), Z[i:][:1, :1])[0, 0])
     nr = np.stack([(h(X - e, Z) - h(X + e, Z)) / (2 * e), np.ones_like(X), (h(X, Z - e) - h(X, Z + e)) / (2 * e)], -1)
     nr /= np.linalg.norm(nr, axis=-1)[..., None]
     for i in (0, -1):                                          # a line only the fine mesh has does not reach the edge: its end is drawn back to the last shared one

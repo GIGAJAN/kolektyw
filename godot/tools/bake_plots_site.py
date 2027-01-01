@@ -289,6 +289,8 @@ def roadside(cfg):
         out.append({"set": "site_heaps", "piece": "trunk", "at": [x, -0.04, z], "ry": ry, "rz": 0.0, "stretch": far, "scale": thick, "flip": False, "tint": 0.7, "sway": False, "road": True})
     if "more" in g or "more" in full["road"]:
         out = [o for o in out if not driven(full, o["at"][0], o["at"][2])] + wood_side(full)
+        way = full["edge"]["more"]["path"]                     # nothing high where your face goes by in the saddle
+        out = [o for o in out if not o["piece"].startswith("tall") or ground.to_path(np.array([[o["at"][0]]]), np.array([[o["at"][2]]]), way)[0][0, 0] > 1.35]
     with open(path, "w", encoding="utf8", newline="\n") as f:
         f.write('{"_comment": "%s", "pieces": [\n' % NOTE + ",\n".join(json.dumps(o) for o in old + out) + "\n]}\n")
     print("PLOTS SITE OK: roadside, %d weeds" % len(out))
