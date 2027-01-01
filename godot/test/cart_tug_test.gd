@@ -429,38 +429,42 @@ func _check_not_offered() -> bool:
 
 # ---- what a tug may do ----
 
-# The audit's first pose with a thin wall 0.5 m beside the cart, on either side, and a low fence right across behind
-# me: the cart never ends on the other side. And with nowhere at all to go, nothing moves and the line says so.
+# The cart askew on a pallet, wedged, with a thin wall 0.5 m beside it (either side), one behind me and one just past its
+# nose, across the way the tug takes with no wall: after the tug neither of us is on the other side. And with nowhere at all to go, nothing moves and the line says so.
 func _check_tug() -> bool:
-	var c: Array = _cases()[0]
+	var pallet := _pallets(Vector2(1.2, 0.8), 0.13)
+	var at := Vector3(-0.19, 0.13, -0.16)   # the audit's: 13 cm, -30 deg
+	var yaw := deg_to_rad(-30.0)
+	var beside := 0.42 * cos(yaw) + 0.7 * absf(sin(yaw)) + 0.5
+	# [x, z of the wall, its size, its axis (0 = x, 2 = z), which side of it is "over there"]
+	var walls: Array = [
+		[at.x - beside, at.z, Vector3(0.03, 2.0, 6.0), 0, -1.0],
+		[at.x + beside, at.z, Vector3(0.03, 2.0, 6.0), 0, 1.0],
+		[at.x, at.z + 2.0, Vector3(6.0, 2.0, 0.03), 2, 1.0],
+		[at.x, at.z - 1.0, Vector3(6.0, 2.0, 0.03), 2, -1.0],   # right where it goes with no wall
+	]
 	var results: Array = []
-	for side: float in [-1.0, 1.0]:
-		var wall_x := side * (0.42 + 0.5)
-		var boxes: Array = (c[1] as Array).duplicate()
-		boxes.append([wall_x, 0.0, Vector3(0.03, 2.0, 8.0)])
-		_fresh(boxes)
+	for w: Array in walls:
+		_fresh(pallet + [[w[0], w[1], w[2]]])
 		await _ticks(1)
-		if not await _take(Vector3(0, _floor_y(Vector3.ZERO), 0), 0.0):
+		if not await _take(at, yaw):
 			_fail("4. thin wall: could not take the handle")
 			return false
 		_cart.add_item("medal")
-		for press: Array in c[5]:
-			for k: int in press[0]:
-				_key(k as Key, true)
-			await _ticks(press[1])
-			_keys_up()
-		await _ticks(12)
+		var where := "wall at (%.2f, %.2f)" % [w[0], w[1]]
 		if await _can_leave():
-			results.append("not wedged with the wall at x %.2f" % wall_x)
-			continue
+			_fail("4. %s: the cart is not wedged, nothing is shown by it" % where)
+			return false
 		var why := await _tug_frees()
 		if why != "" and why != "no place":
-			_fail("4. thin wall at x %.2f: %s" % [wall_x, why])
+			_fail("4. %s: %s" % [where, why])
 			return false
-		if (_cart.global_position.x - wall_x) * side >= 0.0 or (_player.global_position.x - wall_x) * side >= 0.0:
-			_fail("4. thin wall at x %.2f: crossed it: cart x %.2f, me x %.2f" % [wall_x, _cart.global_position.x, _player.global_position.x])
+		var line: float = w[0] if w[3] == 0 else w[1]
+		var over: float = w[4]
+		if (_cart.global_position[w[3]] - line) * over >= 0.0 or (_player.global_position[w[3]] - line) * over >= 0.0:
+			_fail("4. %s: crossed it: cart %s, me %s" % [where, _cart.global_position, _player.global_position])
 			return false
-		results.append("wall at x %.2f: %s" % [wall_x, "tugged free on this side" if why == "" else why])
+		results.append("%s: %s" % [where, "tugged to (%.2f, %.2f)" % [_cart.global_position.x, _cart.global_position.z] if why == "" else why])
 	# Shut in: a pen hardly longer than the cart and me. Nothing to drive 1 m in, so nowhere to be put.
 	_fresh([[-0.6, 0.0, Vector3(0.1, 2.0, 4.0)], [0.6, 0.0, Vector3(0.1, 2.0, 4.0)], [0.0, -1.0, Vector3(1.3, 2.0, 0.1)], [0.0, 1.75, Vector3(1.3, 2.0, 0.1)]])
 	if not await _take(Vector3.ZERO, 0.0):
