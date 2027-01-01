@@ -211,6 +211,7 @@ res://test/step_surface_test.gd --fixed-fps 60 | STEP SURFACE OK | all
 res://test/dog_test.gd --fixed-fps 60 | DOG OK | all | lock=net
 res://test/dog_loose_test.gd --fixed-fps 60 | DOG LOOSE OK | all
 res://test/dog_bite_test.gd --fixed-fps 60 | DOG BITE OK | all
+res://test/dog_step_test.gd --fixed-fps 60 | DOG STEP OK | all
 res://test/bum_figure_test.gd | BUM FIGURE OK | script
 res://test/bum_coat_test.gd | BUM COAT OK | all
 res://test/bum_kit_test.gd | BUM KIT OK | all
