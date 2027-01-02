@@ -14,7 +14,8 @@ static func look(id: String) -> Dictionary:
 
 # side: +1 when the outside lies towards larger coordinates. c = the outer face of the wall, h = the hole [a0, a1, y0, y1]. baked: see look().
 static func leaves(z: Depot6Zone, axis: String, side: float, c: float, h: Array, o: Dictionary, colour: String, baked := {}) -> void:
-	var pieces: Array = (baked.get("leaves", {}) as Dictionary).get("%d" % roundi(o["at"]), [])
+	var named: Dictionary = baked.get("leaves", {})   # by the opening's own name, where several stand one above another, or by its place
+	var pieces: Array = named.get(o.get("id", ""), named.get("%d" % roundi(o["at"]), []))
 	var mid: float = (h[0] + h[1]) / 2.0
 	var y0: float = h[2] + 0.02
 	var y1: float = h[3] - 0.02

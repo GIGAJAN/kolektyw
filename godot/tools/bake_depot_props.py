@@ -37,6 +37,7 @@ import depot_foundry_windows                                      # noqa: E402
 import depot_works_shapes                                         # noqa: E402
 import depot_works_roofs_shapes                                   # noqa: E402
 import depot_works_gates_shapes                                   # noqa: E402
+import depot_magazyn_yard_shapes                                  # noqa: E402
 import depot_stops_shapes                                         # noqa: E402
 import depot_machines_shapes                                      # noqa: E402
 import depot_heat_shapes                                          # noqa: E402
@@ -70,7 +71,7 @@ SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1), "canteen": (depot_canteen_s
         "pond": (depot_pond_shapes.pond, 1024, 1.0),
         "machines": (depot_machines_shapes.machines, 1024, 1.0),
         "coal_heap": (depot_coal_shapes.coal_heap, 1024, 1.0), "hall_crane": (depot_crane_shapes.hall_crane, 1024, 1.0),
-        "works_gates": (depot_works_gates_shapes.gates, 1024, 1.0),
+        "works_gates": (depot_works_gates_shapes.gates, 1024, 1.0), "magazyn_yard": (depot_magazyn_yard_shapes.yard, 1024, 1.0),
         "roofs_chimney": (depot_works_roofs_shapes.chimney, 2048, 1.0), "roofs_kotlarnia": (depot_works_roofs_shapes.kotlarnia, 1024, 1.0),
         "roofs_elektrownia": (depot_works_roofs_shapes.elektrownia, 1024, 1.0), "roofs_nastElek": (depot_works_roofs_shapes.nastElek, 1024, 1.0),
         "roofs_halaWoz": (depot_works_roofs_shapes.halaWoz, 2048, 1.0)}
