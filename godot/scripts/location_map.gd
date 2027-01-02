@@ -210,7 +210,7 @@ func _on_left_behind(text: String) -> void:
 		places.show_note(text, 4.0)
 
 func _rewrite() -> void:
-	if not _open or not _view.is_open():
+	if not _open or not is_inside_tree() or not _view.is_open():  # quitting in a room: it closes after the map has left the tree
 		return
 	_refresh_marks()  # another vehicle reaches other places
 	_show(_selected)
