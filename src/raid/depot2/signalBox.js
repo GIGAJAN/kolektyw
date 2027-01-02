@@ -18,7 +18,7 @@ const stepZ = (k) => STAIR_TOP_Z - k * G.stairRun; // far edge of step k (k = 0 
 const WIN_N = [[-89.2, -88.2], [-85.6, -84.6]], WIN_W = [[-13.0, -12.2], [-11.2, -10.2]];  // small windows (racks stand on the other walls)
 const STEPS = G.stairSteps;               // the last step is the landing, flush with the upper floor
 const RISE = FLOOR / STEPS;               // 0.29 m. With stairRun it was measured: steeper than 0.85 in all (it was 0.32 up, 0.31 deep) the player's wide body stalls going up and drops at the foot going down (#1310)
-const HOLE_X = SX[1] + G.stairGap;        // the hole in the upper floor is wider than the steps, or your head hits its edge when you climb on the open side (#1310)
+const HOLE_X = SX[1] + G.stairGap;        // the hole in the upper floor is wider than the steps by more than half your width (0.35 m), or your head hits its edge when you climb along the open side (#1310)
 
 // A glazed wall: panes between thin mullions, some panes missing. axis 'x': runs along x.
 function glazed(zone, axis, a0, a1, b0, b1, missing = []) {

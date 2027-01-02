@@ -286,7 +286,7 @@
       "roof": 5.6,
       "stairSteps": 11,
       "stairRun": 0.342,
-      "stairGap": 0.3
+      "stairGap": 0.4
     },
     "ditch": {
       "z": -6,

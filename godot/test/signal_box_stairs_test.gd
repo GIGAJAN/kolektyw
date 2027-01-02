@@ -96,8 +96,8 @@ func _signal_box() -> void:
 		var gait := "sprint" if sprint else "walk"
 		for deg: float in [0.0, 15.0, 30.0, 45.0, 50.0]:
 			var starts := []
-			for k in STARTS:  # on the right the head passes the edge of the upper floor: the opening there is 30 cm wider than the steps
-				starts.append([mid + Vector3(-2.24 + 0.085 * k, 0.01, 2.02 + 0.013 * k), deg_to_rad(deg)])
+			for k in STARTS:  # on the right the head passes the edge of the upper floor: the opening there is 40 cm wider than the steps, more than half a body
+				starts.append([mid + Vector3(-2.24 + 0.105 * k, 0.01, 2.02 + 0.013 * k), deg_to_rad(deg)])
 			var up := 0
 			var cam := 0.0
 			var turns := 0
@@ -121,7 +121,7 @@ func _signal_box() -> void:
 		_check(worst <= MAX_TURNS_STEEP, "%s, 60-70 degrees: the camera trembles, %d turns" % [gait, worst])
 		var tops := []
 		for k in STARTS:
-			tops.append([mid + Vector3(-2.24 + 0.085 * k, TOP + 0.01, -2.1 - 0.015 * k), PI])
+			tops.append([mid + Vector3(-2.24 + 0.105 * k, TOP + 0.01, -2.1 - 0.015 * k), PI])
 		var down := 0
 		var drop := 0.0
 		for r: Array in await _walk(tops, sprint, UP_TICKS):
@@ -135,7 +135,7 @@ func _signal_box() -> void:
 	var halts := []
 	for deg: float in [0.0, 15.0, 30.0, 45.0, 50.0]:
 		for k in STARTS:
-			halts.append([mid + Vector3(-2.24 + 0.085 * k, 0.01, 2.0 + 0.017 * k), deg_to_rad(deg)])
+			halts.append([mid + Vector3(-2.24 + 0.105 * k, 0.01, 2.0 + 0.017 * k), deg_to_rad(deg)])
 	var sink := await _stop_and_go(halts, 11)
 	print("signal box, walk, stopping 11 times on the way up: the camera sank at most %.1f cm after a stop" % (sink * 100))
 	_check(sink <= SINK, "stopping on the stairs: the camera sank %.1f cm" % (sink * 100))
