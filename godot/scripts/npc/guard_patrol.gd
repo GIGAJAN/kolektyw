@@ -33,6 +33,7 @@ const CLIMB_FOR := 1.5    # s: so long he feels for steps after something held h
 const SLOWED := 0.6       # s without getting on (_watch_stuck) that count as held
 const OFF_WAY := 0.3     # m beside the walkable mesh that count as off it
 const CRAWL := 0.35      # he got less far than this share of what he wanted: something holds him
+const ANEW_EVERY := 1.0  # s: not more often than this he looks for his way again (_way_anew)
 const LEDGE := 0.8        # m: something this high in his way he hops onto, when the mesh leads up there (the platform)
 const EDGE_STEP := 0.005  # m: how far it moves him off it
 
@@ -53,6 +54,7 @@ var agent: NavigationAgent3D
 var _stairs := StairsScript.new(GameData.load_data("player")["PLAYER"])
 var _climb_left := 0.0
 var _put_from := Vector3.INF   # where _put_back last took him from
+var _anew_left := 0.0
 var _corner := 0   # which corner of the path he walks to, see _next_corner()
 var stuck_count := 0          # how many times he gave up a point (the test and the debug print read it)
 var visits := {}              # route index -> how many times he got there
@@ -250,21 +252,31 @@ func step(dt: float) -> void:
 # there for good at full `velocity`. The same when he walks straight at such an edge (#1165): there the engine takes the velocity away.
 func _slide(dt: float) -> void:
 	var was := global_position
+	var wanted := velocity
 	var want := _flat(velocity)
 	# Kerbs and steps as the player takes them (#1165): the mesh leads over 0.3 m, a capsule alone climbs hardly any of it. The search for
 	# steps costs as much as the rest of his walk, so only where his way goes up and for a while after something has held him.
 	_climb_left = maxf(0.0, _climb_left - dt)
 	if _stuck_t > SLOWED or _way_goes_up():
 		_climb_left = CLIMB_FOR
+	var stood := is_on_floor() or _stairs.active
 	var stepped := false
 	if (_climb_left > 0.0 or _stairs.active) and (is_on_floor() or _stairs.active) and velocity.y <= 0.01:
 		stepped = _stairs.walk(self, dt)
+		# On a steep ramp a ledge beside him too narrow to stand on keeps the feet at one height (#1302): he then walks into the ramp as into a
+		# wall and stood there for good (the heat node's door, the head of the cellar stairs, #1317). No way on like that: the same step on foot.
+		if stepped and want.length() >= 0.05 and _flat(global_position - was).length() <= want.length() * dt * CRAWL:
+			_stairs.stop()
+			global_position = was
+			velocity = wanted
+			stepped = false
 	if not stepped:
 		move_and_slide()
 	if want.length() < 0.05 or _flat(global_position - was).length() > want.length() * dt * CRAWL:
 		return
 	_climb_left = CLIMB_FOR
-	if _hop_up(want.normalized()):
+	# A hop that did not get him off the ground is held by such an edge too: then off the edge, not the same hop again for good (#1317).
+	if stood and wanted.y <= 0.0 and _hop_up(want.normalized()):
 		return
 	# Ask what is beside him and step a few millimetres off it. With spheres: a capsule (or cylinder) is blind to the edge here.
 	var ball := SphereShape3D.new()
@@ -288,7 +300,7 @@ func _slide(dt: float) -> void:
 # Held by a ledge that the way leads onto: up he goes, as at a link (_on_link). The link does not cover a man who was sent off anew
 # right at the platform edge: he has it behind him already (#1165).
 func _hop_up(dir: Vector3) -> bool:
-	if not is_on_floor() or not _way_goes_up() or test_move(global_transform, Vector3.UP * LEDGE):
+	if not _way_goes_up() or test_move(global_transform, Vector3.UP * LEDGE):
 		return false
 	if test_move(global_transform.translated(Vector3.UP * LEDGE), dir * RADIUS):
 		return false   # a wall
@@ -317,9 +329,18 @@ func _next_corner(pos: Vector3) -> Vector3:
 	if path.is_empty():
 		return next
 	_corner = clampi(maxi(_corner, agent.get_current_navigation_path_index()), 0, path.size() - 1)
+	if path[_corner].y - pos.y >= UNDER and _flat(path[_corner] - pos).length() < agent.path_desired_distance:
+		_way_anew()   # he fell off the side of a flight and stands under it: to and fro there for good (#1317)
 	while _corner < path.size() - 1 and absf(path[_corner].y - pos.y) < UNDER and _flat(path[_corner] - pos).length() < agent.path_desired_distance:
 		_corner += 1
 	return path[_corner]
+
+# The way to where he is going, looked for again from where he stands now: he may have slipped off the old one.
+func _way_anew() -> void:
+	if _anew_left > 0.0:
+		return
+	_anew_left = ANEW_EVERY
+	agent.target_position = _target
 
 func _step_walk(dt: float) -> void:
 	var pos := global_position
@@ -404,6 +425,9 @@ func _play_move() -> void:
 # No progress for stuckSeconds: skip this point (debug builds say so).
 func _watch_stuck(dt: float) -> void:
 	_stuck_t += dt
+	_anew_left = maxf(0.0, _anew_left - dt)
+	if _stuck_t > SLOWED:
+		_way_anew()
 	if _flat(global_position - _stuck_ref).length() >= float(tuning.get("stuckDistance", 0.3)):
 		_stuck_ref = global_position
 		_stuck_t = 0.0
