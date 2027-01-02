@@ -56,7 +56,7 @@ func _run() -> void:
 	var info := NetRaid.place_info("plots")
 	_check(not info.is_empty() and not NetRaid.is_raid_place("plots"), "no plots on the map, or marked as a raid")
 	_check(not NightGate.has_rule("plots"), "the plots have opening hours")
-	_check(TravelScript.minutes_for(info) == 15, "the trip takes %d min" % TravelScript.minutes_for(info))
+	_check(TravelScript.minutes_for(info, _gs) == 15, "the trip takes %d min" % TravelScript.minutes_for(info, _gs))
 	_gs.state["bag"] = ["extension_cord", "extension_cord"]
 	var picked := JSON.stringify(_gs.state["picked"])
 	for hour: int in [13, 23]:

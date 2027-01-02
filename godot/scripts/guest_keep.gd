@@ -1,6 +1,6 @@
 # What is truly a guest's own while he plays in somebody's room, and how it reaches his own save file (#1038).
 # Pure functions; net_state.gd decides when. Nothing of the host's cellar ever goes into that file: it is written from
-# the guest's state as it was before he joined, with only these keys taken from the game he is in now.
+# the guest's state as it was before he joined, with only these keys (and his raid mark) taken from the game he is in.
 extends RefCounted
 
 const PlacesScript := preload("res://scripts/places.gd")  # home_id
@@ -16,8 +16,8 @@ static func of(state: Dictionary) -> Dictionary:
 		out[k] = v.duplicate(true)
 	return out
 
-# Away on a raid only what has LEFT the bag follows (so nothing can be in two places); what he picked up there is not
-# his until he is home.
+# What he brought: away on a raid only what has LEFT the bag follows; what he picked up there is added once he is
+# home. The #1070 rule goes back to this.
 static func away(kept: Dictionary, state: Dictionary) -> Dictionary:
 	var out := kept.duplicate(true)
 	var have: Array = (state.get("bag", []) as Array).duplicate()
@@ -30,11 +30,19 @@ static func away(kept: Dictionary, state: Dictionary) -> Dictionary:
 	out["bag"] = still
 	return out
 
+# The bag and the raid mark he is left with if his game ends now (#1266): the one place that says it, for closing,
+# leaving, a crash and a dead line. `host_gone`: not his doing, so no mark and the #1070 rule (a guard had him = only
+# what he brought). Otherwise all he carries, and the mark, to be paid by settle_quit (raid_run.gd).
+static func left_with(kept: Dictionary, state: Dictionary, host_gone: bool, caught: bool) -> Dictionary:
+	var bag: Array = kept["bag"] if host_gone and caught else state.get("bag", [])
+	return {"bag": bag.duplicate(), "raidOn": "" if host_gone else String(state.get("raidOn", ""))}
+
 # His own state as it was before the room, with what is his from the game now.
-static func file_of(before_room: Dictionary, kept: Dictionary) -> Dictionary:
+static func file_of(before_room: Dictionary, held: Dictionary) -> Dictionary:
 	var out := before_room.duplicate(true)
 	for k: String in OWN:
-		out[k] = kept[k].duplicate(true)
+		out[k] = held[k].duplicate(true)
+	out["raidOn"] = held["raidOn"]
 	out["place"] = PlacesScript.home_id
 	return out
 

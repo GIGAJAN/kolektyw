@@ -19,6 +19,9 @@ const SIDE_ANGLES := [45.0, -45.0, 90.0, -90.0, 135.0, -135.0]  # beside the wal
 const EDGE_JUMP := 0.03      # a rise this big within a few millimetres is a step edge (a ramp is not)
 const CLEARANCE := 0.005     # the feet ride this much above what the edges ask, so the capsule does not scrape them
 const FREE_LIFT := 0.02      # m: how far unstick() raises the body off the floor to feel what really blocks it
+const SUNK := 0.003          # m: feet deeper than this in the floor are put back on it (less is ordinary contact)
+const FIT_MARGIN := 0.03    # m: _fits() asks with a body this much slimmer, so a wall the player already touches does not count
+const MIN_TREAD := 0.15      # m: a tread with the next riser closer than this is no stair, only a ledge under a low wall
 const LIFT_FROM := 0.008     # less lift than this is plain ground: ordinary physics
 const DEFAULT_SLOPE := 0.65  # of the line over a single edge (kerb, first and last step)
 const MIN_SLOPE := 0.45
@@ -35,6 +38,8 @@ var _climb_speed: float      # fastest the feet go up or down on steps, m/s (it 
 var _slope := DEFAULT_SLOPE
 var _dir := Vector3.FORWARD  # the last walking direction: the probe line while standing
 var _near: PhysicsShapeQueryParameters3D  # "is anything standing around the feet?", asked before the rays
+var _torso: PhysicsShapeQueryParameters3D  # the body above the height of one more step, for _fits()
+var _toes: PhysicsShapeQueryParameters3D  # room for the foot below that height, for _fits()
 
 func _init(cfg: Dictionary) -> void:
 	_step_height = float(cfg["stepHeight"])
@@ -47,6 +52,17 @@ func _init(cfg: Dictionary) -> void:
 	_near = PhysicsShapeQueryParameters3D.new()
 	_near.shape = around
 	_near.collision_mask = WORLD_MASK
+	_torso = _cylinder(_radius - FIT_MARGIN, 0.5)
+	_toes = _cylinder(MIN_TREAD, _step_height - EDGE_JUMP)
+
+func _cylinder(radius: float, height: float) -> PhysicsShapeQueryParameters3D:
+	var shape := CylinderShape3D.new()
+	shape.radius = radius
+	shape.height = height
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape
+	q.collision_mask = WORLD_MASK
+	return q
 
 # Jumping, falling, climbing or a teleport: forget the stairs under the feet.
 func stop() -> void:
@@ -101,31 +117,39 @@ func _feet_height(space: PhysicsDirectSpaceState3D, body: CharacterBody3D, at: V
 	if space.intersect_shape(_near, 1).is_empty():
 		return NAN
 	var feet := ground
+	var hold := ground  # by ledges too narrow to stand on: they keep the feet from sinking past them, but never lift them (#1302)
 	var slope := 0.0
 	var lines: Array = []
 	for d: Vector3 in [_dir, -_dir]:  # along the walking line: find the edges and how steep the flight is
 		var edges := _edges(space, skip, at, d, ground, REACH)
 		if edges.size() > 1:
 			var run: float = edges[1].x - edges[0].x
-			if run > PROBE * 0.5 and slope == 0.0:
+			if run > PROBE * 0.5 and slope == 0.0 and edges[0].z + edges[1].z == 0.0:
 				slope = clampf((edges[1].y - edges[0].y) / run, MIN_SLOPE, MAX_SLOPE)
 		lines.append(edges)
 	if slope > 0.0:
 		_slope = slope
 	var touch := _radius * _slope / sqrt(1.0 + _slope * _slope)  # where the round bottom is as steep as the line
-	for edges: Array[Vector2] in lines:
+	for edges: Array[Vector3] in lines:
 		for e in edges:
-			feet = maxf(feet, _held(e, touch))
+			if e.z > 0.0:
+				hold = maxf(hold, _held(e, touch))
+			else:
+				feet = maxf(feet, _held(e, touch))
 	for a: float in SIDE_ANGLES:
 		# Walking into a step at a slant: its slant rays draw the line too. Walking past something: only the round bottom.
 		var toward: bool = (absf(a) < 90.0 and not (lines[0] as Array).is_empty()) or (absf(a) > 90.0 and not (lines[1] as Array).is_empty())
 		for e in _edges(space, skip, at, _dir.rotated(Vector3.UP, deg_to_rad(a)), ground, REACH if toward else _radius):
-			feet = maxf(feet, _held(e, touch) if toward else e.y - _round(e.x) + CLEARANCE)
-	feet = minf(feet, ground + _step_height)
+			var h := _held(e, touch) if toward else e.y - _round(e.x) + CLEARANCE
+			if e.z > 0.0:
+				hold = maxf(hold, h)
+			else:
+				feet = maxf(feet, h)
+	feet = minf(maxf(feet, minf(hold, body.global_position.y)), ground + _step_height)
 	return feet if feet - ground > LIFT_FROM else NAN
 
-# The height an edge (distance, height) holds the feet at: round bottom up to `touch`, the straight line further out.
-func _held(e: Vector2, touch: float) -> float:
+# The height an edge (distance, height, narrow) holds the feet at: round bottom up to `touch`, the straight line further out.
+func _held(e: Vector3, touch: float) -> float:
 	return e.y - _round(minf(e.x, touch)) - _slope * maxf(0.0, e.x - touch) + CLEARANCE
 
 # How far below an edge `d` metres away the capsule's round bottom rests on it.
@@ -142,16 +166,18 @@ func _ground(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3, re
 		return NAN
 	return (r["position"] as Vector3).y
 
-# The step edges going up along `dir` from `at`: Vector2(distance, height of the tread behind the edge).
-func _edges(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3, dir: Vector3, ground: float, reach: float) -> Array[Vector2]:
-	var out: Array[Vector2] = []
+# The step edges going up along `dir` from `at`: Vector3(distance, height of the tread behind the edge, 1 = too narrow to stand on).
+func _edges(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3, dir: Vector3, ground: float, reach: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
 	var h := ground
+	var stand := ground  # the last height there is room to stand at: the next step is taken from there, not from a narrow ledge
 	var from := 0.0
 	while from < reach - 0.001:
 		var to := minf(from + PROBE, reach)
 		var top := _ground(space, skip, at + dir * to, h)
 		if is_nan(top):
 			break
+		var narrow := h > stand + EDGE_JUMP and top > h - EDGE_JUMP  # still on a narrow ledge
 		if top - h > EDGE_JUMP:
 			var lo := from
 			var hi := to
@@ -169,10 +195,45 @@ func _edges(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3, dir
 					lo = mid
 					low = y
 			if high - low > EDGE_JUMP:
-				out.append(Vector2(hi, high))
+				if high - stand > _step_height + 0.02:  # the same slack as in _ground()
+					break  # a wall, though the ledge in front of it is less than a step lower
+				var tread := at + dir * (hi + 0.01)
+				narrow = not _fits(space, skip, Vector3(tread.x, high, tread.z))
+				out.append(Vector3(hi, high, 1.0 if narrow else 0.0))
+		if not narrow:
+			stand = top
 		h = top
 		from = to
 	return out
+
+# Is the top at `on` a step: could the player stand there? A foundation sticking out 10 cm under a wall is not: taken for a step it
+# lifted the player for a moment and dropped them again (#1302). A wall pushes the body away: standing on a stair beside a side wall
+# it is still over the tread, on a narrow ledge it is pushed off it. What is no higher than one more step may be the next tread, so it
+# only has to leave room for the foot (a 0.6 m wall behind a 0.12 m ledge is no flight of stairs).
+func _fits(space: PhysicsDirectSpaceState3D, skip: Array[RID], on: Vector3) -> bool:
+	return _room(space, skip, on, _toes, EDGE_JUMP + 0.01) and _room(space, skip, on, _torso, _step_height + 0.02)
+
+# Is there room over the tread at `on` for the cylinder `q`, its bottom `from` above the tread?
+func _room(space: PhysicsDirectSpaceState3D, skip: Array[RID], on: Vector3, q: PhysicsShapeQueryParameters3D, from: float) -> bool:
+	var shape := q.shape as CylinderShape3D
+	var up := from + shape.height * 0.5
+	q.exclude = skip
+	var at := on
+	for i in 3:  # a corner has two walls: out of one, then out of the other
+		q.transform.origin = at + Vector3.UP * up
+		var hit := space.get_rest_info(q)
+		if hit.is_empty():
+			return true
+		var away := at - (hit["point"] as Vector3)
+		away.y = 0.0
+		var d := away.length()
+		if d < 0.001:
+			return false
+		at += away / d * (shape.radius - d + 0.005)
+		var ground := _ground(space, skip, at, on.y)
+		if is_nan(ground) or ground < on.y - EDGE_JUMP:
+			return false
+	return false
 
 func is_flat_floor(body: CharacterBody3D) -> bool:
 	return body.is_on_floor() and body.get_floor_normal().y >= FLAT_FLOOR
@@ -207,6 +268,8 @@ func step_up(body: CharacterBody3D, motion: Vector3) -> float:
 			continue
 		var rise: float = (r["position"] as Vector3).y - feet
 		if rise < MIN_RISE or rise > _step_height:
+			continue
+		if not _fits(space, [body.get_rid()], r["position"]):
 			continue
 		# Room to go up, and the wall must not go on above the step (a tall wall behind a low step stays a wall).
 		if body.test_move(xf, Vector3.UP * rise):
@@ -245,6 +308,23 @@ func unstick(body: CharacterBody3D, from: Vector3, motion: Vector3) -> void:
 		motion.y = maxf(motion.y, 0.0)  # a ramp may lift us, nothing pushes us into the floor
 	body.move_and_collide(Vector3.DOWN * FREE_LIFT)
 	body.apply_floor_snap()
+	out_of_floor(body, from.y)
+
+# Godot's floor snap (inside move_and_slide and apply_floor_snap) can miss the floor while the capsule is pressed a little into
+# a wall: for one tick the feet end up to 0.2 m under the floor, and the camera blinks (#1248). Solid ground in the middle of
+# the body, above the feet, is always that: put the feet back on it.
+func out_of_floor(body: CharacterBody3D, y_before: float) -> void:
+	if not body.is_on_floor():
+		return  # in the air nothing snaps
+	var pos := body.global_position
+	var q := PhysicsRayQueryParameters3D.create(
+		Vector3(pos.x, maxf(pos.y, y_before) + _radius, pos.z), pos, WORLD_MASK, [body.get_rid()])
+	var r := body.get_world_3d().direct_space_state.intersect_ray(q)
+	if r.is_empty() or (r["normal"] as Vector3).y < _min_tread_y:
+		return
+	var ground: float = (r["position"] as Vector3).y
+	if ground - pos.y > SUNK:
+		body.global_position.y = ground
 
 # After move_and_slide, when we were walking on flat ground and are now in the air: the capsule's round bottom slides off
 # a step edge and would fall (and Godot's floor snap fails on that edge's steep normal). If flat ground lies within one
@@ -262,6 +342,7 @@ func snap_down(body: CharacterBody3D, y_before: float) -> bool:
 	body.global_position.y = ground + 0.002
 	body.velocity.y = 0.0
 	body.apply_floor_snap()  # settle the last millimetres so is_on_floor() is true again
+	out_of_floor(body, ground)
 	cam_offset = clampf(cam_offset - (body.global_position.y - y_before), -CAM_MAX, CAM_MAX)
 	return true
 
