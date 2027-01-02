@@ -204,8 +204,8 @@ func _check() -> String:
 	var hands := model.get_node_or_null("BikeHands") as Node3D
 	var bar := model.get_node_or_null("Look/Front") as Node3D
 	print("bike meshes: %d parked, %d ridden" % [parked, bike_meshes.call()])
-	if parked != 1 or bike_meshes.call() != 5 or bar == null:
-		return "the bike nobody has ridden must be 1 mesh and the ridden one 5 (body, turning front, two wheels, cranks)"
+	if parked != 1 or bike_meshes.call() != 7 or bar == null:
+		return "the bike nobody has ridden must be 1 mesh and the ridden one 7 (body, turning front, two wheels, cranks, two pedals)"
 	if walking.visible:
 		return "in the saddle the walking arms (and the torch in them) still show"
 	if hands == null or hands.get_node_or_null("Front/Fists") == null or hands.get_node_or_null("Sleeves") == null or hands.get_node_or_null("Front/BarTorch") == null:
@@ -316,8 +316,8 @@ func _check() -> String:
 	if not left.is_empty():
 		return "the riding hands are still there after getting off"
 	var stood := (_bike.get("look") as Node3D).get_node("Look/Front") as Node3D
-	if bike_meshes.call() != 5 or not stood.transform.is_equal_approx(Bike.front_turn(Bike.TURN)):
-		return "parked again, the bike keeps its 5 parts (wheels as they stopped) with the front turned as on the kickstand"
+	if bike_meshes.call() != 7 or not stood.transform.is_equal_approx(Bike.front_turn(Bike.TURN)):
+		return "parked again, the bike keeps its 7 parts (wheels and pedals as they stopped) with the front turned as on the kickstand"
 	if not walking.visible:
 		return "the walking arms did not come back"
 	if light.get_parent() != cam or back > AIM_DEG or light.global_position.distance_to(cam.global_position) > 0.6:

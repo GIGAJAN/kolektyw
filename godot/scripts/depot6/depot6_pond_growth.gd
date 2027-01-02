@@ -11,8 +11,7 @@ static var _mat: ShaderMaterial
 
 static func material() -> ShaderMaterial:
 	if _mat == null:
-		_mat = Depot6Trees.material().duplicate()
-		_mat.set_shader_parameter("cards", load("res://materials/depot6_props/pond_reeds.png"))
+		_mat = Depot6Trees.twin(load("res://materials/depot6_props/pond_reeds.png"))
 	return _mat
 
 # Metres nothing may grow within, as a question: how far q is from the jetty, the things in the water, trodden spots and paths.

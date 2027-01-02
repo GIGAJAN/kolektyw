@@ -20,6 +20,7 @@ const CRANK := 0.15                          # from the bottom bracket to the pe
 const CRANK_DEG := -35.0                     # where the right one points when the cranks have not turned (as built)
 const PEDAL_Z := 0.135
 const ANKLE := Vector3(-0.05, 0.125, 0.025)  # from the middle of a pedal to the ankle: the ball of the foot on it, the boot clear of the crank
+const TREAD := 0.074                         # how far ahead of the ankle the sole lies on the pedal
 const SHOULDER := Vector3(0.29, 1.37, 0.0)   # in the figure's trunk, the left one
 const UPPER_ARM := 0.30
 const FOREARM := 0.36                        # from the elbow to the middle of the fist
@@ -65,33 +66,29 @@ func build(look: Dictionary, trunk: Node3D) -> Node3D:
 	return torso
 
 # A piece of cloth round the y axis: from angle a0 to a1 (degrees, 0 = front, 90 = the left), `rows` = [y, radius x, radius z],
-# from the hem up; the hem is torn by the seed.
-func _cloth(a0: float, a1: float, cols: int, rows: Array, torn: float, col: Color, rng: RandomNumberGenerator) -> MeshInstance3D:
+# from the hem up; the hem is torn by the seed. wave = how far (a share of the radius) its loose lower rows swing in and out.
+func _cloth(a0: float, a1: float, cols: int, rows: Array, torn: float, col: Color, rng: RandomNumberGenerator, wave := 0.0) -> MeshInstance3D:
 	var tears := range(cols + 1).map(func(_i: int) -> float: return rng.randf_range(0.0, torn))
 	return G.sheet(cols, range(rows.size()), func(u: float, i: int) -> Vector3:
 		var a := deg_to_rad(lerpf(a0, a1, u))
 		var row: Array = rows[i]
-		return Vector3(sin(a) * float(row[1]), float(row[0]) + (float(tears[roundi(u * cols)]) if i == 0 else 0.0), cos(a) * float(row[2])), col, true)
+		var out := 1.0 + wave * sin(u * 8.5 + a0) * maxf(0.0, 1.0 - i * 0.45)
+		return Vector3(sin(a) * float(row[1]) * out, float(row[0]) + (float(tears[roundi(u * cols)]) if i == 0 else 0.0), cos(a) * float(row[2]) * out), col, true)
 
 func _leg(coat: Color, side: float, rng: RandomNumberGenerator, patch: Dictionary) -> Array:
-	var cloth := Palette.BUM_TROUSERS
 	var thigh := Node3D.new()
-	thigh.add_child(Kit.leg(G.at(G.cyl(THIGH_R * 1.04, THIGH_R * 0.95, THIGH, cloth, 8), 0.0, -THIGH / 2.0, 0.0), -side, 0.0, LEG_CLOTH))
+	thigh.add_child(Kit.thigh(THIGH, THIGH_R, -side, 10, LEG_CLOTH))   # its round upper end is the buttock on the saddle
 	# The front of the coat, split: each half lies on its thigh.
 	thigh.add_child(Coat.dress(_cloth(-80.0, 80.0, 6, [[-0.165, 0.106, 0.102], [-0.08, 0.104, 0.100], [0.05, 0.100, 0.098]], 0.05, coat, rng),
 			Coat.flap(-side * 0.17, 0.0, 0.12, -0.165, -0.08)))
 	thigh.add_child(Coat.dress(_cloth(-76.0, 76.0, 6, [[-0.185, 0.104, 0.100], [-0.125, 0.104, 0.100]], 0.05, coat.darkened(0.30), rng), Coat.lining(0.0, -0.185, -0.125)))   # the lining at the torn edge
 	var shin := Node3D.new()
-	shin.add_child(Kit.leg(G.ball(THIGH_R * 0.98, cloth, 7, 4), -side, THIGH * LEG_CLOTH, LEG_CLOTH))   # the knee
-	shin.add_child(Kit.leg(G.at(G.cyl(THIGH_R * 0.95, 0.060, SHIN, cloth, 8), 0.0, -SHIN / 2.0, 0.0), -side, THIGH * LEG_CLOTH, LEG_CLOTH))
-	shin.add_child(Kit.leg(G.at(G.cyl(0.066, 0.064, 0.07, cloth, 8), 0.0, -SHIN + 0.05, 0.0), -side, THIGH * LEG_CLOTH + 0.01, LEG_CLOTH))   # bunched over the boot
+	shin.add_child(Kit.shin(SHIN, THIGH_R, -side, 8, THIGH * LEG_CLOTH, LEG_CLOTH))
 	if not patch.is_empty():
-		var sewn := G.at(G.box(0.12, 0.13, 0.03, patch["patch_col"]), 0.0, -0.02, THIGH_R * 0.92)
-		sewn.rotation.z = float(patch["patch_tilt"])
-		shin.add_child(Kit.flat(sewn, Kit.KNEE))
+		shin.add_child(Kit.knee_patch(SHIN, THIGH_R, float(patch["patch_tilt"]), patch["patch_col"]))
 	var foot := Node3D.new()
-	foot.add_child(Kit.boot(G.at(G.box(0.126, 0.12, 0.28, Palette.GUARD_BOOTS), 0.0, -0.04, 0.04), -side))
-	foot.add_child(Kit.sole(G.at(G.box(0.130, 0.035, 0.29, Palette.GUARD_STUBBLE), 0.0, -0.095, 0.04), -side))
+	foot.add_child(Kit.boot(Kit.BOOT_SIZE, -side))
+	foot.add_child(Kit.sole(Kit.BOOT_SIZE, -side))
 	return [thigh, shin, foot]
 
 func _arm(look: Dictionary, side: float) -> Array:
@@ -103,14 +100,15 @@ func _arm(look: Dictionary, side: float) -> Array:
 	var fore := Node3D.new()
 	var on_fore := Coat.sleeve(-side, UPPER_ARM, 1.1)
 	fore.add_child(Coat.dress(G.ball(0.080, coat, 7, 4), Coat.sleeve(-side, UPPER_ARM, 1.1, Coat.End.ELBOW)))    # the elbow, its patch on the outside of the bend
-	fore.add_child(Coat.dress(G.at(G.cyl(0.078, 0.066, 0.27, coat, 8), 0.0, -0.135, 0.0), on_fore))
-	fore.add_child(Coat.dress(G.at(G.cyl(0.074, 0.076, 0.05, coat.darkened(0.30), 8), 0.0, -0.265, 0.0), on_fore))   # the frayed cuff, over the wrist
-	fore.add_child(Kit.round_it(G.at(G.cyl(0.034, 0.036, 0.09, look["skin"], 7), 0.0, -0.315, 0.0), Kit.SKIN, Kit.SKIN, 4))   # the wrist, in line with it
+	fore.add_child(Coat.dress(G.at(G.cyl(0.078, 0.058, 0.25, coat, 8), 0.0, -0.125, 0.0), on_fore))
+	var cuff := G.at(G.cyl(0.061, 0.065, 0.04, coat.darkened(0.30), 8), 0.0, -0.243, 0.0)   # frayed, pushed up by the bar: the whole hand is seen
+	cuff.rotation.x = 0.14
+	fore.add_child(Coat.dress(cuff, on_fore))
+	fore.add_child(Kit.round_it(G.at(G.cyl(0.036, 0.034, 0.12, look["skin"], 7), 0.0, -0.300, 0.0), Kit.SKIN, Kit.SKIN, 4))   # the wrist, in line with it
 	var elbows: Dictionary = look["elbows"]
 	if elbows.has(-side):
-		var patch := G.at(G.box(0.09, 0.10, 0.025, elbows[-side][0]), 0.0, -0.02, 0.072)
-		patch.rotation.z = elbows[-side][1]
-		fore.add_child(Coat.dress(patch, Coat.sewn(Coat.PATCH, patch.transform, Vector2(0.09, 0.10))))
+		var on := func(y: float) -> Vector2: return Vector2.ONE * (sqrt(0.0064 - y * y) if y > 0.0 else 0.079 + y * 0.06)   # round the elbow, down the forearm
+		fore.add_child(Coat.dress(Kit.patch(on, 0.62, -0.072, 0.034, elbows[-side][1], elbows[-side][0]), Kit.on_patch(Coat.PATCH, 0.62, -0.072, 0.034, elbows[-side][1])))
 	# The fist, its middle on the middle of the grip: +Z along the grip to the thumb's side, +Y towards the wrist.
 	var skin: Color = look["skin"]
 	var shade: Color = look["shade"]
@@ -128,17 +126,14 @@ func _arm(look: Dictionary, side: float) -> Array:
 func _seat(coat: Color, rng: RandomNumberGenerator) -> void:
 	var seat := Node3D.new()
 	seat.transform = Transform3D(Basis(Vector3.FORWARD, Vector3.UP, Vector3.RIGHT), HIP * Vector3(1, 1, 0))   # its +Z is the bike's +X, as in the figure
-	var hips := G.ball(0.10, Palette.BUM_TROUSERS, 8, 6)
-	hips.scale = Vector3(1.55, 1.0, 1.30)
-	hips.position.y = -0.018
-	seat.add_child(Kit.leg(hips, 1.0, 0.10))
+	seat.add_child(Kit.seat())
 	# The vent is open: two short tails, the back of the saddle seen between them.
 	for q: Array in [[130.0, 168.0], [188.0, 230.0]]:
 		var middle := deg_to_rad((q[0] + q[1]) / 2.0)
-		seat.add_child(Coat.dress(_cloth(q[0], q[1], 4, [[-0.115, 0.218, 0.190], [-0.04, 0.210, 0.177], [0.09, 0.200, 0.150]], 0.05, coat, rng),
-				Coat.flap(0.98 + angle_difference(PI, middle) * 0.25, middle, 0.25, -0.115, -0.04)))
-		seat.add_child(Coat.dress(_cloth(q[0] + 3.0, q[1] - 3.0, 4, [[-0.135, 0.213, 0.185], [-0.08, 0.209, 0.178]], 0.04, coat.darkened(0.30), rng),
-				Coat.lining(middle, -0.135, -0.08)))
+		seat.add_child(Coat.dress(_cloth(q[0], q[1], 5, [[-0.115, 0.226, 0.200], [-0.070, 0.217, 0.186], [-0.01, 0.208, 0.172], [0.09, 0.200, 0.150]], 0.065, coat, rng, 0.10),
+				Coat.flap(0.98 + angle_difference(PI, middle) * 0.25, middle, 0.25, -0.115, -0.070)))
+		seat.add_child(Coat.dress(_cloth(q[0] + 3.0, q[1] - 3.0, 5, [[-0.118, 0.216, 0.190], [-0.06, 0.208, 0.176]], 0.05, coat.darkened(0.30), rng, 0.10),
+				Coat.lining(middle, -0.118, -0.06)))
 	add_child(seat)
 
 # The upper half of the coat: narrow at the hip, wide at the shoulders, a bent back. In the trunk's own space.
@@ -211,7 +206,10 @@ func _pose_arm(side: float, shoulder: Vector3) -> void:
 func _pose_leg(side: float) -> void:
 	var out := Vector3(1.0, 1.0, side)
 	var hip := HIP * out
-	var ankle := pedal(side) + ANKLE * out
+	# The boot stays flat on the level pedal, the toe dips a little while the foot comes up behind: about the ball of the foot, so the heel rises.
+	var a := deg_to_rad(CRANK_DEG) - crank + (0.0 if side > 0.0 else PI)
+	var dip := 0.07 - 0.07 * cos(a)
+	var ankle := pedal(side) + ANKLE * out + Vector3(0.0, TREAD * sin(dip), 0.0)
 	var flat := Vector2(ankle.x - hip.x, ankle.y - hip.y)
 	var bend := two_bones(flat.length(), THIGH, SHIN)
 	var along := flat.normalized()
@@ -223,9 +221,6 @@ func _pose_leg(side: float) -> void:
 	var leg: Array = _legs[side]
 	(leg[0] as Node3D).transform = bone(hip, knee, front)
 	(leg[1] as Node3D).transform = bone(knee, ankle, front)
-	# The boot stays flat on the pedal, the toe dips a little while the foot comes up behind.
-	var a := deg_to_rad(CRANK_DEG) - crank + (0.0 if side > 0.0 else PI)
-	var dip := 0.07 - 0.07 * cos(a)
 	(leg[2] as Node3D).transform = bone(ankle, ankle + Vector3(-sin(dip), -cos(dip), 0.0), Vector3(cos(dip), -sin(dip), 0.0))
 
 # Two bones a and b between two ends `reach` apart: how far along the joint lies, and how far out of the line.

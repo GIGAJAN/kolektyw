@@ -1,8 +1,8 @@
 # Picture of the travel map with the vehicles to choose from (#1210), needs a real window, NOT --headless:
-#   python godot/tools/quiet.py -s res://tools/map_vehicles_shot.gd -- <out.png> [own=lada,uaz] [ride=lada] [place=depot] [minutes=1320] [bag=traction_motor,...] [take=2]
+#   python godot/tools/quiet.py -s res://tools/map_vehicles_shot.gd -- <out.png> [own=lada,uaz] [ride=lada] [place=depot] [minutes=1320] [bag=traction_motor,...] [take=2] [crew=3]
 extends SceneTree
 
-var _opt := {"own": "lada,uaz", "ride": "lada", "place": "depot", "minutes": "1320", "bag": "", "take": "0"}
+var _opt := {"own": "lada,uaz", "ride": "lada", "place": "depot", "minutes": "1320", "bag": "", "take": "0", "crew": "1"}
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -24,6 +24,14 @@ func _run() -> void:
 	var cellar := (load("res://scenes/places/cellar.tscn") as PackedScene).instantiate()
 	root.add_child(cellar)
 	current_scene = cellar
+	if int(_opt["crew"]) > 1:  # a room as the map counts it (#1291): only names on the list, no port and no messages
+		var net := root.get_node("Net")
+		net.get_node("NetView").send_local = false
+		net.online = true
+		net.players = {1: {"name": "Janek", "colour_idx": 0}}
+		for i in range(1, int(_opt["crew"])):
+			net.players[i + 1] = {"name": ["Ola", "Kuba"][i - 1], "colour_idx": i}
+		net.room_changed.emit()
 	for i in 20:
 		await process_frame
 	var board := cellar.get_node("MapBoard")

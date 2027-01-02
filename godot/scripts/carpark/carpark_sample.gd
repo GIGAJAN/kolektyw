@@ -77,13 +77,30 @@ func _far_ground() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
+# [centre, size] of four blocks where the wheels of a car that stands high are, from the ground up to `top` (where the
+# car's own box starts): lying, one crawls between them, not through a tyre (#1243). Numbers: data/carpark/site.json.
+static func wheel_boxes(at: Vector2, ry: float, top: float) -> Array:
+	var w: Dictionary = GameData.load_data("carpark/site")["cars"]["wheels"]
+	var out := []
+	for x: float in [-1.0, 1.0]:
+		for z: float in [-1.0, 1.0]:
+			var off := Basis(Vector3.UP, deg_to_rad(ry)) * Vector3(x * float(w["x"]), 0.0, z * float(w["z"]))
+			out.append([Vector3(at.x + off.x, top * 0.5, at.y + off.z), Vector3(w["size"][0], top, w["size"][1])])
+	return out
+
 func _colliders() -> void:
 	_box("GroundBody", Vector3(0, -0.5, 0), Vector3(160, 1, 160))
 	for car: String in ["saloon_1", "saloon_2", "estate_3"]:
 		var c: Dictionary = _cfg["cars"][car]
 		var s: Array = c["size"]
 		var low := 0.34 if c.has("nose") else 0.0  # the estate stands high: its box starts at the sills, so one can look and later crawl under
-		_box(car.to_pascal_case(), Vector3(c["at"][0], (float(s[1]) + low) * 0.5 + (0.08 if c.has("nose") else 0.0), c["at"][1]), Vector3(s[0], float(s[1]) - low, s[2]), float(c["ry"]))
+		var up := 0.08 if c.has("nose") else 0.0
+		_box(car.to_pascal_case(), Vector3(c["at"][0], (float(s[1]) + low) * 0.5 + up, c["at"][1]), Vector3(s[0], float(s[1]) - low, s[2]), float(c["ry"]))
+		if low > 0.0:
+			var i := 0
+			for w: Array in wheel_boxes(Vector2(c["at"][0], c["at"][1]), float(c["ry"]), low + up):
+				_box("%sWheel%d" % [car.to_pascal_case(), i], w[0], w[1], float(c["ry"]))
+				i += 1
 	var g: Dictionary = _cfg["garages"]
 	var z := float(g["z0"])
 	var deep := float(g["depth"])

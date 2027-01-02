@@ -10,7 +10,9 @@
 # (net_bike_cart_side.png, net_bike_cart_turn.png). With "look" (#1237): the pictures to judge his clothes by: side, rear,
 # a turn, and the man on foot beside the bike from the front, from behind and close. With "night" as well: 23:30, no fill
 # light, only the watcher's own hand torch, as in the game. With "nofill": by day without the fill light. With "close" (#1237): all three friends on foot and in the saddle from
-# 0.8 to 1.5 m, shoulders, heads and collars, each with and without the fill light (close_*.png; add "night" for the torch). Needs a window (not --headless). The person's save is not written.
+# 0.8 to 1.5 m, shoulders, heads and collars, each with and without the fill light (close_*.png; add "night" for the torch).
+# With "shape" (#1237, stage 3): his legs, boots and hip, in the saddle and on foot, each with and without the fill light (<light>_*.png; "night" too). With "polish" (#1237, the rest of stage 3): every picture named in
+# _polish_shots(), by day with the fill light (fill_), without (nofill_), or with "night" by torch (night_); "pick:head,hem" = only those whose name has one of these words in it. Needs a window (not --headless). The person's save is not written.
 extends SceneTree
 
 const NetScript := preload("res://scripts/net.gd")
@@ -155,6 +157,19 @@ func _run() -> void:
 		cranks.set("angle", deg_to_rad(-35.0) + quarter * PI / 2.0)   # 0: the right pedal straight ahead
 		await _frames(2)
 		await _shoot(figure, Vector3(3.3, 1.05, 0.55), folder + "/net_bike_crank_%d.png" % quarter)
+	if args.has("polish"):
+		await _polish_shots(scene, figure, fill, player, ridden, remote, jackets, folder)
+		guest.leave()
+		host.leave()
+		quit(0)
+		return
+	if args.has("shape"):
+		cranks.set("angle", deg_to_rad(-35.0))   # the right pedal straight ahead, whatever the ride has left
+		await _shape_shots(scene, figure, fill, ["torch"] if args.has("night") else ["fill", "nofill"], Palette.from_rgb_int(int(jackets[1]["jacket"])), folder)
+		guest.leave()
+		host.leave()
+		quit(0)
+		return
 	var usual := figure.figure
 	var carrier := BumFigure.create(Palette.from_rgb_int(int(jackets[1]["jacket"])), BAG_SEED)   # the second friend's green
 	figure.add_child(carrier)
@@ -200,6 +215,245 @@ func _foot_shots(scene: Node, rider: Node3D, jacket: Color, folder: String) -> v
 	await _shoot(man, Vector3(-1.6, 1.35, -2.3), folder + "/net_bike_foot_back.png", 0.01)
 	await _shoot(man, Vector3(-0.45, 1.3, 1.35), folder + "/net_bike_foot_close.png", 0.2)
 	man.queue_free()
+
+# His legs, boots and hip (#1237, stage 3): whole from where the other pictures are taken, then close. Right = where his right is.
+func _shape_shots(scene: Node, rider: Node3D, fill: Light3D, lights: Array, jacket: Color, folder: String) -> void:
+	await _frames(420)   # the riding hint has faded by then
+	var ahead := Vector3.FORWARD.rotated(Vector3.UP, rider.rotation.y)
+	var right := ahead.cross(Vector3.UP)
+	var far := func(off: Vector3) -> Vector3: return right * off.x + Vector3.UP * off.y + ahead * off.z
+	var legs: Dictionary = rider.figure.get("_ride").get("_legs")
+	var man := BumFigure.create(jacket, BAG_SEED)
+	scene.add_child(man)
+	man.global_position = rider.global_position + Vector3.LEFT.rotated(Vector3.UP, rider.rotation.y) * 1.2
+	man.rotation.y = rider.rotation.y
+	await _frames(5)
+	man.set_process(false)
+	for lit: String in lights:
+		fill.visible = lit == "fill"
+		var to := "%s/%s_" % [folder, lit]
+		man.visible = false
+		await _shoot(rider, Vector3(-3.3, 1.15, 0.55), to + "side.png")
+		await _shoot(rider, Vector3(1.6, 0.6, -2.3), to + "rear34.png")
+		await _shoot(rider, Vector3(0.25, 0.85, -2.6), to + "back.png", 0.01)
+		await _shoot(rider, Vector3(-0.35, 1.0, 3.3), to + "front.png")
+		var boot: Vector3 = (legs[1.0][2] as Node3D).global_position + Vector3.DOWN * 0.03
+		await _look_from(boot, far.call(Vector3(0.8, 0.12, 0.0)), to + "pedal_side.png")
+		await _look_from(boot, far.call(Vector3(0.6, 0.35, 0.55)), to + "pedal_three.png")
+		var hip: Vector3 = ((legs[1.0][0] as Node3D).global_position + (legs[-1.0][0] as Node3D).global_position) / 2.0 + Vector3.DOWN * 0.05
+		await _look_from(hip, far.call(Vector3(1.15, 0.05, 0.0)), to + "hip_side.png")
+		await _look_from(hip, far.call(Vector3(0.75, -0.02, -0.85)), to + "hip_rear34.png")
+		man.visible = true
+		await _shoot(man, Vector3(-1.1, 1.35, 2.6), to + "foot_front.png", 0.01)
+		await _shoot(man, Vector3(-1.6, 1.35, -2.3), to + "foot_back.png", 0.01)
+		rider.visible = false
+		man.global_position += ahead * 2.6       # clear of the bike and of the grass beside it
+		var boots := man.global_position + Vector3.UP * 0.10
+		await _look_from(boots, far.call(Vector3(-0.95, 0.15, 0.0)), to + "boots_side.png")
+		await _look_from(boots, far.call(Vector3(0.0, 0.30, 0.95)), to + "boots_front.png")
+		await _look_from(boots, far.call(Vector3(-0.65, 0.35, 0.65)), to + "boots_three.png")
+		await _look_from(boots, far.call(Vector3(-0.5, 0.35, -0.8)), to + "boots_back.png")
+		await _look_from(boots + Vector3.UP * 0.35, far.call(Vector3(1.7, 0.1, 0.0)), to + "legs_side.png")      # the side without the plastic bag
+		man.set_speed(1.8)   # mid-step: a knee bent
+		man.set("_phase", 2.6)
+		man.snap()
+		await _look_from(boots + Vector3.UP * 0.35, far.call(Vector3(1.6, 0.1, 0.6)), to + "legs_step.png")
+		man.set_speed(0.0)
+		man.set_crouched(true)
+		man.snap()
+		await _look_from(boots + Vector3.UP * 0.35, far.call(Vector3(-1.4, 0.2, 1.1)), to + "legs_crouch.png")
+		man.set_crouched(false)
+		man.snap()
+		man.global_position -= ahead * 2.6
+		rider.visible = true
+	man.queue_free()
+
+var _pick: PackedStringArray = []
+var _lit := ["night"]
+var _fill: Light3D
+var _to := ""
+
+# One view in every light asked for: <folder>/<light>_<name>.png
+func _view(name_: String, at: Vector3, off: Vector3) -> void:
+	if not _pick.is_empty() and not Array(_pick).any(func(w: String) -> bool: return name_.contains(w)):
+		return
+	for lit: String in _lit:
+		_fill.visible = lit == "fill"
+		await _look_from(at, off, "%s/%s_%s.png" % [_to, lit, name_])
+
+func _polish_shots(scene: Node, rider: NetAvatar, fill: Light3D, player: CharacterBody3D, ridden: Node3D, remote: Node, jackets: Array, folder: String) -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("pick:"):
+			_pick = a.trim_prefix("pick:").split(",")
+	if not OS.get_cmdline_user_args().has("night"):
+		_lit = ["fill", "nofill"]
+	_fill = fill
+	_to = folder
+	await _frames(420)   # the riding hint has faded by then
+	var ahead := Vector3.FORWARD.rotated(Vector3.UP, rider.rotation.y)
+	var right := ahead.cross(Vector3.UP)
+	var far := func(off: Vector3) -> Vector3: return right * off.x + Vector3.UP * off.y + ahead * off.z
+	var at := rider.global_position
+	var body := rider.figure
+	var legs: Dictionary = body.get("_ride").get("_legs")
+	var cranks: RefCounted = (rider.get_node("/root").find_child("BikeRide", true, false).get("look") as Node).get_node("Look/Front").get("spins")["cranks"]
+	cranks.set("angle", deg_to_rad(-35.0))
+	await _frames(2)
+	# On the bike, whole: from metres to his right, up, ahead
+	await _view("side", at + far.call(Vector3(0, 1.0, 0.55)), far.call(Vector3(-3.1, 0.1, 0.0)))
+	await _view("rear34", at + far.call(Vector3(0, 1.0, 0.45)), far.call(Vector3(1.6, 0.1, -2.5)))
+	await _view("saddle_side", at + far.call(Vector3(0, 0.86, 0.33)), far.call(Vector3(1.25, 0.02, 0.0)))
+	await _view("saddle_rear", at + far.call(Vector3(0, 0.90, 0.30)), far.call(Vector3(0.7, -0.05, -0.95)))
+	await _view("tail", at + far.call(Vector3(0, 0.95, 0.25)), far.call(Vector3(-0.35, 0.45, -1.1)))
+	var arm: Array = body.get("_ride").get("_arms")[1.0]
+	var fist := (arm[2] as Node3D).global_position
+	await _view("fist_right", fist, far.call(Vector3(0.65, 0.28, 0.0)))
+	await _view("fist_above", fist, far.call(Vector3(0.25, 0.60, -0.35)))
+	var shoulders := (body.parts["head"] as Node3D).global_position + Vector3.DOWN * 0.22
+	await _view("ride_shoulders_back", shoulders, far.call(Vector3(0.45, 0.35, -1.2)))
+	await _view("ride_shoulders_front", shoulders, far.call(Vector3(-0.6, 0.25, 1.1)))
+	for quarter in 4:
+		cranks.set("angle", deg_to_rad(-35.0) + quarter * PI / 2.0)   # 0: the right pedal straight ahead
+		await _frames(2)
+		var boot := (legs[1.0][2] as Node3D).global_position + Vector3.DOWN * 0.08 + ahead * 0.05
+		await _view("pedal_%d" % quarter, boot, far.call(Vector3(0.62, 0.10, 0.10)))
+	# The knee with the patch on it at the top of its turn
+	var patched := -float(body.get("_look")["patch_side"])
+	cranks.set("angle", deg_to_rad(-35.0) - PI / 2.0 + (PI if patched < 0.0 else 0.0))
+	await _frames(2)
+	var knee := (legs[patched][1] as Node3D).global_position
+	await _view("knee_side", knee, far.call(Vector3(0.75 * patched, 0.15, 0.15)))
+	await _view("knee_front", knee, far.call(Vector3(0.35 * patched, 0.25, 0.75)))
+	cranks.set("angle", deg_to_rad(-35.0))
+	for part: Node3D in [body, rider.get("_label")]:   # net_avatar.gd shows the whole of him again every frame
+		part.visible = false
+	await _foot_polish(scene, rider, jackets, far)
+	for part: Node3D in [body, rider.get("_label")]:
+		part.visible = true
+	for turn: Array in [["move_left", 0.5, "turn_left"], ["move_right", -0.4, "turn_right"]]:
+		if not _pick.is_empty() and not Array(_pick).any(func(w: String) -> bool: return String(turn[2]).contains(w)):
+			continue
+		player.global_position = START + Vector3.FORWARD * 6.0   # the open part of the path
+		player.rotation.y = 0.0
+		await _frames(120)
+		Input.action_press("move_forward")
+		await _frames(55)
+		Input.action_press(turn[0])
+		await _frames(70)
+		print("SHOT %s: friend's bike leans %.1f deg at %.2f m/s, bar %.1f deg" % [turn[0], rad_to_deg(float(remote.get("lean"))), remote.get("speed"), rad_to_deg(float(remote.get("steer")))])
+		paused = true   # every light sees the same moment
+		rider.set_process(false)
+		remote.set_process(false)
+		var way := Vector3.FORWARD.rotated(Vector3.UP, rider.rotation.y)
+		var beside := way.cross(Vector3.UP)
+		await _view(turn[2], rider.global_position + Vector3.UP * 1.0 + way * 0.5, way * 3.2 + beside * float(turn[1]) + Vector3.UP * 0.2)
+		await _view(String(turn[2]) + "_back", rider.global_position + Vector3.UP * 1.0 + way * 0.2, way * -2.8 + beside * float(turn[1]) + Vector3.UP * 0.3)
+		paused = false
+		rider.set_process(true)
+		remote.set_process(true)
+		Input.action_release(turn[0])
+		Input.action_release("move_forward")
+		Input.action_press("move_back")
+		await _frames(90)
+		Input.action_release("move_back")
+	# Off the bike and on it again, one drawn frame after the word comes and a second later, all from one place
+	if _pick.is_empty() or Array(_pick).any(func(w: String) -> bool: return "dismount".contains(w)):
+		player.global_position = START
+		player.rotation.y = 0.0
+		await _frames(120)
+		var eye := rider.global_position + Vector3.UP * 1.0
+		for step: Array in [["dismount", "dismount"], ["mount", "mount"]]:
+			if step[0] == "mount":
+				ridden.call("mount", player)
+			else:
+				ridden.call("dismount")
+			for i in 240:
+				if rider.riding == (step[0] == "mount"):
+					break
+				await process_frame
+			paused = true
+			rider.set_process(false)
+			await _view("%s_first" % step[1], eye, far.call(Vector3(-0.9, 0.2, 3.3)))
+			paused = false
+			rider.set_process(true)
+			await _frames(60)
+			(ridden.get("look") as Node3D).visible = false
+			await _view("%s_later" % step[1], eye, far.call(Vector3(-0.9, 0.2, 3.3)))
+
+# The same man on foot, on the open path, and the brown friend for the torn hem (#1249: seen best on him).
+func _foot_polish(scene: Node, rider: Node3D, jackets: Array, far: Callable) -> void:
+	var spot := rider.global_position + (far.call(Vector3(-1.2, 0.0, 2.6)) as Vector3)
+	var man := await _stand(scene, rider, Palette.from_rgb_int(int(jackets[1]["jacket"])), BAG_SEED, spot)
+	await _view("foot_front", spot + Vector3.UP * 0.95, far.call(Vector3(-1.1, 0.35, 2.6)))
+	await _view("foot_back", spot + Vector3.UP * 0.95, far.call(Vector3(-1.6, 0.35, -2.3)))
+	var boots := spot + Vector3.UP * 0.10
+	await _view("boots_side", boots, far.call(Vector3(-0.95, 0.10, 0.0)))
+	await _view("boots_three", boots, far.call(Vector3(-0.65, 0.30, 0.65)))
+	var head := man.parts["head"] as Node3D
+	var face := head.global_position + Vector3.DOWN * 0.02
+	for q: Array in [["front", 0.0], ["three", 0.8], ["right", PI / 2.0], ["back", PI], ["left", -PI / 2.0]]:
+		await _view("head_%s" % q[0], face, far.call(Vector3(sin(q[1]), 0.0, cos(q[1])) * 0.8))
+	var shoulders := head.global_position + Vector3.DOWN * 0.22
+	await _view("shoulders_front", shoulders, far.call(Vector3(-0.3, 0.25, 1.2)))
+	await _view("shoulders_back", shoulders, far.call(Vector3(0.4, 0.35, -1.2)))
+	await _view("shoulders_above", shoulders, far.call(Vector3(0.7, 0.85, 0.35)))
+	await _view("hem_low", spot + Vector3.UP * 0.80, far.call(Vector3(-0.5, -0.45, -1.1)))
+	man.set_speed(4.0)   # the walk of player.json
+	for i in 4:
+		man.set("_phase", i * PI / 2.0)
+		man.snap()
+		await _view("walk_%d" % i, spot + Vector3.UP * 0.75, far.call(Vector3(1.9, 0.0, 0.5)))
+	for speed: float in [1.8, 4.0]:      # both steps from the side, the camera still: how much his head goes up and down
+		man.set_speed(speed)
+		for i in 8:
+			man.set("_phase", i * PI / 4.0)
+			man.snap()
+			await _view("bob_%d_%d" % [roundi(speed * 10.0), i], spot + Vector3.UP * 0.95, far.call(Vector3(2.9, 0.0, 0.0)))
+	man.set_speed(0.0)
+	man.set_crouched(true)
+	man.snap()
+	await _view("crouch", spot + Vector3.UP * 0.6, far.call(Vector3(-1.9, 0.3, 1.2)))
+	man.set_crouched(false)
+	man.snap()
+	# Across a slope of 8 degrees, steeper than any ground of the allotments (their paths and beds are level): his feet stay level
+	var ramp := MeshInstance3D.new()
+	var slab := BoxMesh.new()
+	slab.size = Vector3(1.6, 0.3, 1.2)
+	ramp.mesh = slab
+	ramp.material_override = Palette.material("concrete_dark")
+	scene.add_child(ramp)
+	ramp.global_transform = Transform3D(Basis(far.call(Vector3(0, 0, 1)), deg_to_rad(8.0)) * Basis(Vector3.UP, rider.rotation.y), spot + Vector3.UP * 0.05)
+	man.global_position = spot + Vector3.UP * (0.05 + 0.15 / cos(deg_to_rad(8.0)))
+	await _view("slope", man.global_position + Vector3.UP * 0.1, far.call(Vector3(-0.3, 0.25, 1.1)))
+	ramp.queue_free()
+	man.queue_free()
+	# All three from behind, crouched (rump) and upright (tail), as somebody standing and somebody crouching there sees them
+	for i in 3:
+		man = await _stand(scene, rider, Palette.from_rgb_int(int(jackets[i]["jacket"])), (i + 1) * 7919 + i, spot)
+		for pose: String in ["rump", "tail"]:
+			man.set_crouched(pose == "rump")
+			man.snap()
+			for side: float in [-30.0, 0.0, 30.0]:
+				for up: Array in [["stood", 0.75], ["low", 0.05]]:
+					await _view("%s_%s_%s_%d" % [pose, ["brown", "green", "brick"][i], up[0], roundi(side)], spot + Vector3.UP * (0.6 if pose == "rump" else 0.75), far.call(Vector3(sin(deg_to_rad(side)) * 1.5, up[1], -cos(deg_to_rad(side)) * 1.5)))
+			await _view("%s_%s_front" % [pose, ["brown", "green", "brick"][i]], spot + Vector3.UP * 0.6, far.call(Vector3(-0.6, 0.3, 1.5)))
+		man.queue_free()
+	man = await _stand(scene, rider, Palette.from_rgb_int(int(jackets[0]["jacket"])), 7919, spot)
+	var hem := spot + Vector3.UP * 0.82
+	for deg: float in [0.0, 35.0, -35.0, 55.0]:
+		var away := deg_to_rad(deg)
+		await _view("hem_stand_%d" % deg, hem, (far.call(Vector3(sin(away), 0.0, -cos(away))) as Vector3) * 2.0 + Vector3.UP * 0.45)
+		await _view("hem_crouched_%d" % deg, hem, (far.call(Vector3(sin(away), 0.0, -cos(away))) as Vector3) * 1.2 + Vector3.UP * 0.25)   # the one who looks is crouching
+	man.queue_free()
+
+func _stand(scene: Node, rider: Node3D, jacket: Color, look_seed: int, spot: Vector3) -> BumFigure:
+	var man := BumFigure.create(jacket, look_seed)
+	scene.add_child(man)
+	man.global_position = spot
+	man.rotation.y = rider.rotation.y
+	await _frames(5)
+	man.set_process(false)
+	return man
 
 # Close to each of the three friends (#1237): textures judged from where a player stands beside him.
 func _close_shots(scene: Node, rider: Node3D, fill: Light3D, night: bool, jackets: Array, folder: String) -> void:

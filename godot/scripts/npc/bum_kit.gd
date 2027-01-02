@@ -2,10 +2,11 @@
 # bag. Same method as the coat (bum_coat.gd): one picture with a place of its own for every part, at 256 px to the metre, in two
 # layers, greys multiplied by the part's flat colour and dirt laid over it; painted by bum_kit_art.gd, baked by
 # tools/bake_bum_coat.gd. Here: where each part lies on the picture, and how its box, cylinder or ball is wrapped in it.
-# The shapes are not changed. Edges that must be ragged (beard, scarf, cuffs, fingers, corners of bags) are cut out in the picture.
+# The shapes come from bum_figure.gd and bum_ride_pose.gd, but for his legs and boots, built here for both (thigh, shin, boot, sole). Edges that must be ragged (beard, scarf, cuffs, fingers, corners of bags) are cut out in the picture.
 extends RefCounted
 
 const Coat := preload("res://scripts/npc/bum_coat.gd")
+const G := preload("res://scripts/npc/guard_gfx.gd")
 
 const CLOTH := "res://materials/bum/bum_kit.png"
 const DIRT := "res://materials/bum/bum_kit_dirt.png"
@@ -172,9 +173,215 @@ static func fingers(mi: Node3D, side: float) -> MeshInstance3D:
 			a += angle_difference(a, atan2(p.x * side, p.y))
 		return _in(FINGERS, p.z / 0.078 + 0.5, a / (TAU * 1.18) + 0.5))
 
-static func boot(mi: Node3D, side: float) -> MeshInstance3D:
-	var i := 0 if side > 0.0 else 1
-	return box(mi, BOOTS[i], BOOT_TOPS[i], BOOT_LOW)
+# ---- shapes that are not a box (#1237, stage 3) ----
 
-static func sole(mi: Node3D, side: float) -> MeshInstance3D:
-	return box(mi, SOLES[0 if side > 0.0 else 1], BOOT_LOW, BOOT_LOW)
+## The same box or ball with its corners moved: how = corner -> corner, in the mesh's own space.
+static func shaped(mi: MeshInstance3D, how: Callable) -> MeshInstance3D:
+	var v: PackedVector3Array = mi.mesh.get_meta("arrays")[0]
+	var out := [PackedVector3Array(), PackedVector3Array()]
+	for i in range(0, v.size(), 3):
+		var t := [how.call(v[i]), how.call(v[i + 1]), how.call(v[i + 2])]
+		var n: Vector3 = (t[2] - t[0]).cross(t[1] - t[0]).normalized()
+		out[0].append_array(t)
+		out[1].append_array([n, n, n])
+	var solid := _solid(out, (mi.material_override as StandardMaterial3D).albedo_color)
+	mi.mesh = solid.mesh
+	solid.free()
+	return mi
+
+## A rounded, eight-sided body: rows = [height, half width, front, back] from the lowest up, closed on top if lidded.
+const RIM := [Vector2(0.72, 1.0), Vector2(1.0, 0.5), Vector2(1.0, -0.5), Vector2(0.72, -1.0), Vector2(-0.72, -1.0), Vector2(-1.0, -0.5), Vector2(-1.0, 0.5), Vector2(-0.72, 1.0)]
+
+static func barrel(rows: Array, colour: Color, lidded: bool, dip := Callable()) -> MeshInstance3D:
+	var at := func(u: float, i: int) -> Vector3:
+		var q: Vector2 = RIM[roundi(u * 8.0) % 8]
+		var row: Array = rows[i]
+		var p := Vector3(q.x * float(row[1]), float(row[0]), q.y * float(row[2]) if q.y > 0.0 else -q.y * float(row[3]))
+		return dip.call(p, i) if dip.is_valid() else p
+	var mesh := [PackedVector3Array(), PackedVector3Array()]
+	var skins := [G.sheet(8, range(rows.size()), at, colour)]
+	if lidded:
+		skins.append(G.lid(range(8).map(func(i: int) -> Vector3: return at.call(i / 8.0, rows.size() - 1)), Vector3(0.0, float(rows[-1][0]) + 0.01, 0.0), colour, true))
+	for part: MeshInstance3D in skins:
+		for k in 2:
+			mesh[k].append_array(part.mesh.get_meta("arrays")[k])
+		part.free()
+	return _solid(mesh, colour)
+
+## A patch that lies on a round limb and bends with it. round_at: height -> Vector2(half width, front) of the limb there;
+## it reaches `half` radians to both sides of the front, from `low` up to `top`, sheared by `tilt`.
+static func patch(round_at: Callable, half: float, low: float, top: float, tilt: float, colour: Color) -> MeshInstance3D:
+	const ROWS := 4
+	const COLS := 3
+	return G.sheet(COLS, range(ROWS + 1), func(u: float, i: int) -> Vector3:
+		var a := (u * 2.0 - 1.0) * half
+		var y := lerpf(low, top, float(i) / ROWS) + sin(a) * 0.08 * tan(tilt)
+		var off := 0.003 if i in [0, ROWS] or u < 0.01 or u > 0.99 else 0.006
+		var r: Vector2 = round_at.call(y)
+		return Vector3(sin(a) * (r.x + off), y, cos(a) * (r.y + off)), colour)
+
+## The place of such a patch on its piece of a picture.
+static func on_patch(r: Rect2i, half: float, low: float, top: float, tilt: float) -> Callable:
+	return func(p: Vector3, _n: Vector3, _mid: Vector3) -> Vector2:
+		var a := atan2(p.x, p.z)
+		return _in(r, a / half / 2.0 + 0.5, 1.0 - (p.y - sin(a) * 0.08 * tan(tilt) - low) / (top - low))
+
+## The patch on a knee; the shin turns under the thigh, so it lies on the shin, over the round of the knee.
+static func knee_patch(long: float, r: float, tilt: float, colour: Color) -> MeshInstance3D:
+	const HALF := 0.66
+	var on := func(y: float) -> Vector2:
+		var s := -y / long
+		for i in range(1, SHIN_ROWS.size()):
+			if s <= SHIN_ROWS[i][0]:
+				var t := inverse_lerp(SHIN_ROWS[i - 1][0], SHIN_ROWS[i][0], s)
+				return Vector2(lerpf(SHIN_ROWS[i - 1][1], SHIN_ROWS[i][1], t), lerpf(SHIN_ROWS[i - 1][2], SHIN_ROWS[i][2], t)) * r
+		return Vector2.ONE * r
+	return _on(patch(on, HALF, -0.078, 0.030, tilt, colour), on_patch(KNEE, HALF, -0.078, 0.030, tilt))
+
+## A nose: a narrow bridge, a blunt tip, its wings lying on the face.
+static func nose(colour: Color) -> MeshInstance3D:
+	# [height, half width in front, at the face, how far the front stands out], from below up
+	const ROWS := [[-0.030, 0.013, 0.026, 0.022], [-0.013, 0.0165, 0.025, 0.035], [0.010, 0.0105, 0.019, 0.017], [0.044, 0.0085, 0.015, 0.001]]
+	var at := func(u: float, i: int) -> Vector3:
+		var c := roundi(u * 3.0)
+		var row: Array = ROWS[i]
+		return Vector3((-1.0 if c < 2 else 1.0) * float(row[2] if c in [0, 3] else row[1]), row[0], -0.03 if c in [0, 3] else row[3])
+	var mesh := [PackedVector3Array(), PackedVector3Array()]
+	for part: MeshInstance3D in [G.sheet(3, range(4), at, colour), G.tri_mesh(range(4).map(func(c: int) -> Vector3: return at.call(c / 3.0, 0)), [0, 2, 1, 0, 3, 2], colour)]:
+		for k in 2:
+			mesh[k].append_array(part.mesh.get_meta("arrays")[k])
+		part.free()
+	return box(_solid(mesh, colour), NOSE, NOSE_LOW, NOSE_LOW)
+
+# ---- his legs and boots (#1237, stage 3) ----
+# One shape for the walking and the riding leg; only the lengths and thicknesses differ. The joints are where they always were:
+# a part hangs down -y from its own joint, its front at +z. Rows: [share of the length below the joint (minus = above it),
+# half width, front, back (in leg radii), how far its front sags (radii)].
+
+const THIGH_ROWS := [[-0.215, 0.50, 0.46, 0.62, 0.0], [-0.13, 0.95, 0.86, 1.06, 0.0], [0.02, 1.13, 1.06, 1.27, 0.0], [0.26, 1.11, 1.08, 1.17, 0.0],
+		[0.62, 0.95, 0.97, 0.94, 0.0], [0.88, 0.80, 0.86, 0.76, 0.0], [1.0, 0.72, 0.74, 0.70, 0.0]]
+# The round of the knee, the calf, the narrow shin, then the cloth piled up on the boot in two rolls, and the hem over its shaft
+const SHIN_ROWS := [[-0.115, 0.50, 0.62, 0.40, 0.0], [-0.06, 0.78, 0.88, 0.62, 0.0], [0.02, 0.86, 0.98, 0.72, 0.0], [0.13, 0.80, 0.82, 0.78, 0.0], [0.32, 0.78, 0.69, 0.90, 0.0],
+		[0.64, 0.66, 0.62, 0.74, 0.0], [0.75, 0.68, 0.70, 0.74, 0.14], [0.805, 0.84, 0.95, 0.84, 0.22], [0.85, 0.71, 0.74, 0.72, 0.16], [0.915, 0.86, 1.00, 0.92, 0.13], [0.968, 0.74, 0.84, 0.84, 0.05]]
+
+# A leg's part from its rows, closed at both ends (bare = open at the upper and lower end of a thigh that nobody sees); side +1 = his left: the rolls lean differently on the two legs.
+static func _limb(rows: Array, long: float, r: float, cols: int, side: float, bare := false) -> MeshInstance3D:
+	var at := func(u: float, i: int) -> Vector3:
+		var row: Array = rows[rows.size() - 1 - i]
+		var a := u * TAU + PI                     # from the seam at the back
+		var lean := float(row[4]) * (cos(a - side * 0.9) + 0.45 * sin(a * 2.0 + side))
+		return Vector3(sin(a) * float(row[1]) * r, -float(row[0]) * long - lean * r, cos(a) * float(row[2] if cos(a) > 0.0 else row[3]) * r)
+	var mesh := [PackedVector3Array(), PackedVector3Array()]
+	var ring := func(i: int) -> Array: return range(cols).map(func(c: int) -> Vector3: return at.call(float(c) / cols, i))
+	var last := rows.size() - 1
+	var skins := [G.sheet(cols, range(rows.size()), at, Palette.BUM_TROUSERS)]
+	if not bare:
+		skins.append_array([G.lid(ring.call(last), Vector3(0.0, -float(rows[0][0]) * long + 0.06 * r, 0.0), Palette.BUM_TROUSERS, true),
+			G.lid(ring.call(0), Vector3(0.0, -float(rows[last][0]) * long + 0.15 * r, 0.0), Palette.BUM_TROUSERS, false)])
+	for part: MeshInstance3D in skins:
+		for k in 2:
+			mesh[k].append_array(part.mesh.get_meta("arrays")[k])
+		part.free()
+	return _solid(mesh, Palette.BUM_TROUSERS)
+
+static func _solid(mesh: Array, colour: Color) -> MeshInstance3D:
+	var out := MeshInstance3D.new()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = mesh[0]
+	arrays[Mesh.ARRAY_NORMAL] = mesh[1]
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	m.set_meta("arrays", mesh)
+	out.mesh = m
+	out.material_override = G.mat(colour)
+	return out
+
+## The thigh from the hip joint to the knee, its upper end the round of the buttock; side +1 = his left. coated = its upper end
+## is always under the long coat and its lower one in the knee: both are left out.
+static func thigh(long: float, r: float, side: float, cols: int, scale := 1.0, coated := false) -> MeshInstance3D:
+	if coated:
+		return leg(_limb(THIGH_ROWS.slice(2), long, r, cols, side, true), side, 0.0, scale)
+	var up := -float(THIGH_ROWS[0][0])            # the cloth of a whole thigh goes over the round of the buttock too
+	var all := long * scale
+	return leg(_limb(THIGH_ROWS, long, r, cols, side), side, all * up / (1.0 + up), scale / (1.0 + up))
+
+## The knee, the shin and the cloth piled on the boot; from = where the knee is on the picture.
+static func shin(long: float, r: float, side: float, cols: int, from: float, scale := 1.0, coarse := false) -> MeshInstance3D:
+	var rows := SHIN_ROWS.duplicate()
+	if coarse:
+		rows.remove_at(3)
+	return leg(_limb(rows, long, r, cols, side), side, from, scale)
+
+# The seat of his trousers between the two thighs, round behind, flat on the leather; from the hip joints' height.
+const SEAT_ROWS := [[-0.92, 1.0, 1.00, 1.00, 0.0], [-0.42, 1.50, 1.05, 1.55, 0.0], [0.25, 1.68, 1.10, 1.62, 0.0], [0.85, 1.45, 0.95, 1.38, 0.0], [1.13, 1.05, 0.75, 1.05, 0.0]]
+
+static func seat() -> MeshInstance3D:
+	return leg(_limb(SEAT_ROWS, 0.10, 0.10, 9, 1.0), 1.0, 0.125)
+
+# The boot from the heel to the toe, in metres from the ankle, for a sole BOOT_SIZE: [z, half width at the sole, half width and height
+# where the side turns into the top, height of the flat of the top, how far the middle lies towards the other foot].
+const BOOT_SIZE := Vector2(0.130, 0.290)
+const BOOT_MID := 0.040       # the middle of the sole is this far ahead of the ankle
+const SOLE_LOW := -0.1125
+const SOLE_TOP := -0.0875     # 2.5 cm of sole
+const BOOT_TOP := 0.040
+const BOOT_ROWS := [[-0.101, 0.026, 0.022, -0.045, -0.032, 0.000], [-0.084, 0.044, 0.036, -0.020, 0.004, 0.000], [-0.040, 0.046, 0.040, 0.010, 0.036, 0.000], [0.022, 0.046, 0.038, 0.004, 0.032, 0.000],
+		[0.066, 0.053, 0.042, -0.030, -0.006, 0.002], [0.110, 0.060, 0.049, -0.054, -0.036, 0.002], [0.152, 0.053, 0.044, -0.060, -0.045, 0.006], [0.178, 0.031, 0.025, -0.068, -0.060, 0.010]]
+# The sole: [z, half width, height of its underside over the ground, towards the other foot]: a heel, the waist before it, the tread, the toe turned up.
+const SOLE_ROWS := [[-0.105, 0.030, 0.0, 0.0], [-0.088, 0.048, 0.0, 0.0], [-0.036, 0.049, 0.0, 0.0], [-0.032, 0.049, 0.012, 0.0], [0.028, 0.048, 0.010, 0.0],
+		[0.062, 0.057, 0.0, 0.002], [0.110, 0.0645, 0.0, 0.0005], [0.156, 0.057, 0.0, 0.006], [0.185, 0.034, 0.008, 0.010]]
+
+# Rows of points joined into a skin, both ends closed. Every row goes round from his right, over the top, to his left.
+static func _skin_over(rows: Array, colour: Color, closed: bool) -> MeshInstance3D:
+	var pts := []
+	var n: int = rows[0].size()
+	for row: Array in rows:
+		pts.append_array(row)
+	var tris := []
+	for i in rows.size() - 1:
+		for c in n if closed else n - 1:
+			var a := i * n + c
+			var b := i * n + (c + 1) % n
+			tris.append_array([a, a + n, b, b, a + n, b + n])
+	var end := (rows.size() - 1) * n
+	for c in range(1, n - 1):
+		tris.append_array([0, c, c + 1, end, end + c + 1, end + c])
+	return G.tri_mesh(pts, tris, colour)
+
+## A boot without its sole for a sole of this size; side +1 = the left one.
+static func boot(size: Vector2, side: float) -> MeshInstance3D:
+	var k := Vector2(size.x / BOOT_SIZE.x, size.y / BOOT_SIZE.y)
+	var rows := BOOT_ROWS.map(func(q: Array) -> Array:
+		var z: float = BOOT_MID + (q[0] - BOOT_MID) * k.y
+		return [[-q[1], SOLE_TOP], [-q[2], q[3]], [-q[2] * 0.45, q[4]], [q[2] * 0.45, q[4]], [q[2], q[3]], [q[1], SOLE_TOP]].map(func(c: Array) -> Vector3:
+			return Vector3((c[0] - side * q[5]) * k.x, c[1], z)))
+	var i := 0 if side > 0.0 else 1
+	return _on(_skin_over(rows, Palette.GUARD_BOOTS, false), func(p: Vector3, n: Vector3, mid: Vector3) -> Vector2:
+		if n.y > 0.55 and absf(mid.x) < 0.036 * k.x or n.y > 0.75:                                              # laces, tongue, the top of the toe
+			return _in(BOOT_TOPS[i], p.x / size.x + 0.5, (p.z - BOOT_MID) / size.y + 0.5)
+		return _in(BOOTS[i], _along(p, n, mid, k), (BOOT_TOP - p.y) / (BOOT_TOP - SOLE_TOP)))
+
+static func sole(size: Vector2, side: float) -> MeshInstance3D:
+	var k := Vector2(size.x / BOOT_SIZE.x, size.y / BOOT_SIZE.y)
+	var rows := SOLE_ROWS.map(func(q: Array) -> Array:
+		return [[-q[1], SOLE_LOW + q[2]], [-q[1], SOLE_TOP], [q[1], SOLE_TOP], [q[1], SOLE_LOW + q[2]]].map(func(c: Array) -> Vector3:
+			return Vector3((c[0] - side * q[3]) * k.x, c[1], BOOT_MID + (q[0] - BOOT_MID) * k.y)))
+	var r: Rect2i = SOLES[0 if side > 0.0 else 1]
+	return _on(_skin_over(rows, Palette.GUARD_STUBBLE, true), func(p: Vector3, n: Vector3, mid: Vector3) -> Vector2:
+		if absf(n.y) > 0.7:
+			return _in(BOOT_LOW, p.x / size.x + 0.5, (p.z - BOOT_MID) / size.y + 0.5)
+		return _in(r, _along(p, n, mid, k), (SOLE_TOP - p.y) / (SOLE_TOP - SOLE_LOW)))
+
+# How far round the boot, 0.5 = the middle of the toe, 0 and 1 = the middle of the heel, his left side after the toe.
+static func _along(p: Vector3, n: Vector3, mid: Vector3, k: Vector2) -> float:
+	const TIP := 0.032
+	const LONG := 0.292
+	var u := 0.0
+	if n.z > absf(n.x) * 1.5:
+		u = p.x / k.x
+	elif -n.z > absf(n.x) * 1.5:
+		u = signf(mid.x) * (TIP * 2.0 + LONG) - p.x / k.x
+	else:
+		u = signf(mid.x) * (TIP + 0.185 - BOOT_MID - (p.z - BOOT_MID) / k.y)
+	return 0.5 + u / (2.0 * (TIP * 2.0 + LONG))
