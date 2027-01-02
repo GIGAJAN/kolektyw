@@ -305,6 +305,7 @@ res://test/plots_build_test.gd --fixed-fps 60 | PLOTS_BUILD OK | all | lock=net
 res://test/plots_guardhouse_test.gd --fixed-fps 60 | PLOTS_GUARDHOUSE OK | all
 res://test/plots_trip_test.gd --fixed-fps 60 | PLOTS_TRIP OK | all
 res://test/vehicle_trip_test.gd | VEHICLE TRIP OK | all
+res://test/return_trip_test.gd --fixed-fps 60 | RETURN TRIP OK | all | lock=net
 res://test/plots_road_test.gd --fixed-fps 60 | PLOTS ROAD OK | all
 res://test/fuse_box_test.gd --fixed-fps 60 | FUSE BOX OK | all
 res://test/voltage_tester_test.gd --fixed-fps 60 | VOLTAGE TESTER OK | all
