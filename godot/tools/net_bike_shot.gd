@@ -413,9 +413,6 @@ func _foot_polish(scene: Node, rider: Node3D, jackets: Array, far: Callable) -> 
 	man.set_crouched(true)
 	man.snap()
 	await _view("crouch", spot + Vector3.UP * 0.6, far.call(Vector3(-1.9, 0.3, 1.2)))
-	for side: float in [-30.0, 0.0, 30.0]:      # from behind, as somebody standing and somebody crouching there sees him
-		for up: Array in [["stood", 0.75], ["low", 0.05]]:
-			await _view("rump_%s_%d" % [up[0], roundi(side)], spot + Vector3.UP * 0.6, far.call(Vector3(sin(deg_to_rad(side)) * 1.5, up[1], -cos(deg_to_rad(side)) * 1.5)))
 	man.set_crouched(false)
 	man.snap()
 	# Across a slope of 8 degrees, steeper than any ground of the allotments (their paths and beds are level): his feet stay level
@@ -430,6 +427,17 @@ func _foot_polish(scene: Node, rider: Node3D, jackets: Array, far: Callable) -> 
 	await _view("slope", man.global_position + Vector3.UP * 0.1, far.call(Vector3(-0.3, 0.25, 1.1)))
 	ramp.queue_free()
 	man.queue_free()
+	# All three from behind, crouched (rump) and upright (tail), as somebody standing and somebody crouching there sees them
+	for i in 3:
+		man = await _stand(scene, rider, Palette.from_rgb_int(int(jackets[i]["jacket"])), (i + 1) * 7919 + i, spot)
+		for pose: String in ["rump", "tail"]:
+			man.set_crouched(pose == "rump")
+			man.snap()
+			for side: float in [-30.0, 0.0, 30.0]:
+				for up: Array in [["stood", 0.75], ["low", 0.05]]:
+					await _view("%s_%s_%s_%d" % [pose, ["brown", "green", "brick"][i], up[0], roundi(side)], spot + Vector3.UP * (0.6 if pose == "rump" else 0.75), far.call(Vector3(sin(deg_to_rad(side)) * 1.5, up[1], -cos(deg_to_rad(side)) * 1.5)))
+			await _view("%s_%s_front" % [pose, ["brown", "green", "brick"][i]], spot + Vector3.UP * 0.6, far.call(Vector3(-0.6, 0.3, 1.5)))
+		man.queue_free()
 	man = await _stand(scene, rider, Palette.from_rgb_int(int(jackets[0]["jacket"])), 7919, spot)
 	var hem := spot + Vector3.UP * 0.82
 	for deg: float in [0.0, 35.0, -35.0, 55.0]:

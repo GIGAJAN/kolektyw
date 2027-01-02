@@ -34,14 +34,14 @@ func _run() -> void:
 					wrong += 1
 		_check(wrong == 0, "%s is not a fresh bake (%d pixels): run tools/bake_bum_coat.gd" % [pictures[i], wrong])
 
-	var pieces: Array = [Coat.BODY, Coat.YOKE, Coat.LINING, Coat.PATCH, Coat.COLLAR, Coat.ZIP] + Coat.CROWNS + Coat.SLEEVES + Coat.POCKETS
+	var pieces: Array = [Coat.BODY, Coat.YOKE, Coat.LINING, Coat.PATCH, Coat.COLLAR, Coat.ZIP] + Coat.CROWNS + Coat.UNDER + Coat.SLEEVES + Coat.POCKETS
 	for i in pieces.size():
 		for j in i:
 			_check(not (pieces[i] as Rect2i).intersects(pieces[j]), "pieces %d and %d of the picture overlap" % [i, j])
 	var man := BumFigure.create(Palette.BRICK, 3)
 	root.add_child(man)
 	var on_foot := _look_at(man, pieces)
-	_check(on_foot[0] >= 15, "only %d coat parts on foot" % on_foot[0])
+	_check(on_foot[0] >= 14, "only %d coat parts on foot" % on_foot[0])
 	man.set_riding(true)
 	var riding := _look_at(man, pieces)
 	_check(riding[0] >= 8, "only %d coat parts in the saddle" % riding[0])

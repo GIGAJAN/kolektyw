@@ -112,7 +112,7 @@ func _hem_lines(man: BumFigure, holes: Image, crouched: bool) -> void:
 			var coat: bool = (mi.material_override as StandardMaterial3D).albedo_texture == load(Coat.CLOTH)
 			for i in range(0, v.size(), 3):
 				var t := [at * v[i], at * v[i + 1], at * v[i + 2]]
-				var n: Vector3 = (at.basis * a[Mesh.ARRAY_NORMAL][i]).normalized()
+				var n: Vector3 = (t[2] - t[0]).cross(t[1] - t[0]).normalized()      # which way it faces, however it is lit
 				if hand:
 					for p: Vector3 in [(t[0] + t[1]) / 2.0, (t[1] + t[2]) / 2.0, (t[0] + t[2]) / 2.0, (t[0] + t[1] + t[2]) / 3.0, t[0] * 0.9 + t[1] * 0.05 + t[2] * 0.05, t[1] * 0.9 + t[0] * 0.05 + t[2] * 0.05, t[2] * 0.9 + t[1] * 0.05 + t[0] * 0.05, t[0] * 0.6 + t[1] * 0.2 + t[2] * 0.2, t[1] * 0.6 + t[0] * 0.2 + t[2] * 0.2]:
 						skin.append([p, n])

@@ -70,6 +70,7 @@ func _paint() -> void:
 		_each(Coat.SLEEVES[i], _sleeve.bind(i))
 		_each(Coat.POCKETS[i], _pocket.bind(i))
 		_each(Coat.CROWNS[i], _crown.bind(i))
+		_each(Coat.UNDER[i], _under.bind(i))
 	_each(Coat.YOKE, _yoke)
 	_each(Coat.LINING, _lining)
 	_each(Coat.PATCH, _patch)
@@ -300,6 +301,56 @@ func _lining(x: int, y: int) -> void:
 	_hole = up < absf(_run.get_noise_2d(x * 0.33, 0.0)) * 0.05
 	_lay(Palette.SOOT, 0.30)
 	_mud(0.75 - up / 0.10 + _mid.get_noise_3dv(p) * 0.5, _fine.get_noise_3dv(p))
+
+# The inside of the long coat from below: thin cotton gone dark, soot and sweat where his legs rub, mud splashed up and dried at the rim.
+# Folds hang from the seams to the rim, none of them straight, none the same on both sides.
+const UNDER_FOLDS := [      # (x, metres back) twice, width, sag
+	[-0.30, -0.16, -0.14, -0.07, 0.014, 0.02], [-0.12, -0.21, -0.07, -0.04, 0.012, 0.01], [0.10, -0.21, 0.06, -0.10, 0.012, 0.0], [0.17, -0.20, 0.14, 0.02, 0.014, -0.01],
+	[0.31, -0.10, 0.20, -0.05, 0.011, 0.01], [-0.33, 0.01, -0.16, -0.01, 0.012, 0.015], [-0.26, 0.17, -0.18, 0.04, 0.013, -0.01], [0.02, 0.20, 0.05, 0.07, 0.013, 0.01], [0.30, 0.12, 0.17, 0.08, 0.012, 0.01]]
+
+func _under(x: int, y: int, i: int) -> void:
+	var at := Vector2(x + 0.5 - Coat.UNDER[i].size.x / 2.0, y + 0.5) / Coat.UNDER_PPM
+	if i == 0:
+		at.y = -at.y
+	var p := Vector3(at.x + 80.0, 0.0, at.y)
+	var big := _big.get_noise_3dv(p)
+	var mid := _mid.get_noise_3dv(p)
+	var fine := _fine.get_noise_3dv(p)
+	_ground(Vector3(at.y + 80.0, 0.0, at.x))      # the threads run across
+	var wander := Vector2(mid * 0.022 + fine * 0.008, _mid.get_noise_3dv(p + Vector3(0, 8, 0)) * 0.022)
+	var crease := 0.0
+	for f: Array in UNDER_FOLDS:
+		crease += _fold(at + wander, Vector2(f[0], f[1]), Vector2(f[2], f[3]), f[4], f[5]) * clampf(0.85 + mid * 1.2, 0.2, 1.3)
+	_v += crease
+	# Sooty all over, blacker where his legs rub; the creases have kept the most of it
+	_lay(Palette.SOOT, 0.30 + clampf(mid * 0.30 + big * 0.25 + fine * 0.12, -0.14, 0.24))
+	var legs := 1.0 - Vector2((absf(at.x) - 0.12) / 0.11, (at.y - 0.02) / 0.13).length() + mid * 0.6 + fine * 0.25
+	_lay(Palette.SOOT, clampf(legs * 0.6, 0.0, 0.34))
+	_lay(Palette.SOOT, clampf(-crease * 1.3, 0.0, 0.75))
+	_lay(Palette.CONCRETE_DARK, clampf(crease * 0.9, 0.0, 0.22))
+	var damp := Vector2(at.x + 0.17, at.y + 0.10).length() - 0.055 - mid * 0.02      # a tide line of damp
+	if absf(damp) < 0.004:
+		_lay(Palette.LOCUST_POD, 0.5)
+	# The seams: between the halves, down the back (a little askew), the turned-up hem
+	var px := 1.0 / Coat.UNDER_PPM.y
+	var rim := Vector2(absf(at.x) / Coat.UNDER_HALF.x, absf(at.y) / Coat.UNDER_HALF.y)
+	var out := maxf(maxf(rim.x, rim.y), (rim.x + rim.y * 0.56) / 1.28)       # 1 = its edge (bum_kit.gd, RIM), more = up behind the hem
+	_sewn(absf(at.y) - px * 0.2, at.x, px)
+	if i == 0:
+		_sewn(at.x - 0.025 - mid * 0.010 - at.y * 0.10, at.y, px)
+	_sewn((0.88 + mid * 0.03 - out) * 0.2, at.x + at.y, px)
+	_mud(0.08 + (out - 0.84) * 2.2 + big * 0.5 + mid * 0.5 + fine * 0.2, mid * 0.3 + fine * 0.5)
+	# The shade behind the hem: its pale torn threads are seen against it
+	_lay(Palette.SOOT, clampf((out - 0.95) * 9.0 + fine * 0.15, 0.0, 0.9))
+	_v -= clampf((out - 0.95) * 5.0, 0.0, 0.45)
+
+# A seam black with dirt, pale thread beside it, here and there gone.
+func _sewn(off: float, along: float, px: float) -> void:
+	if absf(off) < px * 0.6:
+		_lay(Palette.SOOT, 0.85)
+		_v -= 0.25
+	elif off >= px * 1.6 and off < px * 2.7 and fposmod(along, px * 5.0) < px * 2.5 and _run.get_noise_2d(along * 9.0, 77.0) > -0.25:
+		_lay(Palette.LOCUST_POD, 0.7)
 
 func _pocket(x: int, y: int, i: int) -> void:
 	var size := Coat.POCKETS[i].size as Vector2i

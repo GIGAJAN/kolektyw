@@ -49,6 +49,7 @@ const STOOP := 0.17          # the hunch: trunk always bent a little forward
 const CROUCH_HIP := -1.0     # thighs forward (same numbers as GuardPose, so the boots stay flat)
 const CROUCH_KNEE := 1.7
 const CROUCH_UPPER := 0.55
+const RAGS_UP := 0.15        # longer than the longest torn strip under the hem
 const CROUCH_EASE := 9.0     # how fast the crouch weight follows its goal (per second)
 
 ## Skin pairs (face, shade) by seed: the guards' three skins, nothing new.
@@ -185,6 +186,10 @@ func _apply() -> void:
 	body.position.y = -c * drop + breath * 0.004 * calm
 	body.rotation.z = sway + s * STEP_TILT * walk
 	(parts["upper"] as Node3D).rotation.x = STOOP + c * CROUCH_UPPER + breath * 0.01 * calm
+	# Bending, he pulls the front of the coat up over his knees and its torn strips go up behind the hem: hanging on, they
+	# stuck out under the coat like planks, seen from behind.
+	(parts["rags"] as Node3D).position.y = c * RAGS_UP
+	(parts["seat"] as Node3D).scale.y = maxf(c, 0.02)
 	(parts["armL"] as Node3D).rotation.x = -s * 0.40 * walk - c * 0.55
 	(parts["armR"] as Node3D).rotation.x = s * 0.30 * walk - c * 0.55
 	(parts["head"] as Node3D).rotation.x = 0.26 - c * 0.45 + sin(_t * 0.8) * 0.02
@@ -329,13 +334,7 @@ func _jacket(trunk: Node3D, col: Color, rng: RandomNumberGenerator) -> void:
 	trunk.add_child(Coat.dress(Kit.barrel(rows, col, true), Coat.body(half)))
 	trunk.add_child(Coat.dress(Kit.barrel([[0.73, 0.33, 0.21, -0.21], [0.99, 0.33, 0.21, -0.21], [0.995, 0.28, 0.18, -0.18]], col, false), Coat.skirt(0.66, 0.42, 0.99, 0.73)))   # the skirt of the jacket, wider than him
 	_lining(trunk, col)
-	# The hem is torn: a few strips hang lower than the rest.
-	for i in 4:
-		var x := -0.24 + i * 0.16 + rng.randf_range(-0.03, 0.03)
-		var len_ := rng.randf_range(0.05, 0.14)
-		var strip := G.at(_rag(Vector3(0.10, len_, 0.04), dark if i % 2 == 0 else col), x, 0.73 - len_ / 2.0, 0.20 + rng.randf_range(-0.02, 0.03))
-		strip.rotation.z = rng.randf_range(-0.12, 0.12)
-		trunk.add_child(Coat.dress(strip, Coat.strip(0.73 - len_)))
+	_rags(trunk, col, rng)
 	# Pockets sag, one more than the other.
 	for s in [-1.0, 1.0]:
 		var pocket := G.at(G.box(0.17, 0.17, 0.035, dark), s * 0.20, 0.88 - (0.05 if s > 0.0 else 0.0), 0.215)
@@ -355,33 +354,76 @@ func _jacket(trunk: Node3D, col: Color, rng: RandomNumberGenerator) -> void:
 	tail.rotation.z = 0.12
 	trunk.add_child(Kit.box(tail, Kit.SCARF_TAIL, Kit.RAG, Kit.RAG))
 
-# A torn strip: its frayed end is only in front. Its sides and back stop where the tears begin and it has no underside, which hung in
-# the air as a black bar under the torn end, seen from behind when he crouches.
-func _rag(size: Vector3, col: Color) -> MeshInstance3D:
-	const TEARS := 0.085
-	var h := size / 2.0
-	var pts := []
-	for y: float in [-h.y, minf(h.y, TEARS - h.y), h.y]:
-		for q: Vector2 in [Vector2(-h.x, h.z), Vector2(h.x, h.z), Vector2(h.x, -h.z), Vector2(-h.x, -h.z)]:
-			pts.append(Vector3(q.x, y, q.y))
-	return G.tri_mesh(pts, [0, 1, 8, 1, 9, 8,  5, 6, 9, 6, 10, 9,  6, 7, 10, 7, 11, 10,  7, 4, 11, 4, 8, 11,  8, 9, 11, 9, 10, 11], col)
+# The hem is torn: in front a few strips hang lower than the rest. They are single cloth, pale outside and dark inside, and hang
+# between the skirt and its lining, round the corner of the skirt too. All in one mesh, so that they can be pulled up (_apply).
+func _rags(trunk: Node3D, col: Color, rng: RandomNumberGenerator) -> void:
+	const TOP := 0.775      # behind the cloth over the tears
+	const CORNER := 0.72 * 0.33 - 0.002
+	var rags := Node3D.new()
+	rags.name = "rags"
+	trunk.add_child(rags)
+	# 4 mm behind the outline of the skirt
+	var hang := func(x: float, y: float) -> Vector3:
+		return Vector3(x, y, lerpf(0.206, 0.101, clampf(inverse_lerp(CORNER, 0.328, absf(x)), 0.0, 1.0)))
+	for i in 4:
+		var x := -0.24 + i * 0.16 + rng.randf_range(-0.03, 0.03)
+		var low := 0.73 - rng.randf_range(0.05, 0.14)
+		rng.randf()
+		var lean := rng.randf_range(-0.12, 0.12)
+		var pts := []
+		for y: float in [low, TOP]:
+			var mid := x - (y - (low + 0.73) / 2.0) * lean
+			var l := clampf(mid - 0.05, -0.325, 0.325)
+			var r := clampf(mid + 0.05, -0.325, 0.325)
+			pts.append_array([hang.call(l, y), hang.call(clampf(CORNER * signf(x), l, r), y), hang.call(r, y)])
+		var front := [0, 1, 3, 1, 4, 3, 1, 2, 4, 2, 5, 4]
+		var back := front.duplicate()
+		back.reverse()
+		var cloth := col.darkened(0.30) if i % 2 == 0 else col
+		rags.add_child(Coat.dress(G.tri_mesh(pts, front, cloth), Coat.strip(low)))
+		rags.add_child(Coat.dress(G.tri_mesh(pts, back, _inner(col)), Coat.strip(low)))
+	var whole: MeshInstance3D = Coat.merge(rags, [])[0]
+	whole.material_override = whole.mesh.surface_get_material(0)
+	parts["rags"] = rags
 
-# What is seen under the skirt and through the gaps of its torn hem: one dark cloth, right behind the hem all the way round and closed
-# underneath, a little hollow. It hangs on the coat, so it goes with the hem when he crouches, and nothing is seen past it.
+# The colour of the inside of his coat: the same cloth, where no sun and no light gets.
+static func _inner(col: Color) -> Color:
+	return col.darkened(0.32)
+
+# What is seen under the skirt and through the gaps of its torn hem: one dark cloth, behind the hem all the way round and closed
+# underneath. It hangs on the coat, so it goes with the hem when he crouches, and nothing is seen past it. Low down it draws away
+# from the hem, so that the threads hang free of it. Its bottom is flat while he stands; in a crouch it is stretched over his seat
+# and thighs (_apply), which went through a flat one.
 func _lining(trunk: Node3D, col: Color) -> void:
-	const HEM := 0.726      # a hair under the lower edge of the skirt
-	const TOP := 0.80       # over the highest tear
-	const HOLLOW := 0.775
-	const HALF := Vector2(0.326, 0.206)     # 4 mm inside the skirt
-	var pts := [Vector3.UP * HOLLOW]
-	var tris := []
-	for i in 8:
-		var rim := Vector3(Kit.RIM[i].x * HALF.x, 0.0, Kit.RIM[i].y * HALF.y)
-		pts.append_array([rim + Vector3.UP * HEM, rim + Vector3.UP * TOP])
-		var a := 1 + i * 2
-		var b := 1 + (i + 1) % 8 * 2
-		tris.append_array([0, b, a, a, b, a + 1, a + 1, b, b + 1])
-	trunk.add_child(Coat.dress(G.tri_mesh(pts, tris, col.darkened(0.7)), Coat.inside()))
+	const HALF := Coat.UNDER_HALF
+	var rim := Kit.RIM.duplicate()
+	rim.insert(2, Vector2(1.0, 0.0))      # the two ends of the seam across it
+	rim.insert(7, Vector2(-1.0, 0.0))
+	var wall := []
+	var seat := []
+	var round_it := []
+	var under := []
+	for i in 10:
+		var full := Vector3(rim[i].x * Coat.UNDER_WIDE.x, 0.0, rim[i].y * Coat.UNDER_WIDE.y)
+		var at := Coat.under_edge(rim[i])
+		wall.append_array([full + Vector3.UP * Coat.UNDER_TOP, full + Vector3.UP * Coat.UNDER_MID, at + Vector3.UP * Coat.UNDER_LOW])
+		seat.append_array([at, at * 0.68 + Vector3.DOWN * (0.040 if at.z < -0.01 else 0.050)])
+		var a := i * 3
+		var b := (i + 1) % 10 * 3
+		round_it.append_array([a + 1, b + 1, a, a, b + 1, b, a + 2, b + 2, a + 1, a + 1, b + 2, b + 1])
+		a = i * 2
+		b = (i + 1) % 10 * 2
+		under.append_array([20, b + 1, a + 1, a + 1, b + 1, a, a, b + 1, b])
+	seat.append(Vector3.DOWN * 0.058)
+	# Lit as one soft cloth: with flat facets it is a fan of wedges, and its edge a bright band in the gaps of the hem. And lit as if
+	# it faced backwards and up: a torch behind him then only grazes it, and the painted cloth can be light enough to be seen by day
+	# without being brighter than the outside of the coat at night.
+	var soft := func(p: Vector3) -> Vector3:
+		return Vector3(p.x / HALF.x * 0.35, 0.4 + 0.4 * maxf(p.z, 0.0) / HALF.y, -1.0).normalized()
+	trunk.add_child(Coat.dress(Coat.soften(G.tri_mesh(wall, round_it, _inner(col)), soft), Coat.under()))
+	var cloth := G.at(Coat.soften(G.tri_mesh(seat, under, _inner(col)), soft), 0.0, Coat.UNDER_LOW, 0.0)
+	trunk.add_child(Coat.dress(cloth, Coat.under()))
+	parts["seat"] = cloth
 
 # A raffia sack on his back (always) with a bottle neck out of it (sometimes), held by two worn straps.
 func _sack(trunk: Node3D, rng: RandomNumberGenerator) -> void:
