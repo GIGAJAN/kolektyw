@@ -121,11 +121,12 @@ func _process(delta: float) -> void:
 		begin()  # the midnight check found home still hot
 
 # The player cannot see the scene yet, and what covers it ends the pause when it goes (#1206): the loading screen or a fade
-# (Places), or the pause menu, which lets the world go on while a room is open.
+# (Places), or the pause menu, which lets the world go on while a room is open. The same for the black screen of a sleep (#1297).
 func _hidden() -> bool:
 	var places := get_node_or_null("/root/Places")
 	var menu := get_node_or_null("/root/Menu")
-	return (places != null and bool(places.get("fading"))) or (menu != null and str(menu.get("_mode")) != "")
+	var bed := get_tree().get_first_node_in_group("bed")
+	return (places != null and bool(places.get("fading"))) or (menu != null and str(menu.get("_mode")) != "") or (bed != null and bed.covers())
 
 # "Przywiozłeś: ..." (Places.show_note) fades on the game's time, which stands still now: it waits for the end of the raid.
 func _hold_note(on: bool) -> void:

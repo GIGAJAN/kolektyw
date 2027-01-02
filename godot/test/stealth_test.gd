@@ -285,9 +285,10 @@ func _run() -> void:
 	bar.call("set_dog", 11, 9.0, {"noise": 40.0, "smell": false, "hear": false})
 	if bar.call("dog_state") != "idle" or absf(float(bar.get("dog_tick")) - 40.0) > 0.01:
 		return _fail("a dog 9 m away that finds nothing: tick 40 and an idle dog (state %s tick %.1f)" % [bar.call("dog_state"), float(bar.get("dog_tick"))])
-	bar.call("set_dog", 12, 20.0, {"noise": 70.0, "smell": true, "hear": true})   # farther: must not take over
-	if absf(float(bar.get("dog_tick")) - 40.0) > 0.01:
-		return _fail("the nearest dog should decide the tick, got %.1f" % float(bar.get("dog_tick")))
+	bar.call("set_dog", 12, 20.0, {"noise": 70.0, "smell": true, "hear": true})   # a second dog (#1284): the lowest threshold, any nose or ear
+	if absf(float(bar.get("dog_tick")) - 40.0) > 0.01 or bar.call("dog_state") != "both":
+		return _fail("the lowest threshold should stay and the other dog's nose and ears count, got %.1f %s" % [float(bar.get("dog_tick")), bar.call("dog_state")])
+	bar.call("clear_dog", 12)
 	bar.call("set_dog", 11, 9.0, {"noise": 40.0, "smell": true, "hear": false})
 	if bar.call("dog_state") != "smell":
 		return _fail("a dog with its nose on you should read smell (is %s)" % bar.call("dog_state"))

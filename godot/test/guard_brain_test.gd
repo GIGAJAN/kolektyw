@@ -70,7 +70,7 @@ func _run() -> void:
 	await _case_catch()
 	await _case_beam()
 	await _case_two_players()
-	await _case_claim_game_time()
+	await _case_ticks_game_time()
 	print("GUARD BRAIN cost: %d ticks, %.1f us per tick (looks every 0.1 s, so 6 of 60 ticks cast rays)" % [_ticks, float(_usec) / maxf(1.0, float(_ticks))])
 	_finish()
 
@@ -331,23 +331,26 @@ func _case_two_players() -> void:
 	await physics_frame
 	_guard = null
 
-# ---- 8. two guards, one eye: the claim on its tick is counted in game time (#994) --------------------------------
+# ---- 8. two guards, one eye: each keeps his own entry, counted in game time (#994, #1284) ------------------------
 
 var _near: GuardBrain
 var _far: GuardBrain
 var _eye_player: FakePlayer
 
-func _claim_holder() -> String:
-	var id: int = _eye_player.get_node("StealthEye").get_meta("tick_claim", [0])[0]
-	return "near" if id == _near.get_instance_id() else ("far" if id == _far.get_instance_id() else "nobody")
+# The noise tick on the eye: it hangs on the distance only (his gaze and torch move the visibility one), lowest for the near one.
+func _noise_tick() -> float:
+	return float((_eye_player.get_node("StealthEye") as FakeEye).last.get("noise", -1.0))
 
-# One frame of 1/60 s for both, the near one first; returns who holds the tick after it.
-func _both(near_sees: Array, far_sees: Array) -> String:
+# One frame of 1/60 s for both, the near one first; returns the noise tick after it.
+func _both(near_sees: Array, far_sees: Array) -> float:
 	_near.tick(_dt, near_sees)
 	_far.tick(_dt, far_sees)
-	return _claim_holder()
+	return _noise_tick()
 
-func _case_claim_game_time() -> void:
+func _entries() -> int:
+	return (_eye_player.get_node("StealthEye").get_meta("hud_ticks", {}) as Dictionary).size()
+
+func _case_ticks_game_time() -> void:
 	await _new_guard()
 	var near_body := _guard
 	_near = _brain
@@ -365,9 +368,9 @@ func _case_claim_game_time() -> void:
 	_far._sense_acc = 0.0
 	for i in 30:
 		_both(see, see)
-	_check(_claim_holder() == "near", "(8) the nearer guard should hold the tick (%s does)" % _claim_holder())
+	var near_noise := _noise_tick()
 	_check(_far.best.has("sight") and float(_far.best["sight"]) >= 1.0, "(8) the far guard should see the player too")
-	var near_tick := str(eye.last)
+	_check(_entries() == 2, "(8) both guards should have their own entry (%d)" % _entries())
 
 	# A frame that takes 700 ms of real time, right after the near one has looked: the far one looks next.
 	var n := 0
@@ -375,12 +378,11 @@ func _case_claim_game_time() -> void:
 		_both(see, see)
 		n += 1
 	OS.delay_msec(700)
-	var stolen: Array[int] = []
+	var moved: Array[int] = []
 	for f in range(1, 31):
-		if _both(see, see) != "near":
-			stolen.append(f)
-	_check(stolen.is_empty(), "(8) after a 700 ms stall the far guard held the tick on frames %s" % str(stolen))
-	_check(str(eye.last) == near_tick, "(8) the tick changed from %s to %s" % [near_tick, str(eye.last)])
+		if not is_equal_approx(_both(see, see), near_noise) or _entries() != 2:
+			moved.append(f)
+	_check(moved.is_empty(), "(8) after a 700 ms stall the tick changed on frames %s" % str(moved))
 
 	# Paused: the engine drives both brains, then the tree stops for 700 ms; the far one looks first afterwards.
 	_near.set_physics_process(true)
@@ -395,31 +397,34 @@ func _case_claim_game_time() -> void:
 	for i in 5:
 		await physics_frame
 	_check(_near.age == age_before, "(8) a paused guard kept thinking")
-	_check(_claim_holder() == "near", "(8) the claim moved while paused (%s)" % _claim_holder())
 	_near._sense_acc = 0.0
 	_far._sense_acc = 0.09
 	paused = false
-	stolen = []
+	moved = []
 	for f in range(1, 31):
 		await physics_frame
-		if _claim_holder() != "near":
-			stolen.append(f)
-	_check(stolen.is_empty(), "(8) after a pause the far guard held the tick on frames %s" % str(stolen))
+		if not is_equal_approx(_noise_tick(), near_noise) or _entries() != 2:
+			moved.append(f)
+	_check(moved.is_empty(), "(8) after a pause the tick changed on frames %s" % str(moved))
 	_near.set_physics_process(false)
 	_far.set_physics_process(false)
 
-	# And it still runs out: the near one stops noticing him, and after 0.4 s of game time the far one takes over.
+	# The near one stops noticing him: at his next look only his entry goes. Then the far one: nothing is left.
 	n = 0
 	while _near._sense_acc != 0.0 and n < 30:
 		_both(see, see)
 		n += 1
 	var took := -1
-	for f in range(1, 61):
-		if _both([], see) == "far":
+	for f in range(1, 31):
+		if not is_equal_approx(_both([], see), near_noise):
 			took = f
 			break
-	_check(took > 24 and took <= 33, "(8) the far guard should take the tick 0.4 s after the near one lets go (frame %d, -1 is never)" % took)
-	print("GUARD BRAIN case 8: stall and pause keep the near guard's tick; the far one takes over on frame %d" % took)
+	_check(took > 0 and took <= 7 and _entries() == 1 and _noise_tick() > near_noise,
+		"(8) the near one letting go should leave the far one's tick at his next look (frame %d, %d entries, %s)" % [took, _entries(), str(eye.last)])
+	for f in 8:
+		_both([], [])
+	_check(eye.last.is_empty() and _entries() == 0, "(8) nobody left, but the tick stays: %s" % str(eye.last))
+	print("GUARD BRAIN case 8: stall and pause keep both entries; the near guard's goes on frame %d" % took)
 	_eye_player.queue_free()
 	near_body.queue_free()
 	_guard.queue_free()
