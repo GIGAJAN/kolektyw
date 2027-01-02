@@ -704,34 +704,39 @@ func _i_wrench() -> void:
 			_lathe("wire_power", [Vector2(0.008, z + 0.004), Vector2(0.008, z + 0.0062)], 8, on, along)
 	_tint = Color.WHITE
 
-# The voltage tester (#1288): a screwdriver-shaped pen, its tip at -x (the red screwdriver points the other way). Brown bakelite, a
-# collar of yellowed plastic with the neon bulb behind it, a steel cap to touch with a finger and a pocket clip. The bulb is dead grey:
+# The voltage tester (#1288): a screwdriver-shaped pen, its tip at -x (the red screwdriver points the other way). A fat barrel of
+# cream plastic gone yellow, a wide black window with the neon bulb in it, brown bakelite at both ends, a steel cap to touch with a
+# finger and a pocket clip. Pale and dark in big pieces, so it is still a tester from across the kiosk. The bulb is dead grey:
 # nothing here touches current. No name on it.
 func _i_voltage_tester() -> void:
-	const Y := 0.0125
+	const Y := 0.0155
 	var o := Vector3(0, Y, 0)
 	var lie := Basis(Vector3.BACK, PI * 0.5)   # heights of the profiles run from the cap (-) to the tip (+)
 	_tint = Palette.SILICATE_LIGHT
-	_lathe("silver", [Vector2(0.0, -0.081), Vector2(0.006, -0.0805), Vector2(0.0078, -0.078), Vector2(0.0078, -0.0685)], 8, o, lie)   # the contact cap
+	_lathe("silver", [Vector2(0.0, -0.081), Vector2(0.0075, -0.0805), Vector2(0.0095, -0.078), Vector2(0.0095, -0.0705)], 8, o, lie)   # the contact cap
 	_tint = Palette.VARNISH
-	_lathe("spoon", [Vector2(0.0078, -0.0695), Vector2(0.0108, -0.067), Vector2(0.0112, -0.045), Vector2(0.0104, -0.02)], 8, o, lie)
+	_lathe("spoon", [Vector2(0.0095, -0.0715), Vector2(0.0135, -0.069), Vector2(0.014, -0.058)], 8, o, lie)
+	_tint = Palette.PAPER   # yellowest and dirtiest where the fingers hold it
+	_lathe("wire_coax", [Vector2(0.0135, -0.058), Vector2(0.0138, -0.044)], 8, o, lie)
+	_tint = Palette.COAX_CREAM
+	_lathe("wire_coax", [Vector2(0.0138, -0.044), Vector2(0.0132, 0.008)], 8, o, lie)
 	_tint = Palette.PAPER
-	_tube("wire_coax", PackedVector3Array([o + Vector3(0.02, 0, 0), o + Vector3(-0.008, 0, 0)]), 0.0096, 8)   # the yellowed collar
+	_lathe("wire_coax", [Vector2(0.0132, 0.008), Vector2(0.0128, 0.016)], 8, o, lie)
 	_tint = Palette.VARNISH
-	_lathe("spoon", [Vector2(0.0104, 0.008), Vector2(0.0104, 0.02), Vector2(0.0122, 0.0245), Vector2(0.0122, 0.0285), Vector2(0.0045, 0.0375)], 8, o, lie)   # the rim keeps the finger off the steel
+	_lathe("spoon", [Vector2(0.0128, 0.016), Vector2(0.0155, 0.02), Vector2(0.0155, 0.026), Vector2(0.006, 0.0365)], 8, o, lie)   # the rim keeps the finger off the steel
 	_tint = Color.WHITE
-	_tube("wire_power", PackedVector3Array([o + Vector3(-0.036, 0, 0), o + Vector3(-0.066, 0, 0.0005)]), 0.0042, 6, "wire_power")   # insulation down the shaft
+	_tube("wire_power", PackedVector3Array([o + Vector3(-0.035, 0, 0), o + Vector3(-0.062, 0, 0.0005)]), 0.0052, 6, "wire_power")   # insulation down the shaft
 	_tint = Palette.WHITEWASH_LIGHT
-	_slab("silver", PackedVector2Array([Vector2(-0.064, -0.0028), Vector2(-0.073, -0.0028), Vector2(-0.077, -0.0042), Vector2(-0.0865, -0.0036), Vector2(-0.0855, 0.0034), Vector2(-0.077, 0.0046), Vector2(-0.073, 0.0028), Vector2(-0.064, 0.0028)]), Y - 0.0011, Y + 0.0011)   # thin flat tip, a corner gone
+	_slab("silver", PackedVector2Array([Vector2(-0.06, -0.0036), Vector2(-0.069, -0.0036), Vector2(-0.074, -0.0062), Vector2(-0.0865, -0.0054), Vector2(-0.0855, 0.005), Vector2(-0.074, 0.0066), Vector2(-0.069, 0.0036), Vector2(-0.06, 0.0036)]), Y - 0.0013, Y + 0.0013)   # thin flat tip, a corner gone
 	_tint = Palette.SOOT
-	_flat("silver", Vector3(0.006, Y + 0.0097, 0), Vector3(0.0115, 0, 0), Vector3(0, 0, 0.0036), Vector3.UP)   # the window
+	_box("silver", "silver", Vector3(0.008, Y + 0.0122, 0), Vector3(0.036, 0.0022, 0.0118))   # the window
 	_tint = Palette.GLASS_BLOCK
-	_box("silver", "silver", Vector3(0.0055, Y + 0.0098, 0.0002), Vector3(0.014, 0.0016, 0.0038))   # the bulb
+	_box("silver", "silver", Vector3(0.008, Y + 0.0134, 0.0002), Vector3(0.023, 0.0018, 0.0056))   # the bulb
 	_tint = Palette.SOOT
-	_flat("silver", Vector3(0.0035, Y + 0.0108, 0.0002), Vector3(0.004, 0, 0), Vector3(0, 0, 0.0006), Vector3.UP)   # its wires
+	_flat("silver", Vector3(0.006, Y + 0.0145, 0.0002), Vector3(0.007, 0, 0), Vector3(0, 0, 0.0008), Vector3.UP)   # its wires
 	_tint = Palette.SILICATE_LIGHT
-	_box("silver", "silver", Vector3(0.0525, Y + 0.0135, 0.001), Vector3(0.042, 0.0012, 0.0052), Basis(Vector3.UP, 0.05) * Basis(Vector3.BACK, 0.04))   # the pocket clip, bent a little
-	_box("silver", "silver", Vector3(0.0715, Y + 0.0105, 0), Vector3(0.0035, 0.0085, 0.0056))
+	_box("silver", "silver", Vector3(0.0545, Y + 0.0166, 0.001), Vector3(0.037, 0.0013, 0.0062), Basis(Vector3.UP, 0.05) * Basis(Vector3.BACK, 0.04))   # the pocket clip, bent a little
+	_box("silver", "silver", Vector3(0.0715, Y + 0.013, 0), Vector3(0.0035, 0.0095, 0.0066))
 	_tint = Color.WHITE
 
 # What stays on the car: a stub of the exhaust with a torn lip, running from z 0 towards -z (catalytic_car.gd; not an item).
