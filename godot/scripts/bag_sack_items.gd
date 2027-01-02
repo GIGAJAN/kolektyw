@@ -6,7 +6,7 @@ extends RefCounted
 
 const Art := preload("res://scripts/bag_sack_art.gd")
 
-const COATED := ["hacksaw", "jack", "angle_grinder", "screwdriver", "pliers", "insulated_gloves", "battery_plates", "power_cable_copper", "power_cable_aluminium"]
+const COATED := ["hacksaw", "jack", "angle_grinder", "screwdriver", "pliers", "insulated_gloves", "crowbar", "battery_plates", "power_cable_copper", "power_cable_aluminium"]
 
 static var _meshes := {}
 static var _mat: StandardMaterial3D
@@ -604,6 +604,65 @@ func _i_insulated_gloves() -> void:  # one laid half over the other: long cuffs,
 		for z: float in [0.052, 0.066]:   # creases at the wrist
 			_flat("strap", (g[0] as Vector3) + b * Vector3(0.0, 0.0215, z), b * Vector3(0.036, 0, 0.004), b * Vector3(0, 0, 0.0016), Vector3.UP)
 	_tint = Color.WHITE
+
+# The crowbar (#1212): hexagonal bar; at -x a gooseneck with a forked claw, at +x a flat chisel tip bent a little. Worn brick-red
+# paint on the hook's end only, dark steel for the rest. The hook curls towards -z; it has no name or stamp on it.
+func _i_crowbar() -> void:
+	const Y := 0.033
+	var hook := Vector2(-0.19, -0.05)   # the middle of the bend
+	var rings := [[Vector2(0.283, -0.027), 0.0015, 0.019], [Vector2(0.262, -0.017), 0.005, 0.0195], [Vector2(0.232, -0.005), 0.0085, 0.016],
+		[Vector2(0.2, 0.0), 0.014, 0.014], [Vector2(0.07, 0.002), 0.014, 0.014], [Vector2(-0.02, 0.0015), 0.014, 0.014],
+		[Vector2(-0.045, 0.001), 0.014, 0.014], [Vector2(-0.062, 0.0005), 0.014, 0.014], [Vector2(-0.085, 0.0), 0.014, 0.014], [Vector2(-0.14, 0.0), 0.014, 0.014]]   # [x z, half thick, half wide]
+	for i in 7:
+		var a := PI * (0.5 + 0.155 * i)
+		rings.append([hook + Vector2(cos(a), sin(a)) * 0.05, 0.014 - 0.0006 * i, 0.014 + 0.0006 * i])
+	rings.append([Vector2(-0.158, -0.1), 0.0085, 0.024])   # where the claw splits
+	_bar(rings, Y, 0.0)
+	for s: float in [-1.0, 1.0]:   # its two prongs, one a little shorter: snapped
+		var tip := 0.0 if s > 0.0 else 0.007
+		_bar([[Vector2(-0.166, -0.1), 0.0085, 0.011], [Vector2(-0.135, -0.098), 0.006, 0.009], [Vector2(-0.088 - tip, -0.088), 0.002, 0.0065]], Y + s * 0.0135, s * 0.013)
+	_tint = Color.WHITE
+
+# A forged bar with six sides along `rings` (see _i_crowbar), its middle at height y; `apart` = how far its end leans to the side.
+func _bar(rings: Array, y: float, apart: float) -> void:
+	var steel := Art.rect("wire_lead")
+	var red := Art.rect("rad_front")
+	var last := rings.size() - 1
+	var at := []
+	for i in rings.size():
+		var d: Vector2 = ((rings[mini(i + 1, last)][0] as Vector2) - rings[maxi(i - 1, 0)][0]).normalized()
+		var ring := []
+		for k in 7:
+			var a := TAU * k / 6.0
+			var p: Vector2 = rings[i][0] + d.orthogonal() * sin(a) * float(rings[i][1]) * 1.15
+			ring.append(Vector3(p.x, y + apart * i / last + cos(a) * float(rings[i][2]), p.y))
+		at.append(ring)
+	for i in last:
+		var mid: Vector2 = (rings[i][0] + rings[i + 1][0]) * 0.5
+		for k in 6:
+			# the paint ends raggedly, has come off where the bend is knocked about, and is gone from the thin working edge
+			var painted: bool = mid.x < [-0.06, -0.1, -0.05, -0.07, 0.0, -0.1][k] and float(rings[i + 1][1]) > 0.0062 and not [i, k] in [[10, 1], [11, 1], [12, 4], [13, 2], [8, 4]]
+			var bare: bool = minf(rings[i][1], rings[i + 1][1]) < 0.0062   # the edges that do the work are rubbed bright
+			var rc := red if painted else (Art.rect("silver") if bare else steel)
+			_tint = Palette.BRICK_LIGHT if painted else Palette.SILICATE
+			var p := [at[i][k], at[i + 1][k], at[i + 1][k + 1], at[i][k + 1]]
+			var n: Vector3 = ((p[2] - p[0]) as Vector3).cross(p[3] - p[1]).normalized()
+			var c := Vector3(mid.x, y + apart * (i + 0.5) / last, mid.y)
+			if n.dot((p[0] + p[2]) * 0.5 - c) < 0.0:
+				n = -n
+			var uv := []
+			for q: Array in [[i, k], [i + 1, k], [i + 1, k + 1], [i, k + 1]]:
+				var x: float = (rings[q[0]][0] as Vector2).x
+				if painted:
+					uv.append(_uv(rc, (x + 0.245) / 0.27, 0.12 + 0.13 * q[1] + (0.06 if mid.y < -0.05 else 0.0)))
+				else:
+					uv.append(_uv(rc, (x + 0.25) / 0.54, q[1] / 6.0))
+			_quad4(p, [n, n, n, n], uv)
+	for e: int in [0, last]:   # both ends closed
+		var out: Vector2 = ((rings[e][0] as Vector2) - rings[1 if e == 0 else last - 1][0]).normalized()
+		_tint = Palette.SILICATE
+		for k in [1, 2, 3, 4]:
+			_tri([at[e][0], at[e][k], at[e][k + 1]], [Vector3(out.x, 0, out.y), Vector3(out.x, 0, out.y), Vector3(out.x, 0, out.y)], [_uv(steel, 0.1, 0.2), _uv(steel, 0.11, 0.2), _uv(steel, 0.11, 0.6)])
 
 # What stays on the car: a stub of the exhaust with a torn lip, running from z 0 towards -z (catalytic_car.gd; not an item).
 func _i_cat_stub() -> void:

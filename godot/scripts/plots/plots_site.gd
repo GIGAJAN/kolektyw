@@ -18,6 +18,7 @@ const ElevatorSite := preload("res://scripts/plots/plots_elevator.gd")  # the sp
 const Daylight := preload("res://scripts/plots/plots_daylight.gd")  # night, dawn, day, dusk by the game clock (#979)
 const PlotsCart := preload("res://scripts/plots/plots_cart.gd")  # the wreck of the scrap cart and its repair (#852)
 const PlotsHeat := preload("res://scripts/plots/plots_heat.gd")  # who watches when Heat rises, and the raid (#835)
+const WoodWall := preload("res://scripts/plots/plots_wood_wall.gd")  # the edge of the wood stops you (#1189)
 const GATE_LAMP := preload("res://scripts/plots/plots_layers.gd").GATE_LAMP  # own render layer: the gate lamp shadows only what stands by it (#1010)
 const PLACE_ID := "plots"  # the id on the map (data/travel_places.json): things dropped on the ground here are kept by it
 
@@ -30,6 +31,8 @@ func _ready() -> void:
 	_body("GroundBody", _box(Vector3(110, 1, 110)), Transform3D(Basis.IDENTITY, Vector3(0, -0.5, 0)))
 	get_node("GroundBody").set_meta("surface", "dirt")  # bare earth (#1242): steps, thrown things and what guards hear
 	_fence()
+	_gate_leaves()
+	WoodWall.build(self, _cfg)
 	_things()
 	LampPost.build(self, _cfg["lamp"])
 	_night()
@@ -65,14 +68,29 @@ func _raid_shadow(n: Node) -> void:
 	if n is GeometryInstance3D and get_node("PoliceRaid").is_ancestor_of(n):
 		(n as GeometryInstance3D).layers |= GATE_LAMP
 
-# Four walls on the line of the wire, higher than anybody jumps from a barrel or a compost heap; the closed gate is part of the south one.
+# Walls on the line of the wire, higher than anybody jumps from a barrel or a compost heap; the south one has a hole
+# where the gate stands open (#1189).
 func _fence() -> void:
 	var f: Dictionary = _cfg["fence"]
 	var half := Vector2(f["half"][0], f["half"][1])
 	var h := float(f["body"])
+	_body("FenceNorth", _box(Vector3(half.x * 2.0 + 0.6, h, 0.6)), Transform3D(Basis.IDENTITY, Vector3(0, h * 0.5, -half.y - 0.1)))
 	for s: float in [-1.0, 1.0]:
-		_body("FenceSouth" if s > 0.0 else "FenceNorth", _box(Vector3(half.x * 2.0 + 0.6, h, 0.6)), Transform3D(Basis.IDENTITY, Vector3(0, h * 0.5, s * (half.y + 0.1))))
 		_body("FenceEast" if s > 0.0 else "FenceWest", _box(Vector3(0.6, h, half.y * 2.0 + 0.6)), Transform3D(Basis.IDENTITY, Vector3(s * (half.x + 0.1), h * 0.5, 0)))
+		var post := float(f["gate"][0]) + s * float(f["gate"][1]) * 0.5
+		var corner := s * (half.x + 0.3)
+		_body("FenceSouthEast" if s > 0.0 else "FenceSouth", _box(Vector3(absf(corner - post), h, 0.6)), Transform3D(Basis.IDENTITY, Vector3((corner + post) * 0.5, h * 0.5, half.y + 0.1)))
+
+# The two open leaves are solid where they are drawn (tools/bake_plots_site.py: hung on the ends of the gap, turned by ry).
+func _gate_leaves() -> void:
+	var g: Dictionary = _cfg["gate"]
+	var gap: Array = _cfg["fence"]["gate"]
+	var leaf := float(g["leaf"])
+	var h := float(g["body"][1])
+	for i in 2:
+		var hinge := Vector3(float(gap[0]) + (i - 0.5) * float(gap[1]), h * 0.5, float(_cfg["fence"]["half"][1]))
+		var turn := Basis(Vector3.UP, deg_to_rad(float(g["ry"][i])))
+		_body("GateLeaf%d" % i, _box(Vector3(leaf, h, float(g["body"][0]))), Transform3D(turn, hinge + turn.x * leaf * 0.5))
 
 func _things() -> void:
 	var i := 0

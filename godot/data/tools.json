@@ -43,7 +43,7 @@
     "crowbar": {
       "name": "Łom",
       "price": 300,
-      "desc": "Wszystko idzie szybciej, a wyrwiesz nawet belkę ze sterty złomu.",
+      "desc": "Właz studzienki podważysz w 4 sekundy zamiast 12. Zgrzyta głośniej.",
       "scrapVerb": "Wyrwij łomem"
     },
     "wrench": {
@@ -55,6 +55,8 @@
   },
   "TOOL_RULES": {
     "thickCableKg": 8,
+    "notCable": ["traction_motor", "electric_motor"],
+    "thickCableNoise": { "level": 1.0, "holdS": 1.2, "volume": 0.9 },
     "gateRange": 2.4,
     "cutNoise": 1
   },
@@ -111,7 +113,7 @@
       "id": "crowbar",
       "name": "Łom",
       "price": 300,
-      "desc": "Wszystko idzie szybciej, a wyrwiesz nawet belkę ze sterty złomu.",
+      "desc": "Właz studzienki podważysz w 4 sekundy zamiast 12. Zgrzyta głośniej.",
       "scrapVerb": "Wyrwij łomem"
     },
     {

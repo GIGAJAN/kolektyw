@@ -18,6 +18,10 @@ default 600) and Godot dies with this script (a Windows job object), never left 
 
 Godot is found in: $GODOT, C:/Godot/Godot_v4.8-stable_win64.exe, then `godot` on PATH.
 QUIET_SHOW=1 runs it the plain, visible way (to watch what a tool does).
+
+In the cloud there is no graphics card, and Godot would silently fall back to OpenGL, where light and fog look different from the
+game. When the software Vulkan driver is there and nobody chose a driver, it is used, so a picture shows Forward+ as the game does
+(#1189). QUIET_NO_LAVAPIPE=1 leaves the choice to Godot.
 """
 import os
 import shutil
@@ -27,6 +31,7 @@ import time
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 WIN_EXE = "C:/Godot/Godot_v4.8-stable_win64.exe"
+LAVAPIPE = "/opt/lavapipe/lvp_icd.json"  # Vulkan in software (cloud only)
 TIMEOUT = float(os.environ.get("QUIET_TIMEOUT", "600"))
 
 
@@ -184,6 +189,9 @@ def run_hidden_desktop(cmd: list[str]) -> int:
 
 
 def main() -> int:
+    chosen = any(os.environ.get(k) for k in ("VK_ICD_FILENAMES", "VK_DRIVER_FILES", "QUIET_NO_LAVAPIPE"))
+    if os.path.exists(LAVAPIPE) and not os.path.exists("/dev/dri") and not chosen:
+        os.environ["VK_ICD_FILENAMES"] = LAVAPIPE
     cmd = [find_godot()] + build_args(sys.argv[1:])
     if os.name == "nt" and "--headless" not in cmd and not os.environ.get("QUIET_SHOW"):
         return run_hidden_desktop(cmd)

@@ -38,12 +38,12 @@ func _run() -> void:
 	_cfg = GameData.load_data("carpark/site")
 	var entry: Dictionary = root.get_node("Net").raid.place_info("carpark")
 	_check(entry.get("scene") == "carpark" and entry.get("raid", false) and entry.get("name") == "Parking", "map entry: %s" % entry)
-	_check(NightGate.has_rule("carpark") and NightGate.wait_text("carpark", _gs, Travel.minutes_for(entry)) != "", "no night rule / waiting")
+	_check(NightGate.has_rule("carpark") and NightGate.wait_text("carpark", _gs, Travel.minutes_for(entry, _gs)) != "", "no night rule / waiting")
 	_check(RaidRunScript.duration_for("carpark") == RaidRunScript.duration_for("depot"), "raid length differs from the depot")
 	var info := {}
 	for id: String in ["kolkhoz", "depot"]:
-		info[id] = Travel.minutes_for(root.get_node("Net").raid.place_info(id))
-	_check(Travel.minutes_for(entry) > info["kolkhoz"] and Travel.minutes_for(entry) < info["depot"], "the trip takes %d min, PGR and depot %s" % [Travel.minutes_for(entry), info])
+		info[id] = Travel.minutes_for(root.get_node("Net").raid.place_info(id), _gs)
+	_check(Travel.minutes_for(entry, _gs) > info["kolkhoz"] and Travel.minutes_for(entry, _gs) < info["depot"], "the trip takes %d min, PGR and depot %s" % [Travel.minutes_for(entry, _gs), info])
 
 	await _places.go(PlacesScript.home_id)
 	var before := NightGate.abs_now(_gs)
@@ -59,7 +59,7 @@ func _run() -> void:
 	for i in 40:
 		await physics_frame
 	_check(_places.current == "carpark", "current place is %s" % _places.current)
-	_check(NightGate.abs_now(_gs) - before > Travel.minutes_for(entry), "no waiting until night")
+	_check(NightGate.abs_now(_gs) - before > Travel.minutes_for(entry, _gs), "no waiting until night")
 	for p: String in PARTS:
 		_check(place.has_node(p), "missing part " + p)
 	_player = place.get_node("Player")
