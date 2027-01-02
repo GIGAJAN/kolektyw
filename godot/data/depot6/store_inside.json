@@ -17,8 +17,8 @@
         {"piece": "pattern_bench", "set": "store_inside", "at": [-89.0, 115.0], "face": "N", "solids": [[-90.2, -87.8, 8.6, 9.62, 115.0, 115.95]]},
         {"piece": "pattern_rack", "set": "store_inside", "at": [-95.6, 114.6], "face": "E", "solids": [[-95.6, -94.9, 8.6, 10.6, 112.2, 117.0]]},
         {"piece": "pattern_gear", "set": "store_inside", "at": [-94.15, 109.4], "face": "N", "solids": [[-94.75, -93.55, 8.6, 9.75, 109.4, 109.75]]},
-        {"piece": "pattern_shop_walls", "set": "store_inside", "at": [-95.6, 109.4], "face": "N", "flat": true},
-        {"piece": "pattern_shop_floor", "set": "store_inside", "at": [-95.6, 109.4], "face": "N", "flat": true},
+        {"piece": "pattern_shop_walls", "set": "store_inside", "at": [-87, 120], "face": "N", "flat": true},
+        {"piece": "pattern_shop_floor", "set": "store_inside", "at": [-87, 120], "face": "N", "flat": true},
         {"piece": "pattern_shop_ceiling", "set": "store_inside", "at": [-87, 120], "face": "N", "flat": true, "hung": true},
         {"piece": "pattern_shop_moon", "set": "store_inside", "at": [-87, 120], "face": "N", "flat": true, "hung": true}
       ]
@@ -29,7 +29,10 @@
       "floor": 1.2,
       "keepFree": [[-79.5, -78.4, 121.5, 124.1], [-79.5, -78.4, 117.35, 119.65], [-89.4, -88.0, 124.2, 125.8], [-92.8, -91.4, 124.75, 126.05]],
       "route": [[-78.75, 122.8], [-79.6, 123.2], [-80.7, 124.4], [-83.17, 124.4], [-83.17, 121.9], [-91.6, 121.9], [-91.9, 125.4], [-92.45, 125.4]],
-      "items": [],
+      "items": [
+        {"piece": "mag_hala_walls", "set": "store_inside", "at": [-87, 120], "face": "N", "flat": true},
+        {"piece": "mag_hala_ceiling", "set": "store_inside", "at": [-87, 120], "face": "N", "flat": true, "hung": true}
+      ],
       "props": [
         {"k": "rack", "x": -94.25, "z": 112.2},
         {"k": "rack", "x": -91.6, "z": 112.2},
@@ -70,7 +73,10 @@
       "building": "sklad2",
       "floor": 4.9,
       "keepFree": [[-79.6, -78.4, 117.35, 119.65], [-79.5, -78.4, 111.45, 112.55], [-79.5, -78.4, 127.45, 128.55], [-89.4, -88.0, 124.2, 125.8], [-92.8, -91.4, 124.75, 126.05]],
-      "items": [],
+      "items": [
+        {"piece": "mag_hala1_walls", "set": "store_inside", "at": [-87, 120], "face": "N", "flat": true},
+        {"piece": "mag_hala1_ceiling", "set": "store_inside", "at": [-87, 120], "face": "N", "flat": true, "hung": true}
+      ],
       "props": [
         {"k": "rack", "x": -91.9, "z": 112.3},
         {"k": "rack", "x": -83.0, "z": 112.2},
@@ -95,7 +101,10 @@
       "building": "sklad2",
       "floor": 0.0,
       "keepFree": [[-78.0, -76.6, 111.3, 114.6], [-78.0, -68.9, 112.75, 114.6], [-70.2, -69.0, 111.3, 114.6], [-76.6, -72.2, 111.3, 112.7]],
-      "items": [],
+      "items": [
+        {"piece": "mag_zejscie_walls", "set": "store_inside", "at": [-73.43, 112], "face": "N", "flat": true},
+        {"piece": "mag_zejscie_ceiling", "set": "store_inside", "at": [-73.43, 112], "face": "N", "flat": true, "hung": true}
+      ],
       "props": [
         {"k": "crate", "x": -75.6, "z": 109.8, "h": 1.4},
         {"k": "crate", "x": -74.65, "z": 109.8, "h": 0.7},
@@ -108,7 +117,10 @@
       "building": "sklad2",
       "floor": 0.0,
       "keepFree": [[-68.4, -67.2, 125.4, 126.7], [-69.8, -68.7, 128.8, 130.0]],
-      "items": [],
+      "items": [
+        {"piece": "mag_waga_walls", "set": "store_inside", "at": [-67.62, 128], "face": "N", "flat": true},
+        {"piece": "mag_waga_ceiling", "set": "store_inside", "at": [-67.62, 128], "face": "N", "flat": true, "hung": true}
+      ],
       "props": [
         {"k": "desk", "x": -66.2, "z": 125.8},
         {"k": "chair", "x": -66.2, "z": 126.6, "ax": "z"},
@@ -121,7 +133,10 @@
       "building": "sklad2",
       "floor": 0.0,
       "keepFree": [[-74.8, -73.8, 128.8, 130.0], [-71.0, -70.0, 128.8, 130.0]],
-      "items": [],
+      "items": [
+        {"piece": "mag_szatnia_walls", "set": "store_inside", "at": [-72.4, 128], "face": "N", "flat": true},
+        {"piece": "mag_szatnia_ceiling", "set": "store_inside", "at": [-72.4, 128], "face": "N", "flat": true, "hung": true}
+      ],
       "props": [
         {"k": "locker", "x": -72.8, "z": 130.35, "face": "S"},
         {"k": "locker", "x": -72.9, "z": 125.65, "face": "N"},
@@ -133,7 +148,10 @@
       "building": "sklad2",
       "floor": 4.9,
       "keepFree": [[-78.0, -76.9, 111.45, 112.55], [-72.7, -71.7, 111.45, 112.55]],
-      "items": [],
+      "items": [
+        {"piece": "mag_biuro_walls", "set": "store_inside", "at": [-74.83, 112], "face": "N", "flat": true},
+        {"piece": "mag_biuro_ceiling", "set": "store_inside", "at": [-74.83, 112], "face": "N", "flat": true, "hung": true}
+      ],
       "props": [
         {"k": "desk", "x": -74.5, "z": 109.8},
         {"k": "chair", "x": -74.5, "z": 110.6, "ax": "z"},
@@ -146,7 +164,10 @@
       "building": "sklad2",
       "floor": 4.9,
       "keepFree": [[-78.0, -76.9, 127.45, 128.55], [-72.7, -71.7, 127.45, 128.55]],
-      "items": [],
+      "items": [
+        {"piece": "mag_lakiernia_walls", "set": "store_inside", "at": [-74.83, 128], "face": "N", "flat": true},
+        {"piece": "mag_lakiernia_ceiling", "set": "store_inside", "at": [-74.83, 128], "face": "N", "flat": true, "hung": true}
+      ],
       "props": [
         {"k": "bench", "x": -74.3, "z": 130.2},
         {"k": "shelf", "x": -75.4, "z": 125.7},

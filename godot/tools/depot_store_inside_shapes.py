@@ -346,53 +346,124 @@ def core_box(S, x, y, z, w, h, d, a, paint):
     S.frame()
 
 
-# ================================================================ flat things: no colliders. x, z = metres from the room's south-west corner (map -95.6, 109.4)
+# ================================================================ flat things: no colliders. x, z = metres from a room's south-west corner; the pieces stand on the room's middle
 
-SOUTH, WEST = (1.4, 4.1, 6.9, 9.7), (1.5, 4.9, 8.3)                # middles of the windows along each wall
-FW, FD = 11.6, 7.6
+HERE = os.path.dirname(os.path.abspath(__file__))
+with open(os.path.join(HERE, "../data/depot6/works.json"), encoding="utf8") as _f:
+    HOUSE = next(b for b in json.load(_f)["BUILDINGS"] if b["id"] == "sklad2")
+ROOMS = {r["id"]: r for r in HOUSE["rooms"]}
+WINGS = ("mag_zejscie", "mag_waga", "mag_szatnia", "mag_biuro", "mag_lakiernia")
+SOUTH = (1.4, 4.1, 6.9, 9.7, 12.5, 15.2)                            # middles of the pattern shop's south windows
+ROOM_X, ROOM_Z, ROOF = 17.2, 21.2, 3.38                             # the three big floors; ROOF is just under the roof's own ceiling (3.4)
+SHAFT = (7.8, 11.4, 13.8, 17.4)                                    # the lift shaft goes up through them
+STAIRS, TOWER = (-0.1, 2.72, 15.14, 21.3), (7.6, 11.6, 13.6, 17.6)   # the stairwell and the shaft with their walls
+JOISTS = [0.55 + 1.255 * i + 0.03 * (i % 3) for i in range(17)]    # middles along z
+GIRDERS = (4.4, 13.4)                                              # middles along x
+MIDDLE = (-ROOM_X / 2, 0, -ROOM_Z / 2)                             # a baked point reaches 16 m from its origin at most
+BENCHES = ((5.4, 7.8, 5.6, 6.9), (11.0, 13.4, 8.2, 9.6))           # where there is sawdust in the pattern shop
 
 
-def lining(S):
-    e, top = 0.010, 3.39
-    k = dict(layer="cut", hard="", dens=0.60, damp=0, dust=0, dirt=0)
-    S.solids.append((A(0.33, 1.0, 5.2), np.eye(3), A(0.25, 0.95, 2.3), S.name))
-    S.quad((0, top, e), (FW, top, e), (FW, 0, e), (0, 0, e), "store_plain", decal=lambda c, rgb: own.wall(c, "S", SOUTH, FW), **k)
-    S.quad((e, top, FD + 1.0), (e, top, 0), (e, 0, 0), (e, 0, FD + 1.0), "store_plain", decal=lambda c, rgb: own.wall(c, "W", WEST, FD + 1.0), **k)
+def size_of(rid):
+    (x0, x1, z0, z1), (y0, y1) = ROOMS[rid]["rect"], ROOMS[rid]["y"]
+    return x1 - x0, z1 - z0, y1 - y0
+
+
+def faces_of(rid):
+    """The room's walls: (runs along, c, from, to, which way it looks). The big floors go round the stairwell and the lift shaft."""
+    w, d, _ = size_of(rid)
+    if w < 17:
+        return [("x", 0, 0, w, 1), ("z", w, 0, d, -1), ("x", d, 0, w, -1), ("z", 0, 0, d, 1)]
+    x, n = STAIRS[1], STAIRS[2]
+    a, b, s, e = TOWER
+    return [("x", 0, 0, w, 1), ("z", w, 0, d, -1), ("x", d, x, w, -1), ("z", 0, 0, n, 1), ("z", x, n, d, 1), ("x", n, 0, x, -1),
+            ("z", a, s, e, -1), ("z", b, s, e, 1), ("x", s, a, b, -1), ("x", e, a, b, 1)]
+
+
+def holes_of(rid, axis, c, a0, a1):
+    """Windows, gates and doors in that face, out of works.json: (middle, foot, top, half width, round-headed) in the room's own metres."""
+    (x0, _, z0, _), (y0, y1) = ROOMS[rid]["rect"], ROOMS[rid]["y"]
+    along, across = (x0, z0) if axis == "x" else (z0, x0)
+    out = []
+    for q in HOUSE["walls"] + HOUSE["parts"]:
+        if (q.get("axis") or ("x" if q["side"] in "SN" else "z")) != axis or abs(q["c"] - across - c) > (0.45 if "side" in q else 0.13):
+            continue
+        for o in q.get("windows", []):
+            out.append((o["at"] - along, o["sill"] - y0, o["sill"] + o["h"] - y0, o["w"] / 2, True))
+        for o in q.get("openings", []):
+            out.append((o["at"] - along, o["y"] - y0, o["y"] + o["top"] - y0, o["w"] / 2 + 0.02, False))
+    return [h for h in out if h[2] > 0.1 and h[1] < y1 - y0 - 0.1 and a0 - h[3] < h[0] < a1 + h[3]]
+
+
+def lining(S, rid, dens=0.60):
+    w, d, tall = size_of(rid)
+    mid, e, top = (w / 2, d / 2), 0.010, tall - (0.01 if rid == "mag_modelarnia" else 0.03)
+    S.frame((-mid[0], 0, -mid[1]))
+    if rid == "mag_modelarnia":                                    # the rack darkens the wall behind it
+        S.solids.append((S.at + A(0.33, 1.0, 5.2), np.eye(3), A(0.25, 0.95, 2.3), S.name))
+    for i, (axis, c, a0, a1, s) in enumerate(faces_of(rid)):
+        holes = holes_of(rid, axis, c, a0, a1)
+        P = (lambda a, y: (a, y, c + e * s)) if axis == "x" else (lambda a, y: (c + e * s, y, a))
+        l, r = (a0, a1) if (axis == "x") == (s > 0) else (a1, a0)  # left and right as seen from the room
+        S.quad(P(l, top), P(r, top), P(r, 0), P(l, 0), "store_plain", layer="cut", hard="", dens=dens, damp=0, dust=0, dirt=0,
+               decal=lambda c, rgb, i=i, axis=axis, holes=holes: own.wall(c, axis, holes, own.LOOKS[rid], mid, top + 0.01, i))
 
 
 def deck(S):
-    S.quad((0.02, 0.008, 0.02), (FW, 0.008, 0.02), (FW, 0.008, FD), (0.02, 0.008, FD), "store_plain", layer="cut", hard="", dens=0.60, damp=0, dust=0, dirt=0,
-           decal=lambda c, rgb: own.floor(c, rgb, (5.4, 7.8, 5.6, 6.9), FW, FD))
-
-
-ROOM_X, ROOM_Z, ROOF = 17.2, 21.2, 3.38                                # the whole top floor; ROOF is just under the roof's own ceiling (3.4)
-SHAFT = (7.8, 11.4, 13.8, 17.4)                                    # the lift shaft goes up through it
-JOISTS = [0.55 + 1.255 * i + 0.03 * (i % 3) for i in range(17)]    # middles along z
-GIRDERS = (4.4, 13.4)                                              # middles along x
-MIDDLE = (-ROOM_X / 2, 0, -ROOM_Z / 2)                             # these two stand on the room's middle: a baked point reaches 16 m from its origin at most
-
-
-def ceiling(S):
-    """Boards, 17 joists and two girders under the roof slab. Its own ceiling is tar paper, right only from above. Nobody can touch it."""
     S.frame(MIDDLE)
-    k = dict(hard="", dens=0.46, damp=0, dust=0, dirt=0)
-    paint = lambda part: lambda c, rgb: own.ceiling(c, rgb, JOISTS, GIRDERS, part)
-    a, b, n, f = SHAFT
-    for x0, x1, z0, z1 in ((0, ROOM_X, 0, n), (0, ROOM_X, f, ROOM_Z), (0, a, n, f), (b, ROOM_X, n, f)):
-        S.quad((x0, ROOF, z1), (x1, ROOF, z1), (x1, ROOF, z0), (x0, ROOF, z0), "store_plain", decal=paint("boards"), **k)
+    w, d = ROOM_X - 0.02, ROOM_Z - 0.02
+    S.quad((0.02, 0.008, 0.02), (w, 0.008, 0.02), (w, 0.008, d), (0.02, 0.008, d), "store_plain", layer="cut", hard="", dens=0.60, damp=0, dust=0, dirt=0,
+           decal=lambda c, rgb: own.floor(c, rgb, BENCHES, ROOM_X, ROOM_Z, (STAIRS, TOWER)))
+
+
+def less(lo, hi, cuts):
+    """What is left of lo..hi without the cuts."""
+    out = [(lo, hi)]
+    for a, b in cuts:
+        out = [q for x, y in out for q in ((x, min(y, a)), (max(x, b), y)) if q[1] - q[0] > 0.05]
+    return out
+
+
+def boarding(S, rid, roof, joists, girders, holes, joist=0.13, girder=0.31, dens=0.46):
+    """Boards, joists along x and girders along z under the slab `roof` metres up: the slab's own ceiling is tar paper, right only from above.
+    holes = (x0, x1, z0, z1) left open. Nobody can touch it."""
+    w, d, _ = size_of(rid)
+    S.frame((-w / 2, 0, -d / 2))
+    k = dict(hard="", dens=dens, damp=0, dust=0, dirt=0)
+    look = dict(own.ROOFS[rid], size=(w, d))
+    paint = lambda part: lambda c, rgb: own.ceiling(c, rgb, joists, girders, part, look)
+    rows = sorted({0.0, d} | {min(max(z, 0.0), d) for h in holes for z in h[2:]})
+    for z0, z1 in zip(rows, rows[1:]):
+        for x0, x1 in less(0, w, [h[:2] for h in holes if h[2] < (z0 + z1) / 2 < h[3]]):
+            S.quad((x0, roof, z1), (x1, roof, z1), (x1, roof, z0), (x0, roof, z0), "store_plain", decal=paint("boards"), **k)
     def beam(x0, x1, z0, z1, y, part):                             # an under side and two long flanks
         S.quad((x0, y, z1), (x1, y, z1), (x1, y, z0), (x0, y, z0), "store_plain", decal=paint(part), **k)
         if part == "joist":
-            S.quad((x1, ROOF, z0), (x0, ROOF, z0), (x0, y, z0), (x1, y, z0), "store_plain", decal=paint(part), **k)
-            S.quad((x0, ROOF, z1), (x1, ROOF, z1), (x1, y, z1), (x0, y, z1), "store_plain", decal=paint(part), **k)
+            S.quad((x1, roof, z0), (x0, roof, z0), (x0, y, z0), (x1, y, z0), "store_plain", decal=paint(part), **k)
+            S.quad((x0, roof, z1), (x1, roof, z1), (x1, y, z1), (x0, y, z1), "store_plain", decal=paint(part), **k)
         else:
-            S.quad((x0, ROOF, z0), (x0, ROOF, z1), (x0, y, z1), (x0, y, z0), "store_plain", decal=paint(part), **k)
-            S.quad((x1, ROOF, z1), (x1, ROOF, z0), (x1, y, z0), (x1, y, z1), "store_plain", decal=paint(part), **k)
-    for z in JOISTS:
-        for x0, x1 in (((0, a), (b, ROOM_X)) if n - 0.07 < z < f + 0.07 else ((0, ROOM_X),)):
-            beam(x0, x1, z - 0.07, z + 0.07, ROOF - 0.13, "joist")
-    for x in GIRDERS:
-        beam(x - 0.11, x + 0.11, 0, ROOM_Z, ROOF - 0.31, "girder")
+            S.quad((x0, roof, z0), (x0, roof, z1), (x0, y, z1), (x0, y, z0), "store_plain", decal=paint(part), **k)
+            S.quad((x1, roof, z1), (x1, roof, z0), (x1, y, z0), (x1, y, z1), "store_plain", decal=paint(part), **k)
+    for z in joists:
+        for x0, x1 in less(0, w, [h[:2] for h in holes if h[2] - 0.07 < z < h[3] + 0.07]):
+            beam(x0, x1, z - 0.07, z + 0.07, roof - joist, "joist")
+    for x in girders:
+        beam(x - 0.11, x + 0.11, 0, d, roof - girder, "girder")
+
+
+def ceiling(S):
+    boarding(S, "mag_modelarnia", ROOF, JOISTS, GIRDERS, (SHAFT,))
+
+
+def over(rid):
+    """The ceiling of any other room; in the halls the beams stay over the racks (3.15 m)."""
+    def make(S):
+        w, d, tall = size_of(rid)
+        if w > 17:
+            s = (0.35, 0.80)[rid == "mag_hala1"]
+            boarding(S, rid, tall - 0.02, [s + 1.58 * i + 0.03 * (i % 3) for i in range(13)], ((3.9, 12.6), (5.2, 14.1))[rid == "mag_hala1"], (STAIRS, TOWER), 0.10, 0.22, 0.42)
+        else:
+            boarding(S, rid, tall - 0.02, [0.5 + 1.4 * i for i in range(4)], (), (), 0.14, 0, 0.42)
+    return make
 
 
 def moonlight(S):
@@ -400,7 +471,7 @@ def moonlight(S):
     this floor, and the weak pool it leaves on the south wall. Seen only from the room; it lights nothing, so nobody is lit by it."""
     S.frame(MIDDLE)
     k = dict(layer="moon", hard="", damp=0, dust=0, dirt=0)
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../data/depot6/works_windows.json"), encoding="utf8") as f:
+    with open(os.path.join(HERE, "../data/depot6/works_windows.json"), encoding="utf8") as f:
         every = json.load(f)
     deep = 0.4 - every["glass"] + 0.01                             # from the room's face of the wall to just behind the glass
     for w in every["windows"]:
@@ -411,14 +482,34 @@ def moonlight(S):
         P = {"S": lambda a, y: (m + a, y, -deep), "N": lambda a, y: (m - a, y, ROOM_Z + deep),
              "W": lambda a, y: (-deep, y, m - a), "E": lambda a, y: (ROOM_X + deep, y, m + a)}[w["side"]]
         S.quad(P(-h, hi), P(h, hi), P(h, lo), P(-h, lo), "store_plain", decal=lambda c, rgb, w=w: own.sky(c, rgb, w), dens=0.5, **k)
-    S.quad((0, 2.9, 0.018), (ROOM_X, 2.9, 0.018), (ROOM_X, 0, 0.018), (0, 0, 0.018), "store_plain", decal=lambda c, rgb: own.wash(c, rgb, SOUTH + (12.5, 15.2)), dens=0.55, **k)
+    S.quad((0, 2.9, 0.018), (ROOM_X, 2.9, 0.018), (ROOM_X, 0, 0.018), (0, 0, 0.018), "store_plain", decal=lambda c, rgb: own.wash(c, rgb, SOUTH), dens=0.55, **k)
 
 
-def store_inside(S):
-    for name, make in dict(pattern_column=column, pattern_stooped=stooped, pattern_tee=tee, pattern_seated=seated, pattern_covered=covered, pattern_bench=bench, pattern_rack=rack, pattern_gear=big_gear,
-                           pattern_shop_walls=lining, pattern_shop_floor=deck, pattern_shop_ceiling=ceiling, pattern_shop_moon=moonlight).items():
+def pieces(S, made):
+    for name, make in made.items():
         S.piece(name)
         S.frame()
         make(S)
         if not any(q[3] == name for q in S.solids):                # the bake asks every piece what shades it; a flat one shades nothing
             S.solids.append((A(0, 50, 0), np.eye(3), A(0.01, 0.01, 0.01), name))
+
+
+def walls(S):
+    pieces(S, dict(pattern_shop_walls=lambda S: lining(S, "mag_modelarnia"), pattern_shop_floor=deck))
+
+
+def halls(S):
+    for rid in ("mag_hala", "mag_hala1"):
+        pieces(S, {rid + "_walls": lambda S: lining(S, rid, 0.55), rid + "_ceiling": over(rid)})
+
+
+def wings(S):
+    for rid in WINGS:
+        pieces(S, {rid + "_walls": lambda S: lining(S, rid, 0.55), rid + "_ceiling": over(rid)})
+
+
+def store_inside(S):
+    pieces(S, dict(pattern_column=column, pattern_stooped=stooped, pattern_tee=tee, pattern_seated=seated, pattern_covered=covered, pattern_bench=bench, pattern_rack=rack, pattern_gear=big_gear))
+    S.rng.integers(1 << 30, size=3)                                # the walls and the floor were here: the accepted ceiling keeps its grain
+    pieces(S, dict(pattern_shop_ceiling=ceiling, pattern_shop_moon=moonlight))
+    S.later = [walls, halls, wings]                                # each a block of its own beside it: the pieces above stay as they are

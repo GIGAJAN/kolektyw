@@ -15,7 +15,7 @@ const VIEWS := {
 	"hall": [Vector3(-79.2, 2.9, 113.5), 103.0, -6.0],
 	"floor1": [Vector3(-79.3, 6.6, 110.4), 132.0, -10.0],
 }
-const PERF := ["people", "stairs", "hall"]
+const PERF := ["people", "stairs", "hall", "floor1"]
 const LENS := Vector3(0.12, -0.165, 0.0)  # where the hand holds the torch, from the eye
 
 var _scene: Node3D
