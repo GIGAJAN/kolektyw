@@ -3,7 +3,7 @@
     "seconds": 1800,
     "maxHours": 3,
     "warnMinutes": 30,
-    "nightEdge": 0.7,
+    "nightEdge": 0.45,
     "nightOnly": {
       "depot": {
         "from": 1260,

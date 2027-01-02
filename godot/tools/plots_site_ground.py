@@ -27,6 +27,66 @@ def near(box, x0, z0, x1, z1, by=2.5):
     return x1 > box[0] - by and x0 < box[0] + box[2] + by and z1 > box[1] - by and z0 < box[1] + box[2] + by
 
 
+def wood_depth(x, z, cfg):
+    """Metres into the wood from its edge (edge.line); below 0 on the open ground."""
+    line = [np.array(p, float) for p in cfg["edge"]["line"]]
+    d, inside = np.full(x.shape, 99.0), np.zeros(x.shape, bool)
+    for a, b in zip(line, line[1:]):
+        t = np.clip(((x - a[0]) * (b - a)[0] + (z - a[1]) * (b - a)[1]) / ((b - a) @ (b - a)), 0, 1)
+        d = np.minimum(d, np.hypot(x - a[0] - t * (b - a)[0], z - a[1] - t * (b - a)[1]))
+        if a[1] != b[1]:
+            inside ^= ((a[1] > z) != (b[1] > z)) & (x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0])
+    return np.where(inside, -d, d)
+
+
+def road(x, z, cfg):
+    """The old road outside the gate (#1189): two wheel ruts, a brim pushed up beside them, grass in the middle, holes, a shallow ditch on both
+    sides. Everything runs along it and wanders; at its end the cars have turned round. Masks 0-1; y = how much higher or lower the ground is."""
+    g, zero = cfg["road"], np.zeros_like(x)
+    out = {k: zero for k in ("y", "rut", "mid", "mud", "hole", "ditch", "tread", "verge")}
+    pts = [np.array(p, float) for p in next(p for p in cfg["paths"] if p.get("road"))["pts"]]
+    if not near((x.min(), z.min(), max(x.max() - x.min(), z.max() - z.min())), -4, pts[0][1] - 2, 18, 64):
+        return out
+    t = (pts[-1] - pts[-2]) / np.linalg.norm(pts[-1] - pts[-2])
+    pts = pts + [pts[-1] + t * 9]                              # it once went on; now the wood stands on it
+    best, s, al, L = np.full(x.shape, 99.0), zero, zero, 0.0
+    for a, b in zip(pts, pts[1:]):
+        n = np.linalg.norm(b - a)
+        t = (b - a) / n
+        f = np.clip((x - a[0]) * t[0] + (z - a[1]) * t[1], 0, n)
+        dx, dz = x - a[0] - t[0] * f, z - a[1] - t[1] * f
+        d = np.hypot(dx, dz)
+        m = d < best
+        best, s, al, L = np.where(m, d, best), np.where(m, np.sign(dx * t[1] - dz * t[0]) * d, s), np.where(m, L + f, al), L + n
+    A3 = np.stack([x, zero, z], -1)
+    w = lambda seed, cell, o=2: n3(A3, cell, seed, o)
+    u = s + 0.5 * (w(301, 4.5) - 0.5) + 0.22 * (w(302, 0.5) - 0.5)
+    on = ss(0.2, 1.8, al) * (1 - ss(-0.5, 2.5, wood_depth(x, z, cfg)))
+    half, wide = g["track"] / 2, g["rut"] * (0.55 + 1.1 * w(303, 1.1))
+    rut = np.exp(-((np.abs(u) - half) / wide) ** 2)
+    # here and there somebody drove round a hole: a second, shallower pair beside the first
+    aside = ss(0.52, 0.62, w(304, 5.0))
+    rut2 = np.exp(-((np.abs(u - 0.62) - half) / wide) ** 2) * aside * 0.7
+    # and at the end everybody turned
+    c = g["turn"]
+    q = np.hypot(x - c["at"][0], z - c["at"][1]) + 2.2 * (w(305, 3.2) - 0.5) + 0.2 * (w(302, 0.5) - 0.5)
+    ring = np.maximum(np.exp(-((q - c["r"]) / wide) ** 2), np.exp(-((q - c["r"] - g["track"]) / wide) ** 2) * 0.8) * ss(0.40, 0.56, w(306, 2.2)) * 0.8
+    rut = np.maximum(np.maximum(rut, rut2), ring) * on
+    brim = np.exp(-((np.abs(np.abs(u) - half) - 0.33) / 0.10) ** 2) * (0.3 + w(307, 0.6)) * on * (1 - rut)
+    churned = ss(c["r"] + g["track"] + 0.9, c["r"] + 0.6, q)
+    mud = np.maximum(ss(1.30, 0.95, np.abs(u) + 0.6 * (w(308, 0.7) - 0.5)), churned * 0.9) * on
+    mid = ss(half - wide * 0.7, half - wide * 1.6, np.abs(u) + 0.10 * (w(309, 0.25) - 0.5)) * ss(0.22, 0.36, w(310, 1.7)) * (1 - 0.8 * churned) * on
+    ditch = np.exp(-((np.abs(s + 0.7 * (w(311, 3.0) - 0.5)) - g["ditch"][0]) / g["ditch"][1]) ** 2) * ss(6.5, 9.5, al) * ss(23.0, 19.5, al) * (1 - rut) * (0.55 + 0.45 * ss(0.3, 0.5, w(312, 2.4)))
+    # the wood wants its road back: weeds and matted grass come in from both sides in tongues, here up to the rut, there not at all
+    verge = ss(half + 0.15, half + 0.55, np.abs(u) + 0.9 * (w(315, 1.4) - 0.5)) * ss(3.6, 2.4, np.abs(u)) * ss(0.34, 0.50, w(316, 2.6)) * (1 - churned) * on
+    hole = zero
+    for h in g["holes"]:
+        hole = np.maximum(hole, ss(1.15, 0.5, np.hypot((x - h[0]) / h[2], (z - h[1]) / h[3]) + 0.8 * (w(313, 0.4) - 0.5)))
+    tread = (np.sin(al * 2 * np.pi / 0.16 + np.abs(np.abs(u) - half) * 26) > 0.1) * ss(0.42, 0.52, w(314, 1.1)) * ss(0.55, 0.85, rut)
+    y = -g["deep"][0] * rut + 0.022 * brim - g["deep"][1] * ditch - g["deep"][0] * hole * (1 - 0.5 * rut) + 0.018 * mid
+    return {"y": y, "rut": rut, "mid": mid, "mud": mud, "hole": hole * on, "ditch": ditch, "tread": tread, "verge": verge}
+
+
 def path_mask(x, z, cfg, wob):
     m, dist = np.zeros_like(x), np.full(x.shape, 99.0)
     box = (x.min(), z.min(), max(x.max() - x.min(), z.max() - z.min()))
@@ -36,6 +96,8 @@ def path_mask(x, z, cfg, wob):
             continue
         d, along = to_path(x, z, p["pts"])
         k = ss(p["w"] * 0.72, p["w"] * 0.28, d + 0.5 * wob)
+        if p.get("road"):                                      # it has a look of its own: road(); here only where it leaves the yard
+            k = k * ss(3.0, 0.8, along + 2 * wob)
         if "fade" in p:                                        # nobody walked on from here: the grass takes the path back
             k = k * ss(p["fade"][1], p["fade"][0], along + 6 * wob)
         m = np.maximum(m, k)
@@ -69,25 +131,38 @@ def shape(x, z, cfg):
         high = g["bed_height"] * r.uniform(0.6, 1.05)          # some have sunk almost flat
         y = np.where(m > 0, y * (1 - m) + m * (high * (0.55 + 0.45 * row) + 0.05 * wob(204, 0.25)), y)
     path, pd = path_mask(x, z, cfg, wob(206, 0.35))
-    y = y - 0.035 * path * (1 - bed)
+    y = y - 0.035 * path * (1 - bed) + road(x, z, cfg)["y"]
     wet = np.full(x.shape, 9.0)
     for p in cfg["puddles"]:
-        q = np.hypot((x - p["at"][0]) / p["r"][0], (z - p["at"][1]) / p["r"][1]) + 0.75 * wob(207, 0.45)
-        rim = ss(1.05, 1.30, q) * ss(2.9, 2.3, q)              # on a trodden path the water would spread to the edge of its picture (#949)
+        q = np.hypot(*pool(p, x, z)) + 0.75 * wob(207, 0.45)
+        rim = ss(1.05, 1.30, q) * (ss(2.9, 2.3, q) if "ry" not in p else ss(2.0, 1.6, q))              # on a trodden path the water would spread to the edge of its picture (#949)
         y = y + (np.maximum(y, -0.016) - y) * rim
         y = y - 0.10 * ss(1.15, 0.45, q)
         wet = np.minimum(wet, q)
-    a, b = g["corner"], g["tile"]
-    e = np.minimum(np.minimum(x - a[0], a[0] + b * g["count"][0] - x), np.minimum(z - a[1], a[1] + b * g["count"][1] - z))
-    return y * ss(0.0, 0.9, e) - 0.012, bed, path, flat, y - 0.012 < cfg["water"] - 0.002, wet, pd
+    return y * ss(0.0, 0.9, rim_of(x, z, g)) - 0.012, bed, path, flat, (y - 0.012 < cfg["water"] - 0.002) & (wet < 1.5), wet, pd
+
+
+def pool(p, x, z):
+    """A spot in the puddle's own frame, in its radii. ry turns it (a long one lies in a rut)."""
+    a, dx, dz = np.radians(p.get("ry", 0)), x - p["at"][0], z - p["at"][1]
+    return (dx * np.cos(a) - dz * np.sin(a)) / p["r"][0], (dx * np.sin(a) + dz * np.cos(a)) / p["r"][1]
+
+
+def rim_of(x, z, g):
+    """Metres to where the fine tiles end."""
+    return np.max([np.minimum(np.minimum(x - a, c - x), np.minimum(z - b, d - z)) for a, b, c, d in g["fine"]], axis=0)
 
 
 def scatter(cfg, per_m2, seed, box, margin=0.3):
     """The same leaves and blades whichever tile asks: drawn for the whole garden, then those near this box."""
     r = np.random.default_rng(seed)
-    X0, Z0, S = cfg["ground"]["skirt"]
+    X0, Z0, S = -51.2, -51.2, 102.4                            # the garden as it was first painted: these must not move
     m = int(S * S * per_m2)
     q = np.stack([r.uniform(X0, X0 + S, m), r.uniform(Z0, Z0 + S, m), r.random(m), r.random(m), r.random(m)], 1)
+    X1, Z1, S1 = cfg["ground"]["skirt"]                        # and more of them out to the end of the coarse pictures (#1189)
+    m = int(S1 * S1 * per_m2)
+    o = np.stack([r.uniform(X1, X1 + S1, m), r.uniform(Z1, Z1 + S1, m), r.random(m), r.random(m), r.random(m)], 1)
+    q = np.concatenate([q, o[(np.abs(o[:, 0]) > -X0) | (np.abs(o[:, 1]) > -Z0)]])
     k = (q[:, 0] > box[0] - margin) & (q[:, 0] < box[0] + box[2] + margin) & (q[:, 1] > box[1] - margin) & (q[:, 1] < box[1] + box[2] + margin)
     return q[k]
 
@@ -99,7 +174,7 @@ def paint(cfg, box):
     P = np.stack([x, np.zeros_like(x), z], -1)
     N = lambda s, cell, o=2: n3(P, cell, s, o)
     y, bed, path, flat, water, wet, pd = shape(x, z, cfg)
-    coarse = box[2] > 20
+    coarse = box[2] > 30
     fine = np.kron(np.random.default_rng(int(9000 + box[0] * 7 + box[1] * 131)).random((PX, PX)), np.ones((SS, SS)))
     clod = N(211, 0.075, 3)
     relief = y + 0.030 * clod * (1 - 0.4 * flat) + 0.012 * N(212, 0.03, 1)
@@ -107,6 +182,8 @@ def paint(cfg, box):
     def steps(d, _, at, k):
         """Footprints: along every path, two lanes; round the well and on the bare ground they go every way."""
         for i, p in enumerate(cfg["paths"]):
+            if p.get("road"):
+                continue
             r2, side = np.random.default_rng(cfg["seed"] * 3 + i), 1
             pts = [np.array(q, float) for q in p["pts"]]
             prints = []
@@ -146,12 +223,26 @@ def paint(cfg, box):
     rgb = mix(rgb, clay, worn * (0.55 + 0.45 * N(214, 0.4)))
     rgb = mix(rgb, "GUARD_BOOTS", foot * worn * 0.45)
 
-    # dead grass, matted: thick along the edges of the plots and by the fence, none on paths, beds and the cleared plot
-    out = (1 - path) * (1 - bed) * (1 - 0.8 * flat)
     hx, hz = cfg["fence"]["half"]
+    # the road (#1189): black wet ruts with the print of tyres, a paler brim, dirt in between
+    R = road(x, z, cfg)
+    deep = wood_depth(x, z, cfg)
+    dirt = ramp(t + 0.06 + 0.35 * (N(222, 0.45, 3) - 0.5) + 0.8 * R["y"], "GUARD_BOOTS MUD SOOT ROBINIA_BARK CINDER MORTAR_DARK DIRT".split())
+    rgb = mix(rgb, dirt, R["mud"] * 0.9)
+    rgb = mix(rgb, ramp(t - 0.10 + 0.16 * R["tread"], "COAL GUARD_BOOTS COAL MUD GUARD_BOOTS SOOT ROBINIA_BARK CINDER".split()), np.maximum(ss(0.35, 0.75, R["rut"]), 0.85 * R["hole"]))
+    # beside it nobody drives: matted black-brown and mossy ground, a wet line where the ditch was, the same dead stuff between the ruts
+    beside = ss(-0.2, 1.0, z - hz) * (1 - np.clip(R["mud"] * 1.1, 0, 1)) * ss(0.36, 0.56, N(230, 2.3, 3) + 0.25 * R["ditch"])
+    rgb = mix(rgb, ramp(t - 0.04, "COAL GUARD_BOOTS MUD OIL_GREEN_DARK SOOT GRASS_DARK ROBINIA_BARK".split()), np.maximum(np.maximum(beside * 0.8, R["mid"] * 0.9), R["verge"] * 0.75))
+    rgb = mix(rgb, ramp(t - 0.14, "COAL GUARD_BOOTS COAL MUD SOOT".split()), ss(0.3, 0.7, R["ditch"]) * 0.85)
+
+    # dead grass, matted: thick along the edges of the plots and by the fence, none on paths, beds and the cleared plot
+    bare = np.maximum(R["mud"] * (1 - R["mid"]) * (1 - R["verge"]), np.maximum(R["rut"], R["hole"]))
+    foot_of_wood = np.exp(-((deep + 0.6) / 1.5) ** 2)
+    out = (1 - path) * (1 - bed) * (1 - 0.8 * flat) * (1 - np.clip(bare * 1.15, 0, 1)) * ss(4.0, 0.5, deep)
     rim = np.minimum(np.abs(np.abs(x) - hx) + 9 * (np.abs(z) > hz + 0.6), np.abs(np.abs(z) - hz) + 9 * (np.abs(x) > hx + 0.6))
     outside = ss(-0.3, 1.2, np.maximum(np.abs(x) - hx, np.abs(z) - hz))
-    turf = ss(0.50, 0.74, N(215, 0.9, 3) + 0.10 * ss(0.4, 2.4, pd) + 0.10 * broad + 0.16 * ss(1.3, 0.2, rim) + 0.12 * outside) * out
+    turf = ss(0.50, 0.74, N(215, 0.9, 3) + 0.10 * ss(0.4, 2.4, pd) + 0.10 * broad + 0.16 * ss(1.3, 0.2, rim) + 0.12 * outside
+              + 0.45 * R["mid"] + 0.32 * R["verge"] + 0.10 * beside + 0.30 * foot_of_wood + 0.22 * R["ditch"]) * out
 
     def blades(d, _, at, k):
         for px, pz, a, L, v in scatter(cfg, 130 if not coarse else 9, 7, box):
@@ -163,7 +254,8 @@ def paint(cfg, box):
     rgb = mix(rgb, grass, (b > 0.3) * ss(0.25, 0.6, turf + 0.3 * (fine - 0.5)) * 0.9)
 
     # leaves: under the trees, blown against the fence, thick under the wood outside, a few everywhere
-    pile = 0.10 + 0.55 * np.exp(-(rim / 0.4) ** 2) * (N(227, 2.2) > 0.42) + 0.35 * outside
+    pile = 0.10 + 0.55 * np.exp(-(rim / 0.4) ** 2) * (N(227, 2.2) > 0.42) + 0.35 * outside * (1 - (z > hz) * (1 - 1.5 * ss(0.44, 0.60, N(231, 1.5, 3)))) * (1 - 0.8 * R["mud"])
+    pile = pile - 0.25 * R["rut"] + 0.25 * R["ditch"] + 0.25 * foot_of_wood
     for t2 in cfg["things"]:
         if t2["set"] in ("trees", "yard"):
             o = t2.get("body", {}).get("off", [0, 0])
@@ -178,8 +270,10 @@ def paint(cfg, box):
     m = (lf > 0.2) & (pile * 1.15 + 0.5 * (N(217, 0.3) - 0.5) > lf * 0.62 + 0.10) & ~water
     rgb = mix(rgb, "COAL", (np.roll(np.roll(m, 2, 0), 2, 1) & ~m) * 0.5)
     rgb = mix(rgb, ramp((lf * 7.3) % 1, "BRICK_SOOT RUST WOOD VARNISH WOOL_DARK STRAW WOOD_DARK".split()), m * 0.92)
-    chip = (N(218, 0.045, 1) > 0.86) * ss(0.2, 0.8, path + 0.3 * N(219, 1.0) + 0.35 * flat)
+    chip = (N(218, 0.045, 1) > 0.86) * ss(0.2, 0.8, path + 0.3 * N(219, 1.0) + 0.35 * flat + 0.9 * R["hole"] + 0.35 * R["mud"] * (N(228, 2.6) > 0.5))
     rgb = mix(rgb, ramp(fine, ["CONCRETE_DARK", "SILICATE_DARK", "BRICK_SOOT"]), chip * 0.85)
+    rgb = rgb * (1 - 0.62 * ss(-3.2, 2.2, deep + 2.4 * (N(229, 0.9) - 0.5)))[..., None]   # under the trees: black needles, no light
+    rgb = rgb * (1 - 0.65 * ss(1.5, 5.0, deep))[..., None]
     rgb = rgb * (1 - 0.42 * ss(1.7, 0.9, wet))[..., None]
 
     # damp black under everything that stands here
@@ -197,20 +291,63 @@ def paint(cfg, box):
     return np.dstack([resize(rgb[..., i], PX, PX, Image.BOX) for i in range(3)])
 
 
+def dissolve(cfg, box, pic, coarse, strips):
+    """The last two metres of the fine ground break up into the coarser picture round it, texel by texel in ragged clumps (#1189): no straight join."""
+    g = cfg["ground"]
+    X0, Z0, S = g["skirt"]
+    c = (np.arange(PX) + 0.5) / PX * box[2]
+    x, z = np.meshgrid(box[0] + c, box[1] + c)
+    k = S / (2 * PX)                                           # one coarse texel in metres
+    i, j = np.floor((z - Z0) / k).astype(int), np.floor((x - X0) / k).astype(int)
+    P = np.stack([X0 + (j + 0.5) * k, np.zeros_like(x), Z0 + (i + 0.5) * k], -1)
+    e = rim_of(P[..., 0], P[..., 2], g)
+    if e.min() > 2.2:
+        return pic
+    m = e / 2.1 < 0.12 + 0.95 * (0.6 * n3(P, 0.7, 241, 2) + 0.4 * np.random.default_rng(242).random((2 * PX, 2 * PX))[np.clip(i, 0, 2 * PX - 1), np.clip(j, 0, 2 * PX - 1)]) - 0.08
+    all4 = np.concatenate([np.concatenate(coarse[:2], 1), np.concatenate(coarse[2:], 1)], 0)
+    out = all4[np.clip(i, 0, 2 * PX - 1), np.clip(j, 0, 2 * PX - 1)]
+    for (a, b, s), p in strips:
+        u, v = np.floor((x - a) / s * PX).astype(int), np.floor((z - b) / s * PX).astype(int)
+        q = (u >= 0) & (v >= 0) & (u < PX) & (v < PX)
+        out[q] = p[v[q], u[q]]
+    return np.where(m[..., None], out, pic)
+
+
 def water(cfg):
-    """All puddles side by side in one picture, 64 px each: the sample's black water, streaks of cold sky, scum at the shore."""
-    n, pics = 64, []
+    """All puddles in one picture, four to a row, 128 px each. In the garden the sample's black water, streaks of cold sky, scum at the shore; on the
+    road (ry) black water with a torn muddy shore: alpha 1 = water, 0.7 = wet mud round it, 0 = nothing (shaders/plots_puddle.gdshader)."""
+    m, pics = 128, []
     for i, p in enumerate(cfg["puddles"]):
+        n = m if "ry" in p else 64
         w, h = p["r"][0] * 3.2, p["r"][1] * 3.2
-        x, z = np.meshgrid(p["at"][0] - w / 2 + (np.arange(n) + 0.5) / n * w, p["at"][1] - h / 2 + (np.arange(n) + 0.5) / n * h)
+        x, z = np.meshgrid(-w / 2 + (np.arange(n) + 0.5) / n * w, -h / 2 + (np.arange(n) + 0.5) / n * h)
+        a = np.radians(p.get("ry", 0))
+        x, z = p["at"][0] + x * np.cos(a) + z * np.sin(a), p["at"][1] - x * np.sin(a) + z * np.cos(a)
         P = np.stack([x, np.zeros_like(x), z], -1)
-        y = shape(x, z, cfg)[0]
+        q = shape(x, z, cfg)
+        y, wet = q[0], q[5]
         fine = np.random.default_rng(3 + i).random((n, n))
-        t = 0.52 + 0.8 * (n3(P, (0.5, 1, 0.10), 231, 3) - 0.5) + 0.12 * (fine - 0.5)
-        rgb = ramp(t, "COAL DITCH_WATER FLOOR_DARK GLASS_DIRTY FLOOR_DARK ETERNIT_DARK ETERNIT".split())
-        rgb = mix(rgb, "MUD", ss(-0.030, 0.0, y - cfg["water"]) * 0.8)
-        pics.append(mix(rgb, ramp(fine, ["BRICK_SOOT", "WOOL_DARK", "RUST"]), (n3(P, 0.07, 232) > 0.80) * 0.9))
-    return np.concatenate(pics, 1)
+        if "ry" not in p:
+            t = 0.52 + 0.8 * (n3(P, (0.5, 1, 0.10), 231, 3) - 0.5) + 0.12 * (fine - 0.5)
+            rgb = ramp(t, "COAL DITCH_WATER FLOOR_DARK GLASS_DIRTY FLOOR_DARK ETERNIT_DARK ETERNIT".split())
+            rgb = mix(rgb, "MUD", ss(-0.030, 0.0, y - cfg["water"]) * 0.8)
+            rgb = mix(rgb, ramp(fine, ["BRICK_SOOT", "WOOL_DARK", "RUST"]), (n3(P, 0.07, 232) > 0.80) * 0.9)
+            pics.append(np.kron(np.concatenate([rgb, np.ones((n, n, 1))], 2), np.ones((2, 2, 1))))
+            continue
+        clod, crumb = n3(P, 0.16, 234, 2) - 0.5, n3(P, 0.045, 235, 1) - 0.5
+        deep = -0.034 - y - 0.030 * clod - 0.016 * crumb       # metres under water; clods and torn turf stand out of it at the shore
+        deep = np.minimum(deep, (1.22 + 0.5 * clod - wet) * 0.05)
+        rgb = ramp(0.45 + 0.9 * (n3(P, 0.5, 233, 2) - 0.5) + 0.10 * (fine - 0.5), "NEAR_BLACK COAL COAL GUARD_BOOTS DITCH_WATER".split())
+        rgb = mix(rgb, "MUD", ss(0.012, 0.0, deep + 0.004 * (fine - 0.5)) * 0.8)     # the bottom shows where it is shallow
+        leaf = (n3(P, 0.05, 232, 1) > 0.80) & (n3(P, 0.6, 236, 2) + 0.25 * ss(0.03, 0.0, deep) > 0.68)   # blown together in one corner
+        rgb = mix(rgb, ramp(fine, ["BRICK_SOOT", "WOOL_DARK", "WOOD_DARK"]), leaf * 0.9)
+        shore = ramp(0.45 + 1.1 * crumb + 0.8 * clod + 0.25 * (fine - 0.5), "COAL GUARD_BOOTS COAL GUARD_BOOTS MUD SOOT ROBINIA_BARK".split())
+        rgb = np.where((deep > 0)[..., None], rgb, shore)
+        mud = deep + 0.016 + 0.022 * (n3(P, 0.09, 237, 2) - 0.5) + 0.006 * (fine - 0.5) > 0
+        a_ = np.where((deep > 0) & ~leaf, 1.0, np.where(mud & (wet < 1.5), 0.7, 0.0))[..., None]
+        pics.append(np.concatenate([rgb, a_], 2))
+    pics += [np.zeros((m, m, 4))] * (16 - len(pics))
+    return np.concatenate([np.concatenate(pics[i:i + 4], 1) for i in range(0, 16, 4)], 0)
 
 
 def tile_box(cfg, i, k):
@@ -218,20 +355,39 @@ def tile_box(cfg, i, k):
     return (g["corner"][0] + k * g["tile"], g["corner"][1] + i * g["tile"], g["tile"])
 
 
-def tile_mesh(cfg, box):
-    """Bumpy ground of one tile, counted from its own middle."""
-    m = cfg["ground"]["cells"]
-    c = np.linspace(0, 1, m + 1)
-    X, Z = np.meshgrid(box[0] + c * box[2], box[1] + c * box[2])
+def tile_mesh(cfg, box, cells=0):
+    """Bumpy ground of one tile, counted from its own middle. cells: twice as many under the road, or its ruts would be lost.
+    The lines of every mesh lie on one grid over the whole garden, also under a tile that begins between two of them (it gets that line and the next one
+    closer together), so neighbours have the same corners along their shared edge and no crack opens (#1189; test/plots_site_test.gd _seams)."""
+    g = cfg["ground"]
+    m, big = cells or g["cells"], g["tile"] / g["cells"]
+    fine = m // g["cells"]
+
+    def lines(a, zero):                                        # where the mesh is cut, and which of these every neighbour has too
+        n = np.arange(np.ceil((a - zero) / big - 1e-6), np.floor((a + box[2] - zero) / big + 1e-6) + 1)
+        c = zero + np.arange(n[0] * fine, n[-1] * fine + 1) * (big / fine)
+        own = np.concatenate([[a], c, [a + box[2]]])
+        shared = np.concatenate([[True], np.arange(len(c)) % fine == 0, [True]])
+        keep = np.concatenate([[True], (c > a + 1e-6) & (c < a + box[2] - 1e-6), [True]])
+        return own[keep], shared[keep]
+    (xs, sx), (zs, sz) = lines(box[0], g["corner"][0]), lines(box[1], g["corner"][1])
+    X, Z = np.meshgrid(xs, zs)
     e, h = 0.05, lambda x, z: shape(x, z, cfg)[0]
-    Y = h(X, Z)
+    Y = np.where(rim_of(X, Z, g) < big - 1e-3, -0.012, h(X, Z))  # flat for one step where the fine tiles end: the flat pictures begin there
     nr = np.stack([(h(X - e, Z) - h(X + e, Z)) / (2 * e), np.ones_like(X), (h(X, Z - e) - h(X, Z + e)) / (2 * e)], -1)
     nr /= np.linalg.norm(nr, axis=-1)[..., None]
+    for i in (0, -1):                                          # a line only the fine mesh has does not reach the edge: its end is drawn back to the last shared one
+        for k in np.where(~sx)[0]:
+            X[i, k], Y[i, k], nr[i, k] = X[i, k - 1], Y[i, k - 1], nr[i, k - 1]
+        for k in np.where(~sz)[0]:
+            Z[k, i], Y[k, i], nr[k, i] = Z[k - 1, i], Y[k - 1, i], nr[k - 1, i]
     mx, mz = box[0] + box[2] / 2, box[1] + box[2] / 2
-    v = lambda i, k: (A(X[i, k] - mx, Y[i, k], Z[i, k] - mz), nr[i, k], (c[k], c[i]))
+    v = lambda i, k: (A(X[i, k] - mx, Y[i, k], Z[i, k] - mz), nr[i, k], ((X[i, k] - box[0]) / box[2], (Z[i, k] - box[1]) / box[2]))
     tri = []
-    for i in range(m):
-        for k in range(m):
+    for i in range(len(zs) - 1):
+        for k in range(len(xs) - 1):
             a, b, d, f = v(i, k), v(i, k + 1), v(i + 1, k + 1), v(i + 1, k)
-            tri += [a, b, d, a, d, f] if (i + k) % 2 else [a, b, f, b, d, f]
+            for t in ([a, b, d], [a, d, f]) if (i + k) % 2 else ([a, b, f], [b, d, f]):
+                if np.linalg.norm(np.cross(t[1][0] - t[0][0], t[2][0] - t[0][0])) > 1e-7:
+                    tri += t
     return tri

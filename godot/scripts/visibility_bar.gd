@@ -1,7 +1,7 @@
 # The visibility bar: the twin of the noise bar (noise_bar.gd), directly under it in the top-left corner, always on in a raid.
 # It shows how visible you are right now (1..100, the number sits on the bar; light on you, posture, cover: player_stealth.gd
-# `.visibility`, the same number the eye reads), with a pale tick where the nearest guard's eyes would just see you
-# (StealthEye.tick["vis"], set by guard_brain.gd). The bar goes red where your visibility reaches the tick: play it without numbers.
+# `.visibility`, the same number the eye reads), with a pale tick where the eyes of the guard most able to see you would
+# just do it (StealthEye.tick["vis"], hud_ticks.gd, #1284). The bar goes red where your visibility reaches the tick: play it without numbers.
 # Own CanvasLayer above the retro pass; the Menu hides it with the group "center_dot". Look: bar_paint.gd (shared with the noise bar).
 # Numbers: VIS_BAR and NOISE_BAR (the corner and the size) in data/stealth.json. The player makes it (player.gd) as "VisibilityBar".
 extends "res://scripts/hud_pixel.gd"
@@ -10,7 +10,7 @@ const Sense := preload("res://scripts/stealth_sense.gd")
 const BarPaint := preload("res://scripts/bar_paint.gd")
 
 var level := 1             # your visibility on the bar, 1..100
-var guard_tick := -1.0     # the nearest guard's threshold (visibility level) or -1
+var guard_tick := -1.0     # the lowest guard threshold (visibility level) or -1
 
 var _v: Dictionary
 var _n: Dictionary
@@ -57,9 +57,9 @@ func _process(delta: float) -> void:
 	_shown_level += (float(level) - _shown_level) * minf(1.0, float(_v["smooth"]) * delta)
 	_canvas.queue_redraw()
 
-## Red where your visibility reaches the guard's tick.
+## Red where your visibility reaches the guard's tick: the real value, not the rounded number written on the bar.
 func over_the_tick() -> bool:
-	return guard_tick > 0.0 and float(level) >= guard_tick
+	return guard_tick > 0.0 and _src != null and maxf(1.0, float(_src.visibility) * 100.0) >= guard_tick
 
 ## How much of the bar is filled, 0..1.
 func fill_fraction() -> float:

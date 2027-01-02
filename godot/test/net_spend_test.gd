@@ -13,6 +13,8 @@ const Elevator := preload("res://scripts/elevator_logic.gd")
 const Lombard := preload("res://scripts/lombard_logic.gd")
 const Shop := preload("res://scripts/shop_logic.gd")
 const Vehicles := preload("res://scripts/vehicle_logic.gd")
+const Travel := preload("res://scripts/travel.gd")
+const NetRaid := preload("res://scripts/net_raid.gd")
 const Proc := preload("res://scripts/cellar_processing.gd")
 const Sheds := preload("res://scripts/plots/plots_build.gd")
 const GameData := preload("res://scripts/game_data.gd")
@@ -409,6 +411,66 @@ func _case_paid_first() -> void:
 			_check(gs2.state["bag"].size() == 1 and hgs.count_item("traction_motor") == 1 and _money() == 0 and hgs.state["vehicle"] == "lada" and String(panel.note).begins_with("Nie zmieści się"), "%s: bag %d shelf %d note '%s'" % [name_of_case, gs2.state["bag"].size(), hgs.count_item("traction_motor"), panel.note])
 		gs2.state["bag"] = []
 		panel.free()
+	# The room has one vehicle in use, whoever picked it last: the same trip minutes for everybody (#1210).
+	await _fresh("one vehicle", func(): hgs.state["ownedVehicles"] = ["bicycle", "lada", "uaz"])
+	for turn: Array in [[gs1, "lada", 34], [hgs, "uaz", 39], [gs2, "bicycle", 104]]:
+		Vehicles.select(turn[0], turn[1])
+		turn[0].save_game()
+		await _settle("one vehicle")
+		await _until(func(): return gs1.state["vehicle"] == turn[1] and gs2.state["vehicle"] == turn[1] and hgs.state["vehicle"] == turn[1])
+		for g: Node in [hgs, gs1, gs2]:
+			var got := Travel.minutes_for(NetRaid.place_info("depot"), g)
+			_check(got == turn[2], "one vehicle: %s, a player's trip takes %d min, want %d" % [turn[1], got, turn[2]])
+	# A friend takes a smaller one: everybody's own bag shrinks to it, the rest lies on the shared shelves, and he is told.
+	await _fresh("friend's smaller vehicle", func():
+		hgs.state["ownedVehicles"] = ["bicycle", "uaz"]
+		hgs.state["vehicle"] = "uaz")
+	var told: Array[String] = []
+	var hear := func(t: String) -> void: told.append(t)
+	for n: Node in [host, g2]:
+		n.state_sync.left_behind.connect(hear)
+		(n.get_meta("gs") as Node).state["bag"] = ["traction_motor", "traction_motor"]
+	Vehicles.select(gs1, "bicycle")
+	gs1.save_game()
+	await _settle("friend's smaller vehicle")
+	_say("a friend takes the bicycle, two bags of 52 kg", "host %.0f kg, g2 %.0f kg, shelf %d, told %s" % [hgs.bag_weight(), gs2.bag_weight(), hgs.count_item("traction_motor"), told])
+	_check(hgs.bag_weight() <= hgs.bag_capacity() and gs2.bag_weight() <= gs2.bag_capacity(), "friend's smaller vehicle: a bag is too heavy for it")
+	_check(hgs.count_item("traction_motor") + hgs.state["bag"].size() + gs2.state["bag"].size() == 4, "friend's smaller vehicle: pieces lost or doubled")
+	_check(told.size() == 2 and told[0].contains("Nie zmieści się"), "friend's smaller vehicle: told %s" % [told])
+	# Two pick at the same moment (the messages cross): one vehicle for the whole room in the end, and no bag over its limit.
+	for pair: Array in [[hgs, "uaz", gs1, "lada"], [gs1, "uaz", gs2, "bicycle"], [gs1, "bicycle", gs2, "uaz"], [hgs, "bicycle", gs2, "uaz"]]:
+		await _fresh("picked at once", func():
+			hgs.state["ownedVehicles"] = ["bicycle", "lada", "uaz"]
+			hgs.state["vehicle"] = ["bicycle", "lada", "uaz"].filter(func(v: String) -> bool: return not v in pair)[0])  # both really change it
+		for g: Node in [hgs, gs1, gs2]:
+			g.state["bag"] = ["sausage"]
+		for i: int in [0, 2]:
+			Vehicles.select(pair[i], pair[i + 1])
+		for i: int in [0, 2]:
+			pair[i].save_game()
+		await _settle("picked at once")
+		var ride: Array = [hgs, gs1, gs2].map(func(g: Node) -> String: return String(g.state["vehicle"]))
+		_say("%s and %s picked at once" % [pair[1], pair[3]], "host, g1, g2 ride %s" % [ride])
+		_check(ride[0] == ride[1] and ride[1] == ride[2] and ride[0] in [pair[1], pair[3]], "picked at once: the room is split: %s" % [ride])
+		for g: Node in [hgs, gs1, gs2]:
+			_check(g.bag_weight() <= g.bag_capacity(), "picked at once: a bag over the limit")
+	# On a raid nobody's bag shrinks.
+	Vehicles.select(gs1, "uaz")
+	gs1.save_game()
+	await _settle("switch during a raid")
+	gs2.state["bag"] = ["traction_motor", "traction_motor"]
+	g2.raid.raid_place = "depot"
+	g2.raid.raid_states = {g2.my_id(): "inside"}
+	Vehicles.select(gs1, "bicycle")
+	gs1.save_game()
+	await _settle("switch during a raid")
+	_check(gs2.state["bag"].size() == 2, "a bag shrank in the middle of a raid")
+	g2.raid.raid_place = ""
+	g2.raid.raid_states = {}
+	gs2.state["bag"] = []
+	hgs.state["bag"] = []
+	for n: Node in [host, g2]:
+		n.state_sync.left_behind.disconnect(hear)
 
 func _run() -> void:
 	await process_frame
