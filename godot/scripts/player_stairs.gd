@@ -20,6 +20,7 @@ const EDGE_JUMP := 0.03      # a rise this big within a few millimetres is a ste
 const CLEARANCE := 0.005     # the feet ride this much above what the edges ask, so the capsule does not scrape them
 const FREE_LIFT := 0.02      # m: how far unstick() raises the body off the floor to feel what really blocks it
 const SUNK := 0.003          # m: feet deeper than this in the floor are put back on it (less is ordinary contact)
+const FIT_MARGIN := 0.03    # m: _fits() asks with a body this much slimmer, so a wall the player already touches does not count
 const LIFT_FROM := 0.008     # less lift than this is plain ground: ordinary physics
 const DEFAULT_SLOPE := 0.65  # of the line over a single edge (kerb, first and last step)
 const MIN_SLOPE := 0.45
@@ -36,6 +37,7 @@ var _climb_speed: float      # fastest the feet go up or down on steps, m/s (it 
 var _slope := DEFAULT_SLOPE
 var _dir := Vector3.FORWARD  # the last walking direction: the probe line while standing
 var _near: PhysicsShapeQueryParameters3D  # "is anything standing around the feet?", asked before the rays
+var _torso: PhysicsShapeQueryParameters3D  # the body above the height of one more step, for _fits()
 
 func _init(cfg: Dictionary) -> void:
 	_step_height = float(cfg["stepHeight"])
@@ -48,6 +50,12 @@ func _init(cfg: Dictionary) -> void:
 	_near = PhysicsShapeQueryParameters3D.new()
 	_near.shape = around
 	_near.collision_mask = WORLD_MASK
+	var torso := CylinderShape3D.new()
+	torso.radius = _radius - FIT_MARGIN
+	torso.height = 0.5
+	_torso = PhysicsShapeQueryParameters3D.new()
+	_torso.shape = torso
+	_torso.collision_mask = WORLD_MASK
 
 # Jumping, falling, climbing or a teleport: forget the stairs under the feet.
 func stop() -> void:
@@ -143,7 +151,7 @@ func _ground(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3, re
 		return NAN
 	return (r["position"] as Vector3).y
 
-# The step edges going up along `dir` from `at`: Vector2(distance, height of the tread behind the edge).
+# The step edges going up along `dir` from `at` that the player could stand on: Vector2(distance, height of the tread behind the edge).
 func _edges(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3, dir: Vector3, ground: float, reach: float) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	var h := ground
@@ -170,10 +178,36 @@ func _edges(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3, dir
 					lo = mid
 					low = y
 			if high - low > EDGE_JUMP:
-				out.append(Vector2(hi, high))
+				var tread := at + dir * (hi + 0.01)
+				if _fits(space, skip, Vector3(tread.x, high, tread.z)):
+					out.append(Vector2(hi, high))
 		h = top
 		from = to
 	return out
+
+# Is the top at `on` a step: could the player stand there? A foundation sticking out 10 cm under a wall is not: taken for a step it
+# lifted the player for a moment and dropped them again (#1302). A wall pushes the body away: standing on a stair beside a side wall
+# it is still over the tread, on a narrow ledge it is pushed off it. What is no higher than one more step does not push (the next tread).
+func _fits(space: PhysicsDirectSpaceState3D, skip: Array[RID], on: Vector3) -> bool:
+	var r: float = (_torso.shape as CylinderShape3D).radius
+	var up: float = _step_height + 0.02 + (_torso.shape as CylinderShape3D).height * 0.5
+	_torso.exclude = skip
+	var at := on
+	for i in 3:  # a corner has two walls: out of one, then out of the other
+		_torso.transform.origin = at + Vector3.UP * up
+		var hit := space.get_rest_info(_torso)
+		if hit.is_empty():
+			return true
+		var away := at - (hit["point"] as Vector3)
+		away.y = 0.0
+		var d := away.length()
+		if d < 0.001:
+			return false
+		at += away / d * (r - d + 0.005)
+		var ground := _ground(space, skip, at, on.y)
+		if is_nan(ground) or ground < on.y - EDGE_JUMP:
+			return false
+	return false
 
 func is_flat_floor(body: CharacterBody3D) -> bool:
 	return body.is_on_floor() and body.get_floor_normal().y >= FLAT_FLOOR
@@ -208,6 +242,8 @@ func step_up(body: CharacterBody3D, motion: Vector3) -> float:
 			continue
 		var rise: float = (r["position"] as Vector3).y - feet
 		if rise < MIN_RISE or rise > _step_height:
+			continue
+		if not _fits(space, [body.get_rid()], r["position"]):
 			continue
 		# Room to go up, and the wall must not go on above the step (a tall wall behind a low step stays a wall).
 		if body.test_move(xf, Vector3.UP * rise):
