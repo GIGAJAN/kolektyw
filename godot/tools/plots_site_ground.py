@@ -64,7 +64,7 @@ def road(x, z, cfg):
     low, high = np.minimum(np.minimum(a["y"], b["y"]), 0), np.maximum(np.maximum(a["y"], b["y"]), 0)
     out["y"] = low + high * ss(-0.02, 0.0, low)
     for k in ("mid", "verge"):                                 # grass of the one does not stand in the ruts of the other
-        out[k] = out[k] * (1 - np.clip(1.4 * np.maximum(a["rut"], b["rut"]), 0, 1))
+        out[k] = np.maximum(a[k] * (1 - np.clip(1.4 * b["rut"], 0, 1)), b[k] * (1 - np.clip(1.4 * a["rut"], 0, 1)))
     return out
 
 
