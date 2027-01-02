@@ -690,6 +690,9 @@ _comment@1 "Written by tool…" · meshes@1 L1
 ## props_stops.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
 
+## props_store_inside.json (17 lines)
+_comment@1 "Written by tool…" · meshes@1 L15
+
 ## props_water.json (23 lines)
 _comment@1 "Written by tool…" · meshes@1 L21
 
@@ -842,6 +845,9 @@ _comment@1 "How the outer w…" · glazing@2 D4 · plinth_size@3 D2 · cornice_s
 
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8
+
+## store_inside.json (26 lines)
+_comment@1 "What stands in …" · MOON@2 0 · ROOMS@3 L1
 
 ## strip.json (173 lines)
 _comment@2 "Depot 6 strip: …" · seed@3 "strip" · doorW@4 1 · doorTop@5 2.2 · partColor@6 "silicate" · floorLift@7 0 · doorGrow@8 1 · host@9 "portiernia"

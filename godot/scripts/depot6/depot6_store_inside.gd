@@ -5,6 +5,7 @@ class_name Depot6StoreInside
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
+const MOON := "res://materials/depot6_props/store_inside_moon.tres"
 
 static func rooms() -> Array:
 	return GameData.load_data("depot6/store_inside")["ROOMS"]
@@ -20,6 +21,11 @@ static func build(zone_of: Callable) -> Dictionary:
 			for q: Array in it.get("solids", []):
 				zone.collider(float(q[0]), float(q[1]), float(q[2]), float(q[3]), float(q[4]), float(q[5]))
 				out["solids"].append(box_of(q))
+	# the painted moonlight: no lamp, so the player's visibility (Depot6MoonPatches.at) stays as it was. Set after the pieces: their set
+	# keeps the material loaded
+	var k := float(GameData.load_data("depot6/store_inside")["MOON"])
+	var moon := Palette.DAYLIGHT_COLD.srgb_to_linear() * k
+	(load(MOON) as StandardMaterial3D).albedo_color = Color(moon.r, moon.g, moon.b).linear_to_srgb()
 	return out
 
 # Where a piece stands, as Depot6Shapes.place wants it.

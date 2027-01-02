@@ -3,13 +3,15 @@
 # Checks by the baked meshes, not only by the data: every piece is placed and stands inside its room, from its floor up; every solid is inside
 # the room and on its floor and covers its piece; the keepFree ways have no collider, in the data and in the built zone; round every loot spot of
 # that floor (loot_roll.json, loot.json) 0.6 m stay free; no gap of 0.6-0.8 m between two things (the player is 0.7 wide); the painted walls
-# leave the window openings open. Prints "DEPOT6 STORE INSIDE OK" (exit 0) or "DEPOT6 STORE INSIDE FAIL: <reason>" (exit 1).
+# leave the window openings open; the ceiling covers the room but the lift shaft; no moon patch lights anybody in there. Prints "DEPOT6 STORE INSIDE OK" (exit 0) or "DEPOT6 STORE INSIDE FAIL: <reason>" (exit 1).
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const REACH := 0.6     # m free round a loot spot
 const SLACK := 0.12    # m a sleeve, a flange or a vise handle may reach out of its box
+const Depot6MoonPatches := preload("res://scripts/depot6/depot6_moon_patches.gd")
 const WALLS := "pattern_shop_walls"
+const CEILING := "pattern_shop_ceiling"
 var _fails: Array[String] = []
 
 func _initialize() -> void:
@@ -112,9 +114,12 @@ func _room(room: Dictionary) -> void:
 					higher = false
 			if name == WALLS:
 				_windows(room, at * (m["pos"] as PackedVector3Array), m)
+			elif name == CEILING:
+				_ceiling(own, at * (m["pos"] as PackedVector3Array), m["idx"])
 		print("%s: %s .. %s" % [name, over.position, over.end])
-		_check(own.grow(0.03).encloses(over), "%s stands out of the room: %s .. %s" % [name, over.position, over.end])
-		_check(over.position.y < own.position.y + 0.03, "%s hangs %.2f m over the floor" % [name, over.position.y - own.position.y])
+		var hung := bool(it.get("hung", false))  # the light in the windows lies within the walls (0.4)
+		_check(own.grow(0.3 if hung else 0.03).encloses(over), "%s stands out of the room: %s .. %s" % [name, over.position, over.end])
+		_check(hung or over.position.y < own.position.y + 0.03, "%s hangs %.2f m over the floor" % [name, over.position.y - own.position.y])
 		if solids.is_empty():
 			continue
 		var all: AABB = solids[0]
@@ -127,6 +132,28 @@ func _room(room: Dictionary) -> void:
 				var near := p.clamp(s.position, s.end)
 				_check(Vector2(near.x - p.x, near.z - p.z).length() >= REACH, "%s leaves only %.2f m at the loot spot %s" % [name, Vector2(near.x - p.x, near.z - p.z).length(), p])
 		_check(all.grow(SLACK).encloses(bulk), "%s does not fit its box: %s .. %s, box %s .. %s" % [name, bulk.position, bulk.end, all.position, all.end])
+
+# The ceiling covers the whole room but the lift shaft, over everybody's head; and nobody in the room is lit by the painted moonlight.
+func _ceiling(own: AABB, pos: PackedVector3Array, idx: PackedInt32Array) -> void:
+	var shaft := Rect2(-87.8, 123.2, 3.6, 3.6)
+	var most := 0.0
+	var bad := 0
+	for i in 35:
+		for j in 43:
+			var p := Vector2(own.position.x + 0.1 + i * 0.5, own.position.z + 0.1 + j * 0.5)
+			var hit := false
+			for t in range(0, idx.size(), 3):
+				hit = hit or Geometry2D.point_is_inside_triangle(p, _flat(pos[idx[t]]), _flat(pos[idx[t + 1]]), _flat(pos[idx[t + 2]]))
+			bad += int(hit == shaft.has_point(p))
+			for y: float in [0.1, 1.0, 1.7]:
+				most = maxf(most, Depot6MoonPatches.at(Vector3(p.x, own.position.y + y, p.y)))
+	_check(bad == 0, "the ceiling is open or shuts the lift shaft at %d points" % bad)
+	_check(Array(pos).all(func(p: Vector3) -> bool: return p.y > own.position.y + 2.9 and p.y < own.end.y), "the ceiling hangs too low or is over the roof's own")
+	print("moon patches in the room: %.3f" % most)
+	_check(most == 0.0, "somebody in the room stands in moonlight: %.3f" % most)
+
+func _flat(p: Vector3) -> Vector2:
+	return Vector2(p.x, p.z)
 
 func _gaps(room: Dictionary) -> void:
 	var boxes: Array = []  # [piece, AABB]

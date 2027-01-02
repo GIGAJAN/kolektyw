@@ -213,3 +213,75 @@ def floor(c, rgb, bench, fw, fd):
     rgb = mix(rgb, "STRAW", chips * (c.fine > 0.3) * 0.8)
     keep = (x < fw - 1.5 * h(3) ** 2) & (row * wide < fd - 0.25) & (kit._hash(row, col, row * 0 + 9, 1281) > 0.035)
     return rgb, keep.astype(float)
+
+
+# ================================================================ the ceiling and the moonlight (the pieces stand on the room's middle; x, z below = metres from its south-west corner)
+
+LEAKS = ((11.9, 7.4, 1.5), (1.3, 4.2, 1.1), (15.4, 17.9, 1.3))      # where the roof lets the rain in: x, z, radius
+
+
+def ceiling(c, rgb, joists, girders, part="boards"):
+    """Boards along z on joists along x, limewashed once, brown-black with the smoke of the glue stove by the bench. Big calm patches only:
+    nothing as small as a fleck, because a pale fleck on a dark ceiling reads as a star. part = boards, joist or girder."""
+    x, z = c.P[..., 0] + 8.6, c.P[..., 2] + 10.6
+    big, mid = c.n(1.9, 171, 3), c.n((0.30, 0.30, 0.75), 172, 3)
+    if part == "boards":
+        row = np.floor(x / 0.175)
+        fx = x / 0.175 - row
+        q = (z + 5 * kit._hash(row, row * 0 + 1, row * 0, 1282)) / 4.3
+        ends = np.minimum(q - np.floor(q), 1 - q + np.floor(q)) * 4.3
+        own = kit._hash(row, np.floor(q), row * 0 + 2, 1283)
+        joint = (np.minimum(fx, 1 - fx) < 0.085) | (ends < 0.02)
+        grain = n3(np.dstack([x / 0.035, own * 30, z / 0.9]), 1.0, 173, 2)
+    else:
+        own, joint = np.full(x.shape, kit._hash(np.array([c.seed % 97]), np.array([3]), np.array([5]), 1284)[0]), np.zeros(x.shape, bool)
+        along, across = (x, z) if part == "joist" else (z, x)
+        grain = n3(np.dstack([along / 0.9, c.P[..., 1] / 0.03, across / 0.03]), 1.0, 174, 2)
+    wood = ramp(0.44 + 0.34 * (own - 0.5) + 0.34 * (grain - 0.5) + 0.3 * (mid - 0.5), ["NEAR_BLACK", "TAR", "SOOT", "WOOD_DARK", "CINDER"])
+    lime = ramp(0.50 + 0.60 * (big - 0.5) + 0.22 * (own - 0.5) + 0.28 * (mid - 0.5), ["CINDER", "MORTAR_DARK", "CONCRETE_DARK", "SILICATE_DARK"])
+    gone = 0.66 * c.n((0.9, 0.9, 1.7), 175, 2) + 0.34 * mid + 0.10 * (own - 0.5) + (0.0 if part == "boards" else 0.06)
+    rgb = np.where((gone < 0.56)[..., None], lime, wood)
+    for lx, lz, r in LEAKS:                                        # brown water rings, the lime gone in the middle
+        d = np.hypot(x - lx, (z - lz) * 0.8) / r + 0.9 * (c.n(0.55, 176, 2) - 0.5)
+        rgb = mix(rgb, "WOOD_DARK", ss(1.0, 0.75, d) * 0.65)
+        rgb = mix(rgb, "TAR", ss(0.6, 0.3, d) * 0.55)
+        rgb = mix(rgb, "GUARD_BOOTS", (np.abs(d - 0.93) < 0.06) * 0.6)
+    smoke = ss(4.6, 0.6, np.hypot(x - 6.4, z - 5.2) + 2.2 * (big - 0.5))
+    rgb = mix(rgb, "SOOT", 0.20 + 0.62 * smoke)
+    rim = np.minimum(np.minimum(x, 17.2 - x), np.minimum(z, 21.2 - z))
+    rgb = mix(rgb, "TAR", ss(0.7, 0.0, rim + 0.5 * (mid - 0.5)) * 0.55)
+    if part == "boards":
+        rgb = mix(rgb, "NEAR_BLACK", joint * 0.55)
+        for a, half in [(z - j, 0.07) for j in joists] + [(x - g, 0.11) for g in girders]:
+            rgb = mix(rgb, "NEAR_BLACK", ss(half + 0.13, half, np.abs(a)) * 0.55)   # the shade beside a beam
+    elif part == "joist":
+        for g in girders:
+            rgb = mix(rgb, "NEAR_BLACK", ss(0.24, 0.11, np.abs(x - g)) * 0.5)
+    return mix(rgb, "NEAR_BLACK", (np.abs(c.N[..., 1]) < 0.5) * 0.35)
+
+
+def sky(c, rgb, win):
+    """The night sky behind one window, painted as light (layer "moon" is added to what is there): one bank of cloud runs on behind all of
+    them, whole panes dimmer than the empty ones, nothing where a pane is tin or paper. win = a record of works_windows.json."""
+    a, y = (c.P[..., 0] - 87.0, c.P[..., 1] + 8.6) if win["side"] in "SN" else (c.P[..., 2] + 120.0, c.P[..., 1] + 8.6)
+    u = (a - win["at"]) * win["dir"]
+    t = 0.62 + 1.1 * (c.n((1.5, 0.34, 1.5), 181, 2) - 0.5) + 0.10 * (y - 10.0)
+    half = win["w"] / 2
+    col = np.clip(((u + half) / win["w"] * win["cols"]).astype(int), 0, win["cols"] - 1)
+    row = np.clip(((win["y1"] - y) / (win["y1"] - win["y0"]) * win["rows"]).astype(int), 0, win["rows"] - 1)
+    row = np.where(y > win["y1"], 0, row)
+    pane = np.array([list(r) for r in win["panes"].split(" ")])[row, col]
+    rgb = ramp(t - 0.22 * (pane != "o"), ["MORTAR_GREY", "WHITEWASH_DARK", "SILICATE_LIGHT", "WHITEWASH_LIGHT"])
+    inside = (np.abs(u) < half) & ((y <= win["y1"]) | (np.hypot(u, y - win["y1"]) < half))
+    return rgb, (inside & (pane != "s") & (pane != "p")).astype(float)
+
+
+def wash(c, rgb, windows):
+    """What that sky leaves on the wall: a weak pool round and under every window, down to the floor. Light to be added, black = none."""
+    x, y = c.P[..., 0] + 8.6, c.P[..., 1]
+    near = _opening(x, y, windows)
+    k = ss(0.95, 0.0, near)
+    for m in windows:
+        k = np.maximum(k, 0.85 * ss(1.15, 0.25, np.abs(x - m)) * (y < 0.7) * ss(-0.35, 0.5, y))
+    k = k * (0.72 + 0.9 * (c.n(0.45, 182, 3) - 0.5))
+    return ramp(k, ["NEAR_BLACK", "FELT_GREY", "CONCRETE_DARK", "MORTAR_GREY"]), ((near > 0) & (k > 0.06)).astype(float)

@@ -1,5 +1,6 @@
 {
-  "_comment": "What stands in the rooms of the warehouse sklad2 (#1278); scripts/depot6/depot6_store_inside.gd puts it there, test/depot6_store_inside_test.gd checks it. Metres: x east, y up, z north. One entry per room: id = the room in works.json, building = whose zone it is in, floor = height of the floor. items: piece of a baked set (set: tools/bake_depot_props.py), at = [x, z] of its origin, face = where its front looks (Depot6AnnexProps.FACES: N = z+), angle = degrees more, solids = boxes [x0, x1, y0, y1, z0, z1] on the map, flat = no collider wanted. keepFree = [x0, x1, z0, z1] on that floor where nothing may be solid. The pattern_* that stand in front of the south windows look like people in the dark on purpose: each has its own window seen from the stairs and the middle of the room, never in one row.",
+  "_comment": "What stands in the rooms of the warehouse sklad2 (#1278); scripts/depot6/depot6_store_inside.gd puts it there, test/depot6_store_inside_test.gd checks it. Metres: x east, y up, z north. One entry per room: id = the room in works.json, building = whose zone it is in, floor = height of the floor. items: piece of a baked set (set: tools/bake_depot_props.py), at = [x, z] of its origin, face = where its front looks (Depot6AnnexProps.FACES: N = z+), angle = degrees more, solids = boxes [x0, x1, y0, y1, z0, z1] on the map, flat = no collider wanted, hung = not standing on the floor (ceiling, light in the windows). MOON = how bright the painted moonlight is (pattern_shop_moon, colour DAYLIGHT_COLD; look only, it lights nobody). keepFree = [x0, x1, z0, z1] on that floor where nothing may be solid. The pattern_* that stand in front of the south windows look like people in the dark on purpose: each has its own window seen from the stairs and the middle of the room, never in one row.",
+  "MOON": 0.046,
   "ROOMS": [
     {
       "id": "mag_modelarnia",
@@ -16,7 +17,9 @@
         {"piece": "pattern_rack", "set": "store_inside", "at": [-95.6, 114.6], "face": "E", "solids": [[-95.6, -94.9, 8.6, 10.6, 112.2, 117.0]]},
         {"piece": "pattern_gear", "set": "store_inside", "at": [-94.15, 109.4], "face": "N", "solids": [[-94.75, -93.55, 8.6, 9.75, 109.4, 109.75]]},
         {"piece": "pattern_shop_walls", "set": "store_inside", "at": [-95.6, 109.4], "face": "N", "flat": true},
-        {"piece": "pattern_shop_floor", "set": "store_inside", "at": [-95.6, 109.4], "face": "N", "flat": true}
+        {"piece": "pattern_shop_floor", "set": "store_inside", "at": [-95.6, 109.4], "face": "N", "flat": true},
+        {"piece": "pattern_shop_ceiling", "set": "store_inside", "at": [-87, 120], "face": "N", "flat": true, "hung": true},
+        {"piece": "pattern_shop_moon", "set": "store_inside", "at": [-87, 120], "face": "N", "flat": true, "hung": true}
       ]
     }
   ]

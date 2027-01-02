@@ -4,6 +4,8 @@ Placed by scripts/depot6/depot6_store_inside.gd from data/depot6/store_inside.js
 A piece looks along +z; y 0 = floor top; x runs to the RIGHT of whoever looks at it. The five pattern_* pieces are honest foundry patterns
 that stand, against a window at night, like people: keep their outline (head 0.20-0.25 m, a neck, shoulders 0.45-0.55 m) and never add a face.
 """
+import json
+import os
 import numpy as np
 import cellar_props_kit as kit
 import depot_store_inside_paint as own
@@ -363,9 +365,58 @@ def deck(S):
            decal=lambda c, rgb: own.floor(c, rgb, (5.4, 7.8, 5.6, 6.9), FW, FD))
 
 
+ROOM_X, ROOM_Z, ROOF = 17.2, 21.2, 3.38                                # the whole top floor; ROOF is just under the roof's own ceiling (3.4)
+SHAFT = (7.8, 11.4, 13.8, 17.4)                                    # the lift shaft goes up through it
+JOISTS = [0.55 + 1.255 * i + 0.03 * (i % 3) for i in range(17)]    # middles along z
+GIRDERS = (4.4, 13.4)                                              # middles along x
+MIDDLE = (-ROOM_X / 2, 0, -ROOM_Z / 2)                             # these two stand on the room's middle: a baked point reaches 16 m from its origin at most
+
+
+def ceiling(S):
+    """Boards, 17 joists and two girders under the roof slab. Its own ceiling is tar paper, right only from above. Nobody can touch it."""
+    S.frame(MIDDLE)
+    k = dict(hard="", dens=0.46, damp=0, dust=0, dirt=0)
+    paint = lambda part: lambda c, rgb: own.ceiling(c, rgb, JOISTS, GIRDERS, part)
+    a, b, n, f = SHAFT
+    for x0, x1, z0, z1 in ((0, ROOM_X, 0, n), (0, ROOM_X, f, ROOM_Z), (0, a, n, f), (b, ROOM_X, n, f)):
+        S.quad((x0, ROOF, z1), (x1, ROOF, z1), (x1, ROOF, z0), (x0, ROOF, z0), "store_plain", decal=paint("boards"), **k)
+    def beam(x0, x1, z0, z1, y, part):                             # an under side and two long flanks
+        S.quad((x0, y, z1), (x1, y, z1), (x1, y, z0), (x0, y, z0), "store_plain", decal=paint(part), **k)
+        if part == "joist":
+            S.quad((x1, ROOF, z0), (x0, ROOF, z0), (x0, y, z0), (x1, y, z0), "store_plain", decal=paint(part), **k)
+            S.quad((x0, ROOF, z1), (x1, ROOF, z1), (x1, y, z1), (x0, y, z1), "store_plain", decal=paint(part), **k)
+        else:
+            S.quad((x0, ROOF, z0), (x0, ROOF, z1), (x0, y, z1), (x0, y, z0), "store_plain", decal=paint(part), **k)
+            S.quad((x1, ROOF, z1), (x1, ROOF, z0), (x1, y, z0), (x1, y, z1), "store_plain", decal=paint(part), **k)
+    for z in JOISTS:
+        for x0, x1 in (((0, a), (b, ROOM_X)) if n - 0.07 < z < f + 0.07 else ((0, ROOM_X),)):
+            beam(x0, x1, z - 0.07, z + 0.07, ROOF - 0.13, "joist")
+    for x in GIRDERS:
+        beam(x - 0.11, x + 0.11, 0, ROOM_Z, ROOF - 0.31, "girder")
+
+
+def moonlight(S):
+    """Layer "moon" (store_inside_moon.tres, by hand: unlit, added to the picture): a pale sheet right behind the glass of every window of
+    this floor, and the weak pool it leaves on the south wall. Seen only from the room; it lights nothing, so nobody is lit by it."""
+    S.frame(MIDDLE)
+    k = dict(layer="moon", hard="", damp=0, dust=0, dirt=0)
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../data/depot6/works_windows.json"), encoding="utf8") as f:
+        every = json.load(f)
+    deep = 0.4 - every["glass"] + 0.01                             # from the room's face of the wall to just behind the glass
+    for w in every["windows"]:
+        if w["id"] != "sklad2" or w["y0"] < 8.6 or w["y0"] > 12:
+            continue
+        m, h = w["at"] - (-95.6 if w["side"] in "SN" else 109.4), w["w"] / 2
+        lo, hi = w["y0"] - 8.6, w["y1"] + w["rise"] - 8.6
+        P = {"S": lambda a, y: (m + a, y, -deep), "N": lambda a, y: (m - a, y, ROOM_Z + deep),
+             "W": lambda a, y: (-deep, y, m - a), "E": lambda a, y: (ROOM_X + deep, y, m + a)}[w["side"]]
+        S.quad(P(-h, hi), P(h, hi), P(h, lo), P(-h, lo), "store_plain", decal=lambda c, rgb, w=w: own.sky(c, rgb, w), dens=0.5, **k)
+    S.quad((0, 2.9, 0.018), (ROOM_X, 2.9, 0.018), (ROOM_X, 0, 0.018), (0, 0, 0.018), "store_plain", decal=lambda c, rgb: own.wash(c, rgb, SOUTH + (12.5, 15.2)), dens=0.55, **k)
+
+
 def store_inside(S):
     for name, make in dict(pattern_column=column, pattern_stooped=stooped, pattern_tee=tee, pattern_seated=seated, pattern_covered=covered, pattern_bench=bench, pattern_rack=rack, pattern_gear=big_gear,
-                           pattern_shop_walls=lining, pattern_shop_floor=deck).items():
+                           pattern_shop_walls=lining, pattern_shop_floor=deck, pattern_shop_ceiling=ceiling, pattern_shop_moon=moonlight).items():
         S.piece(name)
         S.frame()
         make(S)
