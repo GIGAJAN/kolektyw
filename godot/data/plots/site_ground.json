@@ -29,5 +29,14 @@
   {"piece": "ground_m7", "layer": "solid", "at": 1331382, "vertices": 1056, "corners": 5952},
   {"piece": "ground_m8", "layer": "solid", "at": 1369974, "vertices": 3847, "corners": 22698},
   {"piece": "ground_m9", "layer": "solid", "at": 1514624, "vertices": 3845, "corners": 22692},
-  {"piece": "ground_m10", "layer": "solid", "at": 1659222, "vertices": 3845, "corners": 22689}
+  {"piece": "ground_m10", "layer": "solid", "at": 1659222, "vertices": 3845, "corners": 22692},
+  {"piece": "ground_m11", "layer": "solid", "at": 1803820, "vertices": 3847, "corners": 22698},
+  {"piece": "ground_m12", "layer": "solid", "at": 1948470, "vertices": 3847, "corners": 22698},
+  {"piece": "ground_m13", "layer": "solid", "at": 2093120, "vertices": 3847, "corners": 22698},
+  {"piece": "ground_m14", "layer": "solid", "at": 2237770, "vertices": 3847, "corners": 22698},
+  {"piece": "ground_m15", "layer": "solid", "at": 2382420, "vertices": 1056, "corners": 5952},
+  {"piece": "ground_m16", "layer": "solid", "at": 2421012, "vertices": 3847, "corners": 22698},
+  {"piece": "ground_m17", "layer": "solid", "at": 2565662, "vertices": 3847, "corners": 22698},
+  {"piece": "ground_m18", "layer": "solid", "at": 2710312, "vertices": 1056, "corners": 5952},
+  {"piece": "ground_m19", "layer": "solid", "at": 2748904, "vertices": 1056, "corners": 5952}
 ]}

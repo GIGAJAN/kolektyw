@@ -262,6 +262,7 @@ func _run() -> void:
 
 	_wood_off_road()
 	_wood_off_new_road()
+	_birches()
 	await _walls()
 	_keys_up()
 	DirAccess.remove_absolute("user://save.json")
@@ -365,9 +366,11 @@ func _wood_off_new_road() -> void:
 	var more: Dictionary = _cfg["edge"]["more"]
 	var way := (more["path"] as Array).map(func(p: Array) -> Vector2: return Vector2(p[0], p[1]))
 	for title: String in ["Wood", "WoodMore"]:
-		var wood := _scene.get_node("DarkEdge/" + title) as MeshInstance3D
 		for kind: String in ["night_mesh", "day_mesh"]:
-			var faces := (wood.get_meta(kind) as Mesh).get_faces()
+			var faces := PackedVector3Array()
+			for part in _scene.get_node("DarkEdge").get_children():  # WoodMore, WoodMore2...: one wood in pieces along the road
+				if String(part.name).rstrip("0123456789") == title:
+					faces.append_array((part.get_meta(kind) as Mesh).get_faces())
 			var near := INF
 			var over := 0.0
 			var sides := {}
@@ -390,6 +393,27 @@ func _wood_off_new_road() -> void:
 			if title == "WoodMore":
 				for r in range(4, way.size() - 3):  # before that it is the clearing, after it the lay-by
 					_check(sides.has(Vector2i(r, 1)) and sides.has(Vector2i(r, -1)), "%s: nothing grows beside the new road at %s" % [kind, way[r]])
+
+# Every thin birch along the new road stands on the ground and free of the thick trunks; grown out of a trunk, its foot hung in the air.
+func _birches() -> void:
+	var wood := _scene.get_node("DarkEdge/WoodMore") as MeshInstance3D
+	for kind: String in ["night_mesh", "day_mesh"]:
+		var mesh := wood.get_meta(kind) as Mesh
+		var low := {}  # where the wood touches the ground, by half metre
+		for part in _scene.get_node("DarkEdge").get_children():
+			if String(part.name).begins_with("WoodMore"):
+				for v in (part.get_meta(kind) as Mesh).get_faces():
+					if v.y < 0.0:
+						low[Vector2i(roundi(v.x * 4.0), roundi(v.z * 4.0))] = true
+		var close := INF
+		var birches: Array = mesh.get_meta("birches")
+		for at: Vector2 in birches:
+			var c := Vector2i(roundi(at.x * 4.0), roundi(at.y * 4.0))
+			_check([0, 1, -1].any(func(x: int) -> bool: return [0, 1, -1].any(func(y: int) -> bool: return low.has(c + Vector2i(x, y)))), "the birch at %s (%s) does not reach the ground" % [at, kind])
+			for t: Vector3 in mesh.get_meta("trunks"):
+				close = minf(close, at.distance_to(Vector2(t.x, t.y)) - t.z)
+		_check(birches.size() > 20 and close > 0.1, "%d birches along the new road (%s), one %.2f m from the bark of a thick trunk" % [birches.size(), kind, close])
+		print("PLOTS ROAD: %d birches along the new road (%s), the nearest to a thick trunk %.2f m from its bark" % [birches.size(), kind, close])
 
 # Both leaves swung out to the south, room enough between them.
 func _gate() -> void:

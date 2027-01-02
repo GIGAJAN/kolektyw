@@ -24,6 +24,17 @@ static func loop(edge: Dictionary) -> PackedVector2Array:
 		out = all[0]
 	return out
 
+# The same edge as far as it is seen: every way on from the fork goes on past its end (more.seen), out of sight behind the trees. For trees, never for walls.
+static func seen(edge: Dictionary) -> Dictionary:
+	if not edge.get("more", {}).has("seen"):
+		return edge
+	var out := edge.duplicate()
+	out["more"] = (edge["more"] as Dictionary).duplicate()
+	out["more"]["arms"] = []
+	for i in (edge["more"]["arms"] as Array).size():
+		out["more"]["arms"].append(edge["more"]["arms"][i] + edge["more"]["seen"][i])
+	return out
+
 static func _cut(path: Array, more: Dictionary) -> PackedVector2Array:
 	var way := PackedVector2Array()
 	for p: Array in path:

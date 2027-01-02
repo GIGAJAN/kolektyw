@@ -95,6 +95,14 @@ def bake_puddles(cfg):
     a = np.where(late, a2, a)
     img[a == 0] = 0
     save_png(np.dstack([img, a]), os.path.join(MATS, "site_puddles.png"))
+    for i in range(ground.PUDDLES, len(cfg["puddles"]), ground.PUDDLES):          # those that find no room there, in the same colours
+        w = ground.water(cfg, i)
+        a2 = (w[..., 3] * 255).astype(np.uint8)
+        more = np.zeros(w.shape[:2] + (3,), np.uint8)
+        for v in (255, 178):
+            have, at = np.unique(img[a == v], axis=0).astype(int), a2 == v
+            more[at] = have[((w[at][:, None, :3] * 255 - have[None]) ** 2).sum(-1).argmin(1)]
+        save_png(np.dstack([more, a2]), os.path.join(MATS, "site_puddles%d.png" % (i // ground.PUDDLES + 1)))
 
 
 def bake_ground(cfg, pool, all_of_it=True):
@@ -107,8 +115,8 @@ def bake_ground(cfg, pool, all_of_it=True):
     boxes[-4:-4] = [(x, z, g["tile"]) for x, z, _ in g["more"]]
     names[-4:-4] = ["strip_%d" % i for i in range(len(g["strip"]))]           # the way round the fence, half as fine
     boxes[-4:-4] = [(x, z, g["strip_size"]) for x, z in g["strip"]]
-    m = cfg["edge"]["more"]
-    touched = [n for n, b in zip(names, boxes) if ground.near(b, *np.min(m["path"], 0) - 8, *np.max(m["path"], 0) + 8)]
+    ways = [cfg["edge"]["more"]["path"]] + ground.ways_on(cfg["edge"]["more"])
+    touched = [n for n, b in zip(names, boxes) if any(ground.near(b, *np.min(w, 0) - 8, *np.max(w, 0) + 8) for w in ways)]
     want = names if all_of_it else touched + ["ground_02", "ground_%d1" % (g["count"][1] - 1)]
     todo = [(n, b) for n, b in zip(names, boxes) if n in want]
     done = dict(zip([n for n, _ in todo], pool.map(tile, [(cfg, b) for _, b in todo], 1)))
@@ -288,8 +296,9 @@ def roadside(cfg):
     for x, z, ry, thick, far in g["sticks"]:                   # boughs the wind broke off, lying where nobody drives
         out.append({"set": "site_heaps", "piece": "trunk", "at": [x, -0.04, z], "ry": ry, "rz": 0.0, "stretch": far, "scale": thick, "flip": False, "tint": 0.7, "sway": False, "road": True})
     if "more" in g or "more" in full["road"]:
-        out = [o for o in out if not driven(full, o["at"][0], o["at"][2])] + wood_side(full)
-        far = lambda o: ground.to_path(np.array([[o["at"][0]]]), np.array([[o["at"][2]]]), full["edge"]["more"]["path"])[0][0, 0]
+        out = [o for o, d in zip(out, driven(full, *np.array([[o["at"][0], o["at"][2]] for o in out]).T)) if not d] + wood_side(full)
+        ways = [full["edge"]["more"]["path"]] + ground.ways_on(full["edge"]["more"])
+        far = lambda o: min(ground.to_path(np.array([[o["at"][0]]]), np.array([[o["at"][2]]]), w)[0][0, 0] for w in ways)
         out = [o for o in out if far(o) > (1.35 if o["piece"].startswith("tall") else 0.95 if o["scale"] > 0.7 else 0)]   # nothing high where your face goes by in the saddle
     with open(path, "w", encoding="utf8", newline="\n") as f:
         f.write('{"_comment": "%s", "pieces": [\n' % NOTE + ",\n".join(json.dumps(o) for o in old + out) + "\n]}\n")
@@ -297,40 +306,38 @@ def roadside(cfg):
 
 
 def driven(cfg, x, z):
-    """Is this spot in a rut, a hole or the water of the road that runs on into the wood?"""
-    X, Z = np.array([[x]]), np.array([[z]])
+    """For every one of these spots: is it in a rut, a hole or the water of the road that runs on into the wood?"""
+    X, Z = np.asarray(x)[None], np.asarray(z)[None]
     m = ground.wood_road(X, Z, cfg)
-    return m is not None and (max(m["rut"][0, 0], m["hole"][0, 0]) > 0.3 or m["mud"][0, 0] > 0.5 > m["mid"][0, 0] or ground.shape(X, Z, cfg)[5][0, 0] < 1.3)
+    return ((np.maximum(m["rut"], m["hole"]) > 0.3) | (m["mud"] > 0.5) & (m["mid"] < 0.5) | (ground.shape(X, Z, cfg)[5] < 1.3))[0]
 
 
 def wood_side(cfg):
     """The same along the road inside the wood, with dice of its own: higher and thicker, in patches, up to the rut where nobody drives; and in the old
     stub past the turning place, which the wood takes back."""
     m, r, out = cfg["road"]["more"], np.random.default_rng(cfg["seed"] + 1190), []
-    x0, z0, x1, z1 = m["grass"]["box"]
     middle = m["grass"]["middle"]
-    for _ in range(m["grass"]["tries"]):
-        x, z = r.uniform(x0, x1), r.uniform(z0, z1)
-        X, Z = np.array([[x]]), np.array([[z]])
-        deep = float(ground.wood_depth(X, Z, cfg)[0, 0])
-        if not -5.5 < deep < 0.9 or driven(cfg, x, z):
-            continue
-        k = {a: float(v[0, 0]) for a, v in (ground.wood_road(X, Z, cfg) or ground.first_road(X, Z, cfg)).items()}
-        old = {a: float(v[0, 0]) for a, v in ground.first_road(X, Z, cfg).items()}
+    for x0, z0, x1, z1 in m["grass"]["boxes"]:
+        n = int((x1 - x0) * (z1 - z0) * m["grass"]["per_m2"])
+        x, z, roll, high, turn, size, tint = r.uniform(x0, x1, n), r.uniform(z0, z1, n), *r.random((5, n))
+        flip, kind, weed = r.random(n) < 0.5, r.integers(5, size=n), r.choice(12, n, p=[0.055] * 4 + [0.07] * 3 + [0.114] * 5)
+        X, Z = x[None], z[None]
+        deep = ground.wood_depth(X, Z, cfg)[0]
+        k = {a: v[0] for a, v in ground.wood_road(X, Z, cfg).items()}
+        old = {a: np.broadcast_to(v, X.shape)[0] for a, v in ground.first_road(X, Z, cfg).items()}
         stub = old["verge"] * (z > 46.5) * (x > 6.3)
-        if k["close"] < 0.05 and stub < 0.3 or max(old["rut"], old["hole"]) > 0.35 and stub < 0.3:
-            continue
-        clump = float(kit.n3(np.array([[x, 0.0, z]]), 1.5, 421, 2)[0])
+        ok = (deep > -6.5) & (deep < 0.9) & ~driven(cfg, x, z)
+        ok &= ~((k["close"] < 0.05) & (stub < 0.3) | (np.maximum(old["rut"], old["hole"]) > 0.35) & (stub < 0.3))
+        clump = kit.n3(np.stack([x, np.zeros(n), z], -1)[None], 1.5, 421, 2)[0]
         edge = np.exp(-((deep + 0.9) / 1.0) ** 2)
-        want = max(1.3 * edge * k["close"], 1.2 * k["mid"], 0.9 * k["ditch"], m["grass"]["verge"] * k["verge"], stub, 0.08) * (0.1 + 1.7 * max(clump - 0.25, 0))
-        island = np.hypot(x - middle[0], z - middle[1]) < middle[2]    # the middle of the lay-by, where no wheel goes: it also breaks the pale line of its far floor
-        if r.random() > max(want, island * (0.15 + 0.9 * max(clump - 0.3, 0))):
-            continue
-        tall = (k["mid"] < 0.2 or island) and r.random() < m["grass"]["tall"] * (0.3 + edge + 0.5 * stub + 0.6 * island)
-        name = ("site_grown", "tall%d" % r.integers(5)) if tall else ("site_green", "weed%d" % int(r.choice(12, p=[0.055] * 4 + [0.07] * 3 + [0.114] * 5)))
-        size = r.uniform(0.6, 1.2) if tall else r.uniform(0.4, 0.7) if k["mid"] > 0.2 and not island else r.uniform(0.8, 1.5)
-        out.append({"set": name[0], "piece": name[1], "at": [round(x, 3), -0.03, round(z, 3)], "ry": round(r.uniform(0, 360), 1), "rz": 0.0, "stretch": 1.0, "scale": round(size, 3),
-                    "flip": bool(r.random() < 0.5), "tint": round(r.uniform(0.5, 0.95), 3), "sway": False, "road": True})
+        want = np.maximum.reduce([1.3 * edge * k["close"], 1.2 * k["mid"], 0.9 * k["ditch"], m["grass"]["verge"] * k["verge"], stub, np.full(n, 0.08)]) * (0.1 + 1.7 * np.maximum(clump - 0.25, 0))
+        island = np.hypot(x - middle[0], z - middle[1]) < middle[2]    # the middle of the turning ruts, where no wheel goes
+        ok &= roll < np.maximum(want, island * (0.15 + 0.9 * np.maximum(clump - 0.3, 0)))
+        tall = ((k["mid"] < 0.2) | island) & (high < m["grass"]["tall"] * (0.3 + edge + 0.5 * stub + 0.6 * island + 0.4 * k["verge"]))
+        size = np.where(tall, 0.6 + 0.6 * size, np.where((k["mid"] > 0.2) & ~island, 0.4 + 0.3 * size, 0.8 + 0.7 * size))
+        for i in np.where(ok)[0]:
+            out.append({"set": "site_grown" if tall[i] else "site_green", "piece": "tall%d" % kind[i] if tall[i] else "weed%d" % weed[i], "at": [round(float(x[i]), 3), -0.03, round(float(z[i]), 3)],
+                        "ry": round(360 * float(turn[i]), 1), "rz": 0.0, "stretch": 1.0, "scale": round(float(size[i]), 3), "flip": bool(flip[i]), "tint": round(0.5 + 0.45 * float(tint[i]), 3), "sway": False, "road": True})
     for x, z, ry, thick, far in m["sticks"]:
         out.append({"set": "site_heaps", "piece": "trunk", "at": [x, -0.05, z], "ry": ry, "rz": 0.0, "stretch": far, "scale": thick, "flip": False, "tint": 0.6, "sway": False, "road": True})
     return out

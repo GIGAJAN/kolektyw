@@ -54,25 +54,32 @@ static func build(parent: Node3D, cfg: Dictionary, env: Environment) -> Node3D:
 		mat.set_shader_parameter("fog_begin", env.fog_depth_begin)
 		mat.set_shader_parameter("fog_end", env.fog_depth_end)
 		mat.set_shader_parameter("sky_color", (env.sky.sky_material as ShaderMaterial).get_shader_parameter("horizon"))
-	node.add_child(_wood("Wood", cfg, mat, close))
-	if close and cfg.has("more"):
-		node.add_child(_wood("WoodMore", _beside_road(cfg), mat, close))
+	var seen := WoodLine.seen(cfg)
+	for title: String in ["Wood", "WoodMore"] if close and cfg.has("more") else ["Wood"]:
+		for mi in _wood(title, seen if title == "Wood" else _beside_road(seen), mat, close):
+			node.add_child(mi)
 	if cfg.get("far", {}).has("blocks"):
 		_blocks(node, cfg["far"]["blocks"], line, mat)
 	return node
 
-static func _wood(title: String, cfg: Dictionary, mat: Material, close: bool) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.name = title
-	mi.mesh = _wood_mesh(cfg, false)
-	if cfg.has("day"):
-		mi.set_meta("night_mesh", mi.mesh)
-		mi.set_meta("day_mesh", _wood_mesh(cfg, true))
-		mi.set_meta("day_hours", cfg["day"]["hours"])
-		mi.set_meta("night_sheet", DAY_SHEET if close else SHEET)
-	mi.material_override = mat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	return mi
+# One mesh, or several along the road (parts = they end at these z), named WoodMore, WoodMore2 and so on.
+static func _wood(title: String, cfg: Dictionary, mat: Material, close: bool) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	var night := _wood_mesh(cfg, false)
+	var day: Array = _wood_mesh(cfg, true) if cfg.has("day") else []
+	for i in night.size():
+		var mi := MeshInstance3D.new()
+		mi.name = title if i == 0 else title + str(i + 1)
+		mi.mesh = night[i]
+		if cfg.has("day"):
+			mi.set_meta("night_mesh", mi.mesh)
+			mi.set_meta("day_mesh", day[i])
+			mi.set_meta("day_hours", cfg["day"]["hours"])
+			mi.set_meta("night_sheet", DAY_SHEET if close else SHEET)
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		out.append(mi)
+	return out
 
 # The same wood along the road edge.more, as a cfg of its own. leave = [x, z, radius]: nothing of it grows there. close, day = what differs in those blocks.
 static func _beside_road(cfg: Dictionary) -> Dictionary:
@@ -81,6 +88,7 @@ static func _beside_road(cfg: Dictionary) -> Dictionary:
 	out["road_line"] = cfg["line"]
 	out["line"] = WoodLine.along_road(cfg)
 	out.erase("far")
+	out["parts"] = own.get("parts", [])
 	var near: Dictionary = out["day"]["close"]
 	near["spots"] = (near["spots"] as Array) + own["leave"]
 	near["planted"] = []
@@ -91,8 +99,8 @@ static func _beside_road(cfg: Dictionary) -> Dictionary:
 			out[k] = own[k]
 	return out
 
-# One mesh, so one draw call at any hour. By day the brush is still rolled, but thrown away: every tree must stand where it stands at night.
-static func _wood_mesh(cfg: Dictionary, by_day: bool) -> ArrayMesh:
+# One mesh, so one draw call at any hour (along the road a few: parts). By day the brush is still rolled, but thrown away: every tree must stand where it stands at night.
+static func _wood_mesh(cfg: Dictionary, by_day: bool) -> Array[ArrayMesh]:
 	var line: Array = cfg["line"]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(cfg["seed"])
@@ -110,6 +118,7 @@ static func _wood_mesh(cfg: Dictionary, by_day: bool) -> ArrayMesh:
 	if clear != null:
 		st.set_uv2(Vector2.ZERO)  # stays set until the next call: whoever changes it sets it back
 	var torn := day_rng if by_day or clear != null else null
+	var thin := []  # the birches are drawn last, when every trunk stands
 	var last := -1
 	for i in line.size() - 1:
 		var a := Vector2(line[i][0], line[i][1])
@@ -141,6 +150,7 @@ static func _wood_mesh(cfg: Dictionary, by_day: bool) -> ArrayMesh:
 					continue
 				if clear != null:
 					st.set_uv2(Vector2(0, -float(near["haze"][mini(r_at, 2) - 1]) if not by_day else 0.0))
+					st.trunks.append(Vector3(p.x, p.y, h * STEM_THICK))
 				for k in (0 if _in_gap(cfg, p) else 2 if row["cross"] else 1):
 					var way := d.rotated(yaw + k * PI * 0.5)
 					if clear == null:
@@ -159,15 +169,23 @@ static func _wood_mesh(cfg: Dictionary, by_day: bool) -> ArrayMesh:
 		if by_day or clear != null:
 			_day_brush(st, cfg, a, b, into, day_rng, clear, -1.0 if by_day else float(near["lift"][1]))
 		if clear != null:
-			_birches(st, clear, a, b, into, day_rng, near)
+			thin.append_array(_birches(clear, a, b, into, day_rng, near))
 			st.set_uv2(Vector2.ZERO)
 	if clear != null:
 		_planted(st, cfg, clear, near, by_day)
+		_grow_birches(st, clear, thin, near)
 		st.set_uv2(Vector2.ZERO)
 	if cfg.has("far"):
 		st.plant()
 		_far(st, cfg["far"], line)
-	return st.cut_by(cfg, near) if clear != null and cfg.has("more") and not beside else st.commit()
+	var out: Array[ArrayMesh] = []
+	if beside:
+		out = st.in_parts(cfg["parts"])
+		out[0].set_meta("birches", st.birches)  # for test/plots_road_test.gd
+		out[0].set_meta("trunks", st.trunks)
+	else:
+		out.append(st.cut_by(cfg, near) if clear != null and cfg.has("more") else st.commit())
+	return out
 
 # Single trees and plants that somebody put there by hand (day.close.planted, #1189), with their own dice, so the rest of the wood stays where it stands.
 # stem = one of the five near trees, plant = one of the eight plants of the near sheet, bush = a big shrub of the day sheet with a tone of its own;
@@ -246,6 +264,7 @@ static func _near_tree(st: Growth, clear: Clear, at: Vector2, into: Vector2, d: 
 		p = clear.stand(at, into, deep)
 		if clear.slack(p, deep) < -0.05:
 			return
+	st.trunks.append(Vector3(p.x, p.y, h * STEM_THICK * 1.35))
 	var way := clear.turned(p, d.rotated(yaw), d, h * 0.5)
 	var side := -h if mirror else h
 	c.b = float(near["lift"][0])
@@ -264,7 +283,7 @@ static func _near_tree(st: Growth, clear: Clear, at: Vector2, into: Vector2, d: 
 	var top := p + way * side * float(s[2])
 	var up := h * float(s[0])
 	_stem(st, [Vector3(foot.x, -0.1, foot.y), Vector3(foot.x, 0.3, foot.y), Vector3(lerpf(foot.x, top.x, 0.45), up * 0.5, lerpf(foot.y, top.y, 0.45)), Vector3(top.x, up + 0.1, top.y)],
-		[h * STEM_THICK * 1.35, h * STEM_THICK, h * STEM_THICK * 0.92, h * STEM_THICK * 0.86], 6, c, rng)
+		[h * STEM_THICK * 1.35, h * STEM_THICK, h * STEM_THICK * 0.92, h * STEM_THICK * 0.86], 6, c, _bark_dice(rng))
 
 # The same tree with trunk and boughs of round wood (wood_limbs.gd), and dice of its own.
 static func _limbed_tree(st: Growth, clear: Clear, p: Vector2, way: Vector2, across: Vector2, side: float, tile: int, c: Color, mirror: bool, near: Dictionary) -> void:
@@ -276,13 +295,18 @@ static func _limbed_tree(st: Growth, clear: Clear, p: Vector2, way: Vector2, acr
 		var at := p if k == 0 else Limbs.second(tile, p, way, across, side)
 		var on := way if k == 0 else across
 		var from: float = STEMS[tile][0] if k == 0 else Limbs.TREES[tile]["second"]
-		st.set_uv2(Vector2(1.0, near["clear"]))
-		_clear_card(st, clear, at, on, h * 0.5, h * (1.0 - from), Rect2(tile * 96, 0, 96, 384.0 * (1.0 - from)), c, mirror, rng, false, 0.0, h * from - 0.05)
+		var reach := clear.reach(at, on, h * 0.5)
+		if reach.x + reach.y >= 0.6:  # a crown that would hang over the road is narrower on that side: cut off, it ended in a straight edge with loose bits
+			st.set_uv2(Vector2(1.0, near["clear"]))
+			for s: float in [-1.0, 1.0]:
+				var wide := reach.x if s < 0.0 else reach.y
+				_card(st, at + on * wide * 0.5 * s, on, wide * 0.5, h * (1.0 - from), Rect2(tile * 96 + (0 if (s < 0.0) != mirror else 48), 0, 48, 384.0 * (1.0 - from)), c, mirror, -1.0, null, h * from - 0.05)
 		st.set_uv2(Vector2(2.0, near["clear"]))
-		Limbs.grow(st, tile, at, on, side, clear.reach(at, on, h * 0.5), bark, k == 0, rng)
+		Limbs.grow(st, tile, at, on, side, reach * 2.0 / h, bark, k == 0, rng)
 
-# Thin birches between the first trees, leaning towards the light of the open ground, some of them bent or snapped.
-static func _birches(st: Growth, clear: Clear, a: Vector2, b: Vector2, into: Vector2, rng: RandomNumberGenerator, near: Dictionary) -> void:
+# Thin birches between the first trees, leaning towards the light of the open ground, some of them bent or snapped. Only the dice are thrown here.
+static func _birches(clear: Clear, a: Vector2, b: Vector2, into: Vector2, rng: RandomNumberGenerator, near: Dictionary) -> Array:
+	var out := []
 	var n: Dictionary = near["birch"]
 	var d := (b - a).normalized()
 	var t := rng.randf() * float(n["step"])
@@ -291,30 +315,58 @@ static func _birches(st: Growth, clear: Clear, a: Vector2, b: Vector2, into: Vec
 			var p := clear.stand(a + d * (t + rng.randf_range(-0.8, 0.8)) + into * rng.randf() * float(n["d"]), into, float(near["stem_deep"]))
 			if clear.slack(p, float(near["stem_deep"])) < -0.05:
 				continue
-			st.plant()
 			var h := rng.randf_range(n["h"][0], n["h"][1])
 			var r := rng.randf_range(n["r"][0], n["r"][1])
 			var lean := (d * rng.randf_range(-1.0, 1.0) + into * rng.randf_range(-0.1, 0.9)) * float(n["lean"]) * h
-			var at := Vector3(p.x, 0, p.y)
 			var tip := Vector3(lean.x, 0, lean.y)
-			var pts := [at + Vector3(0, -0.1, 0), at + tip * 0.12 + Vector3(0, h * 0.33, 0), at + tip * 0.45 + Vector3(0, h * 0.68, 0), at + tip + Vector3(0, h, 0)]
-			st.set_uv2(Vector2(2.0, near["clear"]))
-			_stem(st, pts, [r * 1.25, r, r * 0.7, r * 0.3], 5, Color(rng.randf(), 0, 0.0, 1.0), rng)
-			st.set_uv2(Vector2(1.0, near["clear"]))
+			var pts := [Vector3(0, -0.1, 0), tip * 0.12 + Vector3(0, h * 0.33, 0), tip * 0.45 + Vector3(0, h * 0.68, 0), tip + Vector3(0, h, 0)]
+			var one := {"at": p, "d": d, "pts": pts, "r": r, "c": Color(rng.randf(), 0, 0.0, 1.0), "dice": _bark_dice(rng), "twigs": []}
 			for i in rng.randi_range(2, 4):  # what is left of its twigs: the bare bushes of the near sheet, standing in the crown
 				var u := rng.randf_range(0.45, 0.9)
 				var on: Vector3 = (pts[1] as Vector3).lerp(pts[3], (u - 0.33) / 0.67)
 				var half := rng.randf_range(0.5, 0.95)
 				var way := d.rotated(rng.randf_range(-1.2, 1.2))
-				if clear.reach(Vector2(on.x, on.z), way, half) == Vector2(half, half):
-					_card(st, Vector2(on.x, on.z), way, half, half * 2.0, Rect2((0 if rng.randf() < 0.7 else 3) * 64, 384, 64, 128), Color(rng.randf() * 0.6, 0, 0.1, 0.0), rng.randf() < 0.5, -1.0, null, on.y - 0.3)
+				if clear.reach(p + Vector2(on.x, on.z), way, half) == Vector2(half, half):
+					one["twigs"].append([on, way, half, Rect2((0 if rng.randf() < 0.7 else 3) * 64, 384, 64, 128), Color(rng.randf() * 0.6, 0, 0.1, 0.0), rng.randf() < 0.5])
+			out.append(one)
 		t += float(n["step"]) * rng.randf_range(0.4, 1.7)
+	return out
+
+# They move along the edge until they stand free: a birch whose foot is inside a thick trunk comes out of its bark in mid-air (#1189).
+static func _grow_birches(st: Growth, clear: Clear, all: Array, near: Dictionary) -> void:
+	for n: Dictionary in all:
+		var pts: Array = n["pts"]
+		var bow := Vector2(pts[2].x, pts[2].z)
+		var at := Vector2.INF
+		for i in 61:
+			var p: Vector2 = n["at"] + n["d"] * 0.1 * ((i + 1) / 2) * (1.0 if i % 2 else -1.0)
+			if clear.slack(p, float(near["stem_deep"])) >= -0.05 and st.trunks.all(func(q: Vector3) -> bool:
+					return Geometry2D.get_closest_point_to_segment(Vector2(q.x, q.y), p, p + bow).distance_to(Vector2(q.x, q.y)) > q.z + float(n["r"]) * 1.25 + 0.15):
+				at = p
+				break
+		if at == Vector2.INF:
+			continue
+		st.plant()
+		st.birches.append(at)
+		var foot := Vector3(at.x, 0, at.y)
+		st.set_uv2(Vector2(2.0, near["clear"]))
+		var r: float = n["r"]
+		_stem(st, pts.map(func(q: Vector3) -> Vector3: return q + foot), [r * 1.25, r, r * 0.7, r * 0.3], 5, n["c"], n["dice"])
+		st.set_uv2(Vector2(1.0, near["clear"]))
+		for w: Array in n["twigs"]:
+			var on: Vector3 = w[0] + foot
+			if clear.reach(Vector2(on.x, on.z), w[1], w[2]) == Vector2(w[2], w[2]):
+				_card(st, Vector2(on.x, on.z), w[1], w[2], float(w[2]) * 2.0, w[3], w[4], w[5], -1.0, null, on.y - 0.3)
+
+# Where on the bark a stem begins, round and along, and how it is turned.
+static func _bark_dice(rng: RandomNumberGenerator) -> Array:
+	return [rng.randf() * 4.0, rng.randf() * 8.0, rng.randf() * TAU]
 
 # A round stem through these points, bark in metres.
-static func _stem(st: Growth, pts: Array, r: Array, sides: int, c: Color, rng: RandomNumberGenerator) -> void:
-	var u0 := rng.randf() * 4.0
-	var v0 := rng.randf() * 8.0
-	var turn := rng.randf() * TAU
+static func _stem(st: Growth, pts: Array, r: Array, sides: int, c: Color, dice: Array) -> void:
+	var u0: float = dice[0]
+	var v0: float = dice[1]
+	var turn: float = dice[2]
 	for i in pts.size() - 1:
 		var v := [v0 - (pts[i] as Vector3).y, v0 - (pts[i + 1] as Vector3).y]
 		for k in sides:
@@ -330,9 +382,10 @@ static func _stem(st: Growth, pts: Array, r: Array, sides: int, c: Color, rng: R
 
 # Day or night undergrowth under the wood of this place (#996); nothing happens where the edge has no "day".
 static func at_hour(place: Node, hour: float) -> void:
-	for title: String in ["Wood", "WoodMore"]:
-		var mi := place.get_node_or_null("DarkEdge/" + title) as MeshInstance3D
-		if mi == null or not mi.has_meta("day_mesh"):
+	var edge := place.get_node_or_null("DarkEdge")
+	for n: Node in edge.get_children() if edge != null else []:
+		var mi := n as MeshInstance3D
+		if not mi.has_meta("day_mesh"):
 			continue
 		var hours: Array = mi.get_meta("day_hours")
 		var day := hour >= float(hours[0]) and hour < float(hours[1])

@@ -109,8 +109,10 @@ func _add(title: String, key: String, at: Transform3D, tint: float, sway: bool) 
 	var src: Array = _load_set(title)[key]
 	var mat := title + ("_cut" if key.get_slice("/", 1) == "cut" else "")
 	var quarter := Vector2i(int(at.origin.x > 0.0), int(at.origin.z > 0.0))
-	if at.origin.z > 50.0:
-		quarter.y = 2  # along the road inside the wood (#1189): not drawn while you are in the garden and look another way
+	if at.origin.z > 50.0:  # along the road inside the wood (#1189) piece by piece, as its trees: not drawn while it lies behind you
+		quarter = Vector2i(0, 2)
+		for z: float in _cfg["edge"]["more"]["wood"]["parts"]:
+			quarter.y += int(at.origin.z > z)
 	var id := "%s|%d%d" % [mat, quarter.x, quarter.y]
 	if not _parts.has(id):
 		_parts[id] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
@@ -177,7 +179,7 @@ func _material(title: String) -> Material:
 	if title.begins_with("site_ground") or title.begins_with("site_strip") or title.begins_with("site_skirt"):
 		mat = (load(MATS + "ground.tres") as ShaderMaterial).duplicate()
 		(mat as ShaderMaterial).set_shader_parameter("tex", load(MATS + title + ".png"))
-	elif title == "site_puddles":
+	elif title.begins_with("site_puddles"):
 		mat = ShaderMaterial.new()
 		(mat as ShaderMaterial).shader = load("res://shaders/plots_puddle.gdshader")
 		(mat as ShaderMaterial).set_shader_parameter("tex", load(MATS + title + ".png"))
@@ -261,7 +263,9 @@ func _skirt() -> void:
 # show in it (#1189). Heights that differ are a fault of tile_mesh() in tools/plots_site_ground.py (test/plots_site_test.gd _seams), not covered here.
 func _underlay() -> void:
 	var g: Dictionary = _cfg["ground"]
-	var all := Rect2(g["skirt"][0], g["skirt"][1], g["skirt"][2], g["skirt"][2] + g["beyond"][3])
+	var all := Rect2(g["skirt"][0], g["skirt"][1], g["skirt"][2], g["skirt"][2])
+	for b: Array in g["beyond"]:
+		all = all.merge(Rect2(b[0], b[1], b[2], b[3]))
 	_flat("Underlay", [all.position, Vector2(all.end.x, all.position.y), all.end, all.position, all.end, Vector2(all.position.x, all.end.y)],
 		func(p: Vector2) -> Vector2: return (p - all.position) / all.size, "site_skirt_00", -0.3)
 
@@ -309,8 +313,13 @@ func _flat(title: String, pts: Array, uv_of: Callable, mat: String, y: float) ->
 	arrays[Mesh.ARRAY_TEX_UV] = uv
 	_node(title, arrays, _material(mat), false)
 
+const PUDDLES := 16  # in one picture (tools/plots_site_ground.py)
+
 func _puddles() -> void:
-	var all: Array = _cfg["puddles"]
+	for first in range(0, (_cfg["puddles"] as Array).size(), PUDDLES):
+		_puddle_sheet((_cfg["puddles"] as Array).slice(first, first + PUDDLES), "" if first == 0 else str(first / PUDDLES + 1))
+
+func _puddle_sheet(all: Array, sheet: String) -> void:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var uv := PackedVector2Array()
@@ -331,4 +340,4 @@ func _puddles() -> void:
 	arrays[Mesh.ARRAY_NORMAL] = n
 	arrays[Mesh.ARRAY_TEX_UV] = uv
 	arrays[Mesh.ARRAY_COLOR] = col
-	_node("Puddles", arrays, _material("site_puddles"), false)
+	_node("Puddles" + sheet, arrays, _material("site_puddles" + sheet), false)

@@ -6,6 +6,8 @@ extends SurfaceTool
 
 const WoodLine := preload("res://scripts/outdoor/wood_line.gd")
 
+var trunks: Array[Vector3] = []  # x, z, radius at the foot: the thin birches keep clear of them
+var birches: Array[Vector2] = []  # where each of those ended up
 var _made := 0
 var _plants: Array[Vector2] = []  # first corner, metres of wood that must lie between it and the road (0 = it may stand at the edge)
 
@@ -22,24 +24,50 @@ func cut_by(edge: Dictionary, close: Dictionary) -> ArrayMesh:
 	var all := commit_to_arrays()
 	var at: PackedVector3Array = all[Mesh.ARRAY_VERTEX]
 	var more: Dictionary = edge["more"]
+	var left: Array[int] = []
 	var over := Rect2(more["path"][0][0], more["path"][0][1], 0, 0)  # only what comes near the road is measured exactly
 	for p: Array in more["path"]:
 		over = over.expand(Vector2(p[0], p[1]))
 	over = over.grow(14.0)
+	for i in _plants.size():
+		if _end(i) > int(_plants[i].x) and _free(at, int(_plants[i].x), _end(i), over, more, _plants[i].y if _plants[i].y > 0.0 else -float(close["wall"]) - float(close["over"])):
+			left.append(i)
+	return _only(all, left)
+
+# The finished mesh in pieces along the road: a plant belongs to the first one whose z it stands before, so what lies behind you is not drawn.
+func in_parts(before: Array) -> Array[ArrayMesh]:
+	var all := commit_to_arrays()
+	var at: PackedVector3Array = all[Mesh.ARRAY_VERTEX]
+	var who: Array = []
+	for k in before.size() + 1:
+		who.append([] as Array[int])
+	for i in _plants.size():
+		if _end(i) > int(_plants[i].x):
+			var z := (at[int(_plants[i].x)].z + at[_end(i) - 1].z) * 0.5
+			var k := 0
+			while k < before.size() and z >= float(before[k]):
+				k += 1
+			who[k].append(i)
+	var out: Array[ArrayMesh] = []
+	for plants: Array[int] in who:
+		out.append(_only(all, plants))
+	return out
+
+func _end(plant_no: int) -> int:
+	return int(_plants[plant_no + 1].x) if plant_no + 1 < _plants.size() else _made
+
+# A mesh of these plants alone.
+func _only(all: Array, plants: Array[int]) -> ArrayMesh:
 	var out := []
 	out.resize(Mesh.ARRAY_MAX)
 	for kind in Mesh.ARRAY_MAX:
 		if all[kind] != null:
 			out[kind] = all[kind].slice(0, 0)
-	for i in _plants.size():
-		var from := int(_plants[i].x)
-		var to := int(_plants[i + 1].x) if i + 1 < _plants.size() else at.size()
-		if from == to or not _free(at, from, to, over, more, _plants[i].y if _plants[i].y > 0.0 else -float(close["wall"]) - float(close["over"])):
-			continue
+	for i in plants:
 		for kind in Mesh.ARRAY_MAX:
 			if all[kind] != null:
-				var wide: int = all[kind].size() / at.size()
-				out[kind].append_array(all[kind].slice(from * wide, to * wide))
+				var wide: int = all[kind].size() / _made
+				out[kind].append_array(all[kind].slice(int(_plants[i].x) * wide, _end(i) * wide))
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, out)
 	return mesh

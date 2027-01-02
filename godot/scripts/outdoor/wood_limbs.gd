@@ -1,6 +1,6 @@
-# The first trees of the wood along edge.more (#1189), which you ride past at arm's length: round trunk and boughs all the way up into the crown, laid
+# The first trees of the wood round the allotments (#1189), which you ride past at arm's length: round trunk and boughs all the way up into the crown, laid
 # along the trunk and the boughs of the picture on the cards (forest_sheet_near.png). Each ends as a point among the needles or twigs and grows as dark
-# as the picture on the way, so nothing shows where the round wood stops. Switched on by edge.more.wood.close.limbs; dark_edge.gd does the rest.
+# as the picture on the way, so nothing shows where the round wood stops. Switched on by edge.day.close.limbs; dark_edge.gd does the rest.
 extends RefCounted
 
 const Growth := preload("res://scripts/outdoor/wood_growth.gd")
@@ -37,31 +37,24 @@ static func second(tile: int, p: Vector2, way: Vector2, across: Vector2, side: f
 			x = lerpf(t[i][0], t[i + 1][0], clampf(inverse_lerp(t[i][1], t[i + 1][1], TREES[tile]["join"]), 0.0, 1.0))
 	return p + (way - across) * side * x
 
-# reach = how far this card may stand out to both sides of p (dark_edge_clear.gd); the round wood keeps to it too. first = with the trunk.
+# reach = how wide this card is to both sides of p, as a share of its full width: the picture is narrower there, and the round wood with it. first = with the trunk.
 static func grow(st: Growth, tile: int, p: Vector2, way: Vector2, side: float, reach: Vector2, c: Color, first: bool, rng: RandomNumberGenerator) -> void:
 	var h := absf(side)
+	var at := func(q: Array) -> Vector3:
+		var x := float(q[0]) * side
+		x *= reach.x if x < 0.0 else reach.y
+		return Vector3(p.x + way.x * x, float(q[1]) * h - 0.05, p.y + way.y * x)
 	if first:
 		var pts := [Vector3(p.x, -0.1, p.y), Vector3(p.x, 0.3, p.y)]
 		var r := [h * FOOT * 1.35, h * FOOT * 1.1]
 		for q: Array in TREES[tile]["trunk"]:
-			var x := clampf(float(q[0]) * side, minf(float(q[2]) * h - reach.x, 0.0), maxf(reach.y - float(q[2]) * h, 0.0))
-			pts.append(Vector3(p.x + way.x * x, float(q[1]) * h - 0.05, p.y + way.y * x))
+			pts.append(at.call(q))
 			r.append(float(q[2]) * h)
 		_tube(st, pts, r, 6, c, rng)
+	if reach.x + reach.y < 0.35:
+		return  # no room for boughs on this card
 	for b: Array in TREES[tile]["boughs"]:
-		var pts := []
-		var r := []
-		for q: Array in b:
-			var x := float(q[0]) * side
-			var out := x > reach.y - float(q[2]) * h or x < float(q[2]) * h - reach.x
-			if out:  # the picture is torn off here too: a broken bough, pointed
-				if r.size() > 1:
-					r[-1] = 0.002 * h
-				break
-			pts.append(Vector3(p.x + way.x * x, float(q[1]) * h - 0.05, p.y + way.y * x))
-			r.append(float(q[2]) * h)
-		if pts.size() > 1:
-			_tube(st, pts, r, 4, c, rng)
+		_tube(st, b.map(at), b.map(func(q: Array) -> float: return float(q[2]) * h), 4, c, rng)
 
 # Round wood through these points, bark in metres (UV2.x = 2 in forest_wall.gdshader). The bark is paler than the trunks of the picture, so the tone
 # sinks towards the thin end.
