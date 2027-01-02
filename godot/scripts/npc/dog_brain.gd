@@ -27,7 +27,8 @@
 # cut by up to two walls.
 # THE BODY: a small box (data/dog.json "body") on physics layer 3 that only the player's body looks at: you cannot walk through the dog,
 # but the guard, his path, his rays and the lamps never see it.
-# THE NOISE BAR: while the player sneaks (noise_bar.gd) every sniff tells it where this dog's ears are and whether it smells or hears you.
+# THE NOISE BAR (noise_bar.gd): while the player sneaks every sniff tells it where this dog's ears are and whether it smells or
+# hears you; while he stands, walks or runs only a sniff that really hears him does (#1284), with no extra rays.
 # REACH (`reachUp`): your eyes 3 m or more above its feet (up a wagon, on a roof): it cannot reach you; it still barks, but it cannot
 # lead the guard to you, only to itself.
 # MULTIPLAYER: only the host thinks (is_authority(), the same rule as guard_brain.gd); on a client the dog is a puppet that stands
@@ -40,6 +41,7 @@ extends Node3D
 const GameData := preload("res://scripts/game_data.gd")
 const WallCount := preload("res://scripts/wall_count.gd")
 const Sense := preload("res://scripts/npc/guard_sense.gd")
+const Steps := preload("res://scripts/stealth_sense.gd")
 const Sound := preload("res://scripts/npc/dog_sound.gd")
 const G := preload("res://scripts/npc/guard_gfx.gd")
 const NavReady := preload("res://scripts/npc/nav_ready.gd")
@@ -523,13 +525,21 @@ func _sense(sdt: float, players: Array) -> void:
 		if not (p is Node3D) or not is_instance_valid(p) or _gone(p):
 			continue
 		var bar := (p as Node).get_node_or_null("NoiseBar")   # the sneaking player's noise bar (noise_bar.gd), if he has one
-		var feed := bar != null and bar.has_method("set_dog") and bool(bar.call("wants_dog"))
+		var shows := bar != null and bar.has_method("set_dog")
+		var feed := shows and bool(bar.call("wants_dog"))
 		var heeds := listening and not peace.has((p as Object).get_instance_id())
 		if not heeds and not feed:
+			if shows:
+				bar.call("clear_dog", get_instance_id())
 			continue
 		var r := perceive(p as Node3D, feed)
 		if feed:
 			_feed_bar(bar, r, heeds)
+		elif shows:   # not sneaking: on the bar only while it really hears him (#1284)
+			if bool(r["hear"]) and bar.has_method("wants_heard_dog") and bool(bar.call("wants_heard_dog")):
+				_feed_bar(bar, r, true)
+			else:
+				bar.call("clear_dog", get_instance_id())
 		if heeds and (bool(r["smell"]) or bool(r["hear"])):
 			# the nearest, but any free man before a cuffed one (#957)
 			var rank := float(r["dist"]) + (CUFFED_LAST if GuardBrain.is_cuffed(p) else 0.0)
@@ -564,13 +574,18 @@ func leave_alone(p: Node, seconds: float) -> void:
 
 # Tells a player's noise bar where this dog's ears are (the noise level it needs to hear you from here) and what it finds of you now.
 func _feed_bar(bar: Node, r: Dictionary, listening: bool) -> void:
-	if float(r["dist"]) > float(cfg["hudRange"]):
+	var hears := listening and bool(r["hear"])
+	if float(r["dist"]) > float(cfg["hudRange"]) and not hears:
 		bar.call("clear_dog", get_instance_id())
 		return
+	var need := float(r["need"])
+	if need > 100.0 and not hears:
+		need = Steps.noise_limit() + 1.0   # past the full bar only while it really hears you, as for the guard (#1254)
 	bar.call("set_dog", get_instance_id(), float(r["dist"]), {
-		"noise": minf(101.0, float(r["need"])),
+		"noise": minf(Steps.noise_limit() + 1.0, need),
 		"smell": listening and bool(r["smell"]),
-		"hear": listening and bool(r["hear"]),
+		"hear": hears,
+		"deaf": not listening,
 	})
 
 ## How far the dog smells you in the open right now, by how you carry yourself (data/dog.json "smell"): running or sliding is the

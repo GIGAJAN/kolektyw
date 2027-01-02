@@ -12,6 +12,12 @@ const CuffPropsScript := preload("res://scripts/cuff_props.gd")
 const Entries := preload("res://scripts/depot6/depot6_entries.gd")
 const GATE_SPAWN := Vector2(31.5, 33)  # outside the east gate, looking west (yaw +90 degrees: the player looks along -Z)
 
+# Stage timing for tools/depot6_build_time.gd (#1188): off in the game, the build and its order stay the same.
+static var timing_on := false
+static var timing: Array = []  # [stage, ms] in build order
+static var timing_zones := {}  # zone name -> ms in the merge loop
+var _lap_us := 0
+
 var build_ms := 0.0
 var zones := {}  # zone name -> Depot6Zone (kept for the tests and the perf script)
 var zone_nodes := {}  # zone name -> Node3D
@@ -59,21 +65,31 @@ func _enter_tree() -> void:
 	Entries.apply(self, entry_id)
 
 func _ready() -> void:
+	if timing_on:
+		_lap_us = Time.get_ticks_usec()
 	# depot6 is not in places.gd yet: do not let "go to the saved place" pull us away when it is opened with F6.
 	var places := get_node_or_null("/root/Places")
 	if places != null:
 		places.autostart = false
 	var t0 := Time.get_ticks_usec()
 	Depot6Relief.start()  # before _build(): trees, grass and loose things stand on the hills (#1147)
+	_lap("relief heights")
 	_build()
 	build_ms = (Time.get_ticks_usec() - t0) / 1000.0
 	nav.start(self, GATE_SPAWN)  # before update_cells(): every hall interior still has its colliders
+	_lap("navmesh: parse colliders")
 	swing_doors.build(self, _segs)  # after the mesh took its picture of the colliders: a shut door is no wall for a guard
+	_lap("swing doors")
 	guards.start(self)
+	_lap("guards start")
 	Depot6Character.install()  # per-building dirt map for the wear shader (#492)
+	_lap("dirt map texture (wear shader)")
 	Depot6GroundMap.install()  # what ground lies where, read by the ground shader (#559)
+	_lap("ground map texture")
 	Depot6Surroundings.build(self)  # the wood beyond the fence (#746)
+	_lap("surrounding forest")
 	Depot6Poplars.build(self)  # planted rows south and east of the works (#1098)
+	_lap("poplars")
 	add_child(preload("res://scripts/depot6/depot6_hall_clanks.gd").new())  # something metal falls in an empty hall (#1137)
 	var meshes := 0
 	var tris := 0
@@ -93,8 +109,10 @@ func _ready() -> void:
 		spawn(at)
 	else:
 		update_cells()
+	_lap("hall clanks, counts, cell update")
 	_add_loot()
 	add_child(preload("res://scripts/depot6/depot6_phones.gd").new())  # now and then a telephone rings (#1150, data/depot6/phones.json)
+	_lap("phones")
 
 # Floor items and wall cables: today's roll over the spots of data/depot6/loot.json + loot_roll.json (#404, #1101). After the build, because the cables snap to the wall
 # colliders made in _build() (the flat boxes of the zones, not the hall props).
@@ -112,6 +130,7 @@ func _add_loot() -> void:
 	sp.rest_on_floor = true
 	sp.name = "Loot"
 	add_child(sp)
+	_lap("loot and floor pickups")
 	var valve := Depot6WaterValve.new()   # drains the basins of the water works, where some of the loot lies (#1125)
 	valve.setup(zone_nodes["water"], sp)
 	add_child(valve)
@@ -124,20 +143,26 @@ func _add_loot() -> void:
 	stones.data_name = "depot6/stones"
 	stones.name = "Stones"
 	add_child(stones)
+	_lap("valve, cart, stones")
 	preload("res://scripts/fuse_box.gd").add_all(self, boxes, LootRoll.box_cfg(day))  # electrical boxes on the walls (#846, data/depot6/boxes.json)
+	_lap("fuse boxes (snap to wall)")
 	add_child(preload("res://scripts/live_wire.gd").new())  # the low live wire over the siding (#768)
+	_lap("live wire")
 	var cuff_props := CuffPropsScript.new()   # the bits of wire and the sharp edges (#241, data/cuffing.json)
 	cuff_props.place_id = "depot6"
 	cuff_props.name = "CuffProps"
 	add_child(cuff_props)
+	_lap("cuff props")
 	var floors := Depot6Surface.new()   # which floor a stone lands on (metal rings, grass swallows it)
 	floors.name = "Surface"
 	add_child(floors)
+	_lap("floor surface map")
 	var tagged: Dictionary = GameData.load_data("throwing")["DEPOT6_SURFACE"]["tagged"]
 	for zn in tagged:   # wagons, buffer stops and fences are steel: tag their collider bodies (player_stealth.gd reads the same tag)
 		var body: Node = zone_nodes[zn].get_node_or_null("Colliders") if zone_nodes.has(zn) else null
 		if body != null:
 			body.set_meta("surface", String(tagged[zn]))
+	_lap("surface tags")
 
 func _exit_tree() -> void:
 	Depot6Character.clear()  # other places keep the plain wear layers
@@ -176,6 +201,14 @@ func update_cells() -> void:
 	if player != null:
 		cells.update(player.global_position.x, player.global_position.z)
 
+# Books the time since the previous call under `stage`.
+func _lap(stage: String) -> void:
+	if not timing_on:
+		return
+	var now := Time.get_ticks_usec()
+	timing.append([stage, (now - _lap_us) / 1000.0])
+	_lap_us = now
+
 func _is_member(m: String, id: String) -> bool:
 	return m == id or (m.ends_with("*") and id.begins_with(m.substr(0, m.length() - 1)))
 
@@ -204,6 +237,7 @@ func _build() -> void:
 			push_error("depot6: item %s is in %d zones (must be exactly one)" % [id, hit.size()])
 			return zones["halls"]
 		return zones[hit[0]]
+	_lap("json data and empty zones")
 
 	# 1. walls, roofs and doors of the buildings
 	var skip: Array = cfg["skip"]
@@ -219,18 +253,25 @@ func _build() -> void:
 	for it in items:
 		zone_cache[it["id"]] = zone_of_id.call(it["id"])
 	Depot6Walls.emit_walls(segs, doors, func(r): return zone_cache[r["id"]], cfg)
+	_lap("walls and doors")
 	var cobra := Depot6CobraLamps.build(GameData.load_data("depot6/lamps"), rects + Depot6Works.rects(), func(id: String): return zone_cache[id])  # #478
+	_lap("cobra lamps")
 	Depot6Skins.build(items, func(id): return zone_cache[id], cfg)  # whole-building shapes and their porches (#804)
+	_lap("building skins")
 	Depot6WallDetails.build(func(id): return zone_cache[id], cfg)  # gutters, gate leaves, signs, cables, junk (#477 B)
+	_lap("wall details")
 	for r in rects:
 		if not Depot6Roofs.in_group(String(r["id"]), cfg):
 			Depot6Roofs.roof_for(zone_cache[r["id"]], r, cfg)
 	var group_roofs := Depot6Roofs.group_roofs(items, func(id): return zone_cache[id], cfg)
 	rects.append_array(Depot6Works.rects())  # their own walls and roofs come from depot6_works.gd (#1163)
+	_lap("roofs")
 	doors.append_array(Depot6Works.outer_doors())
 	works = Depot6Works.build(func(id: String) -> Depot6Zone: return zone_cache[id], cfg)
 	Depot6Works.add_locked(self, works)
+	_lap("works buildings")
 	var roof_ladders := Depot6RoofWalk.ladders(self, group_roofs, cfg)  # over the hall roof, tooth by tooth
+	_lap("roof ladders")
 
 	# 2. patches, dock, bund, shelter, containers, tanks, chimneys
 	for it in items:
@@ -243,6 +284,7 @@ func _build() -> void:
 	Depot6Props.chimney(zones["strip"], bld["CHIMNEYS"], 0, cfg)
 	Depot6Props.chimney(zones["foundry"], bld["CHIMNEYS"], 1, cfg)
 	Depot6Foundry.build(zones["foundry"], cfg)
+	_lap("props, tanks, chimneys, foundry")
 
 	# 3. hall cell interiors (own nodes, switched by update_cells())
 	var rects_by_id := {}
@@ -252,6 +294,7 @@ func _build() -> void:
 		rects_by_id[r["id"]].append(r)
 	var stairs_up := (lv["STAIRS_UP"] as Array).map(func(st): return Depot6Levels.rect(st["rect"]))
 	cells.build_zones(rects_by_id, doors, bld["BACK"], cfg, lh["open"], stairs_up, lh["cellars"])  # nodes are made in step 6, after tracks and wagons joined them
+	_lap("hall interiors (cells)")
 
 	# 4. ground, fences, trees, and what the old depot had (grey)
 	var map: Dictionary = trk["MAP"]
@@ -266,59 +309,86 @@ func _build() -> void:
 	holes.append_array(Depot6Relief.holes())
 	holes.append_array(Depot6Under.rects("open"))
 	Depot6Ground.base(zones["base"], map, cfg, holes + Depot6Under.ground_holes())  # the roads over the new corridors stay whole (#1164)
+	_lap("ground base, pit, holes")
 	relief = Depot6Relief.build(zones["base"], self, Depot6GroundMap.material())  # zone "base" is never switched off
+	_lap("relief mesh")
 	pond = Depot6Pond.build(self)  # water and the angler's jetty (#1155)
+	_lap("pond")
 	var bridge := [Depot6Levels.rect(bld["BRIDGE"]["deck"])]  # the footbridge and its stairs (#724): nothing grows there, its floor is steel
 	for s: Dictionary in bld["BRIDGE"]["stairs"]:
 		bridge.append(Depot6Levels.rect(s["rect"]))
 	var bushes := Depot6Ground.areas_and_roads(zones["ground"], areas, cfg, holes, trk["TRACKS"], bridge + [Depot6BusStop.rect()])  # the bus stop (#1152) is not in `bridge`: that list also says what is steel
+	_lap("ground areas and roads")
 	yard_slabs = Depot6YardSlabs.build(zones["ground"], areas, bld["ITEMS"])  # old concrete slabs over the warehouse yard
+	_lap("yard slabs")
 	for f in areas["FENCES"]:
 		if Depot6MeshFence.is_mesh(f):
 			Depot6MeshFence.place(zones["fences"], f)
 		else:
 			Depot6Ground.fence(zones["fences"], f, cfg)
+	_lap("fences")
 	tree_info = Depot6Trees.build(zones["trees"], areas, trk, bld["ITEMS"], dry + bridge + [Depot6BusStop.rect()], GATE_SPAWN)  # groves of birches, locusts and shrubs (#490)
+	_lap("trees")
 	Depot6Poplars.colliders(zones["trees"])  # the planted poplars' trunks (#1098)
+	_lap("poplar colliders")
 	var tracks := Depot6Tracks.build(zones["tracks"], cells, rects_by_id, trk["TRACKS"], bld["ITEMS"], cfg)
 	Depot6Tracks.furniture(zones["tracks"], trk, cfg)
+	_lap("tracks and track furniture")
 	var rolling := GameData.load_data("depot6/rolling")
 	var zone_for := func(host: Variant) -> Depot6Zone:
 		var cz: Variant = cells.zone_of(String(host)) if host is String else null
 		return cz if cz != null else zones["rolling"]
 	var wagons := Depot6Rolling.build(zone_for, trk["TRACKS"], rolling, cfg)
+	_lap("wagons")
 	vl10 = Depot6VL10.build(zone_for, trk["TRACKS"], cfg)  # the VL10 under repair in the loco hall (#494)
+	_lap("VL10 loco")
 	Depot6Old.station(zones["old"], bld["ITEMS"], cfg)
+	_lap("old station")
 	Depot6GraveyardGrowth.build(zones["old"], areas, depot2["GRAVEYARD"], cfg)  # tall grass and bushes in the wagon graveyard (#558); the wagons are an old model below
+	_lap("graveyard growth")
 	wild_plots = Depot6WildPlots.build(zones["old"])  # beds, palings, the leaning shed and the heap of sleepers south of it (#1147)
 	pond.merge(Depot6Pond.dress(zones["old"]))  # boards, reeds, the angler's place (#1155)
 	infra = Depot6Infra.build(zones["old"])  # dead poles, a heat channel, a pump: what once tied these places together (#1147)
+	_lap("wild plots, pond dressing, infra")
 	var platform := Depot6OldPlatform.build(zones["old"], cfg, GameData.load_data("depot6/lamps"))  # benches and lamp posts on the platform (#554)
+	_lap("old platform")
 	old_models = Depot6OldModels.build(self, bld["ITEMS"], cfg)  # old JS buildings as their own models, not grey boxes (#461)
+	_lap("old JS building models")
 	Depot6TailLamps.build(self, float(cfg["tracks"]["railTop"]), float((st["zoneRange"] as Dictionary).get("yard", st["range"])), float(st["margin"]))  # dead tail lanterns on three wrecks, rarely lit (#1135)
+	_lap("tail lamps")
 	bar = Depot6Bar.build(self, zones["bar"])  # «ПРОМИЛЬЧИК», the house of the accepted look samples (#1123)
 	station_window = StationPhoto.window(old_models["dworzec"]["node"], old_models["dworzec"]["node"].get_node("Look"), GameData.load_data("depot6/lamps")["platform"]["window"])  # cold light from the station (#648)
+	_lap("bar and station window")
 	levels = _build_levels(lv, trk["TRACKS"], rects, zone_cache, bridge)
+	_lap("levels, stairs, ladders")
 	under = Depot6Under.build(self, zones["worksTunnel"], Depot6Levels._dug(lv).map(func(t: Dictionary) -> Rect2: return Depot6Levels.rect(t["rect"])), cfg)  # corridors to the warehouse and the office (#1164)
+	_lap("corridors underground")
 	var built_ladders: Array = (levels.get("ladders", []) as Array).map(func(l): return String(l["id"]))
 	foundry_yard = Depot6YardProps.build(zones, items, rects, doors, lv, areas, bld, built_ladders, cfg)  # scrap yard, tank farm, pipe bridges (#506 B)
 	if not (foundry_yard["dropped"] as Array).is_empty():
 		push_warning("depot6 foundry yard: dropped %s" % str(foundry_yard["dropped"]))
+	_lap("foundry yard props")
 	halls = Depot6Halls.build(cells, trk["TRACKS"], lv, lh, doors, cfg)  # props of the wagon hall, loco hall and paint shop (#466)
+	_lap("hall props")
 	office = Depot6Office.build(func(n: String) -> Depot6Zone: return zone_cache[n])  # rooms of the office and gatehouses, barriers (#507)
 	garages = Depot6Garages.build(func(id: String) -> Depot6Zone: return zone_cache[id])  # leaves and interiors of the garages (#507)
+	_lap("office and garages")
 	annex = Depot6Annex.build(self, cells.zone_of("przybudowka") as Depot6Zone, bld, cfg, {"roof": zone_cache["socjal"], "forge": cells.zone_of("kuznia")})  # guard's den, heating, water, gas, store (#945)
 	strip = Depot6Strip.build(func(id: String) -> Depot6Zone: return zone_cache[id], doors, annex["partitions"] + [Depot6WaterStation.partition(cells.zone_of("suw") as Depot6Zone)])  # canteen + baths and material store interiors (#507)
 	wstrip = Depot6WorkshopStrip.build(cells.zone_of("warsztaty") as Depot6Zone, bld, lv, cfg, doors)  # rooms on 3 floors along the north wall of the workshops (#606)
 	booth = Depot6ForemanBooth.build(cells.zone_of("halaLok") as Depot6Zone)  # glass booth on the gallery (#608)
+	_lap("annex, strips, booth")
 	yard = Depot6Yard.build(zones["yard"], bld["ITEMS"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # hut, warehouse, ramp steps, weighbridge (#508)
 	shed = Depot6Shed.build(zones["shed"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # loco shed interior and the sand tower (#508)
+	_lap("warehouse yard and loco shed")
 
 	Depot6Walks.build(zones["worksWalks"], func(id: String) -> Depot6Zone: return zone_cache[id])  # pipes, conveyor and channel lids of the works (#1165)
 	works["yard"] = Depot6WorksYard.build(zones["worksYard"])  # lorries, the old boiler, the slab path (#1163)
 	works["overgrown"] = Depot6OvergrownYard.build(zones["worksYard"], Depot6Works.data())  # how the boiler looks, and the grass round it (#1275)
 	add_child(Depot6YardHide.new())  # the boiler and the tall grass hide you (#1275)
+	_lap("works walks and yard")
 	Depot6Catenary.build(zones, cfg)  # overhead traction wires and their masts, zone "catenary" (#767)
+	_lap("catenary wires")
 	Depot6GatehouseLight.props(zone_cache["portiernia"], GameData.load_data("depot6/lamps")["gatehouse"])  # window bars and the bulb (#693)
 	var office_lamps: Dictionary = GameData.load_data("depot6/lamps")["office"]
 	for p: Array in office_lamps["bulbs"]:  # the porter and the dispatcher are in
@@ -339,25 +409,34 @@ func _build() -> void:
 	bz.collider(x0 - t, x1 + t, 0.0, wh, z1, z1 + t)
 	bz.collider(x0 - t, x0, 0.0, wh, z0, z1)
 	bz.collider(x1, x1 + t, 0.0, wh, z0, z1)
+	_lap("gatehouse and bounds walls")
 
 	_loot_day = LootRoll.build_day(self)  # fixed here: midnight in the raid changes nothing on the floor or at the heat node
 	var world_seed := int(get_node("/root/GameState").state["worldSeed"])
 	var heat := Depot6HeatNode.build(zones["heatNode"], cells.zone_of("wezel") as Depot6Zone, cfg, world_seed, _loot_day)  # the rival scrap collector's old heat node (#1103)
+	_lap("heat node")
 	Depot6WaterStation.build(zones["water"], cells.zone_of("suw") as Depot6Zone)  # the old water works by the way to the car (#1125)
 	Depot6BusStop.build(zones["busStop"])  # the concrete bus stop by the station road (#1152)
+	_lap("water station and bus stop")
 	Depot6CastSkin.build(zones.values() + cells.cells.map(func(c: Dictionary) -> Depot6Zone: return c["zone"]))  # photo concrete on whatever is still painted (#1020)
+	_lap("cast concrete skin")
 
 	# 6. nodes: meshes (switched by distance) and colliders
 	var no_shadow: Array = st["noShadow"]
 	for n in zones:
 		var z: Depot6Zone = zones[n]
 		var range_end := float((st["zoneRange"] as Dictionary).get(n, st["range"]))
+		var zt := Time.get_ticks_usec()
 		zone_nodes[n] = z.finish(self, range_end, float(st["margin"]), not no_shadow.has(n))
+		if timing_on:
+			timing_zones[n] = (Time.get_ticks_usec() - zt) / 1000.0
 		Depot6WallDetails.attach_labels(z, zone_nodes[n], range_end + float(st["margin"]))
+	_lap("mesh merging and colliders (all zones)")
 	Depot6GatehouseLight.build(zone_nodes[zone_cache["portiernia"].zone_name], GameData.load_data("depot6/lamps")["gatehouse"])  # the weak warm light in its windows (#693)
 	for p: Array in office_lamps["bulbs"]:
 		Depot6GatehouseLight.build(zone_nodes[zone_cache["biuro"].zone_name], office_lamps, p, "office")
 	cells.finish(self)
+	_lap("hall interiors: meshes, warehouse walls, moon patches")
 	Depot6HeatNode.dress(zone_nodes["heatNode"], heat["traces"])
 	Depot6WaterStation.dress(zone_nodes["water"])
 	for f: Dictionary in areas["FENCES"].filter(Depot6MeshFence.is_mesh):
@@ -365,6 +444,7 @@ func _build() -> void:
 	for c in cells.cells:  # the loco's number plates go into its hall's interior node, so they show only when the hall does
 		if c["zone"] == Depot6VL10.label_zone:
 			Depot6VL10.attach_labels(c["interior"])
+	_lap("fence bodies, dressing, labels")
 	info = {"doors": doors, "rects": rects, "segs": segs.size(), "track_runs": tracks["runs"], "stops": tracks["stops"], "wagons": wagons, "bushes": bushes, "group_roofs": group_roofs, "roof_ladders": roof_ladders, "map": map, "cobra": cobra, "platform": platform, "vl10": vl10, "foundry_yard": foundry_yard}
 
 # Stage 5 (#464): walkways, stairs, ladders, pits and the tunnel go into the zone of the building they stand in (a hall

@@ -11,6 +11,7 @@ class_name GuardSense
 extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
+const Steps := preload("res://scripts/stealth_sense.gd")
 
 static func _sec(section: String) -> Dictionary:
 	return GameData.load_data("stealth")[section] as Dictionary
@@ -118,11 +119,12 @@ static func perceive(i: Dictionary) -> Dictionary:
 	return {"sight": sight, "hear": hear, "lit": lit, "need": sight_needed(float(i["dist"]), float(i["angle_off"]), float(i["view_distance"]), float(i.get("eye_scale", 1.0)), mv, limit)}
 
 ## What the eye HUD ticks show for this watcher: the noise level and the visibility level at which he would just notice you now
-## (null = out of reach, no tick). Same inputs as perceive.
+## (null = out of reach, no tick). Same inputs as perceive. The noise level may pass 100 (a run on a loud floor, #1254):
+## it is out of reach only above what any step can make (StealthSense.noise_limit).
 static func thresholds_for(i: Dictionary) -> Dictionary:
 	var thr := hear_threshold(float(i["hear_running"]))
 	var noise := noise_needed(float(i["dist"]), thr, float(i.get("muffle", 1.0)))
 	var limit := maxf(float(i["view_distance"]), float(i.get("beam_range", 0.0))) if float(i.get("beam", 0.0)) > 0.0 else float(i["view_distance"])
 	var need := sight_needed(float(i["dist"]), float(i["angle_off"]), float(i["view_distance"]), float(i.get("eye_scale", 1.0)), int(i.get("move_level", 0)), limit)
 	need = need / (1.0 - float(_sec("SPOT")["hiddenCut"]) * float(i.get("hidden", 0.0))) / maxf(float(i.get("cover", 1.0)), 0.001)
-	return {"noise": noise if noise <= 100.0 else null, "vis": need if need <= 100.0 else null}
+	return {"noise": noise if noise <= Steps.noise_limit() else null, "vis": need if need <= 100.0 else null}
