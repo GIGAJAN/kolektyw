@@ -164,7 +164,7 @@ static func under() -> Callable:
 		var at := Vector2(p.x, absf(p.z))
 		if p.y > UNDER_LOW + 0.001:
 			var q := at / UNDER_WIDE
-			at = q * (UNDER_HALF if mid.z > 0.0 else Vector2(UNDER_HALF.x, UNDER_BACK)) + q.normalized() * ((0.042 if mid.z < 0.0 else 0.026) + maxf(0.0, p.y - UNDER_MID))
+			at = q * (UNDER_HALF if mid.z > 0.0 else Vector2(UNDER_HALF.x, UNDER_BACK)) + q.normalized() * ((0.042 if mid.z < 0.0 else 0.026) + maxf(0.0, p.y - UNDER_MID)) * 0.7      # pressed together: only its shade is seen
 		var r: Rect2i = UNDER[0 if mid.z < 0.0 else 1]
 		return Vector2(r.position) + Vector2(r.size.x / 2.0, 0.0) + at * UNDER_PPM
 

@@ -41,7 +41,7 @@ func _run() -> void:
 	var man := BumFigure.create(Palette.BRICK, 3)
 	root.add_child(man)
 	var on_foot := _look_at(man, pieces)
-	_check(on_foot[0] >= 14, "only %d coat parts on foot" % on_foot[0])
+	_check(on_foot[0] >= 15, "only %d coat parts on foot" % on_foot[0])
 	man.set_riding(true)
 	var riding := _look_at(man, pieces)
 	_check(riding[0] >= 8, "only %d coat parts in the saddle" % riding[0])
