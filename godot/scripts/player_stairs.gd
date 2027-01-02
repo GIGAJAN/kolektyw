@@ -21,6 +21,7 @@ const CLEARANCE := 0.005     # the feet ride this much above what the edges ask,
 const FREE_LIFT := 0.02      # m: how far unstick() raises the body off the floor to feel what really blocks it
 const SUNK := 0.003          # m: feet deeper than this in the floor are put back on it (less is ordinary contact)
 const WALL_TILT := 0.1       # a face leaning more than this (normal.y) is not a wall to slide along
+const WALL_TICKS := 8        # a wall touched this long ago still counts as beside the body
 const LIFT_FROM := 0.008     # less lift than this is plain ground: ordinary physics
 const DEFAULT_SLOPE := 0.65  # of the line over a single edge (kerb, first and last step)
 const MIN_SLOPE := 0.45
@@ -36,6 +37,7 @@ var _radius: float
 var _climb_speed: float      # fastest the feet go up or down on steps, m/s (it also caps the pace on steep stairs)
 var _slope := DEFAULT_SLOPE
 var _dir := Vector3.FORWARD  # the last walking direction: the probe line while standing
+var _walls: Array = []       # [normal, ticks left] of the walls the body rubs along
 var _near: PhysicsShapeQueryParameters3D  # "is anything standing around the feet?", asked before the rays
 
 func _init(cfg: Dictionary) -> void:
@@ -94,24 +96,45 @@ func walk(body: CharacterBody3D, delta: float) -> bool:
 
 # The part of `motion` (horizontal, this tick) left over when the body rubs along a wall. Walking steeply into a side wall the
 # looking line ends in that wall, so the stairs beside it were felt only once the body was already jammed on the first step (#1301).
-# The walls are last tick's contacts that go on above a step. (Not a test move raised by a step: under a low lintel, as over the
-# cellar stairs, there is no room to raise the body.)
+# The walls are remembered for a moment: a contact that is missing for one tick must not turn the probes (the camera shook).
 func _along_wall(body: CharacterBody3D, motion: Vector3) -> Vector3:
-	var along := motion
+	for w in _walls:
+		w[1] -= 1
+	_walls = _walls.filter(func(w: Array) -> bool: return w[1] > 0)
 	for i in body.get_slide_collision_count():
 		var hit := body.get_slide_collision(i)
 		var n := hit.get_normal()
-		if absf(n.y) < WALL_TILT and along.dot(n) < 0.0 and _is_wall(body, hit):
-			along = along.slide(Vector3(n.x, 0.0, n.z).normalized())
-	# Straight at the wall nothing is left: keep the looking line, or the probes would turn with rounding noise.
-	return along if along.length() > motion.length() * 0.01 else motion
+		if n.y < -WALL_TILT or n.y > _min_tread_y:
+			continue  # a ceiling or a floor
+		var side := Vector3(n.x, 0.0, n.z).normalized()
+		var known := _walls.any(func(w: Array) -> bool: return side.dot(w[0]) > 0.99)
+		# A low wall leans more and more as the feet rise and the round bottom meets its top edge: once a wall, it stays one.
+		if motion.dot(side) < 0.0 and (known or n.y < WALL_TILT) and _is_wall(body, hit):
+			_walls = _walls.filter(func(w: Array) -> bool: return side.dot(w[0]) <= 0.99)
+			_walls.append([side, WALL_TICKS])
+	# Along one wall without running into another. The order of the contacts must not matter: it changes from tick to tick.
+	var best := Vector3.ZERO
+	for w in _walls:
+		var along := motion.slide(w[0])
+		if motion.dot(w[0]) < 0.0 and along.length() > best.length() \
+				and not _walls.any(func(o: Array) -> bool: return o[0] != w[0] and along.dot(o[0]) < -0.02 * along.length()):
+			best = along
+	# Straight at the wall nothing is left, and wedged between two walls there is no way on: keep the looking line.
+	return best if best.length() > motion.length() * 0.01 else motion
 
-# Does the thing touched reach higher than a step? The engine reports any one point of the contact, often a low one: then look.
+# Does the thing touched reach higher than a step above the ground (not above the feet: they rise, and a low wall would turn
+# into a step)? The engine reports any one point of the contact, often a low one: then look. (Not a test move raised by a step:
+# under a low lintel, as over the cellar stairs, there is no room to raise the body.)
 func _is_wall(body: CharacterBody3D, hit: KinematicCollision3D) -> bool:
-	if hit.get_position().y - body.global_position.y > _step_height:
+	var skip: Array[RID] = [body.get_rid()]
+	var pos := body.global_position
+	var ground := _ground(body.get_world_3d().direct_space_state, skip, pos, pos.y, _step_height * 2.0)
+	var top := (pos.y if is_nan(ground) else ground) + _step_height
+	if hit.get_position().y > top:
 		return true
-	var from := body.global_position + Vector3.UP * (_step_height + CLEARANCE)
-	var q := PhysicsRayQueryParameters3D.create(from, from - hit.get_normal() * (_radius + 0.05), WORLD_MASK, [body.get_rid()])
+	var n := hit.get_normal()
+	var from := Vector3(pos.x, top + CLEARANCE, pos.z)
+	var q := PhysicsRayQueryParameters3D.create(from, from - Vector3(n.x, 0.0, n.z).normalized() * (_radius + 0.05), WORLD_MASK, skip)
 	return not body.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 # Where the feet belong at `at` (the body's position after this tick), or NAN when no step edge lifts them.
