@@ -106,14 +106,15 @@ static func beam_visibility(beam_light: float, posture: float) -> float:
 	return clampf(beam_light * clampf(posture, 0.0, 1.0), 0.0, 1.0)
 
 ## One look and listen. in: {dist, angle_off (deg), vis (0..1), noise (0..1), move_level, view_distance, eye_scale, hear_running,
-## muffle, cover, hidden, beam (0..1: his torch light on you, already x posture), beam_range (m)}.
+## muffle, cover, hidden, beam (0..1: his torch light on you, already x posture), beam_range (m), glass (share of your visibility
+## left through a window pane, see_through.gd; 1 = no glass)}.
 ## out: {sight (margin), hear (margin), lit (the visibility 0..1 used), need (visibility level he needs, INF = cannot)}.
 static func perceive(i: Dictionary) -> Dictionary:
 	var lit := maxf(float(i.get("vis", 0.0)), float(i.get("beam", 0.0)))
 	var limit := maxf(float(i["view_distance"]), float(i.get("beam_range", 0.0))) if float(i.get("beam", 0.0)) > 0.0 else float(i["view_distance"])
 	var args_cover := float(i.get("cover", 1.0))
 	var mv := int(i.get("move_level", 0))
-	var sight := sight_margin(lit * 100.0, float(i["dist"]), float(i["angle_off"]), float(i["view_distance"]), float(i.get("eye_scale", 1.0)), mv, args_cover, float(i.get("hidden", 0.0)), limit)
+	var sight := sight_margin(lit * 100.0, float(i["dist"]), float(i["angle_off"]), float(i["view_distance"]), float(i.get("eye_scale", 1.0)), mv, args_cover, float(i.get("hidden", 0.0)), limit) * float(i.get("glass", 1.0))
 	var thr := hear_threshold(float(i["hear_running"]))
 	var hear := hearing_margin(float(i.get("noise", 0.0)) * 100.0, float(i["dist"]), thr, float(i.get("muffle", 1.0)))
 	return {"sight": sight, "hear": hear, "lit": lit, "need": sight_needed(float(i["dist"]), float(i["angle_off"]), float(i["view_distance"]), float(i.get("eye_scale", 1.0)), mv, limit)}
@@ -127,4 +128,5 @@ static func thresholds_for(i: Dictionary) -> Dictionary:
 	var limit := maxf(float(i["view_distance"]), float(i.get("beam_range", 0.0))) if float(i.get("beam", 0.0)) > 0.0 else float(i["view_distance"])
 	var need := sight_needed(float(i["dist"]), float(i["angle_off"]), float(i["view_distance"]), float(i.get("eye_scale", 1.0)), int(i.get("move_level", 0)), limit)
 	need = need / (1.0 - float(_sec("SPOT")["hiddenCut"]) * float(i.get("hidden", 0.0))) / maxf(float(i.get("cover", 1.0)), 0.001)
+	need /= maxf(float(i.get("glass", 1.0)), 0.001)
 	return {"noise": noise if noise <= Steps.noise_limit() else null, "vis": need if need <= 100.0 else null}

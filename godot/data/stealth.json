@@ -8,6 +8,10 @@
     "peekDepth": 0.25,
     "peekLook": 25
   },
+  "SEE_THROUGH": {
+    "_comment": "Windows a guard sees through although they are solid to bodies and sound (#1274, scripts/npc/see_through.gd; which ones: \"sight\": true on a window in data/depot6/works.json, today the five big windows of the canteen). unlit = the share of your visibility left for him behind the pane while your own torch is off (real life: a man in a dark room behind dirty glass is hardly more than a shadow); with your torch on you are seen as in the open.",
+    "unlit": 0.2
+  },
   "EYE": {
     "perMetre": 2,
     "refView": 20,

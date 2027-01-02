@@ -366,13 +366,22 @@ func _perceive_player(p: Node3D) -> Dictionary:
 	var need_rays := float(res["sight"]) >= float(cfg["suspectMargin"]) or float(res["hear"]) >= float(cfg["suspectHear"]) \
 		or (state == "chase" and p == _target and dist <= float(cfg["viewDistance"]) * 1.5)
 	if need_rays:
-		var chest_clear := not _blocked(ears, chest, p)
+		var chest_solid := _blocked(ears, chest, p)
+		var chest_glass := chest_solid and _through_glass(ears, chest, p)
+		var chest_clear := not chest_solid or chest_glass
 		var head_clear := chest_clear
+		var head_glass := false
 		if not chest_clear and p.has_method("head_world_position"):
-			head_clear = not _blocked(ears, p.call("head_world_position"), p)
+			var head: Vector3 = p.call("head_world_position")
+			var head_solid := _blocked(ears, head, p)
+			head_glass = head_solid and _through_glass(ears, head, p)
+			head_clear = not head_solid or head_glass
 		los = chest_clear or head_clear
 		inputs["cover"] = Sense.cover_of(head_clear, chest_clear)
-		if not chest_clear:
+		# Seen only through a pane (#1274): an unlit man shows much less; with his own torch on, as in the open.
+		if (chest_glass or head_glass) and not bool(_num_of(p.get("stealth"), "torch_on", false)):
+			inputs["glass"] = float(GameData.load_data("stealth")["SEE_THROUGH"]["unlit"])
+		if chest_solid:   # for the ears a pane is the wall it always was
 			walls = _walls(ears, chest, p)
 			inputs["muffle"] = _muffle(walls, ears, chest, p)
 			if not los:
@@ -402,6 +411,10 @@ func _blocked(from: Vector3, to: Vector3, p: Node3D) -> bool:
 	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
 	q.exclude = _excluded(p)
 	return not guard.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+# The line is stopped by nothing but a window he can see through (see_through.gd).
+func _through_glass(from: Vector3, to: Vector3, p: Node3D) -> bool:
+	return SeeThrough.open(guard.get_tree(), guard.get_world_3d().direct_space_state, from, to, _excluded(p))
 
 # How many walls (2 at most count) are between his ears and you (the rule is shared with the player's ears, #980).
 func _walls(from: Vector3, to: Vector3, p: Node3D) -> int:

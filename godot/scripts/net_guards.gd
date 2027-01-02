@@ -40,6 +40,7 @@ const TORCH := 1
 const LOOKS := 2
 const HAS_DOG := 4
 const CROUCH := 1   # flags of a guest's senses; the next two bits are how he moves
+const LIT := 8      # and this one: his own torch is on (a guard tells it through a window, #1274)
 const MOVES := ["still", "walk", "run"]
 const SENSE_BYTES := 25
 # what a guest reports of his body; any of them keeps the dog's teeth off him
@@ -101,6 +102,7 @@ class Slide:
 class StandIn extends Node3D:
 	class Posture extends RefCounted:
 		var stance := "stand"
+		var torch_on := false
 	class Shackles extends RefCounted:
 		var cuffed := false
 		var grabbed := false
@@ -592,7 +594,7 @@ func _guest_tick(dt: float) -> void:
 	b.put_float(float(st.get("visibility")))
 	b.put_float(_peak)
 	b.put_float(float(st.get("light")))
-	b.put_u8((CROUCH if String(st.get("stance")) == "crouch" else 0) | (move << 1))
+	b.put_u8((CROUCH if String(st.get("stance")) == "crouch" else 0) | (move << 1) | (LIT if st.get("torch_on") else 0))
 	_put_vec(b, head)
 	_peak = 0.0
 	sense_bytes += b.data_array.size()
@@ -818,7 +820,8 @@ func _senses(data: PackedByteArray) -> void:
 	s.stealth_noise = clampf(noise, 0.0, 3.0)
 	s.stealth_light = clampf(light, 0.0, 1.0)
 	s.stealth.stance = "crouch" if flags & CROUCH else "stand"
-	s.stealth_move = MOVES[mini(flags >> 1, 2)]
+	s.stealth_move = MOVES[mini((flags >> 1) & 3, 2)]
+	s.stealth.torch_on = bool(flags & LIT)
 	s.head = head.limit_length(2.5)
 	s.age = 0.0
 

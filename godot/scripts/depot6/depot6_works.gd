@@ -58,7 +58,7 @@ static func faces(w: Dictionary) -> Vector2:
 # zone_of: Callable(id) -> Depot6Zone. Returns {gaps: leaves for Depot6Doors, locked: [{room, axis, a, b, c, y, top}], windows, gates}.
 static func build(zone_of: Callable, cfg: Dictionary) -> Dictionary:
 	var d := data()
-	var info := {"gaps": [], "locked": [], "windows": 0, "gates": [], "stairs": []}
+	var info := {"gaps": [], "locked": [], "windows": 0, "gates": [], "stairs": [], "glass": []}
 	var touched := {}
 	for b: Dictionary in d["BUILDINGS"]:
 		var z: Depot6Zone = zone_of.call(String(b["id"]))
@@ -173,6 +173,8 @@ static func _outer_wall(z: Depot6Zone, b: Dictionary, w: Dictionary, d: Dictiona
 		else:
 			_window(z, s, win, c, d, cfg)
 		info["windows"] += 1
+		if win.get("sight", false):  # a guard sees through this one (see_through.gd); the collider stays whole
+			info["glass"].append({"axis": axis, "c": c, "hole": window_hole(win)})
 	for o: Dictionary in w.get("openings", []):
 		var h := hole_of(o)
 		if o["kind"] == "door":

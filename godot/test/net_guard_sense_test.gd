@@ -19,6 +19,7 @@ class Stealth extends Node:
 	var light := 0.0
 	var stance := "stand"
 	var move := "still"
+	var torch_on := false
 	func bump_noise(level: float, _hold: float) -> void:
 		noise = maxf(noise, level)
 
@@ -254,6 +255,14 @@ func _seen_and_hidden() -> void:
 	_check(_seen.is_empty(), "a dark crouching guest at 8 m was noticed: %s" % str(_seen))
 	_check(_stand_in() != null and _stand_in().is_sensed() and _stand_in().stealth.stance == "crouch", "the stand-in does not crouch / is not there")
 	print("guest behind a wall 5 s: nothing; dark crouch at 8 m 5 s: nothing (lone player the same)")
+
+	# His torch switch reaches the host too: a guard needs it behind a see-through window (#1274); the walk stays what it was.
+	for lit: bool in [true, false]:
+		_friend.stealth.torch_on = lit
+		_guest(FAR, 0.0, 0.0, "run", "crouch")
+		await _frames(FPS)
+		_check(_stand_in().stealth.torch_on == lit and _stand_in().stealth_move == "run" and _stand_in().stealth.stance == "crouch",
+				"guest torch %s: the stand-in says torch %s, %s, %s" % [lit, _stand_in().stealth.torch_on, _stand_in().stealth_move, _stand_in().stealth.stance])
 
 func _heard() -> void:
 	await _placed(Vector3(0, 0, 10), 0.05, 1.0, "run")
