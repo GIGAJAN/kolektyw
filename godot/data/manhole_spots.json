@@ -7,7 +7,7 @@
   "dropM": 0.85,
   "noteS": 4.0,
   "sound": {"scrape": "grind", "scrapePitch": 0.5, "scrapeVolume": 0.9, "clang": "clunk", "clangPitch": 0.75, "clangVolume": 1.0},
-  "words": {"crowbar": "Podważ właz (łom)", "hands": "Podważ właz (gołymi rękami)", "done": "Ktoś tu kiedyś wpadnie."},
+  "words": {"crowbar": "Podważ właz (łom)", "hands": "Podważ właz gołymi rękami:\nz łomem trzy razy szybciej", "done": "Ktoś tu kiedyś wpadnie."},
   "places": {
     "carpark": [
       {"id": "gate", "at": [16.0, 2.9], "y": -0.003, "ry": 17},
