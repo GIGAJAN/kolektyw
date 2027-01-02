@@ -7,7 +7,7 @@ extends SceneTree
 # name -> [eye position, yaw, pitch]; yaw 0 looks to z-, 180 to z+, -90 to x+
 const VIEWS := {
 	"gate2": [Vector3(13.4, 1.7, 100.9), -92.0, -2.0],
-	"station": [Vector3(18.4, 1.7, 103.1), -48.0, -11.0],
+	"station": [Vector3(18.95, 1.7, 104.35), -30.0, -9.0],
 	"cab": [Vector3(19.0, 1.75, 103.0), -8.0, -4.0],
 	"rear": [Vector3(24.5, 1.7, 103.6), 14.0, -10.0],
 	"hall": [Vector3(24.5, 1.7, 93.6), 165.0, -8.0],
@@ -40,8 +40,10 @@ func _run() -> void:
 	player.set_process_input(false)
 	player.set_physics_process(false)
 	var settle := int(_arg("frames", "8"))
+	RenderingServer.render_loop_enabled = false  # without a GPU most of the time goes into frames nobody keeps
 	for i in settle:
 		await process_frame
+	RenderingServer.render_loop_enabled = true
 	player.set_process(false)  # the hand would move the torch after every jump of the camera
 	_torch = player.get_node("Head/Camera3D/Flashlight") as SpotLight3D
 	_torch.position = LENS
@@ -62,7 +64,11 @@ func _run() -> void:
 		for id: String in VIEWS:
 			if only.is_empty() or id in only:
 				_aim(VIEWS[id])
+				RenderingServer.render_loop_enabled = false
 				for i in settle:
+					await process_frame
+				RenderingServer.render_loop_enabled = true
+				for i in 3:
 					await process_frame
 				root.get_texture().get_image().save_png("%s_%s.png" % [out, id])
 	print("DEPOT6 GARAGE INSIDE SHOTS OK")

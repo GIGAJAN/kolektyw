@@ -25,7 +25,7 @@ def lorry(c, tag="body", **o):
 def filth(c, rgb, y, z, dust=1.0, splash=(0.98, 0.50)):
     """Years of dust on whatever lies flat, old mud from below."""
     up = np.clip(c.N[..., 1], 0, 1)
-    rgb = mix(rgb, "MORTAR_GREY", ss(0.55, 0.95, up) * ss(0.25, 0.6, c.n(0.22, 701, 3)) * 0.45 * dust)
+    rgb = mix(rgb, "MORTAR_GREY", ss(0.55, 0.95, up) * ss(0.25, 0.6, c.n(0.22, 701, 3)) * 0.55 * dust)
     return depot_paint.dirt(c, rgb, y, z, up, dust=dust, splash=splash)
 
 
@@ -33,7 +33,7 @@ def body(c, x, y, z, part="", **_):
     side = np.abs(c.N[..., 0]) > 0.55
     up = np.clip(c.N[..., 1], 0, 1)
     lines = np.full(x.shape, 9.0)
-    lost = 0.20 * ss(1.02, 0.62, y) + 0.05 * up
+    lost = 0.03 + 0.20 * ss(1.06, 0.62, y) + 0.05 * up
     if part == "side":
         lines = seg(z, y, [(3.34, 1.95), (3.34, 0.80), (3.38, 0.755), (4.00, 0.755), (4.04, 0.80), (4.04, 1.44), (4.02, 1.95)])
         lost = lost + 0.16 * ss(0.10, 0.0, np.abs(y - 0.80)) + 0.12 * ss(0.06, 0.0, np.abs(y - 1.44))
@@ -48,8 +48,8 @@ def body(c, x, y, z, part="", **_):
     elif part == "post":
         lost = lost + 0.10
     lost = lost + 0.10 * ss(0.03, 0.0, lines)
-    rgb = coat(c, BODY, lost, tone=0.02 + 0.10 * up)
-    rgb = mix(rgb, "SILICATE_DARK", ss(0.5, 0.8, c.n(0.38, 703, 3)) * (0.14 + 0.14 * up))                  # sun-dead patches
+    rgb = coat(c, BODY, lost, tone=-0.10 + 0.04 * up)
+    rgb = mix(rgb, "SILICATE_DARK", ss(0.5, 0.8, c.n(0.38, 703, 3)) * (0.10 + 0.08 * up))                  # sun-dead patches
     if part == "bonnet":                                           # five louvres on each flank
         for q in np.arange(4.50, 5.02, 0.105):
             m = side & (np.abs(z - q) < 0.030) & (y > 1.10) & (y < 1.235)
@@ -117,9 +117,9 @@ def shards(seed, keep=0.035):
     def f(c, rgb):
         e = np.minimum(np.minimum(c.u, c.w - c.u), np.minimum(c.v, (c.h - c.v) * 0.55))
         n = 0.60 * c.n((0.035, 0.16, 0.035), seed, 1) + 0.40 * c.n(0.11, seed + 1, 2)
-        rgb = ramp(0.5 + 0.8 * (c.n(0.05, seed + 2) - 0.5) + 0.3 * (c.fine - 0.5), ["GLASS_DIRTY", "LEAD_GREY", "GLASS_BLOCK"])
+        rgb = ramp(0.5 + 0.8 * (c.n(0.05, seed + 2) - 0.5) + 0.3 * (c.fine - 0.5), ["COAL", "GLASS_DIRTY", "ETERNIT_DARK"])
         rgb = mix(rgb, "COAL", (e < 0.008) * 0.9)
-        return rgb, ((e < 0.010) | (e < keep + 0.50 * np.maximum(n - 0.50, 0))).astype(float)
+        return rgb, ((e < 0.010) | (e < keep * ss(0.42, 0.52, n) + 0.75 * np.maximum(n - 0.60, 0))).astype(float)
     return f
 
 
@@ -193,7 +193,7 @@ def bricks(c, a, y):
     col = np.floor(u)
     own = kit._hash(col, row, np.zeros_like(col), 77)
     fu, fv = (u - col) * bw, (y / bh - row) * bh
-    rgb = ramp(0.30 + 0.55 * own + 0.35 * (c.n(0.06, 741, 2) - 0.5) + 0.15 * (c.fine - 0.5), ["BRICK_SOOT", "BRICK_DARK", "OXIDE_RED", "BRICK_RED", "BRICK_LIGHT"])
+    rgb = ramp(0.20 + 0.55 * own + 0.35 * (c.n(0.06, 741, 2) - 0.5) + 0.15 * (c.fine - 0.5), ["BRICK_SOOT", "BRICK_DARK", "BRICK_DARK", "OXIDE_RED", "BRICK_RED"])
     joint = (fu < 0.020) | (fv < 0.019)
     rgb = np.where(joint[..., None], ramp(0.5 + c.n(0.10, 742) - 0.5, ["TAR", "MORTAR_DARK", "MORTAR_GREY"]), rgb)
     return mix(rgb, "SILICATE", ss(0.60, 0.72, c.n(0.16, 743, 3)) * 0.55)                                    # render still stuck on
@@ -205,7 +205,7 @@ def wall(c, side="E", **_):
     a = P[..., 2] if side in "EW" else P[..., 0]
     huge, big, mid, small = c.n(2.3, 751, 3), c.n(0.8, 752, 3), c.n(0.20, 753, 3), c.n(0.05, 754, 2)
     line = 1.52 + 0.012 * np.sin(a * 1.7) + 0.014 * (c.n(0.10, 755) - 0.5)
-    lime = ramp(0.46 + 0.50 * (huge - 0.5) + 0.45 * (big - 0.5) + 0.25 * (mid - 0.5) + 0.10 * (c.fine - 0.5), ["SILICATE_DARK", "WHITEWASH_DARK", "SILICATE_LIGHT", "PLASTER"])
+    lime = ramp(0.36 + 0.62 * (huge - 0.5) + 0.45 * (big - 0.5) + 0.25 * (mid - 0.5) + 0.10 * (c.fine - 0.5), ["MORTAR_DARK", "SILICATE_DARK", "WHITEWASH_DARK", "SILICATE_LIGHT", "PLASTER"])
     lime = mix(lime, "WALLPAPER_LIGHT", ss(0.50, 0.75, c.n(1.4, 756, 3)) * 0.35)                               # smoke and years made it yellow
     oil = ramp(0.46 + 0.45 * (huge - 0.5) + 0.45 * (big - 0.5) + 0.30 * (mid - 0.5) + 0.14 * (c.fine - 0.5), ["OIL_GREEN_DARK", "GUARD_GREEN", "PAINT_GREEN_FADED", "TILE_GREEN_GREY"])
     low = y < line
@@ -218,8 +218,8 @@ def wall(c, side="E", **_):
             continue
         t = (TOP - y) / down
         wob = 0.35 * (c.n((0.35, 1.0, 0.35), 757, 3) - 0.5) + 0.10 * (c.n((0.05, 1.2, 0.05), 758, 2) - 0.5)
-        d = np.abs(a - at + wob) / (half * (0.45 + 0.75 * np.clip(1 - t, 0, 1)) + 1e-6)
-        m = ss(1.0, 0.75, d) * ss(1.05, 0.80, t + 0.45 * (c.n((0.09, 1.5, 0.09), 759, 2) - 0.5))
+        d = np.abs(a - at + 1.5 * wob) / (half * (0.35 + 0.95 * np.clip(1 - t, 0, 1) ** 1.6) + 1e-6)
+        m = ss(1.15, 0.55, d + 0.5 * (mid - 0.5)) * ss(1.05, 0.80, t + 0.45 * (c.n((0.09, 1.5, 0.09), 759, 2) - 0.5))
         leak = np.maximum(leak, m)
         tide = np.maximum(tide, ((m > 0.05) & (m < 0.45)).astype(float))
     gone = 0.52 * c.n(0.62, 761, 3) + 0.30 * mid + 0.18 * small + 0.10 * leak + 0.06 * low + 0.10 * ss(0.5, 0.0, y)
@@ -231,7 +231,7 @@ def wall(c, side="E", **_):
     for s, at, h, ra, rh in BRICK:
         if s == side:
             deep = np.minimum(deep, np.hypot((a - at) / ra, (y - h) / rh))
-    deep = deep + 1.15 * (c.n(0.55, 762, 3) - 0.5) + 0.45 * (mid - 0.5) + 0.12 * (small - 0.5)
+    deep = deep + 1.75 * (c.n(0.60, 762, 3) - 0.5) + 0.55 * (mid - 0.5) + 0.12 * (small - 0.5)
     hole, rim = deep < 0.86, (deep >= 0.86) & (deep < 1.02)
     rgb = np.where(rim[..., None], render, rgb)
     rgb = np.where(hole[..., None], bricks(c, a, y), rgb)
@@ -239,6 +239,8 @@ def wall(c, side="E", **_):
         rgb = mix(rgb, "TAR", (m & ~np.roll(m, 4, 0)) * k)
         rgb = mix(rgb, "WHITEWASH_LIGHT", (~m & np.roll(m, 3, 0)) * 0.35)
     # --- hands, tyres, water, smoke
+    film = ss(0.44, 0.70, 0.6 * c.n((1.3, 2.2, 1.3), 771, 3) + 0.4 * big)                                      # dust that stuck to the damp: whole clouds of it
+    rgb = mix(rgb, "CINDER", film * 0.42)
     if side == "E":
         for at, word in BAYS:
             size = 0.46
@@ -251,7 +253,7 @@ def wall(c, side="E", **_):
             rgb = mix(rgb, "SOOT", ss(1.0, 0.35, puff) * 0.72)
             rub = (np.abs(y - 0.92 - 0.03 * np.sin(a * 5)) < 0.035) & (np.abs(a - at - 0.1) < 1.05) & (c.n((0.3, 0.02, 0.3), 765, 2) > 0.45)
             rgb = mix(rgb, "TAR", rub * 0.75)                                                                 # tailboards
-    rgb = mix(rgb, "WOOD_DARK", leak * (0.42 + 0.35 * ss(0.45, 0.7, c.n((0.06, 1.8, 0.06), 766, 2))))
+    rgb = mix(rgb, "WOOD_DARK", leak * (0.42 + 0.35 * ss(0.45, 0.7, c.n((0.09, 1.1, 0.09), 766, 3))))
     rgb = mix(rgb, "WALLPAPER_DARK", tide * 0.45)
     rgb = mix(rgb, "MOSS", leak * ss(0.60, 0.72, mid) * ss(1.6, 0.3, y) * 0.5)
     rgb = mix(rgb, "TAR", ss(0.60, 0.02, y + 0.55 * (big - 0.5) + 0.25 * (mid - 0.5)) * 0.72)
