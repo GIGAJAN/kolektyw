@@ -59,6 +59,7 @@ func _run() -> void:
 	for w: Array in WALKS:
 		await _walk(w[0], w[1], w[2])
 	await _boiler()
+	await _yard_ladder()
 	await _high()
 	await _crane()
 	await _beat()
@@ -867,6 +868,15 @@ func _crane() -> void:
 			Input.action_release("move_forward")
 			Input.action_release("sprint")
 			_check(absf(_player.global_position.y - h) < 0.1, "off the crane deck through the railing at x %.1f, ends at %s" % [x, _player.global_position])
+
+# The ladder in the overgrown yard to the walkway (#1275): up and down again through the grass.
+func _yard_ladder() -> void:
+	var found := _b.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n is Ladder and Vector2((n as Ladder).base.x + 20.5, (n as Ladder).base.z - 85.2).length() < 1.0)
+	_check(found.size() == 1, "%d ladders in the yard" % found.size())
+	if found.size() == 1:
+		var l := found[0] as Ladder
+		await _climb("the yard ladder, up", l, "move_forward", l.base)
+		_check(absf(_player.global_position.y - 5.0) < 0.2, "the yard ladder ends at %s" % _player.global_position)
 
 # Looks at the ladder from where a player would stand, sees the [E], grabs it and holds `key` until off.
 func _climb(what: String, l: Ladder, key: String, from: Vector3) -> void:

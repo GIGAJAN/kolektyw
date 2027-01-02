@@ -596,6 +596,10 @@ keep@152 D4 · _gatehousesComment@158 "Rooms outside t…" · gatehouses@159 L3 
 - gatePortiernia · L162 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
 - warsztatLok · L163 · x 58.4…67.6 · z -27.6…-22.5 · in lokomotywownia
 
+## overgrown_yard.json (22 lines)
+_comment@1 "The overgrown y…" · _slabs@2 "looks = how man…" · slabs@3 D2 · _table@4 "Colliders [x0, …" · table@5 D4 · _trees@6 "The yard has fi…"
+trees@7 L3 · _grass@12 "rect = [x0, x1,…" · grass@13 D23
+
 ## phones.json (17 lines)
 _comment@1 "The ringing tel…" · chance@2 0.5 · firstSeconds@3 L2 · minDist@4 15 · maxDist@5 70 · retry@6 20 · ringSeconds@7 60 · ringEvery@8 4
 softStart@9 L3 · volume@10 0.6 · unit@11 7 · max@12 90 · lineVolume@13 0.7 · reach@14 1.6 · hangUp@15 2.2
@@ -840,6 +844,12 @@ _comment@1 "Written by tool…" · meshes@1 L1
 
 ## props_works_stolowka_w.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1
+
+## props_yardgrown.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
+
+## props_yardthings.json (13 lines)
+_comment@1 "Written by tool…" · meshes@1 L11
 
 ## relief.json (50 lines)
 _comment@1 "Hills and scarp…" · cell@2 0.5 · maxSlope@3 42 · seed@3 1147 · _rough@3 "hills are not s…" · rough@4 D4 · _bare@5 "a slope steeper…"
@@ -1091,6 +1101,9 @@ _comment@1 "Depot 6 stage 6…" · defs@2 D8 · areas@12 D5 · ramp@108 D3 · pl
 ### ramp (2)
 - rail · L112 · z 29.3 · h 1
 - steps · L110 · x 75.6…78 · z 28…29.3
+
+## yard_hide.json (15 lines)
+_comment@1 "Hiding in the o…" · boiler@2 D4 · grass@8 D4
 
 ## yard_slabs.json (55 lines)
 _comment@1 "Old concrete ro…" · seed@2 1987 · length@3 6 · width@4 3 · _bond@5 "every other row…" · bond@6 3 · fenceGap@7 0.3
