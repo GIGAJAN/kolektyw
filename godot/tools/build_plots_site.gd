@@ -172,16 +172,18 @@ func _material(title: String) -> Material:
 	if _made.has(title):
 		return _made[title]
 	var mat: Material
-	if title.begins_with("site_ground") or title.begins_with("site_skirt"):
+	if title.begins_with("site_ground") or title.begins_with("site_strip") or title.begins_with("site_skirt"):
 		mat = (load(MATS + "ground.tres") as ShaderMaterial).duplicate()
 		(mat as ShaderMaterial).set_shader_parameter("tex", load(MATS + title + ".png"))
 	elif title == "site_puddles":
-		mat = (load(MATS + "puddle.tres") as StandardMaterial3D).duplicate()
-		(mat as StandardMaterial3D).albedo_texture = load(MATS + title + ".png")
-		(mat as StandardMaterial3D).emission_enabled = true  # still water gives the sky back: a dull shine of its own streaks (#949)
-		(mat as StandardMaterial3D).emission = Color.BLACK
-		(mat as StandardMaterial3D).emission_texture = load(MATS + title + ".png")
-		(mat as StandardMaterial3D).emission_energy_multiplier = float(_cfg["night"]["puddle"])
+		mat = ShaderMaterial.new()
+		(mat as ShaderMaterial).shader = load("res://shaders/plots_puddle.gdshader")
+		(mat as ShaderMaterial).set_shader_parameter("tex", load(MATS + title + ".png"))
+		(mat as ShaderMaterial).set_shader_parameter("glow", float(_cfg["night"]["puddle"]))  # still water gives the sky back (#949)
+		var look: Dictionary = _cfg["water_look"]
+		(mat as ShaderMaterial).set_shader_parameter("sky", float(look["sky"]))
+		(mat as ShaderMaterial).set_shader_parameter("gaps", float(look["gaps"]))
+		(mat as ShaderMaterial).set_shader_parameter("tops", Vector2(look["tops"][0], look["tops"][1]))
 	elif title.ends_with("_cut"):
 		mat = load(MATS + title + ".tres") if not title.begins_with("site_") else (load(MATS + "fence_cut.tres") as ShaderMaterial).duplicate()
 		if title.begins_with("site_"):
@@ -207,49 +209,91 @@ func _node(title: String, arrays: Array, mat: Material, shadow: bool, at := Vect
 	_root.add_child(mi)
 	mi.owner = _root
 
-func _ground() -> void:
+# Where each fine tile lies: the grid of the garden, then those along the road outside the gate (#1189).
+func _tiles() -> Dictionary:
 	var g: Dictionary = _cfg["ground"]
-	var size := float(g["tile"])
+	var size := Vector2.ONE * float(g["tile"])
+	var out := {}
 	for i in int(g["count"][1]):
 		for k in int(g["count"][0]):
-			var title := "ground_%d%d" % [i, k]
-			var s: Array = _load_set("site_ground")[title + "/solid"]
-			var arrays := []
-			arrays.resize(Mesh.ARRAY_MAX)
-			arrays[Mesh.ARRAY_VERTEX] = s[0]
-			arrays[Mesh.ARRAY_NORMAL] = s[1]
-			arrays[Mesh.ARRAY_TEX_UV] = s[2]
-			arrays[Mesh.ARRAY_INDEX] = s[3]
-			_node(title.to_pascal_case(), arrays, _material("site_" + title), false, Vector3(float(g["corner"][0]) + (k + 0.5) * size, 0, float(g["corner"][1]) + (i + 0.5) * size))
+			out["ground_%d%d" % [i, k]] = Rect2(Vector2(g["corner"][0], g["corner"][1]) + Vector2(k, i) * size, size)
+	for i in (g["more"] as Array).size():
+		out["ground_m%d" % i] = Rect2(Vector2(g["more"][i][0], g["more"][i][1]), size)
+	return out
+
+func _ground() -> void:
+	var tiles := _tiles()
+	for title: String in tiles:
+		var s: Array = _load_set("site_ground")[title + "/solid"]
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = s[0]
+		arrays[Mesh.ARRAY_NORMAL] = s[1]
+		arrays[Mesh.ARRAY_TEX_UV] = s[2]
+		arrays[Mesh.ARRAY_INDEX] = s[3]
+		var mid: Vector2 = (tiles[title] as Rect2).get_center()
+		_node(title.to_pascal_case(), arrays, _material("site_" + title), false, Vector3(mid.x, 0, mid.y))
 
 # The coarse picture round the tiles, and beyond it only fog, dark and the wood: the same picture stretched wide.
 func _skirt() -> void:
 	var g: Dictionary = _cfg["ground"]
 	var k: Array = g["skirt"]
-	var inner := Rect2(g["corner"][0], g["corner"][1], float(g["tile"]) * int(g["count"][0]), float(g["tile"]) * int(g["count"][1]))
 	var near := Rect2(k[0], k[1], k[2], k[2])
+	var strips := {}
+	for i in (g["strip"] as Array).size():
+		strips["strip_%d" % i] = Rect2(Vector2(g["strip"][i][0], g["strip"][i][1]), Vector2.ONE * float(g["strip_size"]))
+		_flat_part("strip_%d" % i, strips["strip_%d" % i], _tiles().values())
 	var far := near.grow((float(g["far"]) - near.size.x) * 0.5)
 	for i in 4:
 		var half := near.size * 0.5
 		var part := Rect2(near.position + Vector2(i % 2, i / 2) * half, half)
 		var title := "skirt_%d%d" % [i / 2, i % 2]
-		var hole := part.intersection(inner)
-		var pts := []
-		for r: Rect2 in [Rect2(part.position, Vector2(half.x, hole.position.y - part.position.y)), Rect2(Vector2(part.position.x, hole.end.y), Vector2(half.x, part.end.y - hole.end.y)),
-				Rect2(Vector2(part.position.x, hole.position.y), Vector2(hole.position.x - part.position.x, hole.size.y)), Rect2(Vector2(hole.end.x, hole.position.y), Vector2(part.end.x - hole.end.x, hole.size.y))]:
-			if r.has_area():
-				pts.append_array([r.position, Vector2(r.end.x, r.position.y), r.end, r.position, r.end, Vector2(r.position.x, r.end.y)])
-		_flat(title.to_pascal_case(), pts, func(p: Vector2) -> Vector2: return (p - part.position) / part.size, "site_" + title, -0.012)
-	_ring("FarGround", near, far, far)
+		_flat_part(title, part, _tiles().values() + strips.values())
+	# Beyond the pictures there is only the black floor of the wood: the outer strip of the picture, stretched. The whole picture stretched is as pale as the
+	# garden, and showed as a pale bar between the trees (#1189).
+	var floor_of_wood := Rect2(0.01, 0.01, 0.1, 0.1)
+	_ring("FarGround", near, far, func(p: Vector2) -> Vector2: return floor_of_wood.position + (p - far.position) / far.size * floor_of_wood.size)
+	_underlay()
 
-func _ring(title: String, inner: Rect2, outer: Rect2, picture: Rect2) -> void:
+# One flat sheet a little under all the ground: two meshes that share an edge can still leave a single pixel open between them, and the pale sky must not
+# show in it (#1189). Heights that differ are a fault of tile_mesh() in tools/plots_site_ground.py (test/plots_site_test.gd _seams), not covered here.
+func _underlay() -> void:
+	var g: Dictionary = _cfg["ground"]
+	var all := Rect2(g["skirt"][0], g["skirt"][1], g["skirt"][2], g["skirt"][2])
+	_flat("Underlay", [all.position, Vector2(all.end.x, all.position.y), all.end, all.position, all.end, Vector2(all.position.x, all.end.y)],
+		func(p: Vector2) -> Vector2: return (p - all.position) / all.size, "site_skirt_00", -0.3)
+
+func _flat_part(title: String, part: Rect2, finer: Array) -> void:
+	var pts := []
+	for r: Rect2 in _round(part, finer):
+		pts.append_array([r.position, Vector2(r.end.x, r.position.y), r.end, r.position, r.end, Vector2(r.position.x, r.end.y)])
+	_flat(title.to_pascal_case(), pts, func(p: Vector2) -> Vector2: return (p - part.position) / part.size, "site_" + title, -0.012)
+
+# What is left of a rectangle when all the finer pictures are cut out of it.
+func _round(part: Rect2, finer: Array) -> Array[Rect2]:
+	var left: Array[Rect2] = [part]
+	for t: Rect2 in finer:
+		var next: Array[Rect2] = []
+		for r in left:
+			var h := r.intersection(t)
+			if not h.has_area():
+				next.append(r)
+				continue
+			for q: Rect2 in [Rect2(r.position, Vector2(r.size.x, h.position.y - r.position.y)), Rect2(Vector2(r.position.x, h.end.y), Vector2(r.size.x, r.end.y - h.end.y)),
+					Rect2(Vector2(r.position.x, h.position.y), Vector2(h.position.x - r.position.x, h.size.y)), Rect2(Vector2(h.end.x, h.position.y), Vector2(r.end.x - h.end.x, h.size.y))]:
+				if q.size.x > 0.01 and q.size.y > 0.01:
+					next.append(q)
+		left = next
+	return left
+
+func _ring(title: String, inner: Rect2, outer: Rect2, uv_of: Callable) -> void:
 	var a := [inner.position, Vector2(inner.end.x, inner.position.y), inner.end, Vector2(inner.position.x, inner.end.y)]
 	var b := [outer.position, Vector2(outer.end.x, outer.position.y), outer.end, Vector2(outer.position.x, outer.end.y)]
 	var pts := []
 	for i in 4:
 		var j := (i + 1) % 4
 		pts.append_array([b[i], b[j], a[j], b[i], a[j], a[i]])
-	_flat(title, pts, func(p: Vector2) -> Vector2: return (p - picture.position) / picture.size, "site_skirt_00", -0.012)
+	_flat(title, pts, uv_of, "site_skirt_00", -0.012)
 
 func _flat(title: String, pts: Array, uv_of: Callable, mat: String, y: float) -> void:
 	var arrays := []
@@ -271,15 +315,21 @@ func _puddles() -> void:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var uv := PackedVector2Array()
+	var col := PackedColorArray()
+	const ROW := 4  # so many to a row and a column of the picture
 	for i in all.size():
+		var turn := deg_to_rad(float(all[i].get("ry", 0.0)))
 		var half := Vector2(all[i]["r"][0], all[i]["r"][1]) * 1.6
 		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
-			v.append(Vector3(float(all[i]["at"][0]) + (c.x * 2 - 1) * half.x, float(_cfg["water"]), float(all[i]["at"][1]) + (c.y * 2 - 1) * half.y))
+			var y := float(_cfg["water"]) if not all[i].has("ry") else -0.016  # on the road the picture itself has the shore, so it lies over the ground
+			v.append(Vector3(all[i]["at"][0], y, all[i]["at"][1]) + Vector3((c.x * 2 - 1) * half.x, 0, (c.y * 2 - 1) * half.y).rotated(Vector3.UP, turn))
 			n.append(Vector3.UP)
-			uv.append(Vector2((i + c.x) / all.size(), c.y))
+			uv.append(Vector2(i % ROW + c.x, i / ROW + c.y) / ROW)
+			col.append(Color.WHITE if all[i].has("ry") else Color.BLACK)  # on the road: real water (shaders/plots_puddle.gdshader)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = v
 	arrays[Mesh.ARRAY_NORMAL] = n
 	arrays[Mesh.ARRAY_TEX_UV] = uv
+	arrays[Mesh.ARRAY_COLOR] = col
 	_node("Puddles", arrays, _material("site_puddles"), false)

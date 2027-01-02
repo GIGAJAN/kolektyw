@@ -57,6 +57,7 @@ func _run() -> void:
 	_gs = root.get_node("GameState")
 	root.get_node("Places").autostart = false
 	_gs.reset_state()
+	(_gs.state["tools"] as Array).append("angle_grinder")  # the rolled pieces taken below may be thick cable (#1211)
 	await _visit()
 	var spots := _spot_ids()
 	var all_parts := _parts()

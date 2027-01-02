@@ -1,0 +1,3 @@
+{"_comment": "Written by tools/bake_plots_militia_car.py, never by hand (#1189).", "meshes": [
+  {"piece": "militia_car", "layer": "solid", "at": 0, "vertices": 1438, "corners": 4908}
+]}

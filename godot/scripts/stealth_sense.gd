@@ -96,17 +96,36 @@ static func pace_factor(share: float) -> float:
 	var t := clampf((share - from) / maxf(0.01, float(n["paceFull"]) - from), 0.0, 1.0)
 	return lerpf(float(n["paceFloor"]), 1.0, t)
 
-## How loud you are, 0..1 (JS reportMovement).
+## How loud one step can get on this floor: a full run on concrete is 1, a loud floor goes past it by its own SURFACES noise,
+## up to NOISE.stepMax (#1254). Quiet floors and unknown names stay at 1.
+static func step_cap(surface: String) -> float:
+	return clampf(surface_noise(surface), 1.0, step_cap_max())
+
+## The loudest any step can get, in HUD levels (NOISE.stepMax x 100): a hearing threshold above it is out of reach for good.
+static func noise_limit() -> float:
+	return 100.0 * step_cap_max()
+
+static func step_cap_max() -> float:
+	return maxf(1.0, float(_sec("NOISE")["stepMax"]))
+
+## The highest hearing threshold that still gets a tick on the HUD (#1254): what a step can reach on the floor under you
+## (100 on concrete, past it on a loud floor), or what you make right now if that is more (the pushed cart, a manhole lid).
+static func tick_limit(surface: String, noise01: float) -> float:
+	return 100.0 * maxf(step_cap(surface), noise01)
+
+## How loud you are, 0..1 (JS reportMovement). Only your own steps on a loud floor may pass 1, up to step_cap(surface).
 ## stance: "stand" / "crouch" / "prone". move: a kind ("still", "walk", "run", "slow", "slide", "ladder", "vault", "ledge") or a
 ## speed_frac float (share of run speed, see move_kind). surface: a SURFACES key.
 ## extra: load (0..1 bag fill: a full bag clanks, NOISE.load), panting (0..1), landing (bool: just landed), fast (bool: ran into a ledge),
 ## bump (a pickup, a torn cable: 0..1 level ringing right now), sky_noise (rain hushes you: multiplier, default 1),
-## pace (real speed as a share of the full pace of this move, default 1: only steps get quieter, see pace_factor).
+## pace (real speed as a share of the full pace of this move, default 1: only steps get quieter, see pace_factor),
+## limp (hurt legs, default 1: what your feet do is louder, a step and a landing).
 static func noise(stance: String, move: Variant, surface: String, extra: Dictionary = {}) -> float:
 	var n := _sec("NOISE")
 	var kind: String = String(move) if (move is String or move is StringName) else move_kind(float(move))
 	var step := 0.0
 	var on_foot := true
+	var cap := 1.0   # of the step alone (step_cap: only a loud floor under your feet raises it)
 	match kind:
 		"still":
 			step = float(n["still"])
@@ -131,15 +150,19 @@ static func noise(stance: String, move: Variant, surface: String, extra: Diction
 				step = float(n["walk"])
 	if step > 0.0 and on_foot:
 		# A heavy bag clanks; glass is loud, sand and grass quiet.
-		step = minf(1.0, step * (1.0 + float(n["load"]) * float(extra.get("load", 0.0))) * surface_noise(surface))
+		cap = step_cap(surface)
+		step = minf(cap, step * (1.0 + float(n["load"]) * float(extra.get("load", 0.0))) * surface_noise(surface))
 		if kind != "slide":  # a slide scrapes, it does not step
 			step *= pace_factor(float(extra.get("pace", 1.0)))
-	var loud := step
+	var limp := float(extra.get("limp", 1.0))
+	# Everything that is not a step stays within 1.
+	var other := 0.0
 	if bool(extra.get("landing", false)):
-		loud = maxf(loud, float(n["land"]))
-	loud = maxf(loud, float(n["panting"]) * float(extra.get("panting", 0.0)))
-	loud = maxf(loud, float(extra.get("bump", 0.0)))
-	return clampf(loud * float(extra.get("sky_noise", 1.0)), 0.0, 1.0)
+		other = float(n["land"]) * limp
+	other = maxf(other, float(n["panting"]) * float(extra.get("panting", 0.0)))
+	other = maxf(other, float(extra.get("bump", 0.0)))
+	var sky := float(extra.get("sky_noise", 1.0))
+	return maxf(clampf(step * limp * sky, 0.0, cap), clampf(other * sky, 0.0, 1.0))
 
 ## Light from a torch beam on a spot (JS beamStrength): angle off its axis and the half-angle of the beam (radians), distance and reach (m).
 ## 0..LIGHT.beam; for the guards' torches later (a beam on you lights you up almost fully, however far he stands).

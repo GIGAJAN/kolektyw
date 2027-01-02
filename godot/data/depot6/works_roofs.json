@@ -75,5 +75,24 @@
       "tin_gone": [["N", 1.4, 2.3]], "tin_bent": [["W", 58.3, 0.045], ["E", 56.9, 0.04]]
     },
     "shapes": [["roofs_halaWoz", "arch", 2.25, 8, 40.5, "N"], ["roofs_halaWoz", "annex", 0, 3.5, 57.5, "N"]]
+  },
+  "stolowka": {
+    "_comment": "The canteen (#1274, tools/depot_stolowka_roofs.py): keys as for the power station, but its edge is the tin of the walls' shapes (stolowka_look.json). soot and stack: the kitchen's chimney, at [x, z], half its width, top (m), fallen = [which corner of the crown, how much is gone].",
+    "seed": 1297, "inner": 0.2, "dip": 0.022,
+    "patches": [[19.3, 54.6, 1.5, 2.3, 3, 0.9], [23.6, 57.9, 2.2, 1.4, -5, 0.5], [20.4, 62.3, 1.1, 1.6, 8, 0.95], [24.2, 65.6, 1.2, 2.6, 2, 0.75], [18.7, 68.3, 1.4, 1.0, -7, 0.35], [22.9, 71.6, 1.7, 1.2, 4, 0.9]],
+    "puddles": [[21.8, 55.1, 1.2], [19.4, 65.4, 1.0], [23.3, 61.8, 0.7]],
+    "vents": [[23.7, 69.3, 0.55, 6, true], [22.9, 66.3, 0.4, -4, false]],
+    "soot": {"at": [20.3, 71.2], "r": 2.9, "wind": [0.35, -0.94]},
+    "stack": {"at": [20.3, 71.2], "half": 0.34, "top": 6.1, "fallen": [2, 0.17]},
+    "shapes": [["roofs_stolowka", "roof", 21.5, 4.2, 62, "N"]]
+  },
+  "laznia": {
+    "_comment": "The baths (#1274): as the canteen. higher = where the plain roof of works.json begins; up to there, from the canteen's wall on, this shape is the roof and the ceiling.",
+    "seed": 1298, "inner": 0.2, "dip": 0.02, "higher": 73.3,
+    "patches": [[21.0, 75.2, 1.6, 1.2, 5, 0.85], [24.1, 77.3, 1.2, 2.1, -3, 0.45], [20.6, 79.4, 1.3, 0.9, 10, 0.95]],
+    "puddles": [[22.6, 79.0, 0.95], [23.9, 74.6, 0.6]],
+    "vents": [[21.6, 77.4, 0.5, -7, true], [24.3, 79.6, 0.45, 3, true]],
+    "soot": {"at": [20.3, 71.2], "r": 2.4, "wind": [0.35, -0.94]},
+    "shapes": [["roofs_laznia", "roof", 22.5, 3.3, 77, "N"]]
   }
 }
