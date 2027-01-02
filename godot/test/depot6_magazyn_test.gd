@@ -1,10 +1,12 @@
 # The warehouse's courtyard wall (works building sklad2, #1272) is a baked shape with two lower wings standing against it ("cover" and "cover2" in
 # shells.json "skins"): behind the wings the whole wall is still drawn and no point of the shape pokes into them, everywhere else only the inner
 # strip; the walls round the corner make room for the shape over the wings' roofs only. All ten outer walls have a shape each, every corner is filled
-# behind them, and the belt goes round every outer corner. No scene, just the data. Prints DEPOT6 MAGAZYN OK.
+# behind them, and the belt goes round every outer corner. The ramp, gate, hoist, canopy and leaves of the yard keep inside their colliders and
+# clear of the glass. No scene, just the data. Prints DEPOT6 MAGAZYN OK.
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
+const WorksTest := preload("res://test/depot6_works_test.gd")
 var _fails: Array[String] = []
 
 func _check(ok: bool, what: String) -> void:
@@ -48,6 +50,7 @@ func _initialize() -> void:
 		inside += int((z < 114.99 or z > 125.01) and v.y + 6.0 < 7.99)
 	_check(pts.size() > 1000 and inside == 0, "%d of %d points of the shape are inside a wing" % [inside, pts.size()])
 	_all_walls(b, cfg, depth)
+	_yard(b, cfg, east)
 	print("sklad2: %d spots of the wall, %d points of the shape" % [n, pts.size()])
 	for f in _fails.slice(0, 12):
 		print("DEPOT6 MAGAZYN FAIL: %s" % f)
@@ -96,6 +99,50 @@ func _boxes_at(b: Dictionary, cfg: Dictionary, at: Vector2, y: float) -> int:
 		for m: Array in Depot6Works._seen(b, w, cfg):
 			n += int(p.x > m[0].x and p.x < m[0].y and p.y > m[1].x and p.y < m[1].y and y > m[2].x and y < m[2].y)
 	return n
+
+func _yard(b: Dictionary, cfg: Dictionary, wall: Dictionary) -> void:
+	var zones := {}
+	var info := Depot6Works.build(func(id: String) -> Depot6Zone:
+		if not zones.has(id):
+			zones[id] = Depot6Zone.new(id, cfg, 60.0)
+		return zones[id], cfg)
+	var z: Depot6Zone = zones["sklad2"]
+	var solid: Array = z.boxes.filter(func(q: Array) -> bool: return q[2] == 0.0 and q[3] == 0.0).map(func(q: Array) -> AABB: return AABB(q[0] - q[1] / 2.0, q[1]))
+	var treads: Array = (info["stairs"] as Array).filter(func(s: Dictionary) -> bool: return s["id"] == "sklad2_ramp")[0]["treads"]
+	for t: Array in treads:   # the steps lie on a slope: their own old outline
+		solid.append(AABB(Vector3(-72.4 - t[1], 0.0, 115.0), Vector3(t[1] - t[0], t[3], 1.4)))
+	var o: Dictionary = b["hoist"]
+	var tip := Vector3(float(o["x"]) + float(o["out"]) - 0.25, float(o["y"]), o["z"])
+	solid.append(AABB(tip - Vector3(0.11, 1.16, 0.08), Vector3(0.22, 1.16, 0.16)))   # the hook never had a collider: where its blocks hung
+	var near: Array = solid.map(func(q: AABB) -> AABB: return q.grow(0.003)).filter(func(q: AABB) -> bool: return q.end.x > -78.3 and q.position.z < 125.1 and q.end.z > 114.9)
+	var pieces := {}
+	var tris := 0
+	for p: Dictionary in z.shapes:
+		if p["set"] != Depot6MagazynYard.SET:
+			continue
+		var pts: PackedVector3Array = Transform3D(Basis(Vector3.UP, p["yaw"]), p["pos"]) * (p["layer"]["pos"] as PackedVector3Array)
+		var idx: PackedInt32Array = p["layer"]["idx"]
+		tris += idx.size() / 3
+		_check(not pieces.has(p["piece"]), "%s stands twice" % p["piece"])
+		pieces[p["piece"]] = pts.size()
+		if not String(p["piece"]) in Depot6MagazynYard.PIECES:   # a leaf: the collider it stands in, and how it fills it
+			var own := solid.filter(func(q: AABB) -> bool: return Vector3(q.get_center().x, q.position.y, q.get_center().z).distance_to(p["pos"]) < 0.01)
+			_check(own.size() == 1, "%s: %d colliders in its place" % [p["piece"], own.size()])
+			if own.size() == 1:
+				for why: String in WorksTest.leaf_faults(own[0], pts, idx):
+					_check(false, "%s: %s" % [p["piece"], why])
+			continue
+		for v in pts:
+			if p["piece"] == "canopy" and v.y > 4.14:   # its rods go up to the wall, clear of every window
+				for w: Dictionary in wall["windows"]:
+					var glass := Rect2(float(w["at"]) - float(w["w"]) / 2.0, w["sill"], w["w"], w["h"]).grow(0.3)
+					_check(not glass.has_point(Vector2(v.z, v.y)), "a rod of the canopy is at the window by %s" % v)
+				continue
+			if not near.any(func(q: AABB) -> bool: return q.has_point(v)):
+				_check(false, "%s sticks out of its collider at %s" % [p["piece"], v])
+				break
+	_check(pieces.size() == 12, "%d shapes in the yard, want 12: %s" % [pieces.size(), pieces.keys()])
+	print("sklad2: %d triangles in the yard" % tris)
 
 func _points(set_name := "works_sklad2_e") -> PackedVector3Array:
 	var out := PackedVector3Array()

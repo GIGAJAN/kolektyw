@@ -194,11 +194,11 @@ class Yard:
         long = (top - low) / n
         for i in range(n):                                         # links, each turned a quarter from the last
             m = top - long * (i + 0.5)
-            a, b = (0.032, 0.010) if i % 2 else (0.010, 0.032)
+            a, b = (0.050, 0.016) if i % 2 else (0.016, 0.050)
             self.box(x - a, x + a, m - long * 0.60, m + long * 0.60, z - b, z + b, "forged", skip="-y+y", dens=1.3)
-        self.box(x - 0.05, x + 0.05, low - 0.07, low + 0.01, z - 0.045, z + 0.045, "forged", dens=1.3)
-        bow = [(x + 0.0, low - 0.06, z)] + [(x + 0.074 * np.sin(t), low - 0.158 - 0.074 * np.cos(t) * 1.0, z) for t in np.radians([150, 100, 50, 0, -50, -95])]
-        S.tube(bow, [0.017, 0.016, 0.017, 0.018, 0.018, 0.016, 0.006], 5, "mag_yard", caps=False, **self.part("forged", 1.4))
+        self.box(x - 0.075, x + 0.075, low - 0.07, low + 0.01, z - 0.06, z + 0.06, "forged", dens=1.3)
+        bow = [(x + 0.0, low - 0.06, z)] + [(x + 0.074 * np.sin(t), low - 0.150 - 0.074 * np.cos(t) * 1.0, z) for t in np.radians([150, 100, 50, 0, -50, -95])]
+        S.tube(bow, [0.026, 0.024, 0.025, 0.026, 0.026, 0.022, 0.008], 5, "mag_yard", caps=False, **self.part("forged", 1.4))
 
     def canopy(self, d):
         S, r = self.S, self.r

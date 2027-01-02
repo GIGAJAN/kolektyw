@@ -21,18 +21,26 @@ def cast(c, tone=0.0):
     return mix(rgb, "TAR", ((bare > 0.61) & (bare <= 0.64)) * 0.5)
 
 
-def cracks(c, rgb, a, b, seed, much=0.012):
-    """Lines where two slow noises cross their middle: long, branching, never straight."""
-    for i, cell in enumerate((1.7, 1.1)):
-        d = np.abs(c.n(cell, seed + i, 3) - 0.5)
-        rgb = mix(rgb, "COAL", (d < much * (0.35 + c.n(0.4, seed + 5 + i, 2))) * (c.n(0.9, seed + 9 + i, 2) > 0.42) * 0.75)
-    return rgb
+def cracks(c, rgb, count, seed):
+    """Thin broken lines that wander across the whole face from one edge, each with a branch; they fade out, never close into a ring."""
+    r, lines = np.random.default_rng(seed), []
+    for _ in range(count):
+        u, v, way = r.uniform(0.05, 0.95) * c.w, 0.0, r.uniform(1.0, 2.1)
+        path = [(u, v)]
+        for k in range(int(r.integers(7, 15))):
+            way += r.normal(0, 0.42) + 0.25 * (1.57 - way)
+            u, v = u + 0.10 * np.cos(way), v + 0.10 * np.sin(way)
+            path.append((u, v))
+            if k == 4:
+                lines.append([(u, v), (u + r.normal(0, 0.12), v + 0.09), (u + r.normal(0, 0.25), v + 0.16)])
+        lines.append(path)
+    return mix(rgb, "COAL", (c.strokes(lines, 0.014) > 0.5) * (c.n(0.14, seed, 2) > 0.34) * 0.7)
 
 
 def deck(c, gap):
     x, z = c.P[..., 0], c.P[..., 2]
     n = c.n
-    rgb = cracks(c, cast(c, 0.05), x, z, 1311)
+    rgb = cracks(c, cast(c, 0.05), 6, 1311)
     # wheels of barrows: from both doors straight out to the edge, black and ground smooth
     for at, lean in ((-1.5, 0.05), (2.8, -0.04)):
         for s in (-0.36, 0.36):
@@ -54,11 +62,11 @@ def front(c, gap=None):
     """The face of the ramp: pale prints of the boards it was cast in, rust from the edge, lorries' bumps, damp and moss from the ground."""
     y, z = c.P[..., 1], c.P[..., 2] + c.P[..., 0] * 0.7
     n = c.n
-    rgb = cast(c, 0.02)
+    rgb = cast(c, 0.13)
     row = np.floor((y + 0.02 * (n((2.5, 1, 2.5), 1341, 2) - 0.5)) / 0.19)
     rgb = mix(rgb, "MORTAR_DARK", (kit._hash(row, row * 0, row * 0, 1342) > 0.5) * 0.16)
     rgb = mix(rgb, "TAR", ((y / 0.19) % 1.0 < 0.09) * (n((0.8, 0.05, 0.8), 1343, 2) > 0.42) * 0.6)
-    rgb = cracks(c, rgb, z, y, 1344, 0.010)
+    rgb = cracks(c, rgb, 7 if gap else 0, 1344)
     fall = n((0.07, 3.0, 0.07), 1351, 3) + 0.30 * (n((0.6, 3.0, 0.6), 1352, 2) - 0.5)                                       # water off the edge
     down = np.clip((1.12 - y) / 1.1, 0, 1)
     rgb = mix(rgb, ramp(c.fine, ["RUST", "OXIDE_RED"]), (fall > 0.58 + 0.26 * down) * 0.62)
@@ -102,7 +110,7 @@ def pillar(c):
     col = np.floor(along / 0.25 + 0.5 * (row % 2) + 0.13)
     joint = (P[..., 1] / 0.0781 - row < 0.17) | (np.abs((along / 0.25 + 0.5 * (row % 2) + 0.13) % 1.0) < 0.06)
     own = kit._hash(col, row, row * 0, 1401)
-    rgb = ramp(own + 0.35 * (n(0.09, 1402, 2) - 0.5) + 0.15 * (c.fine - 0.5), ["BRICK_SOOT", "BRICK_DARK", "BRICK_DARK", "BRICK", "OXIDE_RED"])
+    rgb = ramp(0.15 + 0.7 * own + 0.35 * (n(0.09, 1402, 2) - 0.5) + 0.15 * (c.fine - 0.5), ["BRICK_SOOT", "BRICK_SOOT", "BRICK_DARK", "BRICK_DARK", "BRICK"])
     rgb = mix(rgb, "MORTAR_DARK", joint * 0.75)
     soot = n((0.5, 0.9, 0.5), 1403, 3) + 0.3 * (n((0.05, 0.8, 0.05), 1404, 2) - 0.5)
     rgb = mix(rgb, "SOOT", (soot > 0.46) * 0.28 + (soot > 0.62) * 0.28)
@@ -160,7 +168,7 @@ def tin(c, under):
 
 
 def yard(c, tag, gap=None, step=None, under=False, **_):
-    return {"deck": lambda: deck(c, gap), "front": lambda: front(c, gap), "side": lambda: front(c), "broken": lambda: mix(cast(c, 0.1), ramp(c.n(0.03, 1355, 1), ["CINDER", "MORTAR_GREY", "SILICATE_LIGHT"]), np.full(c.u.shape, 0.6)),
+    return {"deck": lambda: deck(c, gap), "front": lambda: front(c, gap), "side": lambda: front(c), "broken": lambda: mix(cast(c), ramp(c.n(0.03, 1355, 1), ["SOOT", "CINDER", "MORTAR_GREY"]), np.full(c.u.shape, 0.7)),
             "riser": lambda: treads(c, tag, step), "tread": lambda: treads(c, tag, step), "pillar": lambda: pillar(c), "cap": lambda: cast(c, 0.05) * 0.9, "edge": lambda: edge(c),
             "iron": lambda: iron(c), "beam": lambda: iron(c, 0.0, 0.5), "forged": lambda: iron(c, 0.12, 0.45), "tin": lambda: tin(c, under)}[tag]()
 
@@ -183,16 +191,16 @@ def boards(c, s, side):
     lean = x + 0.006 * (y - s.high / 2) * (r.random() - 0.5)
     i = np.clip(np.searchsorted(cuts, lean, "right") - 1, 0, len(cuts) - 2)
     own = r.random(len(cuts))[i]
-    grain = n((0.011, 0.9, 1), 1501, 2) + 0.4 * (n((0.03, 0.35, 1), 1502, 2) - 0.5) + 7.0 * 0 * own
+    grain = n((0.011, 0.9, 1), 1501, 2) + 0.4 * (n((0.03, 0.35, 1), 1502, 2) - 0.5) 
     t = 0.46 + 0.45 * (own - 0.5) + 0.55 * (grain - 0.5) + 0.30 * (n((0.5, 0.7, 1), 1503, 3) - 0.5) + 0.12 * (c.fine - 0.5)
-    rgb = ramp(t, ["TAR", "WOOD_DARK", "WOOD_DARK", "WOOD", "VARNISH", "DIRT"])
+    rgb = ramp(t, ["TAR", "WOOD_DARK", "MORTAR_DARK", "WOOD", "DIRT", "SILICATE_DARK"])
     rgb = mix(rgb, "CINDER", (n((0.3, 0.6, 1), 1504, 3) > 0.52) * 0.35)
     # the paint keeps to whole boards: each holds it longer or shorter
     a, b = s.limit[side]
     f = s.wear(P, side) + 0.22 * (own - 0.5) + 0.16 * (grain - 0.5)
     fade = s.look["fade"]
-    skin = ramp(0.55 - 0.15 * fade + 0.7 * (n((0.7, 1.1, 1), 1505, 3) - 0.5) + 0.25 * (grain - 0.5) + 0.12 * (c.fine - 0.5), ["BRICK_SOOT", "BRICK_DARK", "RUST", "OXIDE_RED", "RUST"])
-    rgb = mix(rgb, skin, (f <= a) * 0.88)
+    skin = ramp(0.55 - 0.15 * fade + 0.7 * (n((0.7, 1.1, 1), 1505, 3) - 0.5) + 0.25 * (grain - 0.5) + 0.12 * (c.fine - 0.5), ["TAR", "BRICK_SOOT", "WOOD_DARK", "BRICK_DARK", "RUST"])
+    rgb = mix(rgb, skin, (f <= a) * 0.80)
     rgb = mix(rgb, "SOOT", ((f > a) & (f <= a + 0.02)) * 0.4)
     fresh = i == r.integers(1, len(cuts) - 2)                      # a board put in later
     rgb = mix(rgb, ramp(t, ["WOOD_DARK", "WOOD", "VARNISH", "DIRT"]), fresh * 0.8)
@@ -210,7 +218,8 @@ def boards(c, s, side):
     rgb = mix(rgb, "SOOT", (soot < 0.08) * 0.5)
     wet = y - 0.65 * n((0.12, 9, 1), 1508, 3)
     rgb = mix(rgb, ramp(c.fine, ["MUD", "SOOT", "TAR"]), (wet < 0.06) * 0.45 + (wet < -0.10) * 0.3)
-    return mix(rgb, ramp(c.fine, ["GRASS_DARK", "MOSS"]), (y < 0.25) * (n((0.1, 0.08, 1), 1509, 3) > 0.62) * 0.6)
+    rgb = mix(rgb, ramp(c.fine, ["GRASS_DARK", "MOSS"]), (y < 0.25) * (n((0.1, 0.08, 1), 1509, 3) > 0.62) * 0.6)
+    return rgb * 0.84                                              # the smoke of the whole yard lies on it too
 
 
 def leaf(c, tag, spot, **o):
