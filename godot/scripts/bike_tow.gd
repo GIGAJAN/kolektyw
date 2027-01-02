@@ -19,7 +19,6 @@ const Watched := preload("res://scripts/bike_tow_remote.gd")
 const STILL := 0.00001      # metres or radians: less than this the cart has not moved
 const NO_BAR := 0.0001      # metres: with the axle this near under the hook the drawbar has no direction of its own
 const FLOOR_CLEAR := 0.06   # metres the standing-room test is held above the floor, so that the floor is not "in it"
-const STUCK_STEP := 0.25   # metres between two looks at the ground in _stuck_by_hand
 const HITCH_META := "cart_hitch"   # on the bike's Interactable: the one thing hands on the cart may still use
 
 var cfg: Dictionary
@@ -76,7 +75,7 @@ static func hitch(to_bike: Node3D, the_cart: CharacterBody3D, player: CharacterB
 			break
 	return tow
 
-# The room says the cart hangs on this bike, hooked on by a friend (#1186, scrap_cart.gd _match_hitch): the same link and
+# The room says the cart hangs on this bike, hooked on by a friend (#1186, cart_room.gd match_hitch): the same link and
 # rules as my own hitch, but nothing is moved; the cart is where the room has it. It is pulled only while I ride.
 static func adopt(to_bike: Node3D, the_cart: CharacterBody3D) -> void:
 	var tow: RefCounted = (load("res://scripts/bike_tow.gd") as GDScript).new()
@@ -109,9 +108,6 @@ func release(player: CharacterBody3D) -> bool:
 	var back := -cart.global_basis.z * float(cfg["unhitchBackM"])
 	var at: Variant = _valid(player, cart.global_position + back, cart.rotation.y)
 	var stand: Vector3 = cart.call("handle_spot") + back
-	if at != null and _stuck_by_hand(player, at, cart.rotation.y):
-		bike.call("_note", String(cfg["text"]["stuckOff"]))
-		return false
 	if at == null or not _fits(player, stand, [cart.get_rid()]):
 		bike.call("_note", String(cfg["text"]["noRoomOff"]))
 		return false
@@ -119,39 +115,6 @@ func release(player: CharacterBody3D) -> bool:
 	player.global_position = Vector3(stand.x, player.global_position.y, stand.z)
 	drop()
 	cart.call("_changed")   # it rolled back: saved (and told to friends) where it stands now, not where it hung
-	return true
-
-# Would the hands, with their lower step, be unable to move the cart from `at`: astraddle something too high for them,
-# or up on a thing (a pallet) that it cannot be rolled off? Asked of the ground around the cart and not of where the
-# one unhitching stands: he may be up on the pallet too, or lower down on a slope (#1185 audit). It is not stuck when,
-# some way out of 16, the ground runs on for stuckReachM without a step higher than the hands take (the cart's own
-# slope allowed between two samples); walls are not asked about, they are no trap for the hands.
-func _stuck_by_hand(player: CharacterBody3D, at: Vector3, yaw: float) -> bool:
-	var towed: Dictionary = cart.get("cfg")
-	var was := cart.global_position
-	cart.set("cfg", _own_cfg)
-	cart.global_position = at   # _ground also measures from where the cart is: only the place itself is asked about
-	var floor_y: Variant = cart.call("_ground", player, at, yaw)
-	cart.global_position = was
-	cart.set("cfg", towed)
-	if floor_y == null:
-		return true
-	var space := cart.get_world_3d().direct_space_state
-	var but: Array[RID] = [cart.get_rid(), player.get_rid()]
-	var rise := float(_own_cfg["maxStepM"]) + tan(deg_to_rad(float(_own_cfg["maxSlopeDeg"]))) * STUCK_STEP
-	for i in 16:
-		var way := Vector3(STUCK_STEP, 0.0, 0.0).rotated(Vector3.UP, TAU * i / 16.0)
-		var p := Vector3(at.x, float(floor_y), at.z)
-		var open := true
-		for n in int(float(cfg["stuckReachM"]) / STUCK_STEP):
-			var next := p + way
-			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(next + Vector3.UP * 0.8, next + Vector3.DOWN * 0.8, 1, but))
-			if hit.is_empty() or absf((hit["position"] as Vector3).y - p.y) > rise:
-				open = false
-				break
-			p = hit["position"]
-		if open:
-			return false
 	return true
 
 # The link is gone; the cart stays where it is.

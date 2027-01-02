@@ -1,12 +1,14 @@
 # The noise bar (#545): ONE thin bar in the TOP-LEFT corner, on in every raid (the visibility bar, visibility_bar.gd, sits right under
 # it; the centre of the screen stays empty). It shows how loud you are right now (1..100, the number sits on the bar) and where the ears of whoever matters
 # would just hear you:
-#   a pale tick  = the nearest guard's hearing threshold (his tick on the eye, StealthEye.tick["noise"]),
-#   a brown tick with a notch = the nearest guard's DOG's hearing threshold (dog_brain.gd tells it every sniff: set_dog),
-#   a little dog next to the bar, shown only while a dog is near: lit when its nose has you (smell), blinking with raised ears when it
-#   hears you. When the dog has no eyes in this game, "sees you" is its nose: scent finds you where a torch and a wall do not matter.
-# The bar goes red where your noise reaches a tick, so you can play it without reading the number. The dog's tick and the little
-# dog are fed only while you are crouched (dogs sniff for the bar only then).
+#   a pale tick  = the hearing threshold of the guard most able to hear you (StealthEye.tick["noise"], hud_ticks.gd, #1284),
+#   a brown tick with a notch = the same for the guards' DOGS (dog_brain.gd tells it every sniff: set_dog),
+#   a little dog next to the bar: lit when a dog's nose has you (smell), blinking with raised ears when one hears you.
+#   When the dog has no eyes in this game, "sees you" is its nose: scent finds you where a torch and a wall do not matter.
+# The bar goes red where your noise reaches a tick, so you can play it without reading the number. A loud floor or the cart can
+# make you louder than the full bar (#1254): a threshold up to that is a real one, its tick sits at the bar's full end and red
+# compares your real level with it. On concrete a threshold past the bar is out of reach: no tick. Crouched, the dogs near you feed
+# the dog's tick and the little dog all the time; standing, walking or running, only a dog that really hears you does.
 # Own CanvasLayer above the retro pass (like stealth_eye.gd, which it reads); the Menu hides it with the group "center_dot".
 # Look: a chunky gauge in the fat pixels of the picture (hud_pixel.gd, bar_paint.gd shared with the visibility bar), painted by the
 # same hand as the eye. The number and the name stand to the right of the bar, so they never cover the fill.
@@ -15,11 +17,12 @@ extends "res://scripts/hud_pixel.gd"
 
 const Sense := preload("res://scripts/stealth_sense.gd")
 const BarPaint := preload("res://scripts/bar_paint.gd")
+const HudTicks := preload("res://scripts/npc/hud_ticks.gd")
 
 var shown := 0.0           # 0..1: how much the bar is faded in (eased over NOISE_BAR.fade seconds when a raid starts)
 var level := 1             # the noise level on the bar, 1..100
-var guard_tick := -1.0     # the nearest guard's threshold (noise level) or -1
-var dog_tick := -1.0       # the nearest dog's threshold (noise level) or -1
+var guard_tick := -1.0     # the lowest guard threshold (noise level) or -1
+var dog_tick := -1.0       # the lowest dog threshold (noise level) or -1
 var dog_smells := false    # a dog's nose has you right now
 var dog_hears := false     # a dog's ears have you right now
 
@@ -30,6 +33,7 @@ var _off := false          # a place with no stealth (the cellar): no bar
 var _dogs := {}            # dog instance id -> {dist, noise, smell, hear, age (s of game time since it last spoke)}
 var _time := 0.0
 var _shown_level := 1.0
+var _loud := 1.0           # your real noise level, not rounded, past 100 on a loud floor or with the cart: what red compares
 
 func setup(source: Node) -> void:
 	_src = source
@@ -56,12 +60,16 @@ func _check_place() -> void:
 func refresh() -> void:
 	visible = not _off
 
-## A dog asks before it does any work for the bar: only while you sneak (the bar is there).
+## A dog asks before it does any work for the bar: only while you sneak does it look for you on the bar's behalf.
 func wants_dog() -> bool:
 	return not _off and _sneaking()
 
+## A dog that hears you while you do not sneak may still say so (it has already done the work).
+func wants_heard_dog() -> bool:
+	return not _off
+
 ## A dog (by its instance id) says where its ears are: {noise: the level at which it would just hear you from where it stands
-## (101 = out of reach), smell: its nose has you, hear: its ears have you}; dist = metres to it. The nearest dog wins.
+## (past StealthSense.noise_limit = out of reach), smell: its nose has you, hear: its ears have you}; dist = metres to it.
 func set_dog(id: int, dist: float, data: Dictionary) -> void:
 	var d := data.duplicate()
 	d["dist"] = dist
@@ -69,30 +77,24 @@ func set_dog(id: int, dist: float, data: Dictionary) -> void:
 	_dogs[id] = d
 	_pick_dog()
 
-## A dog that is out of range (or gone) takes itself off the bar.
+## A dog that has nothing to say (out of range, or you stand and it does not hear) takes itself off the bar.
 func clear_dog(id: int) -> void:
 	if _dogs.erase(id):
 		_pick_dog()
 
-# The nearest dog that spoke lately decides the tick and the little dog.
+# The dogs that spoke lately, as one (hud_ticks.gd): the lowest threshold, and smell and hear if any of them does.
 func _pick_dog() -> void:
-	var near := INF
-	var best: Dictionary = {}
 	for id in _dogs.keys():
-		var d: Dictionary = _dogs[id]
-		if float(d["age"]) > float(_n["dogStale"]) + 0.0001:   # the margin: 36 frames of 1/60 s add up to a hair over 0.6
-			_dogs.erase(id)   # it stopped telling us (freed, or you stopped sneaking for a while)
-			continue
-		if float(d["dist"]) < near:
-			near = float(d["dist"])
-			best = d
+		if float(_dogs[id]["age"]) > float(_n["dogStale"]) + 0.0001:   # the margin: 36 frames of 1/60 s add up to a hair over 0.6
+			_dogs.erase(id)   # it stopped telling us (freed, say)
+	var best := HudTicks.merge_dogs(_dogs)
 	if best.is_empty():
 		dog_tick = -1.0
 		dog_smells = false
 		dog_hears = false
 		return
 	var need := float(best["noise"])
-	dog_tick = need if need <= 100.0 else -1.0
+	dog_tick = need if need <= _tick_limit() else -1.0
 	dog_smells = bool(best["smell"])
 	dog_hears = bool(best["hear"])
 
@@ -105,6 +107,14 @@ func dog_state() -> String:
 	if dog_smells:
 		return "smell"
 	return "hear" if dog_hears else "idle"
+
+# Thresholds above this get no tick: what your floor lets a step reach, or your noise now (StealthSense.tick_limit).
+func _tick_limit() -> float:
+	if _src == null:
+		return 100.0
+	var floor_v: Variant = _src.get("surface")   # a test's stand-in source has none: concrete
+	var noise_v: Variant = _src.get("noise")
+	return Sense.tick_limit("concrete" if floor_v == null else String(floor_v), 0.0 if noise_v == null else float(noise_v))
 
 func _sneaking() -> bool:
 	return _src != null and String(_src.get("stance")) == "crouch"
@@ -130,15 +140,17 @@ func _process(delta: float) -> void:
 	if eye != null:
 		lvl = maxi(lvl, mini(100, roundi(float(eye.get("alarm_noise")))))
 		var t: Variant = eye.get("tick")
-		guard_tick = float((t as Dictionary)["noise"]) if t is Dictionary and (t as Dictionary).has("noise") and float((t as Dictionary)["noise"]) <= 100.0 else -1.0
+		guard_tick = float((t as Dictionary)["noise"]) if t is Dictionary and (t as Dictionary).has("noise") and float((t as Dictionary)["noise"]) <= _tick_limit() else -1.0
 	level = lvl
+	var alarm := 0 if eye == null else mini(100, roundi(float(eye.get("alarm_noise"))))
+	_loud = maxf(maxf(1.0, noise01 * 100.0), float(alarm))   # unrounded: a threshold has fractions
 	_shown_level += (float(lvl) - _shown_level) * minf(1.0, float(_n["smooth"]) * delta)
 	_canvas.modulate.a = shown
 	_canvas.queue_redraw()
 
 ## The colour of the fill: concrete, and warning red where your noise reaches a tick.
 func over_a_tick() -> bool:
-	return (guard_tick > 0.0 and float(level) >= guard_tick) or (dog_tick > 0.0 and float(level) >= dog_tick)
+	return (guard_tick > 0.0 and _loud >= guard_tick) or (dog_tick > 0.0 and _loud >= dog_tick)
 
 ## How much of the bar is filled, 0..1.
 func fill_fraction() -> float:

@@ -18,9 +18,14 @@
 res://test/depot6_office_test.gd --fixed-fps 60 | DEPOT6 OFFICE OK | all
 res://test/depot6_office_leak_test.gd | OFFICE LEAK OK | all
 res://test/depot6_levels_test.gd --fixed-fps 60 | DEPOT6 LEVELS OK | all
+res://test/exit_esc_test.gd --fixed-fps 60 | EXIT ESC OK | all
 res://test/throwing_test.gd --fixed-fps 60 | THROWING OK | all
 res://test/cart_test.gd --fixed-fps 60 | CART OK | script
 res://test/cart_rattle_test.gd --fixed-fps 60 | CART RATTLE OK | script
+res://test/cart_ledge_test.gd --fixed-fps 60 -- part=main | CART LEDGE OK | all
+res://test/cart_ledge_test.gd --fixed-fps 60 -- part=pockets | CART LEDGE OK | all
+res://test/cart_tug_test.gd --fixed-fps 60 -- part=main | CART TUG OK | all
+res://test/cart_tug_test.gd --fixed-fps 60 -- part=pen | CART TUG OK | all
 res://test/bike_ride_test.gd --fixed-fps 60 -- part=a | BIKE RIDE OK | all
 res://test/bike_ride_test.gd --fixed-fps 60 -- part=b | BIKE RIDE OK | all
 res://test/bike_ride_test.gd --fixed-fps 60 -- part=c | BIKE RIDE OK | all
@@ -114,12 +119,14 @@ res://test/bag_travel_test.gd | BAG_TRAVEL OK | all
 res://test/vehicles_test.gd | VEHICLES OK | all
 res://test/folding_bike_test.gd | FOLDING BIKE OK | all
 res://test/cable_test.gd | CABLE OK | all
+res://test/thick_cable_test.gd | THICK CABLE OK | all
 res://test/stove_test.gd | STOVE OK | all
 res://test/strip_test.gd | STRIP OK | all
 res://test/dismantle_test.gd | DISMANTLE OK | all
 res://test/station_looks_test.gd | STATION LOOKS OK | all
 res://test/manhole_art_test.gd | MANHOLE ART OK | all
 res://test/manhole_test.gd --fixed-fps 60 | MANHOLE OK | all
+res://test/crowbar_kiosk_test.gd --fixed-fps 60 | CROWBAR KIOSK OK | all
 res://test/scrap_station_test.gd | SCRAP_STATION OK | all
 res://test/bed_test.gd | BED OK | all
 res://test/cellar_layout_test.gd | CELLAR_LAYOUT OK | all
@@ -140,6 +147,7 @@ res://test/karma_test.gd | KARMA OK | all
 res://test/elevator_test.gd | ELEVATOR OK | all
 res://test/raid_test.gd | RAID OK | all
 res://test/test_quit_mid_raid.gd --fixed-fps 60 | QUIT MID RAID OK | all
+res://test/start_with_save_test.gd | START WITH SAVE OK | all+exit | the game logs script errors when it starts with a saved game
 res://test/raid_watch_test.gd --fixed-fps 60 | RAID WATCH OK | all
 res://test/cuffed_state_test.gd | CUFFED OK | all
 res://test/cuffs_rub_test.gd | CUFFS RUB OK | all
@@ -182,6 +190,7 @@ res://test/depot6_nav_ready_test.gd | DEPOT6 NAV READY OK | all
 res://test/depot6_layout_test.gd | DEPOT6 LAYOUT OK | all
 res://test/depot6_works_test.gd --fixed-fps 60 | DEPOT6 WORKS OK | all
 res://test/depot6_power_rooms_test.gd | POWER ROOMS OK | all
+res://test/depot6_stolowka_test.gd --fixed-fps 60 | DEPOT6 STOLOWKA OK | all
 res://test/depot6_under_test.gd --fixed-fps 60 | DEPOT6 UNDER OK | all
 res://test/depot6_walks_test.gd --fixed-fps 60 | DEPOT6 WALKS OK | all
 res://test/depot6_gallery_test.gd | DEPOT6 GALLERY OK | all
@@ -208,6 +217,8 @@ res://test/exit_markers_test.gd | EXIT MARKERS OK | all
 res://test/stealth_test.gd | STEALTH OK | all
 res://test/moonlight_visibility_test.gd --fixed-fps 60 | MOONLIGHT_VISIBILITY OK | all
 res://test/step_noise_test.gd --fixed-fps 60 | STEP NOISE OK | all
+res://test/step_noise_surface_test.gd --fixed-fps 60 | STEP NOISE SURFACE OK | all
+res://test/hud_all_watchers_test.gd --fixed-fps 60 | HUD ALL WATCHERS OK | all
 res://test/step_surface_test.gd --fixed-fps 60 | STEP SURFACE OK | all
 res://test/dog_test.gd --fixed-fps 60 | DOG OK | all | lock=net
 res://test/dog_loose_test.gd --fixed-fps 60 | DOG LOOSE OK | all
@@ -234,6 +245,7 @@ res://test/net_predict_test.gd | NET PREDICT OK | script | lock=net
 res://test/net_sleep_vote_test.gd | NET SLEEP VOTE OK | script | lock=net
 res://test/net_guest_bag_test.gd | NET GUEST BAG OK | script | lock=net
 res://test/net_host_drop_test.gd --fixed-fps 60 | NET HOST DROP OK | all | lock=net
+res://test/net_guest_quit_test.gd | NET GUEST QUIT OK | script | lock=net
 res://test/net_version_test.gd | NET VERSION OK | script | lock=net
 res://test/net_scrap_test.gd | NET SCRAP OK | all | lock=net
 res://test/net_drop_test.gd | NET DROP OK | all | lock=net
@@ -287,6 +299,8 @@ res://test/plots_sheds_test.gd --fixed-fps 60 | PLOTS_SHEDS OK | all
 res://test/plots_build_test.gd --fixed-fps 60 | PLOTS_BUILD OK | all | lock=net
 res://test/plots_guardhouse_test.gd --fixed-fps 60 | PLOTS_GUARDHOUSE OK | all
 res://test/plots_trip_test.gd --fixed-fps 60 | PLOTS_TRIP OK | all
+res://test/vehicle_trip_test.gd | VEHICLE TRIP OK | all
+res://test/plots_road_test.gd --fixed-fps 60 | PLOTS ROAD OK | all
 res://test/fuse_box_test.gd --fixed-fps 60 | FUSE BOX OK | all
 res://test/samples_test.gd | SAMPLES OK | all
 res://test/pgr_sample_test.gd | PGR SAMPLE OK | all
@@ -310,4 +324,8 @@ res://test/net_manhole_test.gd | NET MANHOLE OK | all | lock=net
 res://test/export_data_test.gd | EXPORT DATA OK | all | a raw data file type is missing from include_filter in export_presets.cfg: the downloaded game would not have it
 res://test/depot6_search_routes_test.gd | SEARCH ROUTES OK | all
 res://test/loading_screen_test.gd | LOADING SCREEN OK | all
+res://test/night_frame_test.gd | NIGHT FRAME OK | all
+res://test/raid_after_loading_test.gd --fixed-fps 60 | RAID AFTER LOADING OK | all
+res://test/raid_after_sleep_test.gd --fixed-fps 60 | RAID AFTER SLEEP OK | all
 res://test/wall_slide_test.gd --fixed-fps 60 | WALL SLIDE OK | all
+res://test/wall_rub_test.gd --fixed-fps 60 | WALL RUB OK | all

@@ -81,7 +81,11 @@ func _bars() -> void:
 		for s: float in [-1.0, 1.0]:
 			_bx(st, _at(Vector3(r.get_center().x + side * 0.008, WIN.get_center().y + s * (WIN.size.y * 0.5 + 0.012), 0.007)), Vector3(r.size.x + 0.05, 0.028, 0.02), 0.52)
 		_bx(st, _at(Vector3(r.get_center().x, 0.485, 0.019), Vector3(0, 0, -0.5 * side)), Vector3(r.size.x, 0.018, 0.006), 0.52)
-		for q: Array in [[0.334, 1.2], [0.090, -0.8]]:  # the nails: over the hacksaw / the gloves, and over the small tools
+		for q: Array in [[0.334, 1.2], [0.090, -0.8]]:  # the nails: over the hacksaw / the gloves, and over the pliers
+			if side > 0.0 and float(q[0]) < 0.2:  # the crowbar (#1212) lies on its two: right under the bar, tips up
+				for at: Vector2 in [Vector2(0.554, 0.0725), Vector2(0.659, 0.111)]:
+					_bx(st, _at(Vector3(at.x, at.y, -0.09), Vector3(-8, 0, 0)), Vector3(0.005, 0.005, 0.055), 0.52)
+				continue
 			for x: float in [-0.055, 0.05]:
 				_bx(st, _at(Vector3(r.get_center().x + x, float(q[0]) + 0.13, -BOARD + 0.018), Vector3(12, 0, 0)), Vector3(0.005, 0.005, 0.04), 0.52)
 	_done(st, "bars")

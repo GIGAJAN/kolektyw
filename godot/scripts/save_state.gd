@@ -223,9 +223,10 @@ func stash_to_bag(item_id: String) -> bool:
 
 # ---- The bag (src/raid/bag.js): a weight-limited list of item ids ----
 
-func bag_capacity() -> float:
+# `vehicle_id`: with that vehicle instead of the one in use (#1210).
+func bag_capacity(vehicle_id := "") -> float:
 	var vehicles: Dictionary = GameData.load_data("vehicles")["VEHICLES"]  # the vehicle adds kg (vehicles.json bonusKg)
-	var v: Dictionary = vehicles.get(String(state["vehicle"]), {})
+	var v: Dictionary = vehicles.get(vehicle_id if vehicle_id != "" else String(state["vehicle"]), {})
 	return float(GameData.load_data("player")["PLAYER"]["bagCapacityKg"]) + float(v.get("bonusKg", 0))
 
 func _item_weight(item_id: String) -> float:
