@@ -8,6 +8,7 @@ extends Node
 const GameData := preload("res://scripts/game_data.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const Snd := preload("res://scripts/catalytic_sound.gd")
+const ScrapCart := preload("res://scripts/scrap_cart.gd")
 
 var _it: Interactable
 var _item := ""
@@ -28,8 +29,19 @@ static func watch(it: Interactable, item_id: String, dropped: bool) -> void:
 func _tool() -> String:
 	return "wrench" if (get_node("/root/GameState").state["tools"] as Array).has("wrench") else "hands"
 
+# Neither the bag nor a cart at hand takes it: said at once, before any loud work (the same question as net_loot.gd ask()).
+func _no_room() -> bool:
+	if get_node("/root/GameState").bag_fits(_item):
+		return false
+	var cart := ScrapCart.reachable(_it)
+	return cart == null or not cart.has_room(_item)
+
 func _process(_delta: float) -> void:
 	var cfg: Dictionary = GameData.load_data("scrap")
+	if _no_room():
+		_it.prompt_text = String(cfg["UNSCREW"]["prompts"]["noRoom"]) % _name
+		_it.hold_seconds = 0.0  # no ring: one press and pickup_item.gd refuses it with the usual thud
+		return
 	var how := _tool()
 	_it.prompt_text = String(cfg["UNSCREW"]["prompts"][how]) % _name
 	_it.hold_seconds = float(cfg["EXTRACT_SECONDS"][_item][how])
@@ -38,7 +50,7 @@ func _process(_delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	var player := get_tree().get_first_node_in_group("player")
 	var interactor: Node = null if player == null else player.get_node_or_null("Interactor")
-	if interactor == null or not (_it.is_aimed and Input.is_action_pressed("interact") and float(interactor.get("progress")) > 0.0):
+	if interactor == null or not (_it.is_aimed and Input.is_action_pressed("interact") and float(interactor.get("progress")) > 0.0) or _no_room():
 		_quiet()
 		return
 	var cfg: Dictionary = GameData.load_data("scrap")

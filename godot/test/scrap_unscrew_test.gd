@@ -1,6 +1,6 @@
 # Unscrewing radiators and rims (#1287, scripts/scrap_unscrew.gd) on the real PGR, the real Player and Interactor, E held:
 # seconds and noise with bare hands and with the wrench against data/scrap.json; letting go or looking away resets and falls
-# silent; a full bag; a thrown piece and a steel rod still go on one press; the wrench arriving mid-look. Then how far the
+# silent; a full bag (refused at once, unless a cart at hand has room); a thrown piece and a steel rod still go on one press; the wrench arriving mid-look. Then how far the
 # car park's watchman hears each, by his own hearing.
 #   godot --headless --path godot -s res://test/scrap_unscrew_test.gd --fixed-fps 60        prints "SCRAP UNSCREW OK"
 extends SceneTree
@@ -8,6 +8,7 @@ extends SceneTree
 const GameData := preload("res://scripts/game_data.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const RaidRun := preload("res://scripts/raid_run.gd")
+const ScrapCart := preload("res://scripts/scrap_cart.gd")
 
 const SPOT := Vector3(39.5, 0.2, -72.8)  # the cowshed radiator bx2 (data/pgr/loot.json); test pieces lie there after it
 
@@ -151,6 +152,52 @@ func _broken(p: Node3D, turn: bool) -> void:
 	Input.action_release("interact")
 	await _wait(0.2)
 
+# A bag with no room: the prompt says so, E held for two seconds fills no ring and makes no noise, the thud answers the press.
+func _no_room(p: Node3D, how: String) -> void:
+	_gs.state["bag"] = []
+	await _look_at(p)
+	_gs.state["bag"] = ["scrap_radiator", "scrap_radiator", "scrap_radiator"]
+	_check(not _gs.bag_fits(p.item_id), "the bag is not full for %s" % p.item_id)
+	await _wait(0.1)
+	var name_pl := String(GameData.load_data("items")["ITEMS"][p.item_id]["name"])
+	_check(_it(p).prompt_text == String(_cfg["UNSCREW"]["prompts"]["noRoom"]) % name_pl, "full bag: prompt '%s'" % _it(p).prompt_text)
+	Sfx.last_played = ""
+	var quiet: float = _player.stealth.noise
+	var loudest := 0.0
+	var ring := 0.0
+	var sounds := 0
+	Input.action_press("interact")
+	await _wait(0.1)
+	_check(Sfx.last_played == "bagFull", "full bag: no thud on the press but '%s'" % Sfx.last_played)
+	for i in 120:
+		await _frame()
+		loudest = maxf(loudest, _player.stealth.noise)
+		ring = maxf(ring, _player.get_node("Interactor").progress)
+		sounds = maxi(sounds, _sounds(p).size())
+	Input.action_release("interact")
+	await _wait(0.2)
+	print("  full bag, %s, %s: '%s', ring %.2f, noise %.2f, sounds %d" % [how, p.item_id, _it(p).prompt_text.replace("\n", " / "), ring, loudest, sounds])
+	_check(ring == 0.0 and sounds == 0 and loudest <= quiet + 0.01, "full bag: it was still unscrewed")
+	_check(not _gone(p) and _gs.state["bag"].size() == 3, "full bag: the piece went")
+
+# The bag still full: an empty cart beside you takes the piece, so it may be unscrewed; a full cart may not.
+func _cart(p: Node3D) -> void:
+	var cart := ScrapCart.placed("kolkhoz")
+	_place.add_child(cart)
+	cart.global_position = _player.global_position + Vector3(0.0, 0.0, 1.2)
+	cart.set_physics_process(false)
+	await _wait(0.1)
+	var name_pl := String(GameData.load_data("items")["ITEMS"][p.item_id]["name"])
+	_check(ScrapCart.reachable(p) == cart, "the cart is not at hand")
+	_check(_it(p).hold_seconds > 0.0 and _it(p).prompt_text == String(_cfg["UNSCREW"]["prompts"]["hands"]) % name_pl, "a cart at hand: '%s'" % _it(p).prompt_text)
+	while cart.has_room("scrap_radiator"):
+		cart.load_ids.append("scrap_radiator")
+	await _wait(0.1)
+	_check(_it(p).hold_seconds == 0.0 and _it(p).prompt_text == String(_cfg["UNSCREW"]["prompts"]["noRoom"]) % name_pl, "a full cart: '%s'" % _it(p).prompt_text)
+	print("  full bag with a cart at hand: empty cart lets it be unscrewed, a full one does not")
+	cart.free()
+	await _wait(0.1)
+
 func _tap(p: Node3D, what: String) -> void:
 	var item: String = p.item_id
 	_gs.state["bag"] = []
@@ -175,20 +222,21 @@ func _pgr() -> void:
 	await _full(radiator, "hands")
 	await _full(_piece("scrap_rim"), "hands")
 
-	# a full bag: the work is done, the piece stays and the thud says why
+	# a full bag: refused at once and in silence, with and without the wrench; a cart at hand with room lifts it
+	var rim := _piece("scrap_rim")
+	await _no_room(rim, "hands")
+	rim.queue_free()
+	await _wait(0.1)
 	var p := _piece("scrap_radiator")
-	_gs.state["bag"] = []
-	await _look_at(p)
-	_gs.state["bag"] = ["scrap_radiator", "scrap_radiator", "scrap_radiator"]
-	Sfx.last_played = ""
-	Input.action_press("interact")
-	await _wait(6.5)
-	Input.action_release("interact")
-	await _wait(0.2)
-	_check(not _gone(p) and Sfx.last_played == "bagFull" and _gs.state["bag"].size() == 3, "full bag: sound '%s'" % Sfx.last_played)
+	await _no_room(p, "hands")
+	(_gs.state["tools"] as Array).append("wrench")
+	await _no_room(p, "wrench")
+	(_gs.state["tools"] as Array).erase("wrench")
+	await _cart(p)
 
 	# the wrench arrives while you look
 	_gs.state["bag"] = []
+	await _wait(0.1)
 	var before := _it(p).prompt_text
 	(_gs.state["tools"] as Array).append("wrench")
 	await _wait(0.1)

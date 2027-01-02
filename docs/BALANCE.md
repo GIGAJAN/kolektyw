@@ -275,7 +275,7 @@ With the handcart too (80 kg in all) the loss is larger: 2-10 % over the whole d
 
 ## Unscrewing radiators and rims (#1287)
 
-Only pieces lying in their place; what you threw down is taken at once. Rods and beams are unchanged. "Heard" = by a calm guard with hearing 30 m, in the open.
+Only pieces lying in their place; what you threw down is taken at once. Rods and beams are unchanged. No room in the bag (nor on a cart at hand): refused at once, in silence, nothing is unscrewed. "Heard" = by a calm guard with hearing 30 m, in the open.
 
 | | Radiator | Rim | Noise | Heard up to |
 |---|---|---|---|---|
