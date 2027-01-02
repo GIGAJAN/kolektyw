@@ -2,7 +2,8 @@
 #   godot --headless --path godot -s res://test/guard_anywhere_test.gd
 # (1) Round the spots that once held a guard for good (a garage corner, steps, kerbs, a low doorway, rough slopes, the platform edge,
 # the bolted cellar door): short walks and runs between random points. (2) A dozen men between random points of the whole map. All with
-# fixed seeds, stepped BY HAND. Nobody may stand still for HELD seconds on his way.
+# fixed seeds, stepped BY HAND. (3) The narrow places again with every door shut and the walks begun a few ticks later each time, as on a
+# slow computer: that decided by luck whether a guard was held (#1317). (4) Single walks that held him. Nobody may stand still for HELD seconds on his way.
 # Prints "GUARD ANYWHERE OK" (exit 0) or "GUARD ANYWHERE FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -17,6 +18,12 @@ const ROAM := 60.0      # seconds of game time each
 const SPOTS := {"garage corner": Vector3(39.95, 0, 63.5), "power station": Vector3(4.65, 0, 88.35), "station kerb": Vector3(-0.96, 0, -18.3),
 	"heat node door": Vector3(90.72, 0, 82.7), "platform edge": Vector3(30, 0, -1.35), "water works steps": Vector3(59.8, 0, 152.8),
 	"slope, north": Vector3(-50.1, 0.35, -26.1), "slope, north-west": Vector3(-89.6, 1.2, -23.0), "bolted cellar door": Vector3(-49.4, -2.5, 98.85)}
+const NARROW := {"heat node door": Vector3(90.72, 0, 82.7), "water works steps": Vector3(59.8, 0, 152.8), "cellar stairs": Vector3(-46.6, -0.4, 76.7)}
+const LATE := [0, 8]   # ticks the computer is behind by
+const ONCE := [   # [from, to, run, where he slips to on the way]
+	[Vector3(92.45, -0.13, 84.57), Vector3(91.33, 0.20, 84.63), false, null],     # a steep ramp with a narrow ledge beside it (heat node)
+	[Vector3(-42.73, -2.25, 77.72), Vector3(-42.0, 0.2, 80.56), false, null],     # the same at the head of the cellar stairs
+	[Vector3(-71.5, 5.4, 92.1), Vector3(-68.4, 7.2, 89.29), true, Vector3(-73.7, 3.55, 92.1)]]   # fell off the side of the workshop stairs: under them
 
 var _fails: Array[String] = []
 var _b: Node
@@ -69,6 +76,17 @@ func _run() -> void:
 			_fails.append("%s: no walkable ground" % spot)
 			continue
 		await _walk("round the " + spot, men, func() -> Vector3: return pts[_rng.randi() % pts.size()], 12.0, ceili(float(WALKS) / MEN), true)
+	for spot: String in NARROW:
+		for late: int in LATE:
+			for d: SwingDoor in _b.swing_doors.doors:
+				d.set_want(0, true, true)
+			for i in late + 1:
+				await physics_frame
+			_rng.seed = 1165
+			var pts := _points(NARROW[spot])
+			await _walk("%s, doors shut, %d ticks late" % [spot, late], men, func() -> Vector3: return pts[_rng.randi() % pts.size()], 12.0, ceili(float(WALKS) / MEN), true)
+	for w: Array in ONCE:
+		await _once(men[0], w)
 	_rng.seed = 1165
 	await _walk("across the map", men, _anywhere, ROAM, 1000, false)
 	_finish()
@@ -115,6 +133,27 @@ func _walk(what: String, men: Array[GuardPatrol], pick: Callable, secs: float, r
 		if not busy:
 			break
 	print("GUARD ANYWHERE %s: held %d times" % [what, held])
+
+# One man on one walk: he has to get there, not just keep moving.
+func _once(g: GuardPatrol, w: Array) -> void:
+	g.global_position = w[0]
+	g.velocity = Vector3.ZERO
+	g.rotation.y = 0.0
+	g.go_to(w[1], w[2])
+	for k in int(30.0 / DT):
+		_b.swing_doors._physics_process(DT)
+		if k % 30 == 0:
+			await physics_frame
+		g.step(DT)
+		if k == 10 and w[3] != null:
+			g.global_position = w[3]
+		if g.get_state() == "hold":
+			break
+	var off := GuardPatrol._flat(g.global_position - (w[1] as Vector3)).length()
+	if off > 1.0 or absf(g.global_position.y - (w[1] as Vector3).y) > 1.0:
+		_fails.append("the walk from %.2v to %.2v ended at %.2v" % [w[0], w[1], g.global_position])
+	g.stop()
+	print("GUARD ANYWHERE one walk from %.2v: ended %.2f m away" % [w[0], off])
 
 func _anywhere() -> Vector3:
 	return _in(_rng.randi() % _mesh.get_polygon_count())
