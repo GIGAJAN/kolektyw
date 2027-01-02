@@ -609,6 +609,7 @@ The bus stopped coming, the stop is still waiting. A 1980s roadside shelter open
 - Keys jingling (the guard), a dog panting, a growl behind a fence
 - The depot waking up (#1131, `godot/scripts/depot6/depot6_alert_sound.gd`, made in code): first six to eight barks far off toward the edge of the works, later somebody beats a hanging piece of rail with a hammer, five slow dull iron strokes, answered by three lower ones from another side. Far but plainly heard over the night (about 10 dB above it), uneasy, soft attack; no sirens, no bell, never near the player.
 - Fluorescent hum, a tube clicking on
+- Depot 6 power buildings (#1276, `depot6_power_live.gd`, made in code): a quiet dry clock tick once a second from the control room's wall clock, heard down the stairs of that building and never in the yard, and the very quiet 50/100 Hz hum of a live cabinet in the power station. The clock shows the game's time.
 - Radio static, a half-heard voice in Russian (the cellar radio: tuning sweep, a warbly four-note shortwave chime, then a murmuring announcer that is never intelligible, over low static)
 - The cellar radio in Godot (#1134, `radio_static.gd`): very quiet static, made in code; it sinks to a third while the radio's other line is typed. The announcer's murmur waits for a real recording (`news.json` RADIO `voiceFile`): voices made in code sounded artificial.
 - Wind in broken windows, a loose metal sheet banging

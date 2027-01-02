@@ -4,9 +4,15 @@
 extends Node3D
 
 const GameData := preload("res://scripts/game_data.gd")
+const Sfx := preload("res://scripts/sfx.gd")
+const Acoustics := preload("res://scripts/acoustics.gd")
+const WirePick := preload("res://scripts/wire_pick.gd")  # its dry metal tick serves the clock too
+const RATE := 22050
 
 var _movers: Array = []  # {data, pivot, wait, angle}
 var _near := 20.0
+var _players: Array = []  # {player, within}
+var _sounded := false
 var _gs: Node
 
 func _ready() -> void:
@@ -52,8 +58,53 @@ func _hang(m: Dictionary) -> void:
 
 func _process(delta: float) -> void:
 	var camera := get_viewport().get_camera_3d()
-	if camera != null:
-		_turn(delta, camera.global_position)
+	if camera == null:
+		return
+	if not _sounded:  # on the first frame with a player, not in _ready: the echo node must be there to muffle them
+		_sounded = true
+		_sound()
+	var ear := camera.global_position
+	for q: Dictionary in _players:
+		if q["within"] != null:  # paused outside its building: the yard must not hear the clock
+			(q["player"] as AudioStreamPlayer3D).stream_paused = not (q["within"] as AABB).has_point(ear)
+	_turn(delta, ear)
+
+func _sound() -> void:
+	if not Sfx.available():
+		return
+	for s: Dictionary in Depot6PowerRooms.sounds():
+		var p := AudioStreamPlayer3D.new()
+		p.name = String(s["kind"])
+		p.bus = Acoustics.world_bus()
+		p.stream = stream(String(s["kind"]))
+		p.volume_db = Sfx.db(float(s["volume"]))
+		p.unit_size = float(s["unit"])
+		p.max_distance = float(s["max"])
+		p.position = Vector3(s["at"][0], s["at"][1], s["at"][2])
+		add_child(p)
+		Acoustics.muffle(p, true)
+		p.play()
+		_players.append({"player": p, "within": Depot6PowerRooms.box_of(s["within"]) if s.has("within") else null})
+
+# "tick": two seconds of clock, one tick each second. "hum": a live cabinet, mains at 50 Hz and its louder double, one second that
+# loops without a seam (whole cycles only).
+static func stream(kind: String) -> AudioStreamWAV:
+	var wav: AudioStreamWAV
+	if kind == "tick":
+		wav = WirePick.make_tick(1500.0, 2.0, [0.0, 1.0])
+	else:
+		var bytes := PackedByteArray()
+		bytes.resize(RATE * 2)
+		for i in RATE:
+			var a := TAU * 50.0 * i / RATE
+			bytes.encode_s16(i * 2, int((sin(a) * 0.4 + sin(a * 2.0) * 0.45 + sin(a * 6.0) * 0.08) * 26000.0))
+		wav = AudioStreamWAV.new()
+		wav.format = AudioStreamWAV.FORMAT_16_BITS
+		wav.mix_rate = RATE
+		wav.data = bytes
+	wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	wav.loop_end = wav.data.size() / 2
+	return wav
 
 # A turn about +z of the piece (towards the viewer), clockwise seen from the front. from = the player; INF = turn them all.
 func _turn(delta: float, from := Vector3.INF) -> void:

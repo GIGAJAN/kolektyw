@@ -36,6 +36,7 @@ func _run() -> void:
 		_mover(mover)
 	if Depot6PowerRooms.rooms().any(func(q: Dictionary) -> bool: return q["id"] == CONTROL):
 		_clock()
+	_live()
 	var built := 0
 	for id: String in zones:
 		var z: Depot6Zone = zones[id]
@@ -258,6 +259,29 @@ func _painted(pos: PackedVector3Array, m: Dictionary, panes: Array[AABB]) -> flo
 					d = minf(d, _gap(pos[idx[t]] * (1.0 - u - v) + pos[idx[t + 1]] * u + pos[idx[t + 2]] * v, panes))
 	_check(seen > 1000, "the walls have lost their paint")
 	return d
+
+# The moving pieces follow the game clock, and the two sounds are there to be played (nothing plays in --headless).
+func _live() -> void:
+	var Live: GDScript = load("res://scripts/depot6/depot6_power_live.gd")
+	var gs := root.get_node("GameState")
+	gs.state["minutes"] = 615.4  # 10:15
+	var live: Node3D = Live.new()
+	root.add_child(live)
+	_check(live._movers.size() == Depot6PowerRooms.movers().size(), "not every mover was hung")
+	for q: Dictionary in live._movers:
+		var m: Dictionary = q["data"]
+		if not String(m["kind"]).begins_with("clock"):
+			continue
+		var shows := fposmod(float(m["deg"]) - rad_to_deg((q["pivot"] as Node3D).rotation.z), 360.0)
+		var wanted := 307.5 if m["kind"] == "clock_hour" else 90.0
+		print("%s shows %.1f degrees at 10:15" % [m["kind"], shows])
+		_check(absf(shows - wanted) < 0.1, "%s shows %.1f degrees at 10:15" % [m["kind"], shows])
+	_check(Depot6PowerRooms.sounds().size() >= 2, "the clock and the hum are not in SOUNDS")
+	for s: Dictionary in Depot6PowerRooms.sounds():
+		var wav: AudioStreamWAV = Live.stream(String(s["kind"]))
+		print("sound %s: %d samples at %s" % [s["kind"], wav.data.size() / 2, s["at"]])
+		_check(wav.data.size() > 20000 and wav.loop_mode == AudioStreamWAV.LOOP_FORWARD, "sound %s is not a loop" % s["kind"])
+	live.queue_free()
 
 # Both hands turn about the clock's middle and show 3:20: the long one at 120 degrees, the short one at 100.
 func _clock() -> void:

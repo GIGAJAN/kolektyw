@@ -1,8 +1,14 @@
 {
-  "_comment": "What stands in the rooms of the power buildings (#1276); scripts/depot6/depot6_power_rooms.gd puts it there, test/depot6_power_rooms_test.gd checks it. Metres: x east, y up, z north. One entry per room: id = the room in works.json, building = whose zone it is in, floor = height of the floor. items: piece of a baked set (set: tools/bake_depot_props.py), at = [x, z] of its origin, face = where its front looks (N, S, E, W), angle = degrees more, solids = boxes [x0, x1, y0, y1, z0, z1] on the map, flat = no collider wanted. keepFree = [x0, x1, z0, z1] on that floor where nothing may be solid. MOVERS = pieces that move, not listed in items: {room, set, piece, at, face, pivotY (m over the floor), kind: clock_hour | clock_minute | tremble, deg (a clock hand: where it was baked, clockwise from 12; tremble: how far it swings), gap (tremble: seconds between twitches)}. LIVE.near = metres from the player past which nothing moves.",
+  "_comment": "What stands in the rooms of the power buildings (#1276); scripts/depot6/depot6_power_rooms.gd puts it there, test/depot6_power_rooms_test.gd checks it. Metres: x east, y up, z north. One entry per room: id = the room in works.json, building = whose zone it is in, floor = height of the floor. items: piece of a baked set (set: tools/bake_depot_props.py), at = [x, z] of its origin, face = where its front looks (N, S, E, W), angle = degrees more, solids = boxes [x0, x1, y0, y1, z0, z1] on the map, flat = no collider wanted. keepFree = [x0, x1, z0, z1] on that floor where nothing may be solid. MOVERS = pieces that move, not listed in items: {room, set, piece, at, face, pivotY (m over the floor), kind: clock_hour | clock_minute | tremble, deg (a clock hand: where it was baked, clockwise from 12; tremble: how far it swings), gap (tremble: seconds between twitches)}. SOUNDS = loops made in code: kind tick | hum, at [x, y, z], volume, unit (m heard at full volume), max (m), within [x0, x1, y0, y1, z0, z1] = heard only with the player inside it. LIVE.near = metres from the player past which nothing moves.",
   "LIVE": {"near": 20.0},
-  "MOVERS": [],
-  "SOUNDS": [],
+  "MOVERS": [
+    {"room": "nas_sterownia", "set": "power_room", "piece": "clock_hour", "at": [-0.4, 93], "face": "N", "pivotY": 2.75, "kind": "clock_hour", "deg": 100, "gap": 0},
+    {"room": "nas_sterownia", "set": "power_room", "piece": "clock_minute", "at": [-0.4, 93], "face": "N", "pivotY": 2.75, "kind": "clock_minute", "deg": 120, "gap": 0}
+  ],
+  "SOUNDS": [
+    {"kind": "tick", "at": [-0.4, 9.75, 93.1], "volume": 0.3, "unit": 3.0, "max": 24.0, "within": [-3.0, 3.5, 0.0, 10.5, 93.0, 100.0]},
+    {"kind": "hum", "at": [2.6, 1.5, 92.4], "volume": 0.07, "unit": 2.0, "max": 8.0}
+  ],
   "ROOMS": [
     {
       "id": "nas_sterownia",
@@ -15,8 +21,6 @@
         {"piece": "stool", "set": "annex", "at": [1.9, 97.0], "face": "S", "angle": 17, "solids": [[1.7, 2.1, 7, 7.45, 96.8, 97.2]]},
         {"piece": "phone_table", "set": "power_room", "at": [2.0, 99.55], "face": "S", "solids": [[1.2, 2.8, 7, 7.74, 98.85, 99.55]]},
         {"piece": "clock", "set": "power_room", "at": [-0.4, 93], "face": "N", "flat": true},
-        {"piece": "clock_hour", "set": "power_room", "at": [-0.4, 93], "face": "N", "flat": true},
-        {"piece": "clock_minute", "set": "power_room", "at": [-0.4, 93], "face": "N", "flat": true},
         {"piece": "control_room_traces", "set": "power_room", "at": [-3, 93], "face": "N", "flat": true},
         {"piece": "control_room_walls", "set": "power_room", "at": [-3, 93], "face": "N", "flat": true}
       ]
