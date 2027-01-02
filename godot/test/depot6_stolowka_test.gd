@@ -55,6 +55,7 @@ func _run() -> void:
 	_canopy()
 	_shapes()
 	await _sight()
+	await _no_catch_through_glass()
 	await _other_windows()
 	await _body()
 	if _fails.is_empty():
@@ -302,3 +303,27 @@ func _body() -> void:
 				await _ticks(1)
 				_check(real.test_move(real.global_transform, Vector3(side[1], 0.0, 0.0)), "window at %s: the body goes through from x %s at +%s m" % [w["at"], side[0], lift])
 	real.global_position = Vector3(0, -50, 0)
+
+# At arm's length with only a pane between (wall 0.4 m) a chasing guard sees him and does not catch him.
+func _no_catch_through_glass() -> void:
+	if _brain == null:
+		return
+	for d: SwingDoor in preload("res://scripts/wall_count.gd").doors(self):
+		d.set_want(0, true, true)
+	_player.stealth.torch_on = true
+	_player.stealth_visibility = 1.0
+	_player.stealth_light = 1.0
+	_player.stealth_noise = 0.0
+	for w: Dictionary in _big():
+		var z := float(w["at"])
+		var r := await _look(_at(FACE - 0.3, z), _at(FACE + 0.7, z))
+		_check(r["los"], "window %s, arm's length: not seen, the test proves nothing" % z)
+		_check(not bool(_brain.call("_can_reach", _player)), "window %s: his hands reach through the pane" % z)
+		_brain.set("state", "chase")
+		_brain.set("_target", _player)
+		_brain.set("_chase_seen", true)
+		_brain.call("_act_chase", 0.01)
+		_check(String(_brain.get("state")) != "caught", "window %s: caught through the closed window" % z)
+		_brain.set("state", "patrol")
+	await _look(_at(OUT_X, 52.0), _at(OUT_X, 53.0))
+	_check(bool(_brain.call("_can_reach", _player)), "in the open at 1 m he cannot reach the man")

@@ -861,7 +861,7 @@ func _act_chase(dt: float) -> void:
 		guard.model.look_at_point(_look_point)
 	# Arm's reach, a clear line, same floor: got you.
 	var d := _target.global_position - guard.global_position
-	if _chase_seen and Vector2(d.x, d.z).length() <= float(cfg["catchDistance"]) and absf(d.y) < 1.5:
+	if _chase_seen and Vector2(d.x, d.z).length() <= float(cfg["catchDistance"]) and absf(d.y) < 1.5 and _can_reach(_target):
 		_catch(_target)
 		return
 	_seen_run = _seen_run + dt if _chase_seen else 0.0
@@ -873,6 +873,14 @@ func _act_chase(dt: float) -> void:
 		guard.go_to(_target.global_position if _chase_seen else _last_seen_pos, true)
 	if _lost_t >= float(cfg["giveUpTime"]) or _chase_t >= float(cfg["chaseMaxTime"]) * watch_chase:
 		_enter_search()
+
+# Hands do not pass a window his eye does (see_through.gd, #1274): a solid-clear line to the chest or the head.
+func _can_reach(p: Node3D) -> bool:
+	var crouched: bool = String(_num_of(p.get("stealth"), "stance", "stand")) == "crouch"
+	var ears := guard.eye_position()
+	if not _blocked(ears, p.global_position + Vector3(0.0, float(cfg["crouchHeight"] if crouched else cfg["standHeight"]), 0.0), p):
+		return true
+	return p.has_method("head_world_position") and not _blocked(ears, p.call("head_world_position"), p)
 
 # His dog, if he has one, goes after the one he is chasing. It may refuse (at a sausage, tired): then he asks again next step.
 func _let_dog_go() -> void:
