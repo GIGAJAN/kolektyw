@@ -244,6 +244,7 @@ res://test/net_cart_leave_test.gd --fixed-fps 60 | NET CART LEAVE OK | script | 
 res://test/net_cart_tug_test.gd --fixed-fps 60 | NET CART TUG OK | script | lock=net
 res://test/net_predict_test.gd | NET PREDICT OK | script | lock=net
 res://test/net_sleep_vote_test.gd | NET SLEEP VOTE OK | script | lock=net
+res://test/vehicle_seats_test.gd | VEHICLE SEATS OK | all | lock=net
 res://test/net_guest_bag_test.gd | NET GUEST BAG OK | script | lock=net
 res://test/net_host_drop_test.gd --fixed-fps 60 | NET HOST DROP OK | all | lock=net
 res://test/net_guest_quit_test.gd | NET GUEST QUIT OK | script | lock=net
