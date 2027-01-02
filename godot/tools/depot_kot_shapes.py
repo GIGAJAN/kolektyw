@@ -9,7 +9,6 @@ import numpy as np
 import cellar_props_kit as kit
 import depot_heat_paint as heat
 import depot_kot_paint as own
-import depot_power_paint as power
 from cellar_props_shapes import beam, on_face
 from depot_annex_shapes import rod, steel
 from depot_heat_shapes import A, bent
@@ -101,10 +100,10 @@ def drum(S):
     disc(S, 0.04, 1, "kot_plain", layer="glow", dens=0.95, decal=own.tube_plate(MID, holes, hole_r, LAMP), **NONE)
     r = np.random.default_rng(46)
     for x, y in holes:                                             # a few tubes' holes are stopped with rag, the lamp shows in the rest
-        k_ = 1.0 / (1 + np.hypot(x, y - 0.35) / 0.55)
+        k_ = r.uniform(0.45, 1.0) / (1 + (np.hypot(x, y - 0.35) / 0.55) ** 2)
         if r.random() < 0.18:
             continue
-        spark(S, A(MID[0] + x, MID[1] + y, 0.025), A(-1, 0, 0), A(0, 1, 0), 2 * hole_r * 0.92, 0.55 * k_ + 0.1)
+        spark(S, A(MID[0] + x, MID[1] + y, 0.025), A(-1, 0, 0), A(0, 1, 0), 2 * hole_r * 0.92, 0.80 * k_)
     for a, z, s in P:                                              # and in the rivet holes
         if s == "x" and r.random() > 0.14:
             n, t = A(np.sin(a), np.cos(a), 0), A(np.cos(a), -np.sin(a), 0)
@@ -219,7 +218,7 @@ def chains(S):
         strip(S, (s * 0.03, y - 0.14, 0), at, 0.060, turn)
         S.frame(at, (0, 35 * s, 2.5 * s))
         S.tube([(0.05 * np.cos(a), -0.02 + 0.06 * np.sin(a), 0) for a in np.arange(6) * np.pi / 3], 0.011, 4, "heat_steel", closed=True, tones=None, dens=1.6, damp=0, solid=False)
-        t = heat.OXIDE
+        t = heat.GREY
         S.box((0, -0.18, 0), (0.17, 0.22, 0.050), "heat_steel", tones=t, lost=0.14, dens=1.9, damp=0, solid=False, taper=A(0.55, 0.8), decal=on_face("+z", lambda c, rgb: own.brushed(c, rgb, c.text("2 Т", 0.045, 0.10, 0.036, 0.009, 3, 0.03), "WHITEWASH_DARK", 0.8)))
         for x in (-0.062, 0.062):
             S.box((x, -0.35, 0), (0.045, 0.14, 0.050), "heat_steel", tones=t, lost=0.24, dens=1.9, damp=0, solid=False, skip="+y")
@@ -297,14 +296,14 @@ def traces(S):
     def q(x0, x1, z0, z1, decal, y=0.004, dens=0.7):
         S.quad((x0, y, z0), (x1, y, z0), (x1, y, z1), (x0, y, z1), "kot_plain", layer="cut", hard="", dens=dens, decal=decal, **NONE)
     rust, oil = ["RUST", "WOOD_DARK", "MUD", "TAR"], ["NEAR_BLACK", "TAR", "SOOT", "CINDER"]
-    q(3.4, 7.2, 3.9, 10.6, power.stain(rust, 611, 0.62), 0.003, 0.55)                                        # scale that fell off the drum for years
-    q(2.0, 4.1, 9.9, 12.0, power.stain(oil, 621, 0.72), 0.004)                                                # soot round the hearth
-    q(2.5, 5.6, 13.9, 17.2, power.stain(rust, 631, 0.70), 0.004, 0.55)                                       # a rusty ring of water round the loose course
-    q(0.2, 2.3, 13.3, 16.7, power.stain(oil, 641, 0.74), 0.003)                                              # oil under the rolls
+    q(3.4, 7.2, 3.9, 10.6, own.soot(rust, 611, 0.62), 0.003, 0.55)                                        # scale that fell off the drum for years
+    q(2.0, 4.1, 9.9, 12.0, own.soot(oil, 621, 0.72), 0.004)                                                # soot round the hearth
+    q(2.5, 5.6, 13.9, 17.2, own.soot(rust, 631, 0.70), 0.004, 0.55)                                       # a rusty ring of water round the loose course
+    q(0.2, 2.3, 13.3, 16.7, own.soot(oil, 641, 0.74), 0.003)                                              # oil under the rolls
     q(4.3, 6.6, 10.05, 11.3, own.crumbs(["NEAR_BLACK", "COAL", "CINDER", "RUST"], 651, 0.14), 0.006, 1.0)     # slag where plates were cut
     q(5.9, 7.4, 15.0, 16.9, own.crumbs(["NEAR_BLACK", "COAL", "RUST"], 661), 0.006, 1.0)
     for i, (x, z, s) in enumerate(((4.85, 10.42, 0.5), (6.15, 10.75, 0.7), (2.35, 11.55, 0.55), (6.55, 16.2, 0.6))):
-        q(x - s / 2, x + s / 2, z - s / 2, z + s / 2, power.stain(["NEAR_BLACK", "SOOT", "RUST"], 671 + 10 * i, 0.55), 0.007 + 0.001 * i, 1.1)          # burnt by the torch
+        q(x - s / 2, x + s / 2, z - s / 2, z + s / 2, own.soot(["NEAR_BLACK", "SOOT", "RUST"], 671 + 10 * i, 0.55), 0.007 + 0.001 * i, 1.1)          # burnt by the torch
     def layout(x, z):                                              # a template for an end plate, struck with a nail and a string
         d = np.hypot(x - 2.1, z - 18.9)
         m = (np.abs(d - 1.30) < 0.009) | (np.abs(d - 1.16) < 0.006)
@@ -361,10 +360,10 @@ def locker_c(S):
 # ================================================================ the small rooms' walls
 
 def room_walls(seed, w, d, door, things=()):
-    """Paint on all four walls of a room w x d m; door = (from, to) along the west wall, up to 2.2 m: kept free with its frame."""
+    """Paint on all four walls of a room w x d m; door = (from, to) along the west wall, up to 2.2 m: kept free."""
     def f(S):
         e, top = 0.008, 2.79
-        k = dict(layer="cut", hard="", dens=0.66, **NONE)
+        k = dict(hard="", dens=0.66, **NONE)
         for c, half in things:
             S.solids.append((A(*c), np.eye(3), A(*half), S.name))
         def q(pts, side, n):
@@ -372,14 +371,25 @@ def room_walls(seed, w, d, door, things=()):
         q([(0, top, e), (w, top, e), (w, 0, e), (0, 0, e)], "S", 0)
         q([(w - e, top, 0), (w - e, top, d), (w - e, 0, d), (w - e, 0, 0)], "E", 1)
         q([(w, top, d - e), (0, top, d - e), (0, 0, d - e), (w, 0, d - e)], "N", 2)
-        a, b, lintel = door[0] - 0.10, door[1] + 0.10, 2.32
+        a, b, lintel = door[0] - 0.02, door[1] + 0.02, 2.22
         for z0, z1, y0, y1 in ((0, a, 0, top), (b, d, 0, top), (a, b, lintel, top)):
             q([(e, y1, z1), (e, y1, z0), (e, y0, z0), (e, y0, z1)], "W", 3)
     return f
 
 
+def outside_walls(S):
+    """The same partitions from the hall: their west face with its three doors and the south one. x, z from the corner (map -6.16, 91.14)."""
+    e, top = 0.008, 2.79
+    k = dict(hard="", dens=0.66, **NONE)
+    doors = [(z - 91.14 - 0.57, z - 91.14 + 0.57) for z in (92.6, 95.4, 98.2)]
+    ends = [0.0] + [v for d in doors for v in d] + [99.58 - 91.14]
+    for z0, z1, y0 in [(ends[i], ends[i + 1], 0.0) for i in range(0, 8, 2)] + [(a, b, 2.22) for a, b in doors]:
+        S.quad((-e, top, z0), (-e, top, z1), (-e, y0, z1), (-e, y0, z0), "kot_plain", decal=own.lining("E", 12.0), **k)
+    S.quad((2.74, top, -e), (-e, top, -e), (-e, 0, -e), (2.74, 0, -e), "kot_plain", decal=own.lining("N", 12.4), **k)
+
+
 def kot_hall(S):
-    for name, make in dict(boiler_drum=drum, boiler_ring=ring, hoist_chains=chains, plate_rolls=rolls, rivet_hearth=hearth, kot_traces=traces, locker_b=locker_b, locker_c=locker_c,
+    for name, make in dict(boiler_drum=drum, boiler_ring=ring, hoist_chains=chains, plate_rolls=rolls, rivet_hearth=hearth, kot_traces=traces, locker_b=locker_b, locker_c=locker_c, kot_partitions=outside_walls,
                            kot_szatnia_walls=room_walls(3, 2.64, 2.68, (0.79, 1.89), (((2.40, 0.95, 1.30), (0.24, 0.95, 1.2)),)),
                            kot_majster_walls=room_walls(8, 2.64, 2.74, (0.79, 1.89), (((2.04, 0.95, 0.27), (0.38, 0.95, 0.24)),))).items():
         S.piece(name)

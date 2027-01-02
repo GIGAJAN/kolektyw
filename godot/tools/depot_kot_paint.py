@@ -197,8 +197,8 @@ def spark(k):
     """A hole with the light behind it. k = how strong (0..1)."""
     def f(c, rgb):
         d = np.hypot(c.u - c.w / 2, c.v - c.h / 2) / (c.w / 2)
-        rgb = ramp(np.full(c.u.shape, 0.35 + 0.65 * k), ["WOOD", "VARNISH", "SAFETY_YELLOW_FADED", "STRAW", "WALLPAPER_LIGHT"])
-        return mix(rgb, "NEAR_BLACK", (d > 0.72) * 1.0)
+        rgb = np.broadcast_to(kit.col("STRAW" if k > 0.62 else "SAFETY_YELLOW_FADED"), c.u.shape + (3,)).copy()      # browner tones read pink when lit: a weak one is smaller
+        return mix(rgb, "NEAR_BLACK", (d > 0.34 + 0.40 * k) * 1.0)
     return f
 
 
@@ -368,10 +368,22 @@ def locker(k, left, right, leaves=(0, 1), pic=False, tape=False, card=""):
 
 
 def lining(side, seed):
-    """The walls of a small room, like the control room's (depot_power_paint.wall), each room its own stains."""
+    """The walls of a small room, like the control room's (depot_power_paint.wall), each room its own stains. The partition behind is bare
+    pale plaster, which would glare through the holes: here they are painted too, as the grey render under the coats."""
     def f(c, rgb):
         c.P = c.P + np.array([37.0 * seed, 0.0, 53.0 * seed])
-        return power.wall(c, side)
+        rgb, keep = power.wall(c, side)
+        raw = ramp(0.45 + 0.7 * (c.n(0.14, 161, 3) - 0.5) + 0.3 * (c.fine - 0.5), ["TAR", "MORTAR_DARK", "CONCRETE_DARK", "MORTAR_GREY"])
+        return np.where((keep > 0.5)[..., None], rgb, raw)
+    return f
+
+
+def soot(names, seed, reach=0.72):
+    """A stain with a ragged rim and no holes in it."""
+    def f(c, rgb):
+        q = np.hypot((c.u / c.w - 0.5) * 2, (c.v / c.h - 0.5) * 2) + 0.95 * (c.n(0.35, seed, 3) - 0.5) + 0.22 * (c.n(0.06, seed + 1, 2) - 0.5)
+        rgb = ramp(0.45 + 0.9 * (c.n(0.13, seed + 2, 3) - 0.5) + 0.3 * (c.fine - 0.5), names)
+        return rgb, ((q < reach) & ((q < reach - 0.16) | (c.fine > 0.45))).astype(float)
     return f
 
 
