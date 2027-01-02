@@ -159,6 +159,7 @@ func _roofs(b: Dictionary, cfg: Dictionary) -> void:
 	for p: Vector3 in [Vector3(-96.25, 12.2, 109), Vector3(-64.75, 8.2, 108.75), Vector3(-64.75, 8.2, 131.25), Vector3(-83.85, 15.4, 127.15), Vector3(-87.95, 13, 125), Vector3(-84.05, 13, 123.5), Vector3(-84.2, 14, 125)]:
 		_check(at.call(p) > 0, "nothing solid at %s" % p)
 	var tris := 0
+	var corners := {}
 	var tops := {}   # roof piece -> its triangles that look up, on the map
 	for l: Dictionary in z.shapes:
 		_check(l["set"] == "roofs_sklad2", "a strange shape on the roofs: %s" % l["set"])
@@ -173,9 +174,18 @@ func _roofs(b: Dictionary, cfg: Dictionary) -> void:
 			if (c - a).cross(q - a).normalized().y > 0.9:
 				up.append(PackedVector2Array([Vector2(a.x, a.z), Vector2(q.x, q.z), Vector2(c.x, c.z)]))
 		tops[l["piece"]] = up
+		corners[l["piece"]] = pts
 	_check(tops.size() == 4, "%d roofs, want 4" % tops.size())
-	for q: Array in [["main", -96, -78, 109, 131], ["south", -78, -65, 109, 115], ["north", -78, -65, 125, 131], ["lid", -88, -84, 123, 127]]:
+	var inner := float(Depot6WorksRoofs.look("sklad2")["inner"])
+	# piece, the walls under it, the under side of its slab, how far its hem may stand out (the plain slabs: 0.3, the lid 0.2)
+	for q: Array in [["main", -96, -78, 109, 131, 12.0, 0.36], ["south", -78, -65, 109, 115, 8.0, 0.36], ["north", -78, -65, 125, 131, 8.0, 0.36], ["lid", -88, -84, 123, 127, 15.25, 0.26]]:
 		var open := 0
+		var low := 0
+		for v: Vector3 in corners.get(q[0], PackedVector3Array()):
+			var out := maxf(maxf(q[1] - v.x, v.x - q[2]), maxf(q[3] - v.z, v.z - q[4]))
+			low += int(out < -0.03 and v.y < float(q[5]) + inner)
+			_check(out < q[6] and v.y > float(q[5]) - 0.01 and v.y < float(q[5]) + 1.0, "%s: reaches to %s" % [q[0], v])
+		_check(low == 0, "%s: %d points come through the ceiling" % [q[0], low])
 		for i in 30:
 			for j in 30:
 				var p := Vector2(lerpf(q[1], q[2], (i + 0.47) / 30.0), lerpf(q[3], q[4], (j + 0.53) / 30.0))

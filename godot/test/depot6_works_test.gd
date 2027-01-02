@@ -430,6 +430,8 @@ func _roofs() -> void:
 		if b["id"] == "halaWoz":
 			_arched_roof(b, look)
 			continue
+		if b["id"] == "sklad2":   # three flat roofs and a shaft (#1272): depot6_magazyn_test.gd
+			continue
 		var r: Dictionary = b["roofs"][0]
 		var q: Array = r["rect"]
 		var wall: Array = b["rect"]
