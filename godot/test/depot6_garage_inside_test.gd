@@ -49,7 +49,7 @@ func _run() -> void:
 	var lights := b.find_children("*", "SpotLight3D", true, false).filter(func(l: Node3D) -> bool: return l.has_meta("garage_lamp"))
 	_check(lights.size() == 1, "%d lamps in the garage" % lights.size())
 	for l: SpotLight3D in lights:
-		_check(l.spot_range <= 2.0 and l.light_energy <= 1.5, "the lamp in the cab lights the room")
+		_check(l.spot_range <= 2.0 and l.light_energy <= 2.5, "the lamp in the cab lights the room")
 		_check(rects[1].has_point(Vector2(l.global_position.x, l.global_position.z)) and l.global_position.y < 2.2, "the lamp hangs outside the cab: %s" % l.global_position)
 	for f in _fails:
 		print("DEPOT6 GARAGE INSIDE FAIL: %s" % f)

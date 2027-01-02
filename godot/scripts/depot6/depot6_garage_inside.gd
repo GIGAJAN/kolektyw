@@ -49,4 +49,5 @@ static func _lamp(zone: Depot6Zone, l: Dictionary, fl: float) -> void:
 	Depot6HallParts.cyl(zone, at.x, at.z, at.y - r * 1.5, at.y + r * 1.3, r, "TORCH_BULB@glow", 6)
 	var light: Dictionary = (l["light"] as Dictionary).duplicate()
 	light.merge({"color": Pal.TORCH_BULB, "wall": Vector2(light["aim"][0], light["aim"][1]).normalized(), "tag": "garage_lamp"})
-	zone.lights.append({"pos": at + Vector3(0, 0.12, 0), "cfg": light})
+	# Under the cage, or the cage would shade it; its shadows keep the glow inside the cab.
+	zone.lights.append({"pos": at + Vector3(0, -0.11, 0), "cfg": light})

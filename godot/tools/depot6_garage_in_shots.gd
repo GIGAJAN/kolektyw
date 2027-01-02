@@ -87,7 +87,11 @@ func _aim(v: Array) -> void:
 func _perf(settle: int, frames: int) -> void:
 	for id: String in PERF:
 		_aim(VIEWS[id])
+		RenderingServer.render_loop_enabled = false
 		for i in settle:
+			await process_frame
+		RenderingServer.render_loop_enabled = true
+		for i in 2:
 			await process_frame
 		var t0 := Time.get_ticks_usec()
 		for i in frames:

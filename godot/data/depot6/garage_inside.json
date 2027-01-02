@@ -28,6 +28,6 @@
     "_comment": "An inspection lamp hung in the cab, the only thing here that still burns: a glow on the seat and the dash, not a light for the room. bulb = [x, y, z] of its middle (it hangs on the leaning cab: LAMP in depot_garage_in_shapes.py). light = a real SpotLight3D looking down (tilt = degrees from straight down toward aim [x, z]).",
     "bulb": [20.177, 1.703, 100.779],
     "r": 0.026,
-    "light": {"energy": 0.9, "range": 1.7, "angle": 88.0, "attenuation": 1.0, "angleAttenuation": 0.5, "aim": [1.0, -0.4], "tilt": 15.0, "shadow": false, "fadeBegin": 25.0, "fadeLength": 8.0}
+    "light": {"energy": 1.8, "range": 1.8, "angle": 88.0, "attenuation": 1.0, "angleAttenuation": 0.5, "aim": [1.0, -0.4], "tilt": 15.0, "shadow": true, "fadeBegin": 25.0, "fadeLength": 8.0}
   }
 }

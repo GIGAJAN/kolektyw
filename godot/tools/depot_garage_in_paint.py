@@ -87,7 +87,7 @@ def steel(c, x, y, z, lost=0.16, **_):
 
 def trim(c, x, y, z, **_):
     """The inside of the cab: the same paint, darker with smoke and hands."""
-    rgb = coat(c, ["OIL_GREEN_DARK", "GLASS_DIRTY", "ETERNIT_DARK", "PAINT_GREEN_FADED"], 0.06, drip=0)
+    rgb = coat(c, ["OIL_GREEN_DARK", "FELT_GREY", "ETERNIT_DARK", "PAINT_GREEN_FADED"], 0.06, drip=0)
     rgb = mix(rgb, "SOOT", ss(0.45, 0.75, c.n(0.25, 714, 3)) * 0.5)
     return mix(rgb, "TAR", (np.abs(y - 1.16) < 0.006) * 0.6)
 
@@ -100,7 +100,7 @@ def seat(c, x, y, z, **_):
 
 
 def dash(c, x, y, z, **_):
-    rgb = coat(c, ["OIL_GREEN_DARK", "GLASS_DIRTY", "ETERNIT_DARK"], 0.05, drip=0)
+    rgb = coat(c, ["OIL_GREEN_DARK", "FELT_GREY", "ETERNIT_DARK"], 0.05, drip=0)
     for px, r in ((0.38, 0.062), (0.22, 0.035), (0.54, 0.035)):
         d = np.hypot(x - px, y - 1.27)
         rgb = mix(rgb, "WALLPAPER_DARK", (d < r) * 0.85)
@@ -117,9 +117,9 @@ def shards(seed, keep=0.035):
     def f(c, rgb):
         e = np.minimum(np.minimum(c.u, c.w - c.u), np.minimum(c.v, (c.h - c.v) * 0.55))
         n = 0.60 * c.n((0.035, 0.16, 0.035), seed, 1) + 0.40 * c.n(0.11, seed + 1, 2)
-        rgb = ramp(0.5 + 0.8 * (c.n(0.05, seed + 2) - 0.5) + 0.3 * (c.fine - 0.5), ["COAL", "GLASS_DIRTY", "ETERNIT_DARK"])
+        rgb = ramp(0.5 + 0.8 * (c.n(0.05, seed + 2) - 0.5) + 0.3 * (c.fine - 0.5), ["COAL", "FELT_GREY", "ETERNIT_DARK"])
         rgb = mix(rgb, "COAL", (e < 0.008) * 0.9)
-        return rgb, ((e < 0.010) | (e < keep * ss(0.42, 0.52, n) + 0.75 * np.maximum(n - 0.60, 0))).astype(float)
+        return rgb, ((e < 0.010) | (e < keep * ss(0.42, 0.52, n) + 0.60 * np.maximum(n - 0.66, 0))).astype(float)
     return f
 
 
@@ -140,7 +140,7 @@ def wheel(c, x, y, z, mid, rim=0.255, **_):
     crack = (np.abs(c.n(0.06, 722, 2) - 0.5) < 0.02) & (r > 0.28) & ~tread
     rgb = mix(rgb, "MORTAR_DARK", crack * 0.8)
     if c.face.startswith("cap"):
-        m = coat(c, ["OIL_GREEN_DARK", "GLASS_DIRTY", "ETERNIT_DARK", "PAINT_GREEN_FADED"], 0.17, drip=0)
+        m = coat(c, ["OIL_GREEN_DARK", "FELT_GREY", "ETERNIT_DARK", "PAINT_GREEN_FADED"], 0.17, drip=0)
         m = mix(m, "COAL", ((np.abs(r - 0.175) < 0.030) & (np.abs((a / np.pi * 3) % 1 - 0.5) < 0.22)) * 0.95)
         m = mix(m, "TAR", (np.abs(r - 0.225) < 0.010) * 0.85)
         nut = np.hypot(r - 0.105, 0.105 * (((a / np.pi * 3 + 0.5) % 1) - 0.5) * np.pi / 3)
@@ -194,6 +194,7 @@ def bricks(c, a, y):
     own = kit._hash(col, row, np.zeros_like(col), 77)
     fu, fv = (u - col) * bw, (y / bh - row) * bh
     rgb = ramp(0.20 + 0.55 * own + 0.35 * (c.n(0.06, 741, 2) - 0.5) + 0.15 * (c.fine - 0.5), ["BRICK_SOOT", "BRICK_DARK", "BRICK_DARK", "OXIDE_RED", "BRICK_RED"])
+    rgb = mix(rgb, "CINDER", 0.16 + 0.45 * ss(0.45, 0.75, c.n(0.35, 744, 3)))                                # soot and dust on the brick
     joint = (fu < 0.020) | (fv < 0.019)
     rgb = np.where(joint[..., None], ramp(0.5 + c.n(0.10, 742) - 0.5, ["TAR", "MORTAR_DARK", "MORTAR_GREY"]), rgb)
     return mix(rgb, "SILICATE", ss(0.60, 0.72, c.n(0.16, 743, 3)) * 0.55)                                    # render still stuck on

@@ -126,7 +126,7 @@ def inside(S):
     box((0, 0.89, 3.42), (1.50, 0.18, 0.44), "dark", skip="-y-z-x+x", dens=0.8)
     # --- steering wheel, its column, the gear stick
     c, B = A(0.38, 1.44, 3.92), turn(-52)
-    S.tube([c + B @ A(0.20 * np.cos(t), 0.20 * np.sin(t), 0) for t in np.linspace(0, 2 * np.pi, 13)[:-1]], 0.013, 4, "lorry", tag="steel", lost=-0.1, closed=True, solid=False, **OWN)
+    S.tube([c + B @ A(0.20 * np.cos(t), 0.20 * np.sin(t), 0) for t in np.linspace(0, 2 * np.pi, 12)[:-1]], 0.014, 3, "lorry", tag="steel", lost=-0.1, closed=True, solid=False, **OWN)
     for t in (90, 210, 330):
         t = np.radians(t)
         S.tube([c + B @ A(0, 0, 0.02), c + B @ A(0.195 * np.cos(t), 0.195 * np.sin(t), 0)], 0.008, 3, "lorry", tag="steel", caps=False, solid=False, **OWN)
@@ -211,12 +211,13 @@ def bed(S):
     for i, y in enumerate((1.085, 1.26, 1.435)):
         for s in (-1, 1):
             if s > 0 and i == 2:                                   # the top board of the driver's side has broken off, a stump is left
-                wood((1.10, y - 0.01, 2.50), (0.035, 0.160, 0.90), paint=old, peel=0.62, rot=(1.2, 0, 0))
+                wood((1.10, y - 0.01, 2.50), (0.035, 0.160, 0.90), paint=old, peel=0.45, rot=(1.2, 0, 0))
                 continue
-            wood((s * 1.10, y, 1.49), (0.035, 0.166, 2.94), paint=old, peel=0.50 + 0.07 * i, rot=(r.normal(0, 0.25), 0, r.normal(0, 1.0)))
-        wood((0, y, 0.03), (2.16, 0.166, 0.035), paint=old, peel=0.66, rot=(0, 0, r.normal(0, 0.5)))
+            wood((s * 1.10, y, 1.49), (0.035, 0.166, 2.94), paint=None if (s, i) == (1, 1) else old, peel=0.36 - 0.08 * i,      # one board was replaced and never painted
+                  rot=(r.normal(0, 0.25), 0, r.normal(0, 1.0)))
+        wood((0, y, 0.03), (2.16, 0.166, 0.035), paint=old, peel=0.42, rot=(0, 0, r.normal(0, 0.5)))
     for i, y in enumerate((1.085, 1.26, 1.435, 1.61)):
-        wood((0, y, 2.97), (2.16, 0.168, 0.035), paint=old, peel=0.5, rot=(0, 0, r.normal(0, 0.3)))
+        wood((0, y, 2.97), (2.16, 0.168, 0.035), paint=old, peel=0.30, rot=(0, 0, r.normal(0, 0.3)))
     for s in (-1, 1):                                              # steel straps and hooks
         for z in (0.30, 1.49, 2.62):
             S.box((s * 1.124, 1.20, z), (0.012, 0.62, 0.055), "lorry", tag="steel", lost=0.25, skip="-x" if s > 0 else "+x", dens=1.1, solid=False, **OWN)
@@ -227,16 +228,19 @@ def bed(S):
 
 # ================================================================ wheels
 
-def wheel(S, c, w, out, wide=0.20, n=12, flat=0.0, dens=1.3, back=True):
+def wheel(S, c, w, out, wide=0.20, n=12, flat=0.0, dens=1.3, back=False):
     """A tyre on its rim; w = its axis, outwards. flat: how much of it has gone down (c is then that much lower, and its foot bulges)."""
     c, w = A(*c), kit.unit(A(*w))
     o = dict(tag="wheel", mid=dict(c=tuple(c), w=tuple(w)), **OWN)
     first = len(S.charts)
     h = wide / 2
     S.tube([c + w * d for d in (h, h * 0.96, h * 0.72, -h * 0.72, -h)], [0.262, 0.385, R, R, 0.30], n, "lorry", caps=False, dens=dens, **o)
-    S.tube([c + w * d for d in (-h * 0.5, h - 0.014)], [0.268, 0.268], n, "lorry", dens=dens, solid=False, **o)
+    rim = len(S.charts)
+    if out or back:
+        S.tube([c + w * d for d in (-h * 0.5, h - 0.014)], [0.268, 0.268], n, "lorry", dens=dens, solid=False, **o)
+        S.charts[rim:] = [ch for ch in S.charts[rim:] if ch.face == "cap1" or (back and ch.face == "cap0")]       # the discs only
     if out:
-        S.tube([c + w * d for d in (h - 0.02, h + 0.035, h + 0.045)], [0.085, 0.075, 0.045], 8, "lorry", tag="steel", lost=0.2, dens=dens, solid=False, **OWN)
+        S.tube([c + w * d for d in (h - 0.02, h + 0.045)], [0.085, 0.055], 6, "lorry", tag="steel", lost=0.2, dens=dens, solid=False, **OWN)
     if flat:
         for ch in S.charts[first:first + 1]:
             p = ch.pts
@@ -250,18 +254,18 @@ def wheels(S):
     S.tube([(-0.72, R, FRONT), (0.72, R - 0.03, FRONT)], 0.045, 5, "lorry", tag="steel", solid=False, **OWN)
     S.tube([(-0.72, R, REAR), (0.60, R - 0.01, REAR)], 0.065, 6, "lorry", tag="steel", solid=False, **OWN)
     S.lathe((0, R - 0.02, REAR - 0.17), [(0.08, 0), (0.19, 0.10), (0.19, 0.22), (0.08, 0.34)], 8, "lorry", axis=(0, 0, 1), tag="steel", **OWN)
-    wheel(S, (0.83, R - down, FRONT), (1, 0, 0), True, flat=down)
+    wheel(S, (0.83, R - down, FRONT), (1, 0, 0), True, flat=down, back=True)
     wheel(S, (-0.83, R, FRONT), (-1, 0, 0), True)
     wheel(S, (-0.94, R, REAR), (-1, 0, 0), True)
-    wheel(S, (-0.70, R, REAR), (-1, 0, 0), False, n=10, dens=0.8)
+    wheel(S, (-0.70, R, REAR), (-1, 0, 0), False, n=8, dens=0.8)
     # --- both rear wheels of the driver's side are off: a bare drum over a crib of sleepers
     y = R - 0.01
     S.tube([(x, y, REAR) for x in (0.56, 0.74, 0.755)], [0.205, 0.205, 0.19], 12, "lorry", tag="steel", lost=0.26, dens=1.5, **OWN)
-    S.tube([(0.75, y, REAR), (0.85, y, REAR), (0.86, y, REAR)], [0.075, 0.07, 0.05], 8, "lorry", tag="steel", lost=0.1, dens=1.5, solid=False, **OWN)
+    S.tube([(0.75, y, REAR), (0.85, y, REAR), (0.86, y, REAR)], [0.075, 0.07, 0.05], 6, "lorry", tag="steel", lost=0.1, dens=1.5, solid=False, **OWN)
     for i in range(5):
         t = 2 * np.pi * i / 5 + 0.3
         q = A(0.75, y + 0.125 * np.sin(t), REAR + 0.125 * np.cos(t))
-        S.tube([q, q + A(0.035, 0, 0)], 0.012, 4, "lorry", tag="steel", lost=0.1, dens=1.2, solid=False, **OWN)
+        S.tube([q, q + A(0.035, 0, 0)], 0.012, 3, "lorry", tag="steel", lost=0.1, dens=1.2, solid=False, **OWN)
     log = lambda c, s, a: S.box(c, s, "wood", tone="dark", rot=(0, a, 0), j=0.008, dens=1.0, skip="")
     log((0.66, 0.056, REAR - 0.20), (0.56, 0.112, 0.15), 3)
     log((0.66, 0.056, REAR + 0.20), (0.58, 0.112, 0.16), -4)
@@ -269,7 +273,7 @@ def wheels(S):
     log((0.50, 0.300, REAR), (0.16, 0.150, 0.34), -3)
     # --- one of them lies beside it, half on a board
     S.box((1.26, 0.03, REAR - 0.30), (0.50, 0.055, 0.14), "wood", tone="grey", rot=(0, 24, 0), j=0.004, dens=1.0)
-    wheel(S, (1.42, 0.135, REAR + 0.02), (0.05, 0.985, 0.13), False, wide=0.19, n=12)
+    wheel(S, (1.42, 0.135, REAR + 0.02), (0.05, 0.985, 0.13), False, wide=0.19, n=12, back=True)
 
 
 def lorry(S):
