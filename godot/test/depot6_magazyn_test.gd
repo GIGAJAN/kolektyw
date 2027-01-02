@@ -2,7 +2,7 @@
 # shells.json "skins"): behind the wings the whole wall is still drawn and no point of the shape pokes into them, everywhere else only the inner
 # strip; the walls round the corner make room for the shape over the wings' roofs only. All ten outer walls have a shape each, every corner is filled
 # behind them, and the belt goes round every outer corner. The ramp, gate, hoist, canopy and leaves of the yard keep inside their colliders and
-# clear of the glass. No scene, just the data. Prints DEPOT6 MAGAZYN OK.
+# clear of the glass. The roofs: paper over every spot of them but the shaft, the colliders still the plain blocks. No scene, just the data. Prints DEPOT6 MAGAZYN OK.
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -51,6 +51,7 @@ func _initialize() -> void:
 	_check(pts.size() > 1000 and inside == 0, "%d of %d points of the shape are inside a wing" % [inside, pts.size()])
 	_all_walls(b, cfg, depth)
 	_yard(b, cfg, east)
+	_roofs(b, cfg)
 	print("sklad2: %d spots of the wall, %d points of the shape" % [n, pts.size()])
 	for f in _fails.slice(0, 12):
 		print("DEPOT6 MAGAZYN FAIL: %s" % f)
@@ -143,6 +144,50 @@ func _yard(b: Dictionary, cfg: Dictionary, wall: Dictionary) -> void:
 				break
 	_check(pieces.size() == 12, "%d shapes in the yard, want 12: %s" % [pieces.size(), pieces.keys()])
 	print("sklad2: %d triangles in the yard" % tris)
+
+func _roofs(b: Dictionary, cfg: Dictionary) -> void:
+	var d := Depot6Works.data()
+	var t := float(d["roofT"])
+	var z := Depot6Zone.new("roofs", cfg, 60.0)
+	var info := {"gaps": [], "locked": [], "windows": 0, "gates": [], "stairs": []}
+	for r: Dictionary in b["roofs"]:
+		Depot6MagazynRoofs.build(z, b, r, d, cfg, info)
+	_check(info["windows"] == 1, "%d windows in the shaft, want 1" % info["windows"])
+	var solid: Array = z.boxes.map(func(q: Array) -> AABB: return AABB(q[0] - q[1] / 2.0, q[1]))
+	var at := func(p: Vector3) -> int: return solid.filter(func(q: AABB) -> bool: return q.has_point(p)).size()
+	_check(at.call(Vector3(-86, 12.1, 125)) == 0, "the shaft's hole in the roof is shut")
+	for p: Vector3 in [Vector3(-96.25, 12.2, 109), Vector3(-64.75, 8.2, 108.75), Vector3(-64.75, 8.2, 131.25), Vector3(-83.85, 15.4, 127.15), Vector3(-87.95, 13, 125), Vector3(-84.05, 13, 123.5), Vector3(-84.2, 14, 125)]:
+		_check(at.call(p) > 0, "nothing solid at %s" % p)
+	var tris := 0
+	var tops := {}   # roof piece -> its triangles that look up, on the map
+	for l: Dictionary in z.shapes:
+		_check(l["set"] == "roofs_sklad2", "a strange shape on the roofs: %s" % l["set"])
+		var pts: PackedVector3Array = Transform3D(Basis(Vector3.UP, l["yaw"]), l["pos"]) * (l["layer"]["pos"] as PackedVector3Array)
+		var idx: PackedInt32Array = l["layer"]["idx"]
+		tris += idx.size() / 3
+		var up := []
+		for i in range(0, idx.size(), 3):
+			var a := pts[idx[i]]
+			var q := pts[idx[i + 1]]
+			var c := pts[idx[i + 2]]
+			if (c - a).cross(q - a).normalized().y > 0.9:
+				up.append(PackedVector2Array([Vector2(a.x, a.z), Vector2(q.x, q.z), Vector2(c.x, c.z)]))
+		tops[l["piece"]] = up
+	_check(tops.size() == 4, "%d roofs, want 4" % tops.size())
+	for q: Array in [["main", -96, -78, 109, 131], ["south", -78, -65, 109, 115], ["north", -78, -65, 125, 131], ["lid", -88, -84, 123, 127]]:
+		var open := 0
+		for i in 30:
+			for j in 30:
+				var p := Vector2(lerpf(q[1], q[2], (i + 0.47) / 30.0), lerpf(q[3], q[4], (j + 0.53) / 30.0))
+				if q[0] == "main" and Rect2(-88, 123, 4, 4).has_point(p):
+					continue
+				open += int(not (tops.get(q[0], []) as Array).any(func(k: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(p, k)))
+		_check(open == 0, "%s: %d spots of the roof without paper" % [q[0], open])
+	for s: String in ["E", "W", "S", "N"]:   # the shaft's four walls stand as skins
+		for l: Dictionary in Depot6Shapes._load("roofs_sklad2").get("shaft_" + s.to_lower(), [{"idx": PackedInt32Array()}]):
+			_check((l["idx"] as PackedInt32Array).size() > 100, "the shaft's %s wall is empty" % s)
+			tris += (l["idx"] as PackedInt32Array).size() / 3
+	print("sklad2: %d triangles in the roofs and the shaft" % tris)
 
 func _points(set_name := "works_sklad2_e") -> PackedVector3Array:
 	var out := PackedVector3Array()

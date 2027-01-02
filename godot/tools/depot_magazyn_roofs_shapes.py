@@ -125,13 +125,15 @@ class Tops(Shaft):
         xs, zs = line(a, b, h[:2] if h else []), line(c, d, h[2:] if h else [])
         P = lambda x, z: (A(x - self.c[0], self.lie(x - self.c[0], z - self.c[2]), z - self.c[2]), UP, (x - self.c[0], BASE + z - c))
 
+        tris = []                                                  # made now: mesh() is called after the last roof, when self.c is another's
+        for p, r in zip(xs, xs[1:]):
+            for e, f in zip(zs, zs[1:]):
+                if not (h and h[0] < (p + r) / 2 < h[1] and h[2] < (e + f) / 2 < h[3]):
+                    tris += [[P(p, e), P(r, e), P(r, f)], [P(p, e), P(r, f), P(p, f)]]
+
         def mesh(emit):
-            for p, r in zip(xs, xs[1:]):
-                for e, f in zip(zs, zs[1:]):
-                    if h and h[0] < (p + r) / 2 < h[1] and h[2] < (e + f) / 2 < h[3]:
-                        continue
-                    emit([P(p, e), P(r, e), P(r, f)])
-                    emit([P(p, e), P(r, f), P(p, f)])
+            for t in tris:
+                emit(t)
         mid = lambda x, z: (x - a, z - c)
         self.face(self.F, (a - self.c[0], b - self.c[0], BASE, BASE + d - c), "mag_tar", mesh, dens=40, patches=[(*mid(*k[:2]), *k[2:]) for k in q["patches"]],
                   puddles=[(*mid(*k[:2]), k[2]) for k in q["puddles"]], vents=[mid(*k[:2]) for k in q.get("vents", [])], rim=[h[0] - a, h[1] - a, h[2] - c, h[3] - c] if h else None,
