@@ -37,6 +37,7 @@ func _run() -> void:
 	if Depot6PowerRooms.rooms().any(func(q: Dictionary) -> bool: return q["id"] == CONTROL):
 		_clock()
 	_live()
+	_loot()
 	var built := 0
 	for id: String in zones:
 		var z: Depot6Zone = zones[id]
@@ -270,6 +271,34 @@ func _painted(pos: PackedVector3Array, m: Dictionary, panes: Array[AABB]) -> flo
 					d = minf(d, _gap(pos[idx[t]] * (1.0 - u - v) + pos[idx[t + 1]] * u + pos[idx[t + 2]] * v, panes))
 	_check(seen > 1000, "the walls have lost their paint")
 	return d
+
+# Every loot spot of the three power buildings is out of the closed rooms; a floor spot is also 0.3 m clear of every furnished solid.
+func _loot() -> void:
+	var spots: Array = (GameData.load_data("depot6/loot")["depot"] as Array) + (GameData.load_data("depot6/loot_roll")["spots"] as Array)
+	var seen := 0
+	for e: Dictionary in spots:
+		if not e.has("pos"):
+			continue
+		var p := Vector3(e["pos"][0], e["pos"][1], e["pos"][2])
+		for b: Dictionary in Depot6Works.data()["BUILDINGS"]:
+			if not String(b["id"]) in ["kotlarnia", "elektrownia", "nastElek"] or p.x < float(b["rect"][0]) or p.x > float(b["rect"][1]) or p.z < float(b["rect"][2]) or p.z > float(b["rect"][3]):
+				continue
+			seen += 1
+			for r: Dictionary in b["rooms"]:
+				var inside := p.x > float(r["rect"][0]) and p.x < float(r["rect"][1]) and p.z > float(r["rect"][2]) and p.z < float(r["rect"][3]) and p.y > float(r["y"][0]) - 0.2 and p.y < float(r["y"][1])
+				_check(not (inside and r.get("closed", false)), "loot %s lies in the closed room %s" % [e["id"], r["id"]])
+		if e.has("spot"):  # on a wall, out of reach of what stands on the floor
+			continue
+		for room: Dictionary in Depot6PowerRooms.rooms():
+			for it: Dictionary in room["items"]:
+				for q: Array in it.get("solids", []):
+					var box := Depot6PowerRooms.box_of(q)
+					if box.end.y < p.y + 0.02 or box.position.y > p.y + 1.0:
+						continue
+					var d := Vector2(p.x, p.z).distance_to(Vector2(p.x, p.z).clamp(Vector2(box.position.x, box.position.z), Vector2(box.end.x, box.end.z)))
+					_check(d >= 0.299, "loot %s is %.2f m from %s in %s" % [e["id"], d, it["piece"], room["id"]])
+	print("%d loot spots in the power buildings" % seen)
+	_check(seen >= 30, "only %d loot spots found in the power buildings" % seen)
 
 # The moving pieces follow the game clock, and the two sounds are there to be played (nothing plays in --headless).
 func _live() -> void:
