@@ -22,7 +22,6 @@ const FREE_LIFT := 0.02      # m: how far unstick() raises the body off the floo
 const SUNK := 0.003          # m: feet deeper than this in the floor are put back on it (less is ordinary contact)
 const FIT_MARGIN := 0.03    # m: _fits() asks with a body this much slimmer, so a wall the player already touches does not count
 const MIN_TREAD := 0.15      # m: a tread with the next riser closer than this is no stair, only a ledge under a low wall
-const MAX_SLANT := 52.0       # degrees between the wanted way and straight at a step: up to here _next_step() helps
 const LIFT_FROM := 0.008     # less lift than this is plain ground: ordinary physics
 const DEFAULT_SLOPE := 0.65  # of the line over a single edge (kerb, first and last step)
 const MIN_SLOPE := 0.45
@@ -38,7 +37,6 @@ var _radius: float
 var _climb_speed: float      # fastest the feet go up or down on steps, m/s (it also caps the pace on steep stairs)
 var _slope := DEFAULT_SLOPE
 var _dir := Vector3.FORWARD  # the last walking direction: the probe line while standing
-var _wish := Vector3.ZERO    # where the keys point this tick; the speed itself turns from tick to tick while sliding along a wall
 var _near: PhysicsShapeQueryParameters3D  # "is anything standing around the feet?", asked before the rays
 var _torso: PhysicsShapeQueryParameters3D  # the body above the height of one more step, for _fits()
 var _toes: PhysicsShapeQueryParameters3D  # room for the foot below that height, for _fits()
@@ -72,9 +70,8 @@ func stop() -> void:
 	_slope = DEFAULT_SLOPE
 
 # Instead of move_and_slide while standing: if step edges hold the feet, move the body over them and return true.
-# False = plain ground, nothing was done. `wish` = where the keys point, see _next_step().
-func walk(body: CharacterBody3D, delta: float, wish := Vector3.ZERO) -> bool:
-	_wish = wish.normalized()
+# False = plain ground, nothing was done.
+func walk(body: CharacterBody3D, delta: float) -> bool:
 	var flat := Vector3(body.velocity.x, 0.0, body.velocity.z)
 	if flat.length() > 0.05:
 		_dir = flat.normalized()
@@ -121,7 +118,6 @@ func _feet_height(space: PhysicsDirectSpaceState3D, body: CharacterBody3D, at: V
 		return NAN
 	var feet := ground
 	var hold := ground  # by ledges too narrow to stand on: they keep the feet from sinking past them, but never lift them (#1302)
-	var most := ground + _step_height  # the feet go no higher than one step above what is under the middle of the body, except:
 	var slope := 0.0
 	var lines: Array = []
 	for d: Vector3 in [_dir, -_dir]:  # along the walking line: find the edges and how steep the flight is
@@ -140,44 +136,21 @@ func _feet_height(space: PhysicsDirectSpaceState3D, body: CharacterBody3D, at: V
 				hold = maxf(hold, _held(e, touch))
 			else:
 				feet = maxf(feet, _held(e, touch))
-				if edges == lines[0]:
-					most = maxf(most, _next_step(space, skip, at, _dir, e, ground, _held(e, touch)))
 	for a: float in SIDE_ANGLES:
 		# Walking into a step at a slant: its slant rays draw the line too. Walking past something: only the round bottom.
 		var toward: bool = (absf(a) < 90.0 and not (lines[0] as Array).is_empty()) or (absf(a) > 90.0 and not (lines[1] as Array).is_empty())
-		var d := _dir.rotated(Vector3.UP, deg_to_rad(a))
-		for e in _edges(space, skip, at, d, ground, REACH if toward else _radius):
+		for e in _edges(space, skip, at, _dir.rotated(Vector3.UP, deg_to_rad(a)), ground, REACH if toward else _radius):
 			var h := _held(e, touch) if toward else e.y - _round(e.x) + CLEARANCE
 			if e.z > 0.0:
 				hold = maxf(hold, h)
 			else:
 				feet = maxf(feet, h)
-				if absf(a) < 90.0:
-					most = maxf(most, _next_step(space, skip, at, d, e, ground, h))
-	feet = minf(maxf(feet, minf(hold, body.global_position.y)), most)
+	feet = minf(maxf(feet, minf(hold, body.global_position.y)), ground + _step_height)
 	return feet if feet - ground > LIFT_FROM else NAN
 
 # The height an edge (distance, height, narrow) holds the feet at: round bottom up to `touch`, the straight line further out.
 func _held(e: Vector3, touch: float) -> float:
 	return e.y - _round(minf(e.x, touch)) - _slope * maxf(0.0, e.x - touch) + CLEARANCE
-
-# On steep stairs (the old signal box: 32 cm up, 31 cm deep) the body leans on the second step before its middle is over the first one.
-# Then one step above the ground is too low to pass and the player stood still (#1310): the feet may go as high as that second step
-# holds them. Only for the player and steps ahead (straight on or at 45 degrees): nothing behind or beside has to be passed. _edges() has already
-# found it to be a step of its own, no more than a step above the one before, with room to stand.
-# At a sharper slant than MAX_SLANT it stays as it was: squeezed along a side wall the rays see the step only now and then, and the feet
-# would tremble halfway up. Without a wish (keys let go, or a guard, who walks on his own mesh: he got caught on other steps) likewise.
-func _next_step(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3, d: Vector3, e: Vector3, ground: float, held: float) -> float:
-	if _wish == Vector3.ZERO or e.y - ground <= _step_height + 0.02:
-		return -INF
-	var from := Vector3(at.x, e.y - EDGE_JUMP * 0.5, at.z)  # the face of the step, just under its edge
-	var face := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + d * (e.x + PROBE), WORLD_MASK, skip))
-	if face.is_empty():
-		return -INF
-	var into := -(face["normal"] as Vector3)
-	if e.x * d.dot(into) > _radius + 0.02:  # straight across to the step, not along the ray: the body does not touch it yet
-		return -INF
-	return held if into.dot(_wish) > cos(deg_to_rad(MAX_SLANT)) else -INF
 
 # How far below an edge `d` metres away the capsule's round bottom rests on it.
 func _round(d: float) -> float:
