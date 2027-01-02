@@ -7,6 +7,10 @@ extends RefCounted
 const CHORD := "prop:beam"
 const BAR := "prop:steel"
 const PLATE := "prop:metal_rust"
+# The torch hardly reaches 7-9 m and the night light not at all, so the faces seen from below are drawn unshaded and very dim:
+# without them the roof is a black patch (#1277 audit). Nothing is lit by them, and no guard counts them.
+const FAINT := "CINDER@glow"
+const FAINTER := "MORTAR_DARK@glow"
 
 var _zone: Depot6Zone
 var _lo := Vector3.INF
@@ -20,6 +24,16 @@ static func build(zone: Depot6Zone, t: Dictionary) -> Array[AABB]:
 		one._zone = zone
 		one._truss(t, i)
 		out.append(AABB(one._lo, one._hi - one._lo))
+	var p: Dictionary = t["purlins"]
+	var roof := Depot6BogieTrusses.new()
+	roof._zone = zone
+	for x: float in p["x"]:
+		var y := roof_y(x) - 0.04
+		var z0 := float(p["z"][0])
+		var z1 := float(p["z"][1])
+		roof._quad(Vector3(x - 0.05, y, z0), Vector3(x + 0.05, y, z0), Vector3(x + 0.05, y, z1), Vector3(x - 0.05, y, z1), Vector3.DOWN, FAINTER)
+		for e: float in [-0.05, 0.05]:
+			roof._quad(Vector3(x + e, y, z0), Vector3(x + e, y + 0.035, z0), Vector3(x + e, y + 0.035, z1), Vector3(x + e, y, z1), Vector3(signf(e), 0, 0), FAINTER)
 	return out
 
 # The under side of the roof at x: the same flat pieces as Depot6WorksRoofs draws, or the top chord would poke through between two corners.
@@ -84,12 +98,14 @@ func _truss(t: Dictionary, which: int) -> void:
 
 # A bar from a to b in the plane of the truss, from c0 to c1 beside that line (+ = to its left), z0..z1 thick. Its ends are inside the joints.
 func _bar(a: Vector2, b: Vector2, c0: float, c1: float, z0: float, z1: float, colour: String) -> void:
+	var face := FAINTER if colour == BAR else colour
+	var under := FAINT if colour == CHORD else colour
 	var side := Vector2(-(b - a).y, (b - a).x).normalized()
 	var p := [a + side * c0, b + side * c0, b + side * c1, a + side * c1]
-	_quad(_at(p[0], z0), _at(p[1], z0), _at(p[2], z0), _at(p[3], z0), Vector3.FORWARD, colour)
-	_quad(_at(p[0], z1), _at(p[1], z1), _at(p[2], z1), _at(p[3], z1), Vector3.BACK, colour)
-	_quad(_at(p[0], z0), _at(p[1], z0), _at(p[1], z1), _at(p[0], z1), Vector3(-side.x, -side.y, 0), colour)
-	_quad(_at(p[3], z0), _at(p[2], z0), _at(p[2], z1), _at(p[3], z1), Vector3(side.x, side.y, 0), colour)
+	_quad(_at(p[0], z0), _at(p[1], z0), _at(p[2], z0), _at(p[3], z0), Vector3.FORWARD, face)
+	_quad(_at(p[0], z1), _at(p[1], z1), _at(p[2], z1), _at(p[3], z1), Vector3.BACK, face)
+	_quad(_at(p[0], z0), _at(p[1], z0), _at(p[1], z1), _at(p[0], z1), Vector3(-side.x, -side.y, 0), under if side.y > 0.0 else colour)
+	_quad(_at(p[3], z0), _at(p[2], z0), _at(p[2], z1), _at(p[3], z1), Vector3(side.x, side.y, 0), under if side.y < 0.0 else colour)
 
 # A joint plate on both sides of the truss; its rim is a few millimetres, nobody sees it from the floor.
 func _plate(p: PackedVector2Array, z: float) -> void:

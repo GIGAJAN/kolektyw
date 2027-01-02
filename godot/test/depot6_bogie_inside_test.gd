@@ -60,6 +60,8 @@ func _run() -> void:
 	for i in 30:
 		await process_frame
 	_check(lamp != null and lamp.light != null and lamp.light.has_meta("bogie_lamp") and lamp.ticks > 0, "the lamp over the lathe does not flicker or tick: %s" % [lamp])
+	var deck := AABB(Vector3(-2.3, 5.6, 44.4), Vector3(9.1, 1.9, 1.2))  # the crane walkway and a standing player on it
+	_check(trusses.all(func(t: AABB) -> bool: return not t.intersects(deck)), "a roof truss hangs over the crane walkway: %s" % [trusses])
 	_ways(b, loot.filter(HALL.has_point), ladders)
 	var stood := _shapes(b).filter(func(p: Dictionary) -> bool: return String(p["piece"]).begins_with("wheel") and HALL.has_point(Vector2(p["pos"].x, p["pos"].z)))
 	var wanted: Array = (d["props"] as Array).filter(func(p: Dictionary) -> bool: return String(p["k"]).contains("wheel"))

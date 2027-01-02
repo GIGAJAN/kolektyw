@@ -53,9 +53,9 @@ ROADS@735 L21 · TREES@1032 L17 · VEHICLES@1102 L6
 _comment@1 "The station bar…" · at@2 L3 · ry@3 180 · shellDraw@4 90 · interiorDraw@5 30 · margin@6 3 · fadeBegin@7 45 · fadeLength@8 10
 _canopyLamp@9 "overrules the l…" · canopyLamp@10 D3 · _canopyGlow@11 "the lamp's ligh…" · canopyGlow@12 D4
 
-## bogie_inside.json (89 lines)
+## bogie_inside.json (90 lines)
 _comment@1 "What stands ins…" · props@2 L29 · bogies@39 L2 · frame@43 D4 · wedges@44 L10 · shapes@45 L2 · lockers@49 D7 · hooks@50 L2 · solids@54 L1
-rails@57 L1 · stains@60 L8 · swarf@70 L2 · trusses@74 D13 · lamp@80 D6
+rails@57 L1 · stains@60 L8 · swarf@70 L2 · trusses@74 D14 · lamp@81 D6
 
 ## box_wagon.json (11 lines)
 _comment@2 "The covered goo…" · bogieAt@3 4.3 · bufferFace@4 7 · hatch@5 L3 · variants@6 L3
