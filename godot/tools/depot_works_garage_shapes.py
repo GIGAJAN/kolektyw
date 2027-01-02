@@ -81,6 +81,12 @@ class Garage(works.Works):
         return [(u, y0)] + [(u + s * max(0.03, deep * belly((y - y0) / (y1 - y0)) * r.uniform(0.55, 1.1)), y) for y in ys] + [(u, y1)]
 
     # -- the wall
+    def glaze(self, q, i):
+        w = works.Works.glaze(self, q, i)
+        if self.look.get("no_holes"):                              # afterwards, so that the dice for the rest of the wall fall as before
+            w.panes = w.panes.replace("g", "c")
+        return w
+
     def wall(self):
         L, P, r = self.look, self.place, self.r
         eave, pier = L["eave"], L["piers"]
