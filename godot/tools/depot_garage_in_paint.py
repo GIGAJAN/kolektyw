@@ -11,7 +11,7 @@ from cellar_props_kit import mix, ramp, ss
 from depot_heat_paint import brown, coat
 from depot_paint import seg
 
-BODY = ["OIL_GREEN_DARK", "GLASS_DIRTY", "GLASS_BLOCK", "TILE_GREEN_GREY"]       # a blue-green that the years have chalked
+BODY = ["OIL_GREEN_DARK", "ETERNIT_DARK", "GLASS_BLOCK", "TILE_GREEN_GREY"]       # a blue-green that the years have chalked
 DARK = ["GUARD_BOOTS", "COAL", "SOOT", "MUD"]
 HUB = (4.80, 0.45)                                                 # z, y of the front axle: rust sits round its arches
 
@@ -87,7 +87,7 @@ def steel(c, x, y, z, lost=0.16, **_):
 
 def trim(c, x, y, z, **_):
     """The inside of the cab: the same paint, darker with smoke and hands."""
-    rgb = coat(c, ["OIL_GREEN_DARK", "GLASS_DIRTY", "LEAD_GREY", "GLASS_BLOCK"], 0.06, drip=0)
+    rgb = coat(c, ["OIL_GREEN_DARK", "GLASS_DIRTY", "ETERNIT_DARK", "PAINT_GREEN_FADED"], 0.06, drip=0)
     rgb = mix(rgb, "SOOT", ss(0.45, 0.75, c.n(0.25, 714, 3)) * 0.5)
     return mix(rgb, "TAR", (np.abs(y - 1.16) < 0.006) * 0.6)
 
@@ -100,7 +100,7 @@ def seat(c, x, y, z, **_):
 
 
 def dash(c, x, y, z, **_):
-    rgb = coat(c, ["OIL_GREEN_DARK", "GLASS_DIRTY", "LEAD_GREY"], 0.05, drip=0)
+    rgb = coat(c, ["OIL_GREEN_DARK", "GLASS_DIRTY", "ETERNIT_DARK"], 0.05, drip=0)
     for px, r in ((0.38, 0.062), (0.22, 0.035), (0.54, 0.035)):
         d = np.hypot(x - px, y - 1.27)
         rgb = mix(rgb, "WALLPAPER_DARK", (d < r) * 0.85)
@@ -140,7 +140,7 @@ def wheel(c, x, y, z, mid, rim=0.255, **_):
     crack = (np.abs(c.n(0.06, 722, 2) - 0.5) < 0.02) & (r > 0.28) & ~tread
     rgb = mix(rgb, "MORTAR_DARK", crack * 0.8)
     if c.face.startswith("cap"):
-        m = coat(c, ["OIL_GREEN_DARK", "GLASS_DIRTY", "LEAD_GREY", "GLASS_BLOCK"], 0.17, drip=0)
+        m = coat(c, ["OIL_GREEN_DARK", "GLASS_DIRTY", "ETERNIT_DARK", "PAINT_GREEN_FADED"], 0.17, drip=0)
         m = mix(m, "COAL", ((np.abs(r - 0.175) < 0.030) & (np.abs((a / np.pi * 3) % 1 - 0.5) < 0.22)) * 0.95)
         m = mix(m, "TAR", (np.abs(r - 0.225) < 0.010) * 0.85)
         nut = np.hypot(r - 0.105, 0.105 * (((a / np.pi * 3 + 0.5) % 1) - 0.5) * np.pi / 3)
@@ -180,6 +180,9 @@ BRICK = [("E", -4.15, 3.95, 0.80, 0.62), ("E", -0.35, 0.45, 0.95, 0.60), ("E", 5
 # water from the roof: wall, along, how far down, half width
 LEAKS = [("E", -3.9, 3.6, 0.55), ("E", -1.2, 1.9, 0.22), ("E", 1.1, 4.4, 0.34), ("E", 5.5, 4.9, 0.65), ("E", 8.6, 2.3, 0.3), ("E", -8.1, 3.0, 0.35), ("S", -3.3, 4.4, 0.4),
          ("S", 0.55, 2.0, 0.30), ("S", 3.1, 4.9, 0.45), ("N", 1.0, 4.0, 0.6), ("N", -1.6, 2.2, 0.25), ("W", -5.0, 4.0, 0.4), ("W", 5.2, 2.6, 0.6), ("W", 0.2, 3.1, 0.35)]
+
+# cracks: wall, along, from, to (height), lean
+CRACKS = [("E", -6.1, 1.9, 5.4, 0.25), ("E", 2.4, 0.3, 3.2, -0.35), ("E", 7.4, 2.4, 5.0, 0.3), ("S", -2.4, 2.1, 4.2, -0.4), ("N", 2.3, 1.0, 5.4, 0.2), ("W", 2.7, 3.5, 5.3, 0.3)]
 
 
 def bricks(c, a, y):
@@ -254,7 +257,11 @@ def wall(c, side="E", **_):
     rgb = mix(rgb, "TAR", ss(0.60, 0.02, y + 0.55 * (big - 0.5) + 0.25 * (mid - 0.5)) * 0.72)
     rgb = mix(rgb, "MUD", ((c.n((0.05, 0.05, 0.05), 767, 1) > 0.80) & (y < 0.9 * c.n(0.5, 768) + 0.15)) * 0.55)  # splashes
     rgb = mix(rgb, "SOOT", ss(3.3, 5.4, y + 1.3 * (huge - 0.5) + 0.5 * (big - 0.5)) * 0.78)
-    crack = (np.abs(c.n(1.1, 769, 3) - 0.5) < 0.0028) & ~hole
+    warp = 0.55 * (c.n(0.9, 769, 3) - 0.5) + 0.08 * (c.n(0.12, 770, 2) - 0.5)                                  # a few settling cracks, each in its own place
+    crack = np.zeros(y.shape, bool)
+    for s, at, y0, y1, lean in CRACKS:
+        if s == side:
+            crack |= (np.abs(a - at - lean * (y - y0) + warp) < 0.013) & (y > y0) & (y < y1) & ~hole
     rgb = mix(rgb, "TAR", crack * 0.75)
     corner = np.minimum(3.6 - np.abs(P[..., 0]) if side in "SN" else 9.82 - np.abs(P[..., 2]), 9)
     return mix(rgb, "TAR", ss(0.50, 0.0, corner + 0.25 * (mid - 0.5)) * 0.45)

@@ -377,6 +377,7 @@ func _build() -> void:
 	strip = Depot6Strip.build(func(id: String) -> Depot6Zone: return zone_cache[id], doors, annex["partitions"] + [Depot6WaterStation.partition(cells.zone_of("suw") as Depot6Zone)])  # canteen + baths and material store interiors (#507)
 	wstrip = Depot6WorkshopStrip.build(cells.zone_of("warsztaty") as Depot6Zone, bld, lv, cfg, doors)  # rooms on 3 floors along the north wall of the workshops (#606)
 	booth = Depot6ForemanBooth.build(cells.zone_of("halaLok") as Depot6Zone)  # glass booth on the gallery (#608)
+	works["garageInside"] = Depot6GarageInside.build(zone_cache["garCiez"], cfg)  # the dead lorry and the painted walls (#1279)
 	_lap("annex, strips, booth")
 	yard = Depot6Yard.build(zones["yard"], bld["ITEMS"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # hut, warehouse, ramp steps, weighbridge (#508)
 	shed = Depot6Shed.build(zones["shed"], trk["TRACKS"], lv, lh, doors, cfg, old_models)  # loco shed interior and the sand tower (#508)

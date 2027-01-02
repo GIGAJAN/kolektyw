@@ -1,0 +1,33 @@
+{
+  "_comment": "What stands inside the lorry garages of depot 6 (#1279, scripts/depot6/depot6_garage_inside.gd; test/depot6_garage_inside_test.gd). Sample: the dead lorry of bay 2 and the painted walls of the whole hall. Metres on the map, heights from the floor. shapes: pieces of the baked set garage_in (tools/depot_garage_in_shapes.py), at = [x, z] of the origin, face = the way it looks [x, z]. solids: [x0, x1, y0, y1, z0, z1]. props: the same format as interiors.json. tyres, canisters: at = [x, z] of the corner with the smallest numbers.",
+  "building": "garCiez",
+  "lorry": {"at": [23.85, 100.4], "face": [-1, 0], "length": 5.7, "width": 2.3},
+  "shapes": [
+    {"piece": "lorry", "at": [23.85, 100.4], "face": [-1, 0]},
+    {"piece": "garage_lining", "at": [21.5, 102.78], "face": [0, 1]},
+    {"piece": "garage_stains", "at": [21.5, 102.78], "face": [0, 1]}
+  ],
+  "solids": [
+    [18.15, 19.6, 0, 1.45, 99.3, 101.5],
+    [19.6, 20.8, 0, 2.15, 99.35, 101.5],
+    [20.8, 23.85, 0, 1.75, 99.25, 101.55],
+    [22.0, 22.95, 0, 0.28, 101.55, 102.28]
+  ],
+  "props": [
+    {"k": "shelf", "x": 24.87, "z": 99.1, "ax": "z", "l": 1.7, "d": 0.42, "h": 1.9, "levels": 4},
+    {"k": "drum", "x": 18.3, "z": 103.45},
+    {"k": "drum", "x": 18.28, "z": 97.8}
+  ],
+  "tyres": [
+    {"at": [18.05, 102.4], "size": 0.72, "n": 3}
+  ],
+  "canisters": [
+    {"at": [24.72, 98.0], "size": [0.3, 0.2], "col": "prop:metal_green"}
+  ],
+  "lamp": {
+    "_comment": "An inspection lamp hung in the cab, the only thing here that still burns: a glow on the seat and the dash, not a light for the room. bulb = [x, y, z] of its middle (it hangs on the leaning cab: LAMP in depot_garage_in_shapes.py). light = a real SpotLight3D looking down (tilt = degrees from straight down toward aim [x, z]).",
+    "bulb": [20.177, 1.703, 100.779],
+    "r": 0.026,
+    "light": {"energy": 0.9, "range": 1.7, "angle": 88.0, "attenuation": 1.0, "angleAttenuation": 0.5, "aim": [1.0, -0.4], "tilt": 15.0, "shadow": false, "fadeBegin": 25.0, "fadeLength": 8.0}
+  }
+}
