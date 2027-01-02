@@ -52,6 +52,7 @@ import depot_pond_shapes                                          # noqa: E402
 import depot_coal_shapes                                          # noqa: E402
 import depot_crane_shapes                                         # noqa: E402
 import depot_stolowka_shapes                                      # noqa: E402
+import depot_stolowka_roofs                                       # noqa: E402
 
 DATA, MATS = os.path.join(HERE, "..", "data", "depot6"), os.path.join(HERE, "..", "materials", "depot6_props")
 #        shapes, atlas width, brightness
@@ -76,6 +77,7 @@ SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1), "canteen": (depot_canteen_s
         "roofs_elektrownia": (depot_works_roofs_shapes.elektrownia, 1024, 1.0), "roofs_nastElek": (depot_works_roofs_shapes.nastElek, 1024, 1.0),
         "roofs_halaWoz": (depot_works_roofs_shapes.halaWoz, 2048, 1.0)}
 SETS.update({depot_stolowka_shapes.set_name(*k): (depot_stolowka_shapes.maker(*k), 2048, 1.0) for k in depot_stolowka_shapes.listed()})      # #1274
+SETS.update(roofs_stolowka=(depot_stolowka_roofs.stolowka, 1024, 1.0), roofs_laznia=(depot_stolowka_roofs.laznia, 1024, 1.0))
 # The walls of the works buildings (#1175) are made from data: works_<building>_<side>. Any wall can be baked; those in works_looks.json are in the game.
 WORKS = [depot_works_shapes.set_name(*q) for q in depot_works_shapes.listed()]
 
