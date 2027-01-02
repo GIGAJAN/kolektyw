@@ -243,6 +243,7 @@ res://test/net_predict_test.gd | NET PREDICT OK | script | lock=net
 res://test/net_sleep_vote_test.gd | NET SLEEP VOTE OK | script | lock=net
 res://test/net_guest_bag_test.gd | NET GUEST BAG OK | script | lock=net
 res://test/net_host_drop_test.gd --fixed-fps 60 | NET HOST DROP OK | all | lock=net
+res://test/net_guest_quit_test.gd | NET GUEST QUIT OK | script | lock=net
 res://test/net_version_test.gd | NET VERSION OK | script | lock=net
 res://test/net_scrap_test.gd | NET SCRAP OK | all | lock=net
 res://test/net_drop_test.gd | NET DROP OK | all | lock=net
@@ -327,3 +328,4 @@ res://test/raid_after_loading_test.gd --fixed-fps 60 | RAID AFTER LOADING OK | a
 res://test/raid_after_sleep_test.gd --fixed-fps 60 | RAID AFTER SLEEP OK | all
 res://test/wall_slide_test.gd --fixed-fps 60 | WALL SLIDE OK | all
 res://test/wall_rub_test.gd --fixed-fps 60 | WALL RUB OK | all
+res://test/narrow_ledge_test.gd --fixed-fps 60 | NARROW LEDGE OK | all
