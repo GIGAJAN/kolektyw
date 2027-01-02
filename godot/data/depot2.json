@@ -284,8 +284,9 @@
       "ceil": 3,
       "slab": 0.2,
       "roof": 5.6,
-      "stairRise": 0.32,
-      "stairRun": 0.31
+      "stairSteps": 11,
+      "stairRun": 0.342,
+      "stairGap": 0.3
     },
     "ditch": {
       "z": -6,

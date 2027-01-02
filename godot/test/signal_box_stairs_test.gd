@@ -1,15 +1,17 @@
-# The steep stairs of the old signal box in depot 6 (#1310): 32 cm up, 31 cm deep. The body leaned on the second step before its middle
-# was over the first one, and a walking player stood still there, also straight on.
+# The stairs of the old signal box in depot 6 (#1310): 11 steps, 29 cm up, 34 cm deep. They were 32 cm up and 31 cm deep: the body leaned
+# on the second step before its middle was over the first one, and a walking player stood still there, also straight on.
 #   godot --headless --path godot -s res://test/signal_box_stairs_test.gd --fixed-fps 60
-# The real colliders of the signal box: up (straight, and slanted into the wall) and down, walking and sprinting, eight starts each. All the
-# players walk at once, passing through each other. Then box steps that must stay walls. Prints "SIGNAL BOX STAIRS OK" (exit 0) or "... FAIL".
+# The real colliders of the signal box: up (straight, and slanted into the wall), up with stops, and down, walking and sprinting, eight starts
+# each over the whole width of the steps. All the players walk at once, passing through each other. Then box steps that must stay walls. Prints "SIGNAL BOX STAIRS OK" (exit 0) or "... FAIL".
 extends SceneTree
 
 const PlayerScene := preload("res://scenes/player.tscn")
 const GameData := preload("res://scripts/game_data.gd")
 const TOP := 3.2             # m: the upper floor
 const STARTS := 8
-const UP_TICKS := 130        # the slowest climb (45 degrees, walking) takes about 90
+const UP_TICKS := 150        # the slowest climb (50 degrees, walking) takes about 110
+const SINK := 0.08           # m: the camera may settle this much after W is let go (2 cm on the steps, up to 7 at the foot; it was 18)
+const MAX_DROP := 0.25       # m in one tick: the last step of a sprint down (20 cm; walking down has none)
 const MAX_CAM_STEP := 0.06   # m, camera height change in one tick while climbing (as in stairs_test.gd)
 const TREMBLE := 0.004       # m in one tick: smaller moves of the camera do not show
 const MAX_TURNS := 4         # times the camera may turn between going up and going down during one climb
@@ -94,9 +96,8 @@ func _signal_box() -> void:
 		var gait := "sprint" if sprint else "walk"
 		for deg: float in [0.0, 15.0, 30.0, 45.0, 50.0]:
 			var starts := []
-			for k in STARTS:  # further right the head meets the upper floor: the opening in it ends above the edge of the stairs
-				var x := -2.24 + 0.045 * k if deg == 0.0 else -2.2 + 0.07 * k
-				starts.append([mid + Vector3(x, 0.01, 2.02 + 0.013 * k), deg_to_rad(deg)])
+			for k in STARTS:  # on the right the head passes the edge of the upper floor: the opening there is 30 cm wider than the steps
+				starts.append([mid + Vector3(-2.24 + 0.085 * k, 0.01, 2.02 + 0.013 * k), deg_to_rad(deg)])
 			var up := 0
 			var cam := 0.0
 			var turns := 0
@@ -120,12 +121,56 @@ func _signal_box() -> void:
 		_check(worst <= MAX_TURNS_STEEP, "%s, 60-70 degrees: the camera trembles, %d turns" % [gait, worst])
 		var tops := []
 		for k in STARTS:
-			tops.append([mid + Vector3(-2.24 + 0.045 * k, TOP + 0.01, -1.9 - 0.02 * k), PI])
+			tops.append([mid + Vector3(-2.24 + 0.085 * k, TOP + 0.01, -2.1 - 0.015 * k), PI])
 		var down := 0
+		var drop := 0.0
 		for r: Array in await _walk(tops, sprint, UP_TICKS):
 			down += 1 if absf((r[1] as Vector3).y) < 0.05 else 0
-		print("signal box, %s, down: %d/%d" % [gait, down, STARTS])
+			drop = maxf(drop, r[2])
+		print("signal box, %s, down: %d/%d, camera step %.1f cm" % [gait, down, STARTS, drop * 100])
+		_check(drop <= (MAX_DROP if sprint else MAX_CAM_STEP), "%s, down: the camera drops %.1f cm in one tick" % [gait, drop * 100])
 		_check(down == STARTS, "%s: only %d of %d got down" % [gait, down, STARTS])
+
+	# Up with stops: W for a quarter of a second, then hands off. The feet must stay where they stopped.
+	var halts := []
+	for deg: float in [0.0, 15.0, 30.0, 45.0, 50.0]:
+		for k in STARTS:
+			halts.append([mid + Vector3(-2.24 + 0.085 * k, 0.01, 2.0 + 0.017 * k), deg_to_rad(deg)])
+	var sink := await _stop_and_go(halts, 11)
+	print("signal box, walk, stopping 11 times on the way up: the camera sank at most %.1f cm after a stop" % (sink * 100))
+	_check(sink <= SINK, "stopping on the stairs: the camera sank %.1f cm" % (sink * 100))
+
+# All players walk for 15 ticks and stand for 35, `times` over. Returns how far the camera sank at most after one stop.
+func _stop_and_go(starts: Array, times: int) -> float:
+	var players: Array[CharacterBody3D] = []
+	for s: Array in starts:
+		var p := PlayerScene.instantiate() as CharacterBody3D
+		p.collision_layer = 0
+		_world.add_child(p)
+		p.global_position = s[0]
+		p.rotation.y = s[1]
+		players.append(p)
+	for i in 20:
+		await physics_frame
+	var worst := 0.0
+	for n in times:
+		Input.action_press("move_forward")
+		for t in 15:
+			await physics_frame
+		Input.action_release("move_forward")
+		var high: Array[float] = []
+		for p in players:
+			high.append((p.get("_camera") as Camera3D).global_position.y)
+		for t in 35:
+			await physics_frame
+			for i in players.size():
+				var y := (players[i].get("_camera") as Camera3D).global_position.y
+				high[i] = maxf(high[i], y)
+				worst = maxf(worst, high[i] - y)
+	for p in players:
+		_check(p.global_position.y > TOP - 0.05, "walking with stops: feet only at %.2f m" % p.global_position.y)
+		p.free()
+	return worst
 
 # Steps along x, one pair per case: a second step that is too high, or that leaves no room for the foot on the first, is still a wall.
 func _still_walls() -> void:
