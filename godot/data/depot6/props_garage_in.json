@@ -1,0 +1,6 @@
+{"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
+  {"piece": "lorry", "layer": "solid", "at": 0, "vertices": 3488, "corners": 8748},
+  {"piece": "lorry", "layer": "cut", "at": 83824, "vertices": 8, "corners": 12},
+  {"piece": "garage_lining", "layer": "solid", "at": 83984, "vertices": 64, "corners": 96},
+  {"piece": "garage_stains", "layer": "cut", "at": 85264, "vertices": 24, "corners": 36}
+]}
