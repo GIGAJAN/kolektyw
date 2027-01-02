@@ -1,7 +1,8 @@
 # The pool the torch throws on the ground ahead (#1216, scripts/torch_ground.gd, data/night.json "ground"): there with the gaze level, on
 # the ground 2.5 to 6 m ahead; gone at -30 degrees, looking up and with the torch off; the beam itself untouched; turned with the
-# player; its light hangs beyond near walls and never reaches a floor below; it does not blink when you walk past things (sample 2
-# did: it measured what stands ahead); and what gives you away is the same number with it and without it.
+# player; its light hangs beyond near walls and never reaches a floor below; none behind what you stand in front of (a door jamb), but
+# there through the open door; it neither blinks nor jumps when you walk past things; plants in it are lit on both sides; none in the
+# cellar; and what gives you away is the same number with it and without it.
 #   godot --headless --path godot --fixed-fps 60 -s res://test/torch_ground_test.gd        prints "TORCH GROUND OK"
 # What it looks like needs a window: tools/torch_ground_shots.gd
 extends SceneTree
@@ -58,8 +59,11 @@ func _run() -> void:
 	if _pool != null:
 		_player.global_position = SPOTS["yard"]
 		await _light()
+		await _doorway()
 		await _walks()
 		await _stealth()
+	place.free()
+	await _cellar()
 	print("TORCH GROUND OK" if _bad == 0 else "TORCH GROUND FAILED: %d" % _bad)
 	quit(0 if _bad == 0 else 1)
 
@@ -98,6 +102,64 @@ func _light() -> void:
 	_beam.visible = true
 	_check(_pool.is_visible_in_tree(), "it did not come back with the torch")
 
+# A doorway 1.2 m wide, 1 m ahead: turned to a jamb there is no pool after a moment, and it goes slowly; straight through it stays.
+func _doorway() -> void:
+	var wall := StaticBody3D.new()
+	for side: float in [-1.0, 1.0]:
+		var c := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(3.0, 3.0, 0.2)
+		c.shape = box
+		c.position = Vector3(side * 2.1, 1.5, 0.0)
+		wall.add_child(c)
+	current_scene.add_child(wall)
+	wall.global_position = SPOTS["yard"] + Vector3(0.0, 0.0, -1.0)
+	var full := float(_pool.get("cfg")["energy"])
+	for yaw: float in [0.0, 50.0, 0.0, -50.0, 0.0]:
+		await _look(yaw, 0.0)
+		var before := _pool.light_energy
+		var step := 0.0
+		for i in 240:
+			await process_frame
+			step = maxf(step, absf(_pool.light_energy - before))
+			before = _pool.light_energy
+		print("TORCH GROUND doorway, turned %3.0f: the pool %.0f %%, in one frame at most %.1f %%" % [yaw, 100.0 * before / full, 100.0 * step / full])
+		_check(before > full * 0.95 if yaw == 0.0 else before == 0.0, "doorway, turned %.0f: the pool is %.3f" % [yaw, before])
+		_check(step < full * 0.05, "doorway, turned %.0f: the pool jumps" % yaw)
+	_player.global_position = SPOTS["yard"] + Vector3(0.0, 0.0, 4.0)
+	await _look(0.0, 0.0)
+	_player.set_physics_process(true)
+	Input.action_press("move_forward")
+	var least := INF
+	for i in 180:
+		await process_frame
+		least = minf(least, _pool.light_energy / full)
+	Input.action_release("move_forward")
+	_player.set_physics_process(false)
+	print("TORCH GROUND through the door to %.1f m behind it: never under %.0f %%" % [wall.global_position.z - _player.global_position.z, least * 100.0])
+	_check(_player.global_position.z < wall.global_position.z - 1.0 and least > 0.9, "the pool goes out in an open door")
+	wall.free()
+	_player.global_position = SPOTS["yard"]
+	await _look(0.0, 0.0)
+	await _frames(200)
+	_check(Depot6Trees.material().get_shader_parameter("pool").z > 0.95, "the plants do not know of the pool")
+	_beam.visible = false
+	await _frames(2)
+	_check(Depot6Trees.material().get_shader_parameter("pool").z == 0.0, "the plants stay lit with the torch off")
+	_beam.visible = true
+	await _frames(3)
+
+func _cellar() -> void:
+	var place := (load("res://scenes/places/cellar.tscn") as PackedScene).instantiate()
+	root.add_child(place)
+	current_scene = place
+	_player = place.get_node("Player")
+	_beam = _player.get("_flashlight")
+	_beam.visible = true
+	await _look(90.0, 0.0)
+	await _frames(20)
+	_check((_beam.get_node("TorchGround") as Light3D).light_energy == 0.0, "a pool in the cellar")
+
 # Real steps past things that stand close: the two places where sample 2 blinked (audit), and a trunk put in the open (you bump into it and slide past).
 func _walks() -> void:
 	var trunk := StaticBody3D.new()
@@ -109,6 +171,7 @@ func _walks() -> void:
 	current_scene.add_child(trunk)
 	trunk.global_position = SPOTS["yard"] + Vector3(0.2, 2.0, -6.0)
 	_player.set_physics_process(true)
+	var jump := 0.0
 	for walk: Array in [["trunk", SPOTS["yard"], 0.0], ["spot 1", Vector3(-14.0, 0.05, 118.0), 45.0], ["spot 2", Vector3(6.35, 0.05, 133.65), -135.0]]:
 		_player.global_position = walk[1]
 		_player.velocity = Vector3.ZERO
@@ -121,18 +184,23 @@ func _walks() -> void:
 		var turned := -1000
 		var blinks := 0
 		var least := INF
+		var hung := _pool.global_position - _player.global_position
 		for i in 240:
 			await process_frame
 			least = minf(least, _pool.light_energy / full)
+			var hangs := _pool.global_position - _player.global_position
+			jump = maxf(jump, hangs.distance_to(hung)) if _pool.light_energy > 0.0 else jump
+			hung = hangs
 			if (_pool.light_energy > full * 0.5) != above:
 				above = not above
 				blinks += int(i - turned < 90)   # across half strength and back within 1.5 s
 				turned = i
 		Input.action_release("move_forward")
-		print("TORCH GROUND walk %s: %.1f m, %d blinks, never under %.0f %%" % [walk[0], from.distance_to(_player.global_position), blinks, least * 100.0])
+		print("TORCH GROUND walk %s: %.1f m, %d blinks, never under %.0f %%, largest jump %.3f m" % [walk[0], from.distance_to(_player.global_position), blinks, least * 100.0, jump])
 		_check(from.distance_to(_player.global_position) > 5.0, "%s: did not walk" % walk[0])
 		_check(blinks == 0, "%s: the pool blinks %d times" % [walk[0], blinks])
 		await _frames(30)
+	_check(jump < 0.1, "the pool jumps %.2f m in one frame" % jump)
 	trunk.free()
 	_player.set_physics_process(false)
 

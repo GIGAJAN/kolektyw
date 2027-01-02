@@ -93,6 +93,12 @@ static func material() -> ShaderMaterial:
 		_mat.set_shader_parameter("masks", load("res://textures/photo/wall_masks.png"))
 	return _mat
 
+## Where the torch's pool lies on the ground and how much of it is there (#1216, scripts/torch_ground.gd): the growth in it is lit on both sides.
+static func pool(at: Vector3, share: float, look: Vector2) -> void:
+	if _mat != null:
+		_mat.set_shader_parameter("pool", Vector3(at.x, at.z, share))
+		_mat.set_shader_parameter("pool_look", look)
+
 # A tapered cylinder from a to b (radius r0 at a, r1 at b); trunks get 5 rings. mode = whose bark.
 static func _limb(b: Batch, a: Vector3, to: Vector3, r0: float, r1: float, mode: int, seg: int, salt := 0.0) -> void:
 	var d := to - a

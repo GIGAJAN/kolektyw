@@ -1,5 +1,5 @@
 # How bright is the ground ahead of a player with the torch (#1216)? Loads depot 6 (or the cellar) once and takes the cameras of the issue with every
-# setting asked for (yard@-12 = that camera with another pitch); the numbers come from the finished picture. Needs a window:
+# setting asked for (yard@-12 = that camera with another pitch, 25.9:0:103.5:230 = any spot and yaw); the numbers come from the finished picture. Needs a window:
 #   python godot/tools/quiet.py --fixed-fps 60 --resolution 1280x720 -s res://tools/torch_ground_shots.gd -- out=<absolute folder>
 #     [only=hall,wall,yard@-12] [try=before,after,a:dip=25:energy=1]      before = without the pool, after = as in data/night.json, a:... = changed numbers
 #     [place=cellar] [frame=off]      frame=off: without the raid's screen frame, which lies over the edges of the picture (#1215)
@@ -16,6 +16,9 @@ const CAMERAS := {
 	"down_on": [-60, 0.05, 19.5, 180, -30, true], "down_off": [-60, 0.05, 19.5, 180, -30, false], "wall": [-60, 0.05, 19.5, 180, 0, true, 2.0],
 	"wall1": [-60, 0.05, 19.5, 180, 0, true, 1.0],
 	"wall46": [-60, 0.05, 19.5, 180, 0, true, 4.6],
+	"wall41": [-60, 0.05, 19.5, 180, 0, true, 4.1], "wall52": [-60, 0.05, 19.5, 180, 0, true, 5.2],
+	"door": [-64.25, 0.0, 146.5, -110, 0, true],      # by a doorway, turned to its jamb: no pool may lie outside
+	"hall_floor": [-53.02, 0.05, 86.85, 15, 0, true],
 }
 const CELLAR := {"cellar": [5.5, 0.05, 5.2, 90, 0, true], "cellar_door": [7.9, 1.4, 5.2, 90, 0, true], "cellar_room": [2.5, 0.05, 0, 90, 0, true]}   # with place=cellar
 
@@ -69,7 +72,11 @@ func _run() -> void:
 	var ground: Node = _cam.get_node("Flashlight/TorchGround")
 	var mine: Dictionary = (ground.get("cfg") as Dictionary).duplicate()
 	for id: String in only:
-		var c: Array = cameras[id.get_slice("@", 0)].duplicate()
+		var c: Array = []
+		if ":" in id:   # any other spot: x:y:z:yaw
+			c = [float(id.get_slice(":", 0)), float(id.get_slice(":", 1)), float(id.get_slice(":", 2)), float(id.get_slice(":", 3)), 0, true]
+		else:
+			c = cameras[id.get_slice("@", 0)].duplicate()
 		if "@" in id:
 			c[4] = float(id.get_slice("@", 1))
 		_stand(Vector3(c[0], c[1], c[2]), c[3], c[4])
@@ -90,9 +97,10 @@ func _run() -> void:
 			for kv in p.slice(1):
 				ground.get("cfg")[kv.get_slice("=", 0)] = float(kv.get_slice("=", 1))
 			ground.call("tune")
+			ground.set("_fresh", true)   # no fading in
 			await _frames(8)
 			var img := root.get_texture().get_image()
-			img.save_png("%s/%s_%s.png" % [out, id, p[0]])
+			img.save_png("%s/%s_%s.png" % [out, id.replace(":", "_"), p[0]])
 			print("%-9s %-10s %s  draw calls %d" % [id, p[0], _read(img, area), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	quit(0)
 
