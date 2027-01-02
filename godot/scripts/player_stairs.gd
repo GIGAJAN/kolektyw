@@ -137,7 +137,8 @@ func _feet_height(space: PhysicsDirectSpaceState3D, body: CharacterBody3D, at: V
 				hold = maxf(hold, _held(e, touch))
 			else:
 				feet = maxf(feet, _held(e, touch))
-				most = maxf(most, _next_step(e, ground, _held(e, touch)))
+				if edges == lines[0]:
+					most = maxf(most, _next_step(e, ground, _held(e, touch)))
 	for a: float in SIDE_ANGLES:
 		# Walking into a step at a slant: its slant rays draw the line too. Walking past something: only the round bottom.
 		var toward: bool = (absf(a) < 90.0 and not (lines[0] as Array).is_empty()) or (absf(a) > 90.0 and not (lines[1] as Array).is_empty())
@@ -147,7 +148,8 @@ func _feet_height(space: PhysicsDirectSpaceState3D, body: CharacterBody3D, at: V
 				hold = maxf(hold, h)
 			else:
 				feet = maxf(feet, h)
-				most = maxf(most, _next_step(e, ground, h))
+				if absf(a) < 90.0:
+					most = maxf(most, _next_step(e, ground, h))
 	feet = minf(maxf(feet, minf(hold, body.global_position.y)), most)
 	return feet if feet - ground > LIFT_FROM else NAN
 
@@ -157,7 +159,7 @@ func _held(e: Vector3, touch: float) -> float:
 
 # On steep stairs (the old signal box: 32 cm up, 31 cm deep) the body leans on the second step before its middle is over the first one.
 # Then one step above the ground is too low to pass and the player stood still (#1310): the feet may go as high as that second step
-# holds them. _edges() has already found it to be a step of its own, no more than a step above the one before, with room to stand.
+# holds them. Only for steps ahead (straight on or at 45 degrees): nothing behind or beside has to be passed. _edges() has already found it to be a step of its own, no more than a step above the one before, with room to stand.
 func _next_step(e: Vector3, ground: float, held: float) -> float:
 	return held if e.x < _radius and e.y - ground > _step_height + 0.02 else -INF
 
