@@ -17,12 +17,13 @@
 extends RefCounted
 
 const Bike := preload("res://scripts/folding_bike.gd")
+const CartDims := preload("res://scripts/cart_dims.gd")
 
 const PICTURE := "res://materials/bike/bike_hitch.png"
 const ROWS := 128           # the picture is Bike.SIZE wide and this tall
 const SEED := 1184
 const PIN := Vector3(-0.80, 0.780, 0.0)     # bike space: where the link's holed end sits on the nail
-const EYE := Vector3(0.0, 0.780, 1.1)       # cart space: the hole in the link's flat end (1.1 = scrap_cart.gd HANDLE_Z)
+const EYE := Vector3(0.0, 0.780, CartDims.HANDLE_Z)   # cart space: the hole in the link's flat end, at the drawbar's length
 const GRIP := Vector3(-0.10, 0.852, 0.771)   # cart space: the pipe where it is lashed to the handle
 const AXLE_R := Vector3(-0.50, 0.2576, 0.0758)   # the two bolts through the arms
 const AXLE_L := Vector3(-0.50, 0.2559, -0.0743)

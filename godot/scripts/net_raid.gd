@@ -22,6 +22,7 @@ const Travel := preload("res://scripts/travel.gd")
 const Entries := preload("res://scripts/depot6/depot6_entries.gd")
 const ChalkWait := preload("res://scripts/chalk_wait.gd")
 const VoteLine := preload("res://scripts/vote_line.gd")
+const VehicleLogic := preload("res://scripts/vehicle_logic.gd")
 const VOTE_LAYER := 47   # over the HUD, under the menu (50)
 const WAIT_LAYER := 49   # the wall fills the screen, still under the menu so Esc works
 
@@ -118,6 +119,10 @@ func start_vote(kind: String, id: int, what: String, more := {}) -> void:
 	if not _raid.is_empty():
 		_tell(id, "raidBusy")
 		return
+	var full := _seats_block() if kind == "raid" else ""
+	if full != "":
+		_tell(id, "raidSeats", full)
+		return
 	_vote = {"kind": kind, "place": what, "proposer": id, "yes": [id], "left": timeout}
 	_vote.merge(more)
 	_vote_start.rpc(what, id, timeout, kind)
@@ -132,6 +137,10 @@ func cancel_vote(key: String, arg := "", said_no := 0) -> void:
 		arg = ""
 	_vote = {}
 	_vote_end.rpc(key, arg, said_no)
+
+# The host has the last word on seats (#1291): why the room's vehicle can't take everybody, "" = it can.
+func _seats_block() -> String:
+	return VehicleLogic.seats_block(VehicleLogic.current_id(_net.state_sync.gs), _net.players.size())
 
 # A one-line answer to one player (the host shows his own at once).
 func _tell(id: int, key: String, arg := "") -> void:
@@ -204,6 +213,11 @@ func _check_vote() -> void:
 		return
 	for id in _net.players:
 		if not (_vote["yes"] as Array).has(id):
+			return
+	if String(_vote["kind"]) == "raid":
+		var full := _seats_block()   # the vehicle may have changed, or somebody joined, since the vote began (#1291)
+		if full != "":
+			cancel_vote("raidSeats", full)
 			return
 	var passed := _vote
 	var place: String = _vote["place"]

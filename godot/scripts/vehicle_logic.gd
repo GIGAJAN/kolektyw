@@ -19,6 +19,12 @@ static func current_id(gs: Node) -> String:
 static func current(gs: Node) -> Dictionary:
 	return vehicles()[current_id(gs)]
 
+# How fast you drive to a place (travel.gd): the vehicle you ride now, not the best one you own.
+static func speed_kmh(gs: Node, id := "") -> float:
+	if id == "":
+		id = current_id(gs) if gs != null else String(GameData.load_data("vehicles")["START_VEHICLE"])
+	return float(vehicles()[id]["speedKmh"])
+
 static func owns(gs: Node, id: String) -> bool:
 	return id in (gs.state.get("ownedVehicles", []) as Array) or id == String(GameData.load_data("vehicles")["START_VEHICLE"])
 
@@ -38,6 +44,36 @@ static func access_of(gs: Node, place: Dictionary) -> Dictionary:
 		return {"locked": false, "need": ""}
 	var tier := int(place.get("tier", 1))
 	return {"locked": not can_reach_tier(gs, tier), "need": "" if tier <= 1 else name_for_tier(tier)}
+
+# The ones you can take, cheapest first.
+static func owned(gs: Node) -> Array:
+	return order().filter(func(id: String) -> bool: return owns(gs, id))
+
+# Seats (#1291): a joint raid sets off only if everybody in the room has a place. The crew is passed in, so no scene is needed.
+static func crew(net: Node) -> int:
+	return (net.players as Dictionary).size() if net != null and net.online else 1
+
+# "" = they can all go, else why not. `ownEach` (the bicycle): everybody has his own, nobody is ever left behind.
+static func seats_block(id: String, riders: int) -> String:
+	var v: Dictionary = vehicles()[id]
+	if riders <= 1 or bool(v.get("ownEach", false)) or int(v["seats"]) >= riders:
+		return ""
+	return "za mało miejsc: %s ma %s, a was jest %d" % [v["name"], _places(int(v["seats"])), riders]
+
+# The same reason as a sentence of its own, for the map and the garage.
+static func seats_note(id: String, riders: int) -> String:
+	var why := seats_block(id, riders)
+	return "" if why == "" else why.left(1).to_upper() + why.substr(1) + "."
+
+# What the map and the garage say about a vehicle's room.
+static func seats_text(id: String, riders: int) -> String:
+	var v: Dictionary = vehicles()[id]
+	return "każdy na swoim" if riders > 1 and bool(v.get("ownEach", false)) else _places(int(v["seats"]))
+
+static func _places(n: int) -> String:
+	if n == 1:
+		return "1 miejsce"
+	return "%d %s" % [n, "miejsca" if n % 10 in [2, 3, 4] and not n % 100 in [12, 13, 14] else "miejsc"]
 
 # Returns { ok, message } (Polish, ready to show). Buying also puts you on the new vehicle.
 # Whatever no longer fits leaves the bag only once the vehicle is really paid for: a guest the host turns down keeps his
@@ -88,4 +124,5 @@ static func fit_bag(gs: Node) -> String:
 	var names: Array = []
 	for id in left:
 		names.append(String(items[id]["name"]).to_lower())
-	return "Nie zmieści się: %s (zostaje w domu)." % ", ".join(names)
+	var more := names.size() - 3  # the caption has room for a few
+	return "Nie zmieści się: %s%s (zostaje w domu)." % [", ".join(names.slice(0, 3)), "" if more <= 0 else " i %d więcej" % more]

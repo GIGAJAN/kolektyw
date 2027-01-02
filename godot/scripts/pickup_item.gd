@@ -10,6 +10,8 @@ const SausageScript := preload("res://scripts/thrown_sausage.gd")
 const SackItems := preload("res://scripts/bag_sack_items.gd")
 const ManholeArt := preload("res://scripts/manhole_art.gd")
 const ScrapCart := preload("res://scripts/scrap_cart.gd")
+const ThickCable := preload("res://scripts/thick_cable.gd")
+const ScrapUnscrew := preload("res://scripts/scrap_unscrew.gd")
 
 var item_id := ""
 var spot_id := ""
@@ -90,6 +92,8 @@ func _ready() -> void:
 	it.add_box(Vector3(0.6, 0.4, 0.6), Vector3(0, 0.15, 0))
 	add_child(it)
 	it.used.connect(_on_used)
+	ThickCable.watch(it, item_id, dropped)  # no grinder: says so instead (#1211)
+	ScrapUnscrew.watch(it, item_id, dropped)  # a radiator or a rim in its place: E is held (#1287)
 	var loot := NetLoot.shared(self)
 	if loot != null:
 		loot.register(self)
@@ -103,6 +107,9 @@ func _tell_watch() -> void:
 				float(GameData.load_data("items")["ITEMS"][item_id]["weightKg"]))
 
 func _on_used() -> void:
+	if ThickCable.blocks(self, item_id, dropped):  # before ask(): the host is not bothered
+		ThickCable.refuse(self)
+		return
 	var loot := NetLoot.shared(self)  # in a joint raid the host decides who gets it (net_loot.gd)
 	if loot != null and loot.ask(self):
 		return
@@ -128,6 +135,7 @@ func net_take() -> bool:
 		else:
 			get_node("/root/GameState").mark_picked(place_id, spot_id)
 		_tell_watch()
+		ThickCable.cut(self, item_id, dropped)
 		queue_free()
 		return true
 	Sfx.play("bagFull", float(ui["bagFullVolume"]))  # the bag is full: a dull thud

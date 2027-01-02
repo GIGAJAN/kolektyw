@@ -74,6 +74,13 @@
     "yield": 0.85,
     "yieldUpgraded": 0.92
   },
+  "UNSCREW": {
+    "_comment": "Godot only (#1287, scripts/scrap_unscrew.gd). items = lie bolted on, E held (EXTRACT_SECONDS / EXTRACT_NOISE, hands and wrench only). prompts: %s = the piece's name; noRoom = neither the bag nor a cart at hand takes it, nothing is unscrewed. noiseHoldS = s the noise stays after the last tick of the hold, so it stops when E is let go. sound: a catalytic_sound.gd kind and its pitch (hands a metal scrape, wrench ratchet clicks); volume = EXTRACT_SOUND.",
+    "items": ["scrap_radiator", "scrap_rim"],
+    "noiseHoldS": 0.25,
+    "prompts": {"hands": "Odkręć gołymi rękami: %s\nz kluczem szybciej i ciszej", "wrench": "Odkręć kluczem: %s", "noRoom": "%s:\nnie zmieści się do torby"},
+    "sound": {"hands": {"stream": "grind", "pitch": 0.6}, "wrench": {"stream": "jack", "pitch": 1.4}}
+  },
   "SCRAP_IDS": [
     "scrap_rod",
     "scrap_radiator",

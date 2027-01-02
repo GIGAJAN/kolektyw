@@ -11,6 +11,7 @@ const SAVE_VERSION := 2  # bump when the saved shape changes in a way old saves 
 const OLD_HOMES := ["cellar", "yard"]  # where you lived before version 2 (#836)
 
 var state: Dictionary = {}
+var owns_file := false  # state came from, or went to, the file: a fresh unloaded one must not overwrite a save (#1207)
 var net_guest := false  # a guest in a room (#567): the cellar is the host's, nothing of mine is written to disk
 var on_commit: Callable  # multiplayer hook (net_state.gd): called by save_game() so shared changes go to the room
 var ask_host_take: Callable  # multiplayer hook (net_state.gd): a guest's take from the stash is a request to the host
@@ -32,6 +33,7 @@ func _fresh_state() -> Dictionary:
 		"minutes": 1080,  # data/time.json startMinutes
 		"worldSeed": randi() % 1000000000,
 		"heat": 0,
+		"raidOn": "",  # the place of the raid in progress; still set at launch = the game was closed mid-raid (raid_run.gd, #1207)
 		"summons": false,
 		"policeDue": false,  # set at midnight while Heat is still >= raidHeat; the cellar plays the raid (heat_logic.gd)
 		"karma": {"value": 0.0, "lids": 0, "news": "", "last": ""},  # stolen manhole lids (karma_logic.gd, #1128)
@@ -78,6 +80,7 @@ func _starting_stash() -> Array:
 
 func reset_state() -> void:
 	state = _fresh_state()
+	owns_file = false
 	state_replaced.emit()
 
 func has_save() -> bool:
@@ -107,7 +110,9 @@ func write_save(what: Dictionary) -> bool:
 	data["version"] = SAVE_VERSION
 	file.store_string(JSON.stringify(data))
 	file.close()
-	return DirAccess.rename_absolute(save_path + ".tmp", save_path) == OK
+	var ok := DirAccess.rename_absolute(save_path + ".tmp", save_path) == OK
+	owns_file = owns_file or ok
+	return ok
 
 # Copies saved values over fresh defaults, so keys added later keep their defaults and a damaged save can't break the game.
 func load_game() -> bool:
@@ -142,6 +147,7 @@ func load_game() -> bool:
 		for e: Dictionary in _starting_stash():
 			add_item(e["item"], e["count"])
 	state_replaced.emit()
+	owns_file = true
 	return true
 
 # A save from when home was the cellar (#836): wake on the allotments. What lay on the floor of the old home and its
@@ -217,9 +223,10 @@ func stash_to_bag(item_id: String) -> bool:
 
 # ---- The bag (src/raid/bag.js): a weight-limited list of item ids ----
 
-func bag_capacity() -> float:
+# `vehicle_id`: with that vehicle instead of the one in use (#1210).
+func bag_capacity(vehicle_id := "") -> float:
 	var vehicles: Dictionary = GameData.load_data("vehicles")["VEHICLES"]  # the vehicle adds kg (vehicles.json bonusKg)
-	var v: Dictionary = vehicles.get(String(state["vehicle"]), {})
+	var v: Dictionary = vehicles.get(vehicle_id if vehicle_id != "" else String(state["vehicle"]), {})
 	return float(GameData.load_data("player")["PLAYER"]["bagCapacityKg"]) + float(v.get("bonusKg", 0))
 
 func _item_weight(item_id: String) -> float:

@@ -14,6 +14,7 @@ const BagWindowScript := preload("res://scripts/bag_window.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const StairsScript := preload("res://scripts/player_stairs.gd")
 const LedgeScript := preload("res://scripts/player_ledge.gd")
+const DogStepScript := preload("res://scripts/player_dog_step.gd")
 const LeanScript := preload("res://scripts/player_lean.gd")
 const SlideScript := preload("res://scripts/player_slide.gd")
 const ProneScript := preload("res://scripts/player_prone.gd")
@@ -77,6 +78,8 @@ var _hover := 0.0        # seconds after a step-up lift: the feet are just above
 var _launch_y := 0.0    # feet height where we last stood on something (a ledge's reach counts from there)
 var _stairs: StairsScript
 var _ledge: LedgeScript
+var _dog_step := DogStepScript.new()
+var _dog_up := 0.0       # standing on a guard's dog: feet this far above its ground; a jump or a climb gets nothing from it
 var _lean: LeanScript
 var _slide: SlideScript
 var _prone: ProneScript   # lying: _crouched stays true too, so all that reads it works as crouched
@@ -575,7 +578,8 @@ func _physics_process(delta: float) -> void:
 	_jump_buf = maxf(0.0, _jump_buf - delta)
 	if on_floor:
 		_coyote = _coyote_time
-		_launch_y = global_position.y
+		_dog_up = _dog_step.height(self, _shape.shape as CapsuleShape3D)
+		_launch_y = global_position.y - _dog_up
 	else:
 		_coyote = maxf(0.0, _coyote - delta)
 		if _slide.active:
@@ -609,7 +613,7 @@ func _physics_process(delta: float) -> void:
 
 	# Jump (Space, buffered a moment): the ground or just-left ground (coyote time) and room above; it also gets you out of a crouch.
 	if _jump_buf > 0.0 and (on_floor or _coyote > 0.0) and _room_to_stand():
-		velocity.y = _jump_speed * health.jump_speed_factor()
+		velocity.y = DogStepScript.jump_speed(_jump_speed * health.jump_speed_factor(), _dog_up, _gravity)
 		_slide.stop()
 		_crouch_toggle = false
 		_air_run = _running and Input.is_action_pressed("sprint")  # asked again at every take-off: a chain of hops ends with Shift
@@ -699,6 +703,7 @@ func _physics_process(delta: float) -> void:
 		var stood_at := global_position
 		var wanted := velocity * delta
 		move_and_slide()
+		_stairs.out_of_floor(self, y_before)  # Godot's floor snap beside a wall can drop the feet through the floor (#1248)
 		if start_floor and on_floor:
 			_stairs.unstick(self, stood_at, wanted)
 			if not hovering and not is_on_floor() and velocity.y <= 0.0 and _stairs.snap_down(self, y_before):
@@ -956,8 +961,8 @@ static func step_sound_name(surface: String) -> String:
 	var sound := String((row as Dictionary)["sound"]) if row is Dictionary else ""
 	return sound if (GameData.load_data("sfx")["SFX"]["sounds"] as Dictionary).has(sound) else "step"
 
-# The floor under your feet, for the step sound: as a thrown stone finds it (the collider's "surface" tag, else the place's
-# surface map: depot 6's yard is one untagged slab). Guards' hearing reads only the tag (player_stealth.gd).
+# The floor under your feet, for the step sound and for how loud the step is to guards and dogs (player_stealth.gd, #1254):
+# as a thrown stone finds it (the collider's "surface" tag, else the place's surface map: depot 6's yard is one untagged slab).
 func step_surface() -> String:
 	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.2, global_position + Vector3.DOWN * 0.6, 1, [get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)

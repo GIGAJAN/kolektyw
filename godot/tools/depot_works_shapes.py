@@ -1,6 +1,6 @@
 """The outside of the works buildings of depot 6 (#1175): one baked shape per outer wall, made from data. The boiler works came first.
 
-  python godot/tools/bake_depot_props.py - works_kotlarnia_n        building id + side as in works.json (n100 when a side has more walls)
+  python godot/tools/bake_depot_props.py - works_kotlarnia_n        building id + side as in works.json (n60 or w-at57 when a side has more walls: find())
 
 Sizes (wall, windows, openings, steps, what must stay free) are read from data/depot6/works.json, where the colliders come from too, so
 the holes always match; the collars of the walkways' pipes from works_walks.json. The look comes from data/depot6/works_looks.json; what is broken
@@ -12,7 +12,7 @@ made: depot_foundry_shapes.py, depot_foundry_sides.py. The game keeps the inner 
 Nothing stands out more than 0.25 m below 10 m. A wall whose foot is hidden by a lower house (look "from") is made from that height up;
 below it the game keeps the whole wall; the same for a part of a wall that a lower house covers (look "cover").
 """
-import json, os
+import json, os, re
 import numpy as np
 from cellar_props_kit import MATS
 from depot_canteen_shapes import A, UP
@@ -25,6 +25,7 @@ MATS["works"] = paint.works
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data", "depot6")
 PROUD = 0.004                                                      # brick stands this much over the game's strip behind it: no two faces in one plane
 LINTEL = {"gate": 0.42, "door": 0.26}
+ARCH_N = 8                                                          # as in depot6_works_roofs.gd: the arched roof is this many straight pieces
 WIDE = 6                                                           # a window with more panes side by side than this is a band
 
 
@@ -39,18 +40,25 @@ def listed():
 
 
 def set_name(b, key):
-    return "works_%s_%s" % (b, key.lower())
+    """Also the name of its files: @ is written -at there."""
+    return "works_%s_%s" % (b, key.lower().replace("@", "-at"))
 
 
 def from_name(name):
-    """works_kotlarnia_n -> (kotlarnia, N)"""
+    """works_kotlarnia_n -> (kotlarnia, N), works_halaWoz_w-at57 -> (halaWoz, W@57)"""
     b, key = name[len("works_"):].rsplit("_", 1)
-    return b, key.upper()
+    return b, key.replace("-at", "@").upper()
 
 
 def find(walls, key):
-    fit = [w for w in walls if w["side"] == key[0] and (len(key) == 1 or abs(w["c"] - float(key[1:])) < 0.05)]
-    assert len(fit) == 1, "%d walls answer to %s, say which: %s" % (len(fit), key, [w["side"] + "%g" % w["c"] for w in walls])
+    """The one wall a key names: N = the longest on that side; N60 = the one on the line 60; W@57 = the one that has the place 57 along it
+    (two walls on one line: the tall bogie hall and its low annex); also both, W-4@57."""
+    side, line, place = re.fullmatch(r"([NESW])(-?[\d.]+)?(?:@(-?[\d.]+))?", key).groups()
+    fit = [w for w in walls if w["side"] == side and (line is None or abs(w["c"] - float(line)) < 0.05) and (place is None or w["a"][0] < float(place) < w["a"][1])]
+    if len(key) == 1 and fit:
+        longest = max(w["a"][1] - w["a"][0] for w in fit)
+        fit = [w for w in fit if w["a"][1] - w["a"][0] == longest]
+    assert len(fit) == 1, "%d walls answer to %s, say which: %s" % (len(fit), key, ["%s%g@%g" % (w["side"], w["c"], sum(w["a"]) / 2) for w in walls])
     return fit[0]
 
 
@@ -87,20 +95,28 @@ class Works(Sides):
         self.wide, self.foot = float(w["a"][1] - w["a"][0]), float(self.look.get("from", w["y"][0]))
         self.cover = [(*self.span(*q[:2]), *map(float, q[2:])) for q in [self.look["cover"]]] if "cover" in self.look else []
         self.steps = self.profile()
+        self.rise_line = self.gable_arch() if self.look.get("arch") else []
         self.top, self.low_top = max(s[2] for s in self.steps), min(self.steps[0][2], self.steps[-1][2])
+        crown, self.top = self.top, max([self.top] + [y for _, y in self.rise_line])
         self.butts = [self.taller(self.start), self.taller(self.start + self.dir * self.wide)]
         assert max(self.wide, self.top - self.foot) <= 31.8, "too large for one .bin: %.1f x %.1f m" % (self.wide, self.top - self.foot)
         sky = lambda u: np.select([(u >= a) & (u < b) for a, b, _ in self.steps], [y for _, _, y in self.steps], self.steps[-1][2])
+        if self.rise_line:
+            sky = lambda u: np.interp(u, *zip(*self.rise_line))
         turn = None if side in "NW" else self.start + w["c"]
         p = Place(side, float(w["c"]), float(self.start), turn=turn, foot=float(w["y"][0]), top=self.top, slope=sky)
         p.drift = self.look["seed"] % 977 + 40.0 * "NESW".index(side)
         p.smoke, p.runs, p.rust, p.cracks, p.words, p.repair, p.look = [], [], [], [], [], None, self.look
+        p.lime, p.wide, p.crown, p.posts = [], self.wide, crown, {}
+        p.salt = 1000 * "EWSN".index(side)                         # piers at the same place on two walls do not tell the same story; E, accepted by a person, keeps its own
         mid, low = self.wide / 2, float(round((self.top + self.foot) / 2))
         self.begin("wall", p, self.wide, mid, low)
         at = [self.start + self.dir * mid, low, w["c"]] if side in "NS" else [w["c"], low, self.start + self.dir * mid]
         low = ', "from": %g' % self.foot if "from" in self.look else ""
         low += ', "cover": %s' % json.dumps(self.look["cover"]) if self.cover else ""
-        self.skin = '{"set": "%s", "piece": "wall", "only": [["%s", %g]], "at": [%g, %g, %g], "out": "%s"%s}' % (set_name(self.building["id"], self.key), side, w["c"], *at, side, low)
+        twins = [q for q in self.building["walls"] if q["side"] == side and abs(q["c"] - w["c"]) < 0.05]
+        line = '"%s", %g' % (side, w["c"]) + (", %g, %g" % tuple(w["a"]) if len(twins) > 1 else "")      # a lower part's wall on the same line stays as it is
+        self.skin = '{"set": "%s", "piece": "wall", "only": [[%s]], "at": [%g, %g, %g], "out": "%s"%s}' % (set_name(self.building["id"], self.key), line, *at, side, low)
         self.wall()
 
     def profile(self):
@@ -117,13 +133,30 @@ class Works(Sides):
                 out.append((a, b, y))
         return out
 
+    def roofline(self):
+        """The underside of the arched roof over the map's x: ARCH_N straight pieces (works.json "roofs", depot6_works_roofs.gd _arch)."""
+        q = next(q for q in self.building["roofs"] if q["kind"] == "arch")
+        (x0, x1), y, half = q["rect"][:2], q["y"], (q["rect"][1] - q["rect"][0]) / 2
+        rise = q["top"] - load("works")["roofT"] - y
+        rad = (half * half + rise * rise) / (2 * rise)
+        return [(x0 + (x1 - x0) * i / ARCH_N, y + np.sqrt(max(0.0, rad * rad - (half * (2 * i / ARCH_N - 1)) ** 2)) - (rad - rise)) for i in range(ARCH_N + 1)]
+
+    def gable_arch(self):
+        """look "arch": the wall goes on up into the arched roof, all in one plane; its edge is buried 4 cm in the roof. [(along, up)]."""
+        line = self.roofline()
+        a, b = self.w["a"]
+        xs = [a] + [x for x, _ in line if a + 0.01 < x < b - 0.01] + [b]
+        return sorted((self.u(x), float(np.interp(x, *zip(*line))) + 0.04) for x in xs)
+
     def over(self, u):
+        if self.rise_line:
+            return float(np.interp(u, *zip(*self.rise_line)))
         return next((y for a, b, y in self.steps if a <= u <= b), self.steps[-1][2])
 
     def taller(self, m):
         """Does a higher neighbour's wall go on in the same plane from this end (map metres)? Then the end is hidden."""
         return any(q["side"] == self.w["side"] and abs(q["c"] - self.w["c"]) < 0.01 and min(abs(q["a"][0] - m), abs(q["a"][1] - m)) < 0.01 and q["y"][1] > self.top
-                   for b in load("works")["BUILDINGS"] if b["id"] != self.building["id"] for q in b["walls"])
+                   for b in load("works")["BUILDINGS"] for q in b["walls"])
 
     # -- what must stay clear
     def fits(self, u, y, w, h):
@@ -174,10 +207,14 @@ class Works(Sides):
     def panes(self, w):
         """Letters as in depot_foundry_shapes.windows(), and tin over the lowest or topmost rows of some windows."""
         r, g = self.r, self.look["glass"]
+        each = self.look.get("glass_each")                         # every window broken in its own way: its shares stand by themselves
+        if each:
+            g = dict(g, **each[(w.seed - self.look["seed"] - 1) % len(each)])
         rows = [[r.choice(list("gcpo"), p=[g["smashed"], g["cracked"], g["papered"], 1 - g["smashed"] - g["cracked"] - g["papered"]]) for _ in range(w.cols)] for _ in range(w.rows)]
         if r.random() < g["tin"]:
             cw, rh = (w.u1 - w.u0) / w.cols, (w.y1 - w.y0) / w.rows
             n, m, left = max(1, w.cols - 1) if w.cols <= WIDE else 3, min(2, w.rows), r.random() < 0.5
+            n, m = g.get("sheet", (n, m))
             w.tin = [(-0.02 if left else (w.cols - n) * cw + 0.02, w.rows, -0.05, n * cw, m * rh + 0.05, r.uniform(-3, 3), 2 if left else 3)]
             for j in range(w.rows - m, w.rows):
                 for i in range(n) if left else range(w.cols - n, w.cols):
@@ -187,12 +224,21 @@ class Works(Sides):
     def window(self, w):
         Sides.window(self, w)
         P, r = self.place, self.r
+        if "stone" in self.look:                                   # some sills drip at an end, some in the middle, some hardly: no window like the next
+            for _ in range(int(r.choice([0, 1, 2, 3, 4], p=[0.1, 0.2, 0.3, 0.25, 0.15]))):
+                u = r.choice([w.u0 - 0.1, w.u1 + 0.1]) + r.uniform(-0.05, 0.05) if r.random() < 0.45 else r.uniform(w.u0, w.u1)
+                P.runs.append((u, w.y0 - 0.1, r.uniform(0.5, 2.6), r.uniform(0.07, 0.3), r.uniform(0.6, 1.0)))
+            for _ in range(int(r.integers(0, 3))):
+                P.rust.append((r.uniform(w.u0, w.u1), w.y0 - 0.1, r.uniform(0.3, 1.5), r.uniform(0.03, 0.08)))
+            if r.random() < 0.5:
+                P.lime.append((r.uniform(w.u0, w.u1), w.y0 - 0.1, r.uniform(0.5, 1.4), r.uniform(0.08, 0.3), r.uniform(0.6, 0.9)))
+            return
         P.runs += [(w.u0 - 0.02, w.y0 - 0.05, r.uniform(1.0, 2.6), 0.15, 0.95), (w.u1 + 0.05, w.y0 - 0.05, r.uniform(1.0, 3.2), 0.17, 1.0)]
         P.rust += [(w.u0 + r.uniform(0.2, 0.8) * (w.u1 - w.u0), w.y0 - 0.1, r.uniform(0.6, 1.3), 0.055)]
 
     def soldiers(self, w):
-        """Over a band of windows no bricks on end but one long cast beam (its place in the picture: lintel() in the paint)."""
-        if w.cols <= WIDE:
+        """Over a band of windows, and over every window of the grey wall, no bricks on end but one long cast beam (its place in the picture: lintel() in the paint)."""
+        if w.cols <= WIDE and "stone" not in self.look:
             return Sides.soldiers(self, w)
         a, b, y0, y1, o = w.u0 - 0.22, w.u1 + 0.22, w.y1, w.y1 + 2 * COURSE, dict(at=w.y1, burst=False)
         self.bar((a, y0, 0.0), (b, y1, 0.045), "lintel", "kb", dens=56, **o)
@@ -204,7 +250,7 @@ class Works(Sides):
         rise = q["w"] / 2 if q.get("arch") else 0.0
         r, (pw, ph) = self.r, self.look["panes"]
         y0, y1 = float(q["sill"]), q["sill"] + q["h"] - rise
-        w = Window("%s_%s%d" % (self.building["id"], self.key, i), (lo + hi) / 2, float(q["w"]), y0, y1, rise, max(2, round(q["w"] / pw)), max(2, round((y1 - y0) / ph)), "", self.look["seed"] + i)
+        w = Window("%s_%s%d" % (self.building["id"], self.key + "_" * (len(self.key) > 1), i), (lo + hi) / 2, float(q["w"]), y0, y1, rise, max(2, round(q["w"] / pw)), max(2, round((y1 - y0) / ph)), "", self.look["seed"] + i)
         w.panes = self.panes(w)
         w.notches = self.notches(y0, y1, 1)
         if rise:
@@ -246,7 +292,7 @@ class Works(Sides):
         w, r, P, L = self.w, self.r, self.place, self.look
         own = (L["piers"] or {}).get("at")                         # piers of its own, up to the cornice; else one at each corner, with a head
         self.ledges = [(course(self.top - a), course(self.top - b) if b > 0.05 else self.top - PROUD, d) for a, b, d in L.get("cornice", [])]
-        self.ptop = min([y for y, _, d in self.ledges if d > OUT] or [self.top]) if own else self.low_top - L["piers"]["under"] if L["piers"] else self.foot
+        self.ptop = min([y for y, _, d in self.ledges if d > OUT] or [L[k]["from"] for k in ("eave", "ring") if L.get(k)] or [self.top]) if own else self.low_top - L["piers"]["under"] if L["piers"] else self.foot
         self.piers = [(self.u(m), half) for m, half in own] if own else [(HW + 0.05, HW), (self.wide - HW - 0.05, HW)]
         self.blocked = self.pipes()
         lamps = self.lamps()
@@ -259,6 +305,10 @@ class Works(Sides):
         self.keep += [(a - 0.05, b + 0.05, y - 0.5, y) for a, b, y in self.steps]
         if own:
             self.keep += [(x - h - 0.03, x + h + 0.03, 0.0, self.top) for x, h in self.piers]
+        if "stone" in L:                                           # calm brick over a gate: its number is painted there
+            self.keep += [(q.u0 - 0.36, q.u1 + 0.36, q.y1, P.crown) for q in G if q.name == "gate"]
+        if L.get("ring"):
+            self.keep.append((0.0, self.wide, L["ring"]["from"] - 0.1, L["ring"]["to"] + 0.15))
         self.keep += [(a - 0.1, b + 0.1, c, d + 0.4) for a, b, c, d in self.cover]
         self.keep += [(0.0, self.wide, self.ledges[0][0], self.top)] if self.ledges else []
         if "letters" in L:
@@ -267,13 +317,15 @@ class Works(Sides):
                 n = paint.length(text) * size
                 P.words.append((text, self.u(t["at"]) - n / 2, y, size, width))
                 self.keep.append((self.u(t["at"]) - n / 2 - 0.05, self.u(t["at"]) + n / 2, y - 1.5 * size, y + 0.35 * size))
+        if L.get("eave"):
+            self.keep.append((0.0, self.wide, L["eave"]["from"] - 0.1, self.top))
         slabs = self.slabs() if len(self.steps) > 1 else []        # where water gets in decides where bricks fall
         caps = self.fallen()
         line = [(0.0, self.steps[0][2] + self.lid)]
         for (_, b, y), (_, _, v) in zip(self.steps, self.steps[1:]):         # the risers too stand a hair out of the strip behind
             e = b - PROUD if v > y else b + PROUD
             line += [(e, y + PROUD), (e, v + PROUD)]
-        self.line = line + [(self.wide, self.steps[-1][2] + self.lid)]
+        self.line = self.rise_line or line + [(self.wide, self.steps[-1][2] + self.lid)]
         foot = self.foot - 0.07 if self.foot <= 0 else self.foot
         self.bay(self.sole(foot) + self.line[::-1], (-1 / 32, self.wide + 1 / 32, foot - 0.03, self.top + 1 / 16), W + G, caps, W, works=True)
         self.pictures[-1][1](lambda tri: None)                     # fails now, not after the painting, if this seed makes a face that cannot be cut
@@ -281,7 +333,9 @@ class Works(Sides):
             self.gateway(q)
         for q in W:
             self.window(q)
-        for i, (x, half) in enumerate(self.piers if own else ()):
+        for i, (x, half) in enumerate(self.piers if own and "cast" in L["piers"] else ()):
+            self.post(i, x, half, float(L["piers"]["cast"]))
+        for i, (x, half) in enumerate(self.piers if own and "cast" not in L["piers"] else ()):
             low = max([self.foot] + [d for a, b, _, d in self.cover if a < x < b])
             spots, y = [], low + r.uniform(0.3, 1.0)
             while y < self.ptop - 0.9:
@@ -311,6 +365,14 @@ class Works(Sides):
             self.belt()
         if "cast_belt" in L:
             self.cast_belt(*L["cast_belt"])
+        if L.get("eave"):
+            self.eave(**{"y0": L["eave"]["from"], "d": L["eave"]["out"]})
+        if L.get("ring"):
+            self.ring(L["ring"]["from"], L["ring"]["to"], L["ring"]["out"])
+        if "stone" in L:                                           # the water from the roof stops short over a gate, for its number
+            dry = lambda u, y: any(q.name == "gate" and q.u0 - 0.15 < u < q.u1 + 0.15 and y > q.y1 + q.beam for q in G)
+            P.runs = [(u, y, min(n, 0.3), *q) if dry(u, y) else (u, y, n, *q) for u, y, n, *q in P.runs]
+            P.lime = [q for q in P.lime if not dry(q[0], q[1])]
         self.cracks(G)
         P.smoke = [(*q[:4], q[4] * L["soot"]) for q in P.smoke]
 
@@ -321,6 +383,140 @@ class Works(Sides):
             assert (a < 1e-6) != (b > self.wide - 1e-6), "a cover begins at one end of the wall"
             out = [(0.0, y), (b, y), (b, foot), out[1]] if a < 1e-6 else [out[0], (a, foot), (a, y), (self.wide, y)]
         return out
+
+    # -- cast concrete: piers and the beam under the roof (look "piers" cast, look "eave")
+    def chips(self, a0, a1, every, most):
+        """A corner knocked off here and there: [(how far along, how deep)], from end to end."""
+        r, out = self.r, [(a0, 0.0)]
+        a = a0 + r.uniform(0.15, every)
+        while a < a1 - 0.7:
+            n, g = r.uniform(0.07, 0.38), r.uniform(0.25, 1.0) * most
+            out += [(a, 0.0), (a + n * r.uniform(0.15, 0.4), g), (a + n * r.uniform(0.55, 0.85), g * r.uniform(0.5, 1.0)), (a + n, 0.0)]
+            a += n + r.uniform(0.3, 1.7) * every
+        return out + [(a1, 0.0)]
+
+    def bevel(self, emit, line, at, out, d):
+        """The broken faces along a chipped corner: at(along, how deep) = its point in the picture, out = which way the other face looks."""
+        F, n = self.F, (out + A(0, 0, 1)) / np.sqrt(2)
+        for (a, g), (b, h) in zip(line, line[1:]):
+            P = [(F.flat(*at(s, q), d - k), n, at(s, q)) for s, q, k in ((a, g, 0), (b, h, 0), (b, 0, h), (a, 0, g))]
+            emit([P[0], P[1], P[2]])
+            emit([P[0], P[2], P[3]])
+
+    def post(self, i, x, half, d):
+        """A slim cast pier, its corners chipped; in the deep chips the iron shows. At a corner of the building it goes round the end of the
+        pier on the wall along z: one post, not two with a notch between them."""
+        low = max([self.foot] + [q for a, b, _, q in self.cover if a < x < b])
+        r, F, y0, y1, x0, x1 = self.r, self.F, low - 0.05 if low <= 0 else low, self.ptop, x - half, x + half
+        for u, s in ((0.0, -1), (self.wide, 1)):
+            if abs(x + s * half - u) < 0.01 and self.w["side"] in "NS" and self.post_round(u):
+                x0, x1 = (x0 - d, x1) if s < 0 else (x0, x1 + d)
+                q = sorted((u, u + s * d))
+                self.quad(A(q[1], y1, 0), A(q[0], y1, 0), A(q[0], y0, 0), A(q[1], y0, 0), "under", 24, face=(0, 0, -1))      # seen through the chips of the other one
+        self.place.posts[round(float(x0), 2)] = (2 * half if x1 - x0 < 2 * half + 0.01 else x1 - x0, low)
+        lo, hi = self.chips(y0, y1, 1.3, 0.065), self.chips(y0, y1, 1.3, 0.065)
+        spots = [(x + r.uniform(-0.5, 0.5) * half, r.uniform(low + 0.7, y1 - 0.9), r.uniform(0.05, 0.10), r.uniform(0.08, 0.26)) for _ in range(int(r.choice([0, 1, 2], p=[0.35, 0.4, 0.25])))]
+
+        def mesh(emit):
+            self.plate(emit, F, [(x1 - g, y) for y, g in hi] + [(x0 + g, y) for y, g in lo[::-1]], [], [], d)
+            self.bevel(emit, lo, lambda y, g: (x0 + g, y), A(-1, 0, 0), d)
+            self.bevel(emit, hi, lambda y, g: (x1 - g, y), A(1, 0, 0), d)
+        self.face(F, (x0, x1, y0 - 1 / 64, y1), "post", mesh, d, x0=x0, lo=lo, hi=hi, across=self.place.posts[round(float(x0), 2)][0], spots=spots)
+        for line, u, s in ((lo, x0, 1), (hi, x1, -1)):
+            self.sheet([[A(u, y, 0.0) for y, _ in line[::-1]], [A(u, y, d - g) for y, g in line[::-1]]], "post", (-s, 0, 0), 48, x0=x0)
+            for (a, g), (b, h) in zip(line[1::4], line[4::4]):
+                deep = max(q for y, q in line if a <= y <= b)
+                if deep > 0.045:
+                    v = sorted((u + s * 0.012, u + s * 0.026))
+                    self.bar((v[0], a + 0.1 * (b - a), d - 0.027), (v[1], b - 0.1 * (b - a), d - 0.013), "iron", "ktb", dens=40)
+                    self.place.rust.append((u - s * 0.03, a, r.uniform(0.4, 1.2), 0.04))
+        self.solid((x0, y0, 0.0), (x1, y1, d - 0.01))
+
+    def post_round(self, u):
+        """Does a cast pier stand at the same corner on the wall round it?"""
+        m = self.start + self.dir * u
+        for k, look in load("works_looks")[self.building["id"]]["walls"].items():
+            w, q = find(self.building["walls"], k), look.get("piers") or {}
+            if (w["side"] in "EW") != (self.w["side"] in "EW") and abs(w["c"] - m) < 0.01 and "cast" in q and any(abs(abs(a - self.w["c"]) - h) < 0.01 for a, h in q["at"]):
+                return True
+        return False
+
+    def ring(self, y0, y1, d):
+        """The cast beam tying the end of the hall together where the arch begins: it meets the eave beams of the long walls round both
+        corners and goes over their ends. Cast in lengths like them; its top is sloped to shed the rain."""
+        r, P, F = self.r, self.place, self.F
+        a, b = -d - 0.005, self.wide + d + 0.005
+        n = max(2, round((b - a) / 4.4))
+        us = [a] + [a + (b - a) * (i + r.uniform(-0.16, 0.16)) / n for i in range(1, n)] + [b]
+        line, spots = self.chips(a, b, 2.2, 0.06), [(r.uniform(0.5, self.wide - 0.5), y0 + r.uniform(0.08, 0.22), r.uniform(0.10, 0.24), r.uniform(0.05, 0.09)) for _ in range(3)]
+        for p, q in zip(us, us[1:]):
+            e, depth = d - r.uniform(0.0, 0.012), lambda u: float(np.interp(u, *zip(*line)))
+            part = [(p, depth(p))] + [v for v in line if p < v[0] < q] + [(q, depth(q))]
+
+            def mesh(emit, part=part, p=p, q=q, e=e):
+                self.plate(emit, F, [(u, y0 + g) for u, g in part] + [(q, y1), (p, y1)], [], [], e)
+                self.bevel(emit, part, lambda u, g: (u, y0 + g), A(0, -1, 0), e)
+            o = dict(joints=us[1:-1])
+            self.face(F, (p, q, y0, y1), "eave", mesh, e, lo=part, spots=spots, **o)
+            self.sheet([[A(u, y0, e - g) for u, g in part], [A(u, y0, 0.0) for u, _ in part]], "eave", (0, -1, 0), 40, **o)
+            self.quad(A(p, y1 + 0.06, 0), A(q, y1 + 0.06, 0), A(q, y1, e), A(p, y1, e), "sill", 32, face=(0, 1, 0.2))
+            for u, s in ((p, -1), (q, 1)):
+                self.quad(A(u, y1 + 0.06, 0), A(u, y1, e), A(u, y0, e), A(u, y0, 0), "eave", 40, face=(s, 0, 0), **o)
+        for p, q in ((a, 0.0), (self.wide, b)):                    # the ends that stand free of the wall, seen from round the corner
+            self.quad(A(q, y1 + 0.06, 0), A(p, y1 + 0.06, 0), A(p, y0, 0), A(q, y0, 0), "under", 24, face=(0, 0, -1))
+        self.solid((a, y0, 0.0), (b, y1, d - 0.02))
+        for u in us[1:-1]:
+            P.runs.append((u, y0, r.uniform(1.2, 5.0), r.uniform(0.12, 0.26), 1.0))
+        u = r.uniform(0.3, 2.0)
+        while u < self.wide - 0.3:
+            P.runs.append((u, y0, r.uniform(0.3, 1.0) * r.choice([1.0, 1.0, 3.5]), r.uniform(0.06, 0.24), r.uniform(0.55, 1.0)))
+            if r.random() < 0.3:
+                P.lime.append((u + r.uniform(-0.6, 0.6), y0, r.uniform(0.3, 1.1), r.uniform(0.07, 0.2), 0.8))
+            u += r.uniform(0.4, 2.9)
+
+    def under_roof(self, d):
+        """How high the underside of the arched roof hangs d in front of the wall (works.json "roofs", depot6_works_roofs.gd _arch)."""
+        q = next(q for q in self.building["roofs"] if q["kind"] == "arch")
+        (x0, x1), y, half = q["rect"][:2], q["y"], (q["rect"][1] - q["rect"][0]) / 2
+        rise = q["top"] - load("works")["roofT"] - y
+        rad, step = (half * half + rise * rise) / (2 * rise), (x1 - x0) / ARCH_N
+        over = (x1 - self.w["c"] if self.w["side"] == "E" else self.w["c"] - x0) - d
+        return y + (np.sqrt(rad * rad - (half - step) ** 2) - (rad - rise)) * over / step
+
+    def eave(self, y0, d):
+        """The cast beam the roof lies on, in lengths a hair out of line with each other. Its top is buried 4 cm in the roof: no gap, no two
+        faces in one plane; its back closes the slit over the wall's top, seen from inside."""
+        r, P, F = self.r, self.place, self.F
+        a, b = -0.04, self.wide + 0.04
+        n = max(2, round((b - a) / 4.4))
+        us = [a] + [a + (b - a) * (i + r.uniform(-0.16, 0.16)) / n for i in range(1, n)] + [b]
+        back = self.under_roof(0) + 0.04
+        line, spots = self.chips(a, b, 2.2, 0.06), [(r.uniform(0.5, self.wide - 0.5), y0 + r.uniform(0.08, 0.22), r.uniform(0.10, 0.24), r.uniform(0.05, 0.09)) for _ in range(5)]
+        for p, q in zip(us, us[1:]):
+            e = d - r.uniform(0.0, 0.012)
+            depth = lambda u: float(np.interp(u, *zip(*line)))
+            part = [(p, depth(p))] + [v for v in line if p < v[0] < q] + [(q, depth(q))]
+            top = self.under_roof(e) + 0.04
+
+            def mesh(emit, part=part, p=p, q=q, e=e, top=top):
+                self.plate(emit, F, [(u, y0 + g) for u, g in part] + [(q, top), (p, top)], [], [], e)
+                self.bevel(emit, part, lambda u, g: (u, y0 + g), A(0, -1, 0), e)
+            o = dict(joints=us[1:-1])
+            self.face(F, (p, q, y0, top), "eave", mesh, e, lo=part, spots=spots, **o)
+            self.sheet([[A(u, y0, e - g) for u, g in part], [A(u, y0, 0.0) for u, _ in part]], "eave", (0, -1, 0), 40, **o)
+            for u, s in ((p, -1), (q, 1)):
+                self.quad(A(u, back, 0), A(u, top, e), A(u, y0, e), A(u, y0, 0), "eave", 40, face=(s, 0, 0), **o)
+        self.quad(A(b, back, PROUD), A(a, back, PROUD), A(a, self.top - 0.05, PROUD), A(b, self.top - 0.05, PROUD), "under", 16, face=(0, 0, -1))
+        self.quad(A(0, self.top - PROUD, REACH), A(self.wide, self.top - PROUD, REACH), A(self.wide, self.top - PROUD, 0), A(0, self.top - PROUD, 0), "under", 16, face=UP)
+        self.solid((a, y0, 0.0), (b, self.top, d - 0.02))
+        for u in us[1:-1]:                                         # the rain comes through at every joint, and where it finds a way between
+            P.runs.append((u, y0, r.uniform(1.2, 5.5), r.uniform(0.12, 0.26), 1.0))
+        u = r.uniform(0.3, 2.0)
+        while u < self.wide - 0.3:
+            P.runs.append((u, y0, r.uniform(0.3, 1.0) * r.choice([1.0, 1.0, 3.5]), r.uniform(0.06, 0.24), r.uniform(0.55, 1.0)))
+            if r.random() < 0.3:
+                P.lime.append((u + r.uniform(-0.6, 0.6), y0, r.uniform(0.3, 1.1), r.uniform(0.07, 0.2), 0.8))
+            u += r.uniform(0.4, 2.9)
 
     def slim(self, i, x, half, low, spots):
         """A pier of another width, or one that begins over a lower roof. Its broken corners go right back to the wall."""
@@ -409,7 +605,7 @@ class Works(Sides):
         self.bar((a, top, 0.0), (b, top + h, 0.045), "lintel", "kb", dens=56, **o)
         self.quad(A(a, top, 0.045), A(b, top, 0.045), A(b, top, REACH), A(a, top, REACH), "lintel", 40, face=(0, -1, 0), **o)
         self.solid((a, top, 0.0), (b, top + h, 0.045))
-        if gate:                                                   # the bare iron
+        if gate and "stone" not in self.look:                      # the bare iron
             for x0, x1, t in ((0.12, 0.42, 0.6), (0.68, 0.86, -2.2)):
                 self.block(self.F, g0 + (x0 + x1) / 2 * (g1 - g0), top + 0.05, 0.045, (x1 - x0) * (g1 - g0), 0.022, 0.018, "iron", tilt=t, dens=32)
         self.place.smoke.append((g0 - 0.1, g1 + 0.1, top + h - 0.12, 3.4 if gate else 1.2, 1.0 if gate else 0.6))
@@ -438,6 +634,8 @@ class Works(Sides):
             top = self.over(u) + self.lid
             other = min(top, near[0]["y"][1]) if near else top
             mate = [lowest for w, lowest in self.mates if near and w is near[0]]
+            if mate and self.w["side"] in "EW" and self.post_round(u):      # behind the other wall's corner pier the end stays: it closes the pier's chips
+                mate = []
             low = max([self.foot] + [d for a, b, _, d in self.cover if a - 0.01 < u < b + 0.01])
             parts = [(low - 0.07 if low <= 0 else low, mate[0] if mate else other, REACH, 0.0)] if not mate or mate[0] else []
             if top - other > 0.05:
@@ -553,7 +751,7 @@ class Works(Sides):
         row = lambda y, z, wob: [A(u, y + (r.uniform(-wob, wob) if 0 < i < n else 0.0), z) for i, u in enumerate(us)]
         back, top, low, under = row(y1, 0.0, 0), row(y1 - k, d, 0.004), row(y0, d, 0.004), row(y0, 0.0, 0)
         o = dict(at=y0, burst=False)
-        self.sheet([back, top], "coping", (0, 1, 0.3), 40)
+        self.sheet([back, top], "sill" if "stone" in self.look else "coping", (0, 1, 0.3), 40)
         self.sheet([top, low], "lintel", (0, 0, 1), 56, **o)
         self.sheet([low, under], "lintel", (0, -1, 0), 32, **o)
         for u, s, i in ((a, -1, 0), (b, 1, -1)):
@@ -577,6 +775,15 @@ class Works(Sides):
     def cracks(self, gates):
         """One crack climbs from the corner of a gate, one comes down from the top."""
         r, P = self.r, self.place
+        if "stone" in self.look:                                   # the ground gave way: from the corner of two windows down to the foot
+            for k in r.choice(len(self.glazed), min(2, len(self.glazed)), replace=False):
+                w = self.glazed[int(k)][2]
+                u, y, pts = w.u0 + r.uniform(0.1, 0.9) * (w.u1 - w.u0), w.y0 - 0.1, []
+                while y > self.foot - 0.1:
+                    pts.append((u, y))
+                    u, y = u + r.uniform(-0.3, 0.3), y - r.uniform(0.2, 0.45)
+                P.cracks.append((pts, 0.034))
+            return
         for q in gates:
             if q.name == "gate":
                 k = 1 if r.random() < 0.5 else -1

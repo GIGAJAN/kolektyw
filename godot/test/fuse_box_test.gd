@@ -397,6 +397,7 @@ func _power_case() -> bool:
 	await _wait(0.4)
 	print("standing at the box, torch on: visibility %.2f" % _player.stealth.visibility)
 
+	_gs.state["tools"] = ["voltage_tester"]   # the live tag is the tester's (#1288)
 	if not await _open_by_e():
 		return _no("open for stage 2")
 	await _point("b1_k2@1")
@@ -406,6 +407,7 @@ func _power_case() -> bool:
 	await _point("b1_k1@1")
 	if _box._view.caption.lines[0].text.replace("\n", " ").contains("pod napięciem"):
 		return _no("a dead part is named as live")
+	_gs.state["tools"] = []
 
 	# a click on a live part: shock
 	await _wait(1.2)
@@ -566,7 +568,7 @@ func _tool_case() -> bool:
 		if absf(got[0] - t * c[1]) > 0.15 or got[1] != roundi(y * c[2]):
 			return _no("tools %s: %.2f s, %d things" % [c[0], got[0], got[1]])
 	var words: Dictionary = cfg["words"]
-	for c: Array in [[[], "b1_k2@1", words["needGloves"]], [[], "b1_k1@1", words["needScrewdriver"]], [["screwdriver"], "b1_k1@1", words["needPliers"]],
+	for c: Array in [[["voltage_tester"], "b1_k2@1", words["needGloves"]], [["voltage_tester"], "b1_k1@1", words["needScrewdriver"]], [["voltage_tester", "screwdriver"], "b1_k1@1", words["needPliers"]],
 			[["screwdriver", "pliers", "insulated_gloves"], "b1_k2@1", ""], [["insulated_gloves"], "b1_k2@1", words["needScrewdriver"]]]:
 		_tools(c[0].duplicate())
 		await _wait(0.3)

@@ -3,14 +3,23 @@
 # Prints "STEP SURFACE OK" (exit 0) or "STEP SURFACE FAIL: <reason>" (exit 1).
 #  1. concrete, dirt, gravel and metal have four different step sounds, each in sfx.json, on disk and ringing with the room;
 #     the floors without files yet and unknown names sound as concrete;
-#  2. the real player standing on a floor body tagged metal / dirt / nothing would play that floor's sound.
+#  2. the real player stepping (_step_sound) on a floor body tagged metal / dirt / nothing asks for that floor's sound;
+#  3. the same in the real places (#1255): the plots' bare ground, depot 6's ballast, footbridge deck and bar floor, so the
+#     tag on the plots, the depot's surface map and the step call itself are all checked.
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
 const Sfx := preload("res://scripts/sfx.gd")
 const PlayerScript := preload("res://scripts/player.gd")
 const PlayerScene := preload("res://scenes/player.tscn")
-const TIMEOUT_MS := 60000
+const TIMEOUT_MS := 180000  # depot 6 takes a while to build
+# [place, what, where, the sfx.json key a step there must ask for]
+const SPOTS := [
+	["plots", "bare ground", Vector3(0, 0, 0), "stepDirt"],
+	["depot6", "ballast between the rails of the main line", Vector3(-50, 0, 0), "stepGravel"],
+	["depot6", "footbridge deck", Vector3(31.5, 7.2, 7.0), "stepMetal"],
+	["depot6", "bar floor", Vector3(-18, 0, -16), "step"],
+]
 
 var _root: Node3D
 
@@ -51,6 +60,50 @@ func _names() -> String:
 			return "'%s' should sound as concrete, got %s" % [surface, PlayerScript.step_sound_name(surface)]
 	return ""
 
+# One real step of the player standing at `at`: the sfx.json key it asked for.
+func _step_at(player: CharacterBody3D, at: Vector3) -> String:
+	player.global_position = at + Vector3.UP * 0.05
+	player.velocity = Vector3.ZERO
+	for i in 20:
+		await physics_frame
+	Sfx.last_played = ""
+	player.call("_step_sound", 0.5)
+	return Sfx.last_played
+
+# The real places, one after another: "" or what is wrong (every spot is printed first).
+func _places() -> String:
+	root.get_node("Places").set("autostart", false)
+	load("res://scripts/depot6/depot6_guards.gd").set("roll_places", false)
+	var wrong: Array[String] = []
+	var id := ""
+	var place: Node
+	for spot: Array in SPOTS:
+		if spot[0] != id:
+			if place != null:
+				place.queue_free()
+				await process_frame
+			id = spot[0]
+			place = (load("res://scenes/places/%s.tscn" % id) as PackedScene).instantiate()
+			root.add_child(place)
+			for i in 10:
+				await physics_frame
+			for g in get_nodes_in_group("guard"):
+				g.queue_free()  # nobody to catch the player we move about
+		var player := place.get_node("Player") as CharacterBody3D
+		player.global_position = spot[2]
+		if place.has_method("update_cells"):
+			place.call("update_cells")  # depot 6 switches on only what is near
+		var got: String = await _step_at(player, spot[2])
+		# "step" is also what no floor at all gives, so he must really stand there
+		var stands := player.is_on_floor() and absf(player.global_position.y - (spot[2] as Vector3).y) < 0.3
+		print("step surface: %s, %s: got %s, expected %s (at height %.2f)" % [id, spot[1], got, spot[3], player.global_position.y])
+		if not stands:
+			wrong.append("%s, %s: the player does not stand there: %s" % [id, spot[1], player.global_position])
+		elif got != spot[3]:
+			wrong.append("%s, %s: the step is '%s', not '%s'" % [id, spot[1], got, spot[3]])
+	place.queue_free()
+	return "; ".join(wrong)
+
 func _run() -> void:
 	await process_frame  # the tree is not ready inside _initialize
 	_root = Node3D.new()
@@ -70,12 +123,14 @@ func _run() -> void:
 	var player := PlayerScene.instantiate() as CharacterBody3D
 	_root.add_child(player)
 	for tag: String in floors:
-		player.global_position = (floors[tag] as Vector3) + Vector3.UP * 0.05
-		for i in 20:
-			await physics_frame
 		var want := PlayerScript.step_sound_name(tag if tag != "" else "concrete")
-		var got := PlayerScript.step_sound_name(player.call("step_surface"))
+		var got: String = await _step_at(player, floors[tag])
 		if got != want:
-			return _fail("on the '%s' floor the step is %s, not %s" % [tag, got, want])
+			return _fail("on the '%s' floor the step is '%s', not '%s'" % [tag, got, want])
+	_root.queue_free()
+	await process_frame
+	var failed: String = await _places()
+	if failed != "":
+		return _fail(failed)
 	print("STEP SURFACE OK")
 	quit(0)

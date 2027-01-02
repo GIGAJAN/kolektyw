@@ -12,7 +12,7 @@
 #     cellar (_refusal): enough money / metal / pieces, a one-off thing or level not yet bought, the elevator as he saw it. No =
 #     nothing of it happens, he gets the host's cellar back, his later unanswered messages are put on top again, and he
 #     reads why. Gains (cable, stripping) pass as before. One message is one action, as long as it ends in save_game().
-#   * NOT shared: place, bag (each player's raid bag), confiscated (what guards took from that bag), health (each player's own wounds), picked / dropped (the raid world: M3), minutes (the host's clock is
+#   * NOT shared: place, bag (each player's raid bag), confiscated (what guards took from that bag), health (each player's own wounds), raidOn (his own "a raid is on" mark, #1266), picked / dropped (the raid world: M3), minutes (the host's clock is
 #     sent every few seconds and a guest never starts a new day himself, see world_clock.gd), policeDue (only the host's
 #     window plays the militia raid; its confiscations then arrive as ops).
 # Offline (Net.online false) flush() returns at once and the game is exactly as before. Messages go guest -> host -> guests.
@@ -26,12 +26,14 @@ const Aftermath := preload("res://scripts/elevator_aftermath.gd")
 const Market := preload("res://scripts/market_logic.gd")   # format_need ("10 kg")
 const FilmAway := preload("res://scripts/elevator_ending_away.gd")
 const GameData := preload("res://scripts/game_data.gd")
+const VehicleLogic := preload("res://scripts/vehicle_logic.gd")
 const Keep := preload("res://scripts/guest_keep.gd")        # what is a guest's own (#1038)
 
 signal changed   # ops or a welcome arrived: screens that show money / stash may refresh
+signal left_behind(text: String)  # a friend took a smaller vehicle and part of my bag went to the shelves (#1210)
 signal launch_started  # the elevator's lever was pulled in this room (#868): a player on the allotments plays the film there
 
-const SKIP := ["place", "bag", "picked", "dropped", "confiscated", "health", "minutes", "policeDue", "lootDay", "nightCall", "radioKnows"]   # lootDay: the host's alone, sent with the welcome and the trip (#1101)
+const SKIP := ["place", "bag", "picked", "dropped", "confiscated", "health", "raidOn", "minutes", "policeDue", "lootDay", "nightCall", "radioKnows"]   # lootDay: the host's alone, sent with the welcome and the trip (#1101)
 const MAX_PATHS := ["day", "elevator/stage", "elevator/launchDay", "elevator/heard", "elevator/heardDay", "upgrades", "sheds", "orders/nextId", "orders/offeredDay"]   # only ever go up
 const CAP_PATHS := ["money", "metals", "inventory", "elevator/donated"]                         # never below 0 (a double spend)
 const BOUGHT_LEVELS := ["upgrades", "sheds"]   # paid once per level: a level already there is not paid for again
@@ -233,6 +235,18 @@ func _apply_remote(ops: Array) -> void:
 	flush()   # my own unsent changes go out first, so _snap is current and nothing of mine is overwritten
 	_write(ops)
 	changed.emit()
+	if ops.any(func(op: Array) -> bool: return op[0] == ["vehicle"]):
+		gs.after_agreed(_friend_took_vehicle)   # not while a purchase of mine still waits for its answer (#1038)
+
+# The room's vehicle carries less now: what no longer fits in MY bag stays at home too, as when I pick it myself (#1210).
+# Not on a raid: nobody's bag shrinks on the way.
+func _friend_took_vehicle(_ok: bool, _why: String) -> void:
+	if gs == null or _net.raid.in_raid():
+		return
+	var note := VehicleLogic.fit_bag(gs)
+	if note != "":
+		gs.save_game()
+		left_behind.emit("Jedziecie: %s. %s" % [VehicleLogic.current(gs)["name"], note])
 
 # Puts ops into the real state and into the agreed copy.
 func _write(ops: Array) -> void:
@@ -379,7 +393,8 @@ func _elevator_is(base: Dictionary) -> bool:
 # changes arrived may have been cut off at 0 in between.
 func _till() -> Dictionary:
 	var v := _view(gs.state)
-	return {"money": v["money"], "metals": v["metals"], "inventory": v["inventory"], "donated": v["elevator"]["donated"]}
+	return {"money": v["money"], "metals": v["metals"], "inventory": v["inventory"], "donated": v["elevator"]["donated"],
+		"vehicle": v["vehicle"]}   # two who pick at once: whoever reached the host last, for everybody (#1210)
 
 @rpc("authority", "call_remote", "reliable")
 func _ack_down(till: Dictionary) -> void:
@@ -395,6 +410,7 @@ func _ack_down(till: Dictionary) -> void:
 func _set_till(till: Dictionary) -> void:
 	var before := _view(gs.state)
 	gs.state["money"] = till["money"]
+	gs.state["vehicle"] = till["vehicle"]
 	gs.state["metals"] = (till["metals"] as Dictionary).duplicate()
 	gs.state["elevator"]["donated"] = (till["donated"] as Dictionary).duplicate()
 	var want: Dictionary = till["inventory"]
@@ -572,13 +588,13 @@ func _on_joined(id: int, _info: Dictionary) -> void:
 	flush()   # the guests already inside hear about my latest changes first
 	_send_welcome(id)
 
-## The host's whole state to one guest (his place, bag, health and policeDue stay his own).
+## The host's whole state to one guest (his place, bag, health, raid mark and policeDue stay his own).
 func _send_welcome(id: int) -> void:
 	_welcome.rpc_id(id, _shared_state())
 
 func _shared_state() -> Dictionary:
 	var st: Dictionary = gs.state.duplicate(true)
-	for k in ["place", "bag", "confiscated", "health", "policeDue", "nightCall", "radioKnows"]:
+	for k in ["place", "bag", "confiscated", "health", "raidOn", "policeDue", "nightCall", "radioKnows"]:
 		st.erase(k)
 	return st
 
@@ -598,6 +614,15 @@ func _welcome(st: Dictionary) -> void:
 	if gs == null or _net.is_host:
 		return
 	var was_guest: bool = gs.net_guest
+	# Only the game's own connection: the side connections of a test share this GameState and walk nobody out of a raid.
+	if not was_guest and is_inside_tree() and _net == get_node_or_null("/root/Net"):  # a NetState outside the tree (tests) has no /root
+		var quit_note: String = load("res://scripts/raid_run.gd").settle_quit(gs)  # joining walks out of my own raid (#1207)
+		if quit_note != "":
+			last_message = quit_note
+			_net.raid.home_fn.call_deferred()
+			var places := get_node_or_null("/root/Places")
+			if places != null and DisplayServer.get_name() != "headless":
+				places.show_note(quit_note, 6.0)
 	if not was_guest:
 		_own = gs.state.duplicate(true)   # a second welcome keeps the first backup
 	var fresh: Dictionary = st.duplicate(true)
@@ -607,6 +632,7 @@ func _welcome(st: Dictionary) -> void:
 	fresh["bag"] = mine.get("bag", [])
 	fresh["confiscated"] = mine.get("confiscated", {})
 	fresh["health"] = mine.get("health", {})
+	fresh["raidOn"] = mine.get("raidOn", "")
 	fresh["policeDue"] = false
 	gs.state = fresh
 	gs.net_guest = true
@@ -614,36 +640,39 @@ func _welcome(st: Dictionary) -> void:
 	_drop_sent()
 	if not was_guest:   # my file holds what I walk in with, before anything can happen to it
 		_kept = Keep.of(_own)
-		gs.write_save(Keep.file_of(_own, _kept))
+		_written = {}
+		_heard_ms = 0
 	keep_own()
 	changed.emit()
 
-# Left the room (or the host closed it): my own cellar comes back; the raid bag, the wounds and the place stay as they are now.
+# Left the room, the host closed it, or the game is closing: my own cellar comes back. The place, the wounds and what
+# guards took stay as they are now; the bag and the raid mark are what Keep.left_with says.
 func _on_left() -> void:
 	if gs != null and not gs.net_guest and _save_in >= 0.0:
 		gs.save_game()   # host: a guest's work is still waiting for the 3 s timer, the room is closing now
 	var was_guest := gs != null and not _own.is_empty()
-	var mid_raid := was_guest and (_left_mid_raid or haul_open())
-	var kept_haul := mid_raid and _host_ended and not _caught_out   # the host vanished on a calm man (#1070)
+	var mid_raid := was_guest and (_left_mid_raid or haul_open() or String(gs.state["raidOn"]) != "")
+	var closing := _closing
 	var by_host := _host_ended
+	var caught := _caught_out
+	_closing = false
 	_left_mid_raid = false
 	_host_ended = false
 	_caught_out = false
+	_heard_ms = 0
 	_alarm.reset()
 	if was_guest:
 		var back: Dictionary = _own
-		back["place"] = gs.state.get("place", back.get("place", PlacesScript.home_id))
-		back["bag"] = gs.state.get("bag", [])
-		back["confiscated"] = gs.state.get("confiscated", {})
+		var left := Keep.left_with(_kept, gs.state, by_host, caught)
+		back["place"] = PlacesScript.home_id if mid_raid else String(gs.state.get("place", PlacesScript.home_id))
+		back["bag"] = left["bag"]
+		back["raidOn"] = left["raidOn"]
+		back["confiscated"] = (_kept if caught else gs.state).get("confiscated", {}).duplicate(true)
 		back["health"] = gs.state.get("health", {})
-		if mid_raid:
-			back["place"] = PlacesScript.home_id
-		if mid_raid and not kept_haul:   # the haul of an unfinished raid is gone: what my file holds is what I have (#1038)
-			back["bag"] = (_kept["bag"] as Array).duplicate()
-			back["confiscated"] = (_kept["confiscated"] as Dictionary).duplicate(true)
 		gs.state = back
 	_own = {}
 	_kept = {}
+	_written = {}
 	film_on = false   # the room is gone: nobody left to wait for
 	_watching.clear()
 	_night_due = false
@@ -654,14 +683,18 @@ func _on_left() -> void:
 	_drop_sent()
 	if was_guest:
 		gs.save_game()   # left, or the connection dropped: what he carries is written at once (#1038)
-	if mid_raid:
-		_raid_cut("raidHostGone" if kept_haul else ("raidHostGoneSeen" if by_host else "raidLineLost"))
+	# Closing: nothing more now, the next launch settles a mark that is still there (places.gd).
+	if mid_raid and not closing:
+		# The host's end is free (#1070). My own leaving pays like closing the game: "" when this raid is paid or over.
+		_raid_cut(_net.text("raidHostGoneSeen" if caught else "raidHostGone") if by_host
+				else String(load("res://scripts/raid_run.gd").settle_quit(gs)))
 	changed.emit()
 
 # The host's world clock: a guest's own clock only runs between these messages.
 @rpc("authority", "call_remote", "unreliable")
 func _clock(minutes: float, day: int) -> void:
 	if gs != null and gs.net_guest:
+		_heard_ms = Time.get_ticks_msec()
 		gs.state["minutes"] = minutes
 		if day > int(gs.state["day"]):
 			gs.state["day"] = day
@@ -670,12 +703,16 @@ func _clock(minutes: float, day: int) -> void:
 # (GameState's own close handler writes nothing while net_guest is on; _on_left restores and then writes.)
 func _notification(what: int) -> void:
 	if what == Node.NOTIFICATION_WM_CLOSE_REQUEST and gs != null and gs.net_guest:
+		note_leaving("quit")
 		_on_left()
 
 # ---- the guest's own things, safe from a crash (#1038, guest_keep.gd) ----
 
 var away_fn: Callable         # () -> bool: am I out on a raid (tests set it, one process has one Places)
-var _kept := {}               # guest: bag, confiscated and wounds as last written
+var _kept := {}               # guest: bag, confiscated and wounds as he brought them (#1070 goes back to this)
+var _written := {}            # guest: what his file holds now
+var _heard_ms := 0            # guest: when the host's clock last came, real time; 0 = not heard yet
+var _closing := false         # guest: the game itself is going, not just the room
 var _after: Array = []        # guest: beside _sent, who waits to hear whether that message was accepted
 var _left_mid_raid := false   # guest: the line went while my raid was still on
 var _host_ended := false      # guest: it was the host's end of it that went (closed the room, or he is just gone)
@@ -702,14 +739,28 @@ func haul_open() -> bool:
 	var raid := _raid()
 	return raid != null and raid.raid_place != "" and not raid.waiting and String(raid.raid_states.get(_net.my_id(), "")) == "inside"
 
-## Net.leave() calls this first, before the raid and the room forget who I was.
+## Net.leave() calls this first, before the raid and the room forget who I was. "quit" = the game is closing.
 func note_leaving(reason := "") -> void:
+	_closing = reason == "quit"
 	_left_mid_raid = haul_open()
-	_host_ended = reason == "hostGone"   # only server_disconnected says this; my own leaving never does
+	# Only server_disconnected says "hostGone". A host silent too long counts the same: the line is dead already and
+	# the game just has not given it up, so nothing he does now may cost him (#1266).
+	_host_ended = reason == "hostGone" or host_silent()
+	_caught_out = _left_mid_raid and _host_ended and _guard_had_me()
+
+## A guest who has heard the host's clock and then nothing for a long while (real seconds).
+func host_silent() -> bool:
+	return _heard_ms > 0 and Time.get_ticks_msec() - _heard_ms > int(float(_keep_cfg()["hostSilentS"]) * 1000.0)
+
+## Would "leave the room" cost a share of the bag now? The mailboxes warn first (net_lobby.gd).
+func leaving_costs() -> bool:
+	return gs != null and gs.net_guest and String(gs.state["raidOn"]) != "" and not host_silent()
+
+# A guard had me a moment ago (#1070). At quit the nodes are out of the tree: then only the memory speaks.
+func _guard_had_me() -> bool:
 	var g := _guards()
-	# Only the host's end needs it (at quit these nodes are already out of the tree).
-	_caught_out = _left_mid_raid and _host_ended and g != null and (_alarm.seen_ago < float(_keep_cfg()["seenMemoryS"])
-			or Keep.Alarm.hands_on(g, g._my_player()))
+	return g != null and (_alarm.seen_ago < float(_keep_cfg()["seenMemoryS"])
+			or (g.is_inside_tree() and Keep.Alarm.hands_on(g, g._my_player())))
 
 func _guards() -> NetGuards:
 	return _net.get("guards_sync") as NetGuards
@@ -725,26 +776,31 @@ func _watch_alarm(delta: float) -> void:
 	_alarm.tick(delta, g, g._my_player(), float(_keep_cfg()["chaseNearM"]),
 			float(GameData.load_data("net")["GUEST_SENSE"]["staleSeconds"]))
 
-# The line went mid-raid, whatever he keeps: the raid ends here, at home.
+# Out of the room mid-raid, whatever he keeps: the raid ends here, at home. `line` = what he reads ("" = nothing).
 func _raid_cut(line: String) -> void:
 	get_tree().call_group("scrap_cart", "set", "finished", true)   # the cart's load is the room's: not into my save
 	gs.bag_changed.emit()
-	last_message = _net.text(line)
+	last_message = line
 	var places := get_node_or_null("/root/Places")
-	if places != null and places.has_method("show_note") and DisplayServer.get_name() != "headless":
+	if line != "" and places != null and places.has_method("show_note") and DisplayServer.get_name() != "headless":
 		places.show_note(last_message, 6.0)
 	_net.raid.home_fn.call_deferred()   # deferred: not at all if the game is just closing
 
-## Writes the guest's own save if what is his has changed. At home all of it; on a raid only what left the bag.
+## Writes the guest's own save if it must change: the bag and the raid mark as they are now, so a killed or crashed
+## game is settled at the next launch like a closed one (#1266). `_kept`: at home all of it, on a raid what left the bag.
 func keep_own() -> void:
 	if gs == null or _own.is_empty() or not gs.net_guest:
 		return
 	var out: bool = is_away() and not (_raid() != null and _raid().waiting)   # out and waiting: the haul is in
-	var now := Keep.away(_kept, gs.state) if out else Keep.of(gs.state)
-	if now == _kept:
+	_kept = Keep.away(_kept, gs.state) if out else Keep.of(gs.state)
+	var gone := host_silent()   # then the file says what a vanished host would leave: a killed frozen game pays nothing
+	var held := Keep.left_with(_kept, gs.state, gone, gone and haul_open() and _guard_had_me())
+	held["confiscated"] = _kept["confiscated"].duplicate(true)
+	held["health"] = _kept["health"].duplicate(true)
+	if held == _written:
 		return
-	_kept = now
-	gs.write_save(Keep.file_of(_own, _kept))
+	_written = held
+	gs.write_save(Keep.file_of(_own, held))
 
 func _bind_own(g: Node) -> void:
 	if gs != null and gs.bag_changed.is_connected(keep_own):

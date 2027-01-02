@@ -3,6 +3,7 @@
 
   python godot/tools/works_wall.py kotlarnia S              bake, import, index, pictures, tests
   python godot/tools/works_wall.py kotlarnia S --no-bake    the same without the bake (3-4 min), e.g. after a change in the game's scripts
+  python godot/tools/works_wall.py halaWoz W@57             a side with more walls: its key as in works_looks.json
   python godot/tools/works_wall.py kotlarnia S --out DIR    where the pictures go (default: a new temporary folder)
 
 Before: the wall's side stands in data/depot6/works_looks.json and its shape in shells.json "skins" (the bake prints that line);
@@ -17,6 +18,8 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+from depot_works_shapes import find, set_name    # the same reading of a key as the bake
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "godot/data/depot6"
@@ -44,16 +47,18 @@ def cameras(wall, far, low):
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("building")
-    p.add_argument("side", choices=sorted(OUTWARD))
+    p.add_argument("side", help="N, E, S, W = the longest wall on that side; else its key, as in works_looks.json")
     p.add_argument("--no-bake", action="store_true")
     p.add_argument("--out")
     p.add_argument("--far", type=float, default=22, help="metres from the wall to the far camera; less where a house stands in the way")
     p.add_argument("--godot", default=os.environ.get("GODOT", "godot"))
     a = p.parse_args()
-    found = [w for b in load("works")["BUILDINGS"] if b["id"] == a.building for w in b["walls"] if w["side"] == a.side]
-    if len(found) != 1:
-        sys.exit(f"{len(found)} walls on side {a.side} of {a.building} in works.json: this command wants exactly one")
-    wall = found[0]
+    walls = [w for b in load("works")["BUILDINGS"] if b["id"] == a.building for w in b["walls"]]
+    try:
+        wall = find(walls, a.side)
+    except (AssertionError, AttributeError) as e:
+        sys.exit(f"{a.side} does not name one wall of {a.building} in works.json: {e}")
+    name = set_name(a.building, a.side)
     env = dict(os.environ)
     if "VK_ICD_FILENAMES" not in env and os.path.exists(LAVAPIPE):
         env["VK_ICD_FILENAMES"] = LAVAPIPE
@@ -64,15 +69,15 @@ def main():
             sys.exit(f"FAILED: {cmd[0]} {cmd[1]}")
 
     if not a.no_bake:
-        run(sys.executable, "godot/tools/bake_depot_props.py", "-", f"works_{a.building}_{a.side.lower()}")
+        run(sys.executable, "godot/tools/bake_depot_props.py", "-", name)
     pieces = load("shells")["skins"].get(a.building, {}).get("pieces", [])
-    if a.side not in load("works_looks").get(a.building, {}).get("walls", {}) or not any([a.side, wall["c"]] in q.get("only", []) for q in pieces):
+    if a.side not in load("works_looks").get(a.building, {}).get("walls", {}) or not any(q["set"] == name for q in pieces):
         sys.exit("The wall is not in the game yet: put its side in works_looks.json and the bake's line in shells.json, then run again.")
     run(a.godot, "--headless", "--path", "godot", "--import")
     run(a.godot, "--headless", "--path", "godot", "-s", "res://tools/depot6_index.gd")
     out = Path(a.out or tempfile.mkdtemp(prefix="works_wall_")).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    pre = out / f"{a.building}_{a.side.lower()}"
+    pre = out / name[len("works_"):]
     shots = [Path(f"{pre}_{n}.png") for n in ("far", "sun", "near", "in")]
     for q in shots:
         q.unlink(missing_ok=True)

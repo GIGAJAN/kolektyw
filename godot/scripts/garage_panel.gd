@@ -56,6 +56,12 @@ func _on_agreed(ok: bool, why: String) -> void:
 	refill()
 
 func select(id: String) -> void:
+	var full := Logic.seats_note(id, _crew())
+	if full != "":  # the crew would not fit: you stay on the one you have (#1291)
+		note = full
+		note_good = false
+		refill()
+		return
 	var overflow := Logic.select(_gs, id)
 	note = ("Jedziesz: %s. %s" % [Logic.vehicles()[id]["name"], overflow]).strip_edges()
 	note_good = overflow == ""
@@ -107,8 +113,11 @@ func _caption() -> void:
 			view.dim = true
 			view.set_caption("%s, %s" % [v["name"], Market.rub_text(float(v["price"]))], _about(id), "%s, brakuje %s    Esc: wróć" % [foot.trim_suffix("."), Market.rub_text(float(v["price"]) - float(_gs.state["money"]))])
 
-# What the old rows said: how much it carries, how fast it is, how far it goes, and the seller's words.
+func _crew() -> int:
+	return Logic.crew(get_node_or_null("/root/Net"))
+
+# What the old rows said: how much it carries, how many it seats, how fast it is, how far it goes, and the seller's words.
 func _about(id: String) -> String:
 	var v: Dictionary = Logic.vehicles()[id]
 	var kg: float = _gs.bag_capacity() - float(Logic.current(_gs)["bonusKg"]) + float(v["bonusKg"])
-	return "Udźwig %d kg, %d km/h, wyprawy do poziomu %d. %s" % [int(kg), int(v["speedKmh"]), int(v["maxTier"]), v["desc"]]
+	return "Udźwig %d kg, %s, %d km/h, wyprawy do poziomu %d. %s" % [int(kg), Logic.seats_text(id, _crew()), int(v["speedKmh"]), int(v["maxTier"]), v["desc"]]
