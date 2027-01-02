@@ -582,6 +582,28 @@ func _case_anvil_held() -> void:
 	_say("2 lids at the anvil, then the bicycle", "bag %d, shelf %d, at g2's home %d, steel %.1f" % [gs2.state["bag"].size(), hgs.count_item("manhole_lid"), home, _kg("steel")])
 	_check(gs2.state["bag"].is_empty() and hgs.count_item("manhole_lid") == 0 and home == 0, "held at the anvil: a piece was scrapped and kept")
 
+# A bigger vehicle the host turns down, with the bag filled for it while the answer was on its way (#1303).
+func _case_bigger_refused() -> void:
+	var cost := int(Vehicles.vehicles()["lada"]["price"])
+	for g: Node in [hgs, gs1, gs2]:
+		g.state["bag"] = []
+	await _fresh("bigger vehicle refused", func():
+		hgs.state["money"] = cost
+		hgs.state["ownedVehicles"] = ["bicycle"]
+		hgs.state["vehicle"] = "bicycle")
+	var home := _at_home(g2, "traction_motor")
+	_hold(g2)
+	hgs.state["money"] = 0
+	host.state_sync.flush()
+	Vehicles.buy(gs2, "lada")
+	_check(gs2.bag_add("traction_motor"), "bigger vehicle refused: the Łada did not take a motor")
+	_release()
+	await _settle("bigger vehicle refused")
+	home = _at_home(g2, "traction_motor") - home
+	_say("Łada turned down, a motor already packed", "bag %.0f / %.0f kg, shelf %d, at g2's home %d" % [gs2.bag_weight(), gs2.bag_capacity(), hgs.count_item("traction_motor"), home])
+	_check(gs2.state["vehicle"] == "bicycle" and gs2.state["bag"].is_empty() and hgs.count_item("traction_motor") == 0 and home == 1,
+			"bigger vehicle refused: bag %s, shelf %d, at home %d" % [gs2.state["bag"], hgs.count_item("traction_motor"), home])
+
 func _run() -> void:
 	await process_frame
 	host = _make("HostSide")
@@ -603,6 +625,7 @@ func _run() -> void:
 	await _case_paid_first()
 	await _case_vehicle_changes()
 	await _case_anvil_held()
+	await _case_bigger_refused()
 
 	DirAccess.remove_absolute("user://save.json")
 	if _fails.is_empty():

@@ -493,6 +493,7 @@ func _set_till(till: Dictionary) -> void:
 func _refused_down(st: Dictionary, why: Array) -> void:
 	if gs == null or not gs.net_guest:
 		return
+	var rode := String(gs.state["vehicle"])
 	flush()   # what I did meanwhile goes out, and is put back on top below
 	_sent.pop_front()
 	var waiting: Array = _after.pop_front() if not _after.is_empty() else []
@@ -505,6 +506,9 @@ func _refused_down(st: Dictionary, why: Array) -> void:
 	_say(why)
 	changed.emit()
 	_answered(waiting, false, last_message)
+	# A bigger vehicle turned down: what I packed for it meanwhile no longer fits (#1303).
+	if _sent.is_empty() and String(gs.state["vehicle"]) != rode:
+		fit_to_room()
 
 # One plain line in the middle of the screen (as net_loot.gd's "too slow").
 func _say(why: Array) -> void:
