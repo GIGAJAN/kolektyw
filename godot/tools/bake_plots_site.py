@@ -316,7 +316,7 @@ def wood_side(cfg):
     """The same along the road inside the wood, with dice of its own: higher and thicker, in patches, up to the rut where nobody drives; and in the old
     stub past the turning place, which the wood takes back."""
     m, r, out = cfg["road"]["more"], np.random.default_rng(cfg["seed"] + 1190), []
-    middle = m["grass"]["middle"]
+    middle, thin = m["grass"]["middle"], m["grass"]["thin"]
     for x0, z0, x1, z1 in m["grass"]["boxes"]:
         n = int((x1 - x0) * (z1 - z0) * m["grass"]["per_m2"])
         x, z, roll, high, turn, size, tint = r.uniform(x0, x1, n), r.uniform(z0, z1, n), *r.random((5, n))
@@ -332,6 +332,7 @@ def wood_side(cfg):
         edge = np.exp(-((deep + 0.9) / 1.0) ** 2)
         want = np.maximum.reduce([1.3 * edge * k["close"], 1.2 * k["mid"], 0.9 * k["ditch"], m["grass"]["verge"] * k["verge"], stub, np.full(n, 0.08)]) * (0.1 + 1.7 * np.maximum(clump - 0.25, 0))
         island = np.hypot(x - middle[0], z - middle[1]) < middle[2]    # the middle of the turning ruts, where no wheel goes
+        want = want * np.where((z > thin[1]) & (np.hypot(x - thin[0], z - thin[1]) > thin[2]), thin[3], 1.0)  # past the bars of the three ways
         ok &= roll < np.maximum(want, island * (0.15 + 0.9 * np.maximum(clump - 0.3, 0)))
         tall = ((k["mid"] < 0.2) | island) & (high < m["grass"]["tall"] * (0.3 + edge + 0.5 * stub + 0.6 * island + 0.4 * k["verge"]))
         size = np.where(tall, 0.6 + 0.6 * size, np.where((k["mid"] > 0.2) & ~island, 0.4 + 0.3 * size, 0.8 + 0.7 * size))

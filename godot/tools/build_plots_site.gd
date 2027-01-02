@@ -7,6 +7,7 @@ extends SceneTree
 const OUT := "res://places/plots/site_look.scn"
 const DIR := "res://data/plots/"
 const MATS := "res://materials/plots/"
+const WoodLine := preload("res://scripts/outdoor/wood_line.gd")
 
 var _cfg: Dictionary
 var _root: Node3D
@@ -210,6 +211,8 @@ func _node(title: String, arrays: Array, mat: Material, shadow: bool, at := Vect
 	mi.position = at
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not ["Skirt", "Strip", "FarG", "Under"].any(func(s: String) -> bool: return title.begins_with(s)):  # the coarse ground stays under what is not drawn
+		mi.visibility_range_end = WoodLine.seen_to(_cfg["edge"]["more"]["wood"], mi.transform * mi.get_aabb())
 	_root.add_child(mi)
 	mi.owner = _root
 
@@ -317,15 +320,21 @@ const PUDDLES := 16  # in one picture (tools/plots_site_ground.py)
 
 func _puddles() -> void:
 	for first in range(0, (_cfg["puddles"] as Array).size(), PUDDLES):
-		_puddle_sheet((_cfg["puddles"] as Array).slice(first, first + PUDDLES), "" if first == 0 else str(first / PUDDLES + 1))
+		var all: Array = (_cfg["puddles"] as Array).slice(first, first + PUDDLES)
+		var sheet := "" if first == 0 else str(first / PUDDLES + 1)
+		for far: bool in [false, true]:  # those in the wood are a mesh of their own: the title screen mirrors the node Puddles, and one of them showed there
+			if all.any(func(q: Dictionary) -> bool: return (float(q["at"][1]) > 50.0) == far):
+				_puddle_sheet(all, sheet, far)
 
-func _puddle_sheet(all: Array, sheet: String) -> void:
+func _puddle_sheet(all: Array, sheet: String, far: bool) -> void:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var col := PackedColorArray()
 	const ROW := 4  # so many to a row and a column of the picture
 	for i in all.size():
+		if (float(all[i]["at"][1]) > 50.0) != far:
+			continue
 		var turn := deg_to_rad(float(all[i].get("ry", 0.0)))
 		var half := Vector2(all[i]["r"][0], all[i]["r"][1]) * 1.6
 		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
@@ -340,4 +349,4 @@ func _puddle_sheet(all: Array, sheet: String) -> void:
 	arrays[Mesh.ARRAY_NORMAL] = n
 	arrays[Mesh.ARRAY_TEX_UV] = uv
 	arrays[Mesh.ARRAY_COLOR] = col
-	_node("Puddles" + sheet, arrays, _material("site_puddles" + sheet), false)
+	_node(("PuddlesRoad" if far else "Puddles") + sheet, arrays, _material("site_puddles" + sheet), false)

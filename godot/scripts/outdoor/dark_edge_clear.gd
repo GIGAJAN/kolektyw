@@ -5,6 +5,8 @@
 extends RefCounted
 
 const STEP := 0.1
+const CELL := 4.0  # metres; for every square of this size the stretches of the edge that lie near it are looked up only once
+const FAR := 14.0  # further than this from the edge nobody asks how far (the widest card reaches 11 m)
 
 var _loop: PackedVector2Array  # where you stop
 var _over: float
@@ -12,6 +14,8 @@ var _road := PackedVector2Array()
 var _by := 0.0
 var _spots: Array
 var _sight: Dictionary
+var _near := {}   # square -> the stretches of _loop that may be the nearest one for a spot in it
+var _known := {}  # the wood of the night and that of the day ask for most spots twice
 
 func _init(pts: PackedVector2Array, n: Dictionary) -> void:
 	_loop = Geometry2D.offset_polygon(pts, -float(n["wall"]), Geometry2D.JOIN_MITER)[0]
@@ -25,6 +29,12 @@ func _init(pts: PackedVector2Array, n: Dictionary) -> void:
 # Metres from q to where it would no longer be allowed; below 0 = not allowed here. So a search may step that far at once (this runs while the place loads).
 # deep = so many metres of wood must lie between it and the open ground (the closed black thicket: seen close it is a flat black face).
 func slack(q: Vector2, deep := 0.0) -> float:
+	var key := Vector3(q.x, q.y, deep)
+	if not _known.has(key):
+		_known[key] = _slack(q, deep)
+	return _known[key]
+
+func _slack(q: Vector2, deep: float) -> float:
 	var least := INF
 	for i in _road.size() - 1:
 		least = minf(least, q.distance_to(Geometry2D.get_closest_point_to_segment(q, _road[i], _road[i + 1])) - _by)
@@ -32,11 +42,28 @@ func slack(q: Vector2, deep := 0.0) -> float:
 		least = minf(least, q.distance_to(Vector2(s[0], s[1])) - float(s[2]))
 	if least < 0.0:
 		return least
-	var wall := INF
-	for i in _loop.size():
-		wall = minf(wall, q.distance_squared_to(Geometry2D.get_closest_point_to_segment(q, _loop[i], _loop[(i + 1) % _loop.size()])))
+	var cell := Vector2i((q / CELL).floor())
+	if not _near.has(cell):
+		_near[cell] = _stretches((Vector2(cell) + Vector2(0.5, 0.5)) * CELL)
+	var wall := FAR * FAR
+	var ends: PackedVector2Array = _near[cell]
+	for i in range(0, ends.size(), 2):
+		wall = minf(wall, q.distance_squared_to(Geometry2D.get_closest_point_to_segment(q, ends[i], ends[i + 1])))
 	wall = sqrt(wall) * (-1.0 if Geometry2D.is_point_in_polygon(q, _loop) else 1.0)
 	return minf(least, wall + _over if deep <= 0.0 else wall - deep)
+
+func _stretches(mid: Vector2) -> PackedVector2Array:
+	var away := PackedFloat32Array()
+	for i in _loop.size():
+		away.append(mid.distance_to(Geometry2D.get_closest_point_to_segment(mid, _loop[i], _loop[(i + 1) % _loop.size()])))
+	var least := INF
+	for m in away:
+		least = minf(least, m)
+	var out := PackedVector2Array()
+	for i in _loop.size():
+		if away[i] <= minf(least + CELL * 1.42, FAR + CELL):  # the nearest to any spot in the square is among them
+			out.append_array([_loop[i], _loop[(i + 1) % _loop.size()]])
+	return out
 
 # How high a plant may be here so that the two lamps in the wood stay in sight from the gateway: below the straight line from the eye to the lamp.
 func low(p: Vector2, half: float) -> float:

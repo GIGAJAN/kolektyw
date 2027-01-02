@@ -538,6 +538,33 @@ def tile_box(cfg, i, k):
     return (g["corner"][0] + k * g["tile"], g["corner"][1] + i * g["tile"], g["tile"])
 
 
+def thinned(sx, sz, Y, wet, v, flat):
+    """Blocks of 2 x 2 cells that are flat to within `flat` metres, as one square each: triangles, and which cells they replace (none by a puddle: soil would come up through the thin water). Beside a block that keeps
+    its four cells the square is a fan with a corner in the middle of that side, so no crack opens. Blocks at the rim of the tile stay as they are."""
+    zi, xi = np.where(sz)[0], np.where(sx)[0]
+    lo = {}
+    for i0, i1 in zip(zi[1:-2], zi[2:-1]):
+        for k0, k1 in zip(xi[1:-2], xi[2:-1]):
+            if i1 - i0 == 2 and k1 - k0 == 2 and not wet[i0:i1 + 1, k0:k1 + 1].any():
+                q = Y[i0:i1 + 1, k0:k1 + 1]
+                a, b, c, d = q[0, 0], q[0, 2], q[2, 0], q[2, 2]
+                plane = A([a, (a + b) / 2, b], [(a + c) / 2, (a + b + c + d) / 4, (b + d) / 2], [c, (c + d) / 2, d])
+                if np.abs(q - plane).max() < flat:
+                    lo[i0, k0] = True
+    tri, whole = [], np.zeros((len(sz) - 1, len(sx) - 1), bool)
+    for i, k in lo:
+        whole[i:i + 2, k:k + 2] = True
+        ring = [(i, k)]
+        for side, mid, end in (((i - 2, k), (i, k + 1), (i, k + 2)), ((i, k + 2), (i + 1, k + 2), (i + 2, k + 2)), ((i + 2, k), (i + 2, k + 1), (i + 2, k)), ((i, k - 2), (i + 1, k), (i, k))):
+            ring += ([] if side in lo else [mid]) + [end]
+        if len(ring) == 5:
+            tri += [v(*ring[0]), v(*ring[1]), v(*ring[2]), v(*ring[0]), v(*ring[2]), v(*ring[3])]
+        else:
+            for p, q in zip(ring, ring[1:]):
+                tri += [v(i + 1, k + 1), v(*p), v(*q)]
+    return tri, whole
+
+
 def tile_mesh(cfg, box, cells=0):
     """Bumpy ground of one tile, counted from its own middle. cells: twice as many under the road, or its ruts would be lost.
     The lines of every mesh lie on one grid over the whole garden, also under a tile that begins between two of them (it gets that line and the next one
@@ -572,9 +599,14 @@ def tile_mesh(cfg, box, cells=0):
             Z[k, i], Y[k, i], nr[k, i] = Z[k - 1, i], Y[k - 1, i], nr[k - 1, i]
     mx, mz = box[0] + box[2] / 2, box[1] + box[2] / 2
     v = lambda i, k: (A(X[i, k] - mx, Y[i, k], Z[i, k] - mz), nr[i, k], ((X[i, k] - box[0]) / box[2], (Z[i, k] - box[1]) / box[2]))
-    tri = []
+    tri, whole = [], np.zeros((len(zs) - 1, len(xs) - 1), bool)
+    wet = np.any([np.hypot(X - p["at"][0], Z - p["at"][1]) < max(p["r"]) * 1.6 for p in cfg["puddles"]], 0)
+    if fine == 2 and "flat" in g and box[1] > 50:              # in the wood fine only where the ground is not flat (the title screen shows the tiles before it)
+        tri, whole = thinned(sx, sz, Y, wet, v, g["flat"])
     for i in range(len(zs) - 1):
         for k in range(len(xs) - 1):
+            if whole[i, k]:
+                continue
             a, b, d, f = v(i, k), v(i, k + 1), v(i + 1, k + 1), v(i + 1, k)
             for t in ([a, b, d], [a, d, f]) if (i + k) % 2 else ([a, b, f], [b, d, f]):
                 if np.linalg.norm(np.cross(t[1][0] - t[0][0], t[2][0] - t[0][0])) > 1e-7:

@@ -3,7 +3,9 @@
 #   godot --headless --path godot -s res://test/plots_site_test.gd        prints "PLOTS_SITE OK"
 extends SceneTree
 
-const MAX_TRIANGLES := 200000
+const MAX_TRIANGLES := 200000  # the garden, its gate and the clearing before it
+const MAX_ROAD := 75000        # the road on through the wood to the fork (#1189): what lies south of ROAD_FROM
+const ROAD_FROM := 50.0
 const SHAPES := ["SiteTinshed", "SiteRuin", "SiteStead", "SiteTrees", "SiteGate", "SiteMesh", "SiteGreen", "SiteWrecks", "SiteHeaps", "SiteGrown", "Shed", "Roof", "Yard", "Fence"]
 
 var _bad := 0
@@ -44,16 +46,21 @@ func _run() -> void:
 
 func _look() -> void:
 	var tris := 0
+	var road := 0
 	var mats := {}
 	var names := ""
 	for c in _scene.get_node("Look").get_children():
 		var mi := c as MeshInstance3D
-		tris += mi.mesh.get_faces().size() / 3
+		if (mi.transform * mi.get_aabb()).get_center().z > ROAD_FROM:
+			road += mi.mesh.get_faces().size() / 3
+		else:
+			tris += mi.mesh.get_faces().size() / 3
 		mats[mi.material_override] = String(mi.name)
 		names += "," + String(mi.name)
 	for s: String in SHAPES:
 		_check(names.contains("," + s), "nothing of the set " + s)
 	_check(tris > 0 and tris < MAX_TRIANGLES, "%d triangles" % tris)
+	_check(road > 0 and road < MAX_ROAD, "the road to the fork: %d triangles" % road)
 	for m: Material in mats:
 		var tex: Texture2D = (m as ShaderMaterial).get_shader_parameter("tex") if m is ShaderMaterial else (m as StandardMaterial3D).albedo_texture
 		_check(tex != null, mats[m] + " has no picture")
@@ -69,7 +76,7 @@ func _look() -> void:
 					colours[c.to_rgba32()] = true
 		_check(colours.size() >= 8 and colours.size() <= 24, "%s: %d colours" % [mats[m], colours.size()])
 	var wood := _scene.get_node("DarkEdge/Wood") as MeshInstance3D
-	print("PLOTS_SITE: %d meshes, %d triangles, wood %d, %d pictures" % [_scene.get_node("Look").get_child_count(), tris, wood.mesh.get_faces().size() / 3, mats.size()])
+	print("PLOTS_SITE: %d meshes, %d triangles and %d along the road to the fork, wood %d, %d pictures" % [_scene.get_node("Look").get_child_count(), tris, road, wood.mesh.get_faces().size() / 3, mats.size()])
 	var lights := 0
 	for l: Light3D in _scene.find_children("*", "OmniLight3D", true, false) + _scene.find_children("*", "SpotLight3D", true, false):
 		if not _player.is_ancestor_of(l) and not ["Shelter", "Bed", "Stash", "ElevatorSite", "Sheds", "Stove", "ScrapStation", "StripBench", "Guardhouse", "Phone", "MapBoard", "Radio", "HeatSigns", "PoliceRaid"].has(String(_scene.get_path_to(l)).get_slice("/", 0)):

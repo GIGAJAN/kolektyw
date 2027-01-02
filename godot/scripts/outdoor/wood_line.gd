@@ -79,3 +79,19 @@ static func along_road(edge: Dictionary) -> Array:
 	if Geometry2D.is_point_in_polygon((a + b) * 0.5 + Vector2((b - a).y, -(b - a).x).normalized() * 0.3, all):
 		out.reverse()
 	return out
+
+# From how far a piece beside the road edge.more is still drawn, in metres from its middle (Godot counts so); 0 = always. wood = edge.more.wood.
+# Only for what lies low: the trees close the sky over the road far ahead, without them pale holes open between the trunks.
+static func seen_to(wood: Dictionary, box: AABB) -> float:
+	var mid := box.get_center()
+	var part := 0
+	for z: float in wood["parts"]:
+		part += int(mid.z > z)
+	var from: Array
+	if part > 0:
+		from = wood["seen_from"][part - 1]
+	elif mid.z < 26.0:  # the garden
+		from = wood["garden_from"]
+	else:
+		return 0.0
+	return Vector3(mid.x, mid.y - 1.7, mid.z).distance_to(Vector3(from[0], 0.0, from[1]))
