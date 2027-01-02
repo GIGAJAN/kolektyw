@@ -12,6 +12,12 @@ const DEPTH := 0.24
 # hangs there is big. x from the post to the frame, y as the window.
 const BAY := Vector2(0.446, 0.706)
 const BOARD := 0.115  # how deep the nail board stands
+# Two nails under each tool in the bays: the points its lower edge rests on (they follow "at" and "pose" in shop_kiosk.json), so no
+# nail crosses a tool: hacksaw by its bow, pliers, wrench; gloves, crowbar. The tools hang flat against the board, so the nails
+# are short. The board between the gloves and the crowbar is free for the voltage tester (#1288).
+const NAILS: Array[Vector2] = [Vector2(-0.637, 0.4707), Vector2(-0.576, 0.4797), Vector2(-0.659, 0.2769), Vector2(-0.551, 0.261), Vector2(-0.625, 0.0941), Vector2(-0.555, 0.1214),
+	Vector2(0.565, 0.3759), Vector2(0.64, 0.3591), Vector2(0.567, 0.0745), Vector2(0.652, 0.1)]
+const NAIL := Vector3(0.0045, 0.009, 0.026)  # shank, head, how far it stands out of the board
 const BACK := Rect2(-0.744, -0.065, 1.488, 0.615)  # what the picture "back" covers: both boards and the inside between them
 
 func _init() -> void:
@@ -81,13 +87,9 @@ func _bars() -> void:
 		for s: float in [-1.0, 1.0]:
 			_bx(st, _at(Vector3(r.get_center().x + side * 0.008, WIN.get_center().y + s * (WIN.size.y * 0.5 + 0.012), 0.007)), Vector3(r.size.x + 0.05, 0.028, 0.02), 0.52)
 		_bx(st, _at(Vector3(r.get_center().x, 0.485, 0.019), Vector3(0, 0, -0.5 * side)), Vector3(r.size.x, 0.018, 0.006), 0.52)
-		for q: Array in [[0.334, 1.2], [0.090, -0.8]]:  # the nails: over the hacksaw / the gloves, and over the pliers
-			if side > 0.0 and float(q[0]) < 0.2:  # the crowbar (#1212) lies on its two: right under the bar, tips up
-				for at: Vector2 in [Vector2(0.554, 0.0725), Vector2(0.659, 0.111)]:
-					_bx(st, _at(Vector3(at.x, at.y, -0.09), Vector3(-8, 0, 0)), Vector3(0.005, 0.005, 0.055), 0.52)
-				continue
-			for x: float in [-0.055, 0.05]:
-				_bx(st, _at(Vector3(r.get_center().x + x, float(q[0]) + 0.13, -BOARD + 0.018), Vector3(12, 0, 0)), Vector3(0.005, 0.005, 0.04), 0.52)
+	for at: Vector2 in NAILS:
+		_bx(st, _at(Vector3(at.x, at.y - NAIL.x * 0.5, -BOARD + NAIL.z * 0.5)), Vector3(NAIL.x, NAIL.x, NAIL.z), 0.52)
+		_bx(st, _at(Vector3(at.x, at.y - NAIL.y * 0.5, -BOARD + NAIL.z), Vector3(0, 0, 400.0 * at.x)), Vector3(NAIL.y, NAIL.y, 0.003), 0.52)  # the head, each turned its own way
 	_done(st, "bars")
 	st = _st()
 	_pane(st, WIN, -0.004, WIN)

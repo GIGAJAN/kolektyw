@@ -121,6 +121,7 @@ res://test/vehicles_test.gd | VEHICLES OK | all
 res://test/folding_bike_test.gd | FOLDING BIKE OK | all
 res://test/cable_test.gd | CABLE OK | all
 res://test/thick_cable_test.gd | THICK CABLE OK | all
+res://test/scrap_unscrew_test.gd --fixed-fps 60 | SCRAP UNSCREW OK | all
 res://test/stove_test.gd | STOVE OK | all
 res://test/strip_test.gd | STRIP OK | all
 res://test/dismantle_test.gd | DISMANTLE OK | all
