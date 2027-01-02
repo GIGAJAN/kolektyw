@@ -42,6 +42,7 @@ def wall(c, box, caps=(), look=None, windows=(), **_):
         rgb = mix(rgb, "MORTAR_DARK", np.clip(spread(m, px) - m, 0, 1) * (c.n(0.09, 503, 2) > 0.45) * 0.45)
     for w in windows:                                              # a whiter band round each window, as was the custom
         d = np.maximum(np.maximum(w.u0 - u, u - w.u1), np.maximum(w.y0 - y, y - w.y1))
+        d = np.where((u < w.u0) & w.plain[0] | (u > w.u1) & w.plain[1], 9.0, d)      # not on the side where the canopy is near
         band = (d < 0.13) & (c.n(0.10, 251, 3) < 0.66)
         rgb = mix(rgb, ramp(0.5 + 0.9 * (c.n(0.2, 252, 3) - 0.5) + 0.2 * (c.fine - 0.5), ["WHITEWASH_DARK", "PLASTER", "WHITEWASH_LIGHT"]), band * 0.55)
         rgb = mix(rgb, "MORTAR_DARK", ((d > 0.13) & (d < 0.145)) * 0.40)

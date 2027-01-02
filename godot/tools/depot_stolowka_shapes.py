@@ -92,6 +92,8 @@ class Stolowka(Sides):
         g = self.look["glazing"]
         cols, rows = g["big"] if q["w"] > 1.5 else g["small"]
         w = Window("%s_%s%d" % (ID, self.key, i + 1), self.u(q["at"]), float(q["w"]), float(q["sill"]), float(q["sill"] + q["h"]), 0.0, cols, rows, self.look["panes"][i], self.look["seed"] + i + 1)
+        near = [sorted((self.u(k["a"][0]), self.u(k["a"][1]))) for k in self.building.get("canopies", []) if k["side"] == self.w["side"]]
+        w.plain = [any(0 < w.u0 - b < 0.5 for a, b in near), any(0 < a - w.u1 < 0.5 for a, b in near)]      # beside a canopy: no white band there
         assert [len(p) for p in w.panes.split()] == [cols] * rows, "%s: panes %s" % (w.name, w.panes)
         w.tin = [(u, rows, dy, a, b, tilt, corner) for n, u, dy, a, b, tilt, corner in self.look["tin"] if n == i + 1]
         w.ends = [(a, b) for n, a, b in self.look["sills"] if n == i + 1] or [(-0.07, q["w"] + 0.07)]
@@ -248,7 +250,8 @@ class Stolowka(Sides):
         """The faces of the slab over the door, 1 cm round the game's own, hung on two iron rods."""
         a, b = sorted((self.u(k["a"][0]), self.u(k["a"][1])))
         for w in self.panes:
-            assert w.u1 < a - SKIN - 0.3 or w.u0 > b + SKIN + 0.3, "the canopy comes within 30 cm of %s" % w.name
+            left, right = min([w.u0] + [w.u0 + q[0] for q in w.ends]), max([w.u1] + [w.u0 + q[1] for q in w.ends])      # the sill counts too
+            assert right < a - SKIN - 0.3 or left > b + SKIN + 0.3, "the canopy comes within 30 cm of %s" % w.name
         x0, x1, y0, y1, d = a - SKIN, b + SKIN, k["y"] - SKIN, k["y"] + 0.14 + SKIN, k["out"] + SKIN
         self.quad(A(x0, y1, d), A(x1, y1, d), A(x1, y0, d), A(x0, y0, d), "canopy", 64, face=(0, 0, 1))
         self.quad(A(x0, y1, 0), A(x0, y1, d), A(x0, y0, d), A(x0, y0, 0), "canopy", 56, face=(-1, 0, 0))
