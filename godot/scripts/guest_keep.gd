@@ -37,6 +37,14 @@ static func left_with(kept: Dictionary, state: Dictionary, host_gone: bool, caug
 	var bag: Array = kept["bag"] if host_gone and caught else state.get("bag", [])
 	return {"bag": bag.duplicate(), "raidOn": "" if host_gone else String(state.get("raidOn", ""))}
 
+# One piece that would not fit the room's vehicle, into his own wardrobe (#1303), counted as save_state.add_item does.
+static func shelve(before_room: Dictionary, id: String) -> void:
+	for e: Dictionary in before_room["inventory"]:
+		if e["item"] == id:
+			e["count"] += 1
+			return
+	before_room["inventory"].append({"item": id, "count": 1})
+
 # His own state as it was before the room, with what is his from the game now.
 static func file_of(before_room: Dictionary, held: Dictionary) -> Dictionary:
 	var out := before_room.duplicate(true)

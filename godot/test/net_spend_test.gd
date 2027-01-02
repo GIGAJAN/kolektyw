@@ -129,6 +129,13 @@ func _heard() -> String:
 	return String(g1.state_sync.get("last_message")) + String(g2.state_sync.get("last_message")) \
 		if g1.state_sync.get("last_message") != null else ""
 
+# What lies in a guest's OWN wardrobe, set aside while he is in the room (#1303).
+func _at_home(n: Node, id: String) -> int:
+	for e: Dictionary in (n.state_sync.get("_own") as Dictionary).get("inventory", []):
+		if e["item"] == id:
+			return int(e["count"])
+	return 0
+
 func _say(name_of_case: String, numbers: String) -> void:
 	print("  %s: %s | heard: '%s'" % [name_of_case, numbers, _heard()])
 
@@ -396,6 +403,7 @@ func _case_paid_first() -> void:
 		var before := _cellar(gs2)
 		var panel: Node = GaragePanel.new()
 		panel._gs = gs2
+		var home := _at_home(g2, "traction_motor")
 		_hold(g2)
 		if refused:
 			hgs.state["money"] = 0
@@ -404,11 +412,12 @@ func _case_paid_first() -> void:
 		_check(gs2.state["bag"].size() == 2, "%s: the bag shrank before the host answered" % name_of_case)
 		_release()
 		await _settle(name_of_case)
-		_say(name_of_case, "bag %d, shelf %d, money %d, %s, caption '%s'" % [gs2.state["bag"].size(), hgs.count_item("traction_motor"), _money(), hgs.state["vehicle"], panel.note])
+		home = _at_home(g2, "traction_motor") - home
+		_say(name_of_case, "bag %d, shelf %d, at g2's home %d, money %d, %s, caption '%s'" % [gs2.state["bag"].size(), hgs.count_item("traction_motor"), home, _money(), hgs.state["vehicle"], panel.note])
 		if refused:
-			_check(gs2.state["bag"] == ["traction_motor", "traction_motor"] and hgs.count_item("traction_motor") == 0 and _money() == 0 and hgs.state["vehicle"] == "uaz", "%s: something moved (was %s)" % [name_of_case, before])
+			_check(gs2.state["bag"] == ["traction_motor", "traction_motor"] and hgs.count_item("traction_motor") == 0 and home == 0 and _money() == 0 and hgs.state["vehicle"] == "uaz", "%s: something moved (was %s)" % [name_of_case, before])
 		else:
-			_check(gs2.state["bag"].size() == 1 and hgs.count_item("traction_motor") == 1 and _money() == 0 and hgs.state["vehicle"] == "lada" and String(panel.note).begins_with("Nie zmieści się"), "%s: bag %d shelf %d note '%s'" % [name_of_case, gs2.state["bag"].size(), hgs.count_item("traction_motor"), panel.note])
+			_check(gs2.state["bag"].size() == 1 and hgs.count_item("traction_motor") == 0 and home == 1 and _money() == 0 and hgs.state["vehicle"] == "lada" and String(panel.note).begins_with("Nie zmieści się"), "%s: bag %d shelf %d home %d note '%s'" % [name_of_case, gs2.state["bag"].size(), hgs.count_item("traction_motor"), home, panel.note])
 		gs2.state["bag"] = []
 		panel.free()
 	# The room has one vehicle in use, whoever picked it last: the same trip minutes for everybody (#1210).
@@ -421,7 +430,8 @@ func _case_paid_first() -> void:
 		for g: Node in [hgs, gs1, gs2]:
 			var got := Travel.minutes_for(NetRaid.place_info("depot"), g)
 			_check(got == turn[2], "one vehicle: %s, a player's trip takes %d min, want %d" % [turn[1], got, turn[2]])
-	# A friend takes a smaller one: everybody's own bag shrinks to it, the rest lies on the shared shelves, and he is told.
+	# A friend takes a smaller one: everybody's own bag shrinks to it and he is told. The host's rest lies on the shared
+	# shelves, a guest's own in his own wardrobe (#1303).
 	await _fresh("friend's smaller vehicle", func():
 		hgs.state["ownedVehicles"] = ["bicycle", "uaz"]
 		hgs.state["vehicle"] = "uaz")
@@ -430,20 +440,23 @@ func _case_paid_first() -> void:
 	for n: Node in [host, g2]:
 		n.state_sync.left_behind.connect(hear)
 		(n.get_meta("gs") as Node).state["bag"] = ["traction_motor", "traction_motor"]
+	var g2_home := _at_home(g2, "traction_motor")
 	Vehicles.select(gs1, "bicycle")
 	gs1.save_game()
 	await _settle("friend's smaller vehicle")
-	_say("a friend takes the bicycle, two bags of 52 kg", "host %.0f kg, g2 %.0f kg, shelf %d, told %s" % [hgs.bag_weight(), gs2.bag_weight(), hgs.count_item("traction_motor"), told])
+	g2_home = _at_home(g2, "traction_motor") - g2_home
+	_say("a friend takes the bicycle, two bags of 52 kg", "host %.0f kg, g2 %.0f kg, shelf %d, at g2's home %d, told %s" % [hgs.bag_weight(), gs2.bag_weight(), hgs.count_item("traction_motor"), g2_home, told])
 	_check(hgs.bag_weight() <= hgs.bag_capacity() and gs2.bag_weight() <= gs2.bag_capacity(), "friend's smaller vehicle: a bag is too heavy for it")
-	_check(hgs.count_item("traction_motor") + hgs.state["bag"].size() + gs2.state["bag"].size() == 4, "friend's smaller vehicle: pieces lost or doubled")
-	_check(told.size() == 2 and told[0].contains("Nie zmieści się"), "friend's smaller vehicle: told %s" % [told])
+	_check(hgs.count_item("traction_motor") == 2 and g2_home == 2 and hgs.state["bag"].is_empty() and gs2.state["bag"].is_empty(), "friend's smaller vehicle: pieces lost, doubled or in the wrong home")
+	_check(told.size() == 2 and told[0].ends_with("(zostaje w domu).") and told[1].ends_with("(czeka u ciebie w domu)."), "friend's smaller vehicle: told %s" % [told])
 	# Two pick at the same moment (the messages cross): one vehicle for the whole room in the end, and no bag over its limit.
 	for pair: Array in [[hgs, "uaz", gs1, "lada"], [gs1, "uaz", gs2, "bicycle"], [gs1, "bicycle", gs2, "uaz"], [hgs, "bicycle", gs2, "uaz"]]:
 		await _fresh("picked at once", func():
 			hgs.state["ownedVehicles"] = ["bicycle", "lada", "uaz"]
 			hgs.state["vehicle"] = ["bicycle", "lada", "uaz"].filter(func(v: String) -> bool: return not v in pair)[0])  # both really change it
 		for g: Node in [hgs, gs1, gs2]:
-			g.state["bag"] = ["sausage"]
+			g.state["bag"] = ["traction_motor", "traction_motor"]   # 52 kg each: only the UAZ takes it (#1303)
+		var home := _at_home(g1, "traction_motor") + _at_home(g2, "traction_motor")
 		for i: int in [0, 2]:
 			Vehicles.select(pair[i], pair[i + 1])
 		for i: int in [0, 2]:
@@ -454,6 +467,13 @@ func _case_paid_first() -> void:
 		_check(ride[0] == ride[1] and ride[1] == ride[2] and ride[0] in [pair[1], pair[3]], "picked at once: the room is split: %s" % [ride])
 		for g: Node in [hgs, gs1, gs2]:
 			_check(g.bag_weight() <= g.bag_capacity(), "picked at once: a bag over the limit")
+		var bags: Array = [hgs, gs1, gs2].map(func(g: Node) -> int: return (g.state["bag"] as Array).size())
+		home = _at_home(g1, "traction_motor") + _at_home(g2, "traction_motor") - home
+		var shelf: int = hgs.count_item("traction_motor")
+		_say("  six motors", "bags %s, host's shelf %d, guests' homes %d" % [bags, shelf, home])
+		_check(shelf + home + int(bags[0]) + int(bags[1]) + int(bags[2]) == 6, "picked at once: %d + %d + %s motors, not 6" % [shelf, home, bags])
+	for g: Node in [hgs, gs1, gs2]:
+		g.state["bag"] = []
 	# On a raid nobody's bag shrinks.
 	Vehicles.select(gs1, "uaz")
 	gs1.save_game()
@@ -471,6 +491,118 @@ func _case_paid_first() -> void:
 	hgs.state["bag"] = []
 	for n: Node in [host, g2]:
 		n.state_sync.left_behind.disconnect(hear)
+
+# ---- the bag against the room's vehicle when the vehicle changes at an awkward moment (#1303) ----
+
+# Nobody drives anywhere in this process: the vote and the way home are the room's own, the trips are stubbed.
+func _no_trips() -> void:
+	for n: Node in [host, g1, g2]:
+		n.raid.trip_fn = func(_place: Dictionary) -> void: pass
+		n.raid.home_fn = func() -> void: pass
+
+func _all_in() -> bool:
+	return [host, g1, g2].all(func(n: Node) -> bool: return n.raid.in_raid())
+
+func _all_out() -> bool:
+	return [host, g1, g2].all(func(n: Node) -> bool: return not n.raid.in_raid() and not n.raid.raid_going())
+
+func _come_home() -> void:
+	for n: Node in [g2, g1, host]:
+		n.raid.finish("clean", 100.0)
+		await _quiet(150)
+	_check(await _until(func(): return _all_out()), "the raid did not end")
+	await _quiet(300)
+
+func _uaz_full(name_of_case: String) -> void:
+	for g: Node in [hgs, gs1, gs2]:
+		g.state["bag"] = []
+	await _fresh(name_of_case, func():
+		hgs.state["ownedVehicles"] = ["bicycle", "uaz"]
+		hgs.state["vehicle"] = "uaz")
+	for g: Node in [hgs, gs2]:
+		g.state["bag"] = ["traction_motor", "traction_motor"]   # 52 kg: the UAZ takes it, the bicycle does not
+
+func _bags(name_of_case: String) -> void:
+	_say(name_of_case, "host %.0f / %.0f kg, g2 %.0f / %.0f kg, rides %s" % [hgs.bag_weight(), hgs.bag_capacity(), gs2.bag_weight(), gs2.bag_capacity(), gs2.state["vehicle"]])
+	for g: Node in [hgs, gs2]:
+		_check(g.bag_weight() <= g.bag_capacity() + 1e-9, "%s: %s bag %.0f kg over the limit %.0f" % [name_of_case, "the host's" if g == hgs else "a guest's", g.bag_weight(), g.bag_capacity()])
+
+func _case_vehicle_changes() -> void:
+	_no_trips()
+	# Somebody who is not driving picks a smaller vehicle while the others are out.
+	await _uaz_full("switch while out")
+	host.raid.propose("carpark")
+	await _until(func(): return g1.raid.vote_open and g2.raid.vote_open)
+	g1.raid.answer(true)
+	g2.raid.answer(true)
+	_check(await _until(func(): return _all_in()), "switch while out: the room did not set off")
+	Vehicles.select(gs1, "bicycle")
+	gs1.save_game()
+	await _quiet(400)
+	_check(gs2.state["bag"].size() == 2, "switch while out: a bag shrank in the middle of a raid")
+	await _come_home()
+	_bags("switch while out")
+
+	# The vehicle changes right at the last "yes", while a message of the guest's is still on its way.
+	await _uaz_full("switch at the last yes")
+	g1.raid.propose("carpark")
+	await _until(func(): return g2.raid.vote_open)
+	g2.raid.answer(true)
+	await _until(func(): return (host.raid.vote_yes as Array).size() == 2)
+	await _quiet(200)
+	_hold(g2)
+	Vehicles.select(hgs, "bicycle")
+	hgs.save_game()
+	host.raid.answer(true)
+	await _quiet(200)
+	gs2.add_metal("steel", 1.0)
+	gs2.save_game()
+	await _quiet(200)
+	_release()
+	_check(await _until(func(): return _all_in()), "switch at the last yes: the room did not set off")
+	await _quiet(500)
+	_bags("switch at the last yes")
+	await _come_home()
+	for g: Node in [hgs, gs1, gs2]:
+		g.state["bag"] = []
+
+# Pieces waiting at the anvil for the host's "yes" are not put aside at home: the anvil takes them from bag or shelf
+# later, so one at home as well would be there twice (#1303).
+func _case_anvil_held() -> void:
+	await _uaz_full("held at the anvil")
+	gs2.state["bag"] = ["manhole_lid", "manhole_lid"]   # 36 kg
+	var home := _at_home(g2, "manhole_lid")
+	_hold(g2)
+	Proc.scrap_batch(gs2, Proc.scrap_options(gs2), func(_got: Dictionary, _ok: bool) -> void: pass)
+	Vehicles.select(gs2, "bicycle")
+	gs2.save_game()
+	_release()
+	await _settle("held at the anvil")
+	home = _at_home(g2, "manhole_lid") - home
+	_say("2 lids at the anvil, then the bicycle", "bag %d, shelf %d, at g2's home %d, steel %.1f" % [gs2.state["bag"].size(), hgs.count_item("manhole_lid"), home, _kg("steel")])
+	_check(gs2.state["bag"].is_empty() and hgs.count_item("manhole_lid") == 0 and home == 0, "held at the anvil: a piece was scrapped and kept")
+
+# A bigger vehicle the host turns down, with the bag filled for it while the answer was on its way (#1303).
+func _case_bigger_refused() -> void:
+	var cost := int(Vehicles.vehicles()["lada"]["price"])
+	for g: Node in [hgs, gs1, gs2]:
+		g.state["bag"] = []
+	await _fresh("bigger vehicle refused", func():
+		hgs.state["money"] = cost
+		hgs.state["ownedVehicles"] = ["bicycle"]
+		hgs.state["vehicle"] = "bicycle")
+	var home := _at_home(g2, "traction_motor")
+	_hold(g2)
+	hgs.state["money"] = 0
+	host.state_sync.flush()
+	Vehicles.buy(gs2, "lada")
+	_check(gs2.bag_add("traction_motor"), "bigger vehicle refused: the Łada did not take a motor")
+	_release()
+	await _settle("bigger vehicle refused")
+	home = _at_home(g2, "traction_motor") - home
+	_say("Łada turned down, a motor already packed", "bag %.0f / %.0f kg, shelf %d, at g2's home %d" % [gs2.bag_weight(), gs2.bag_capacity(), hgs.count_item("traction_motor"), home])
+	_check(gs2.state["vehicle"] == "bicycle" and gs2.state["bag"].is_empty() and hgs.count_item("traction_motor") == 0 and home == 1,
+			"bigger vehicle refused: bag %s, shelf %d, at home %d" % [gs2.state["bag"], hgs.count_item("traction_motor"), home])
 
 func _run() -> void:
 	await process_frame
@@ -491,6 +623,9 @@ func _run() -> void:
 	await _case_buying()
 	await _case_slow()
 	await _case_paid_first()
+	await _case_vehicle_changes()
+	await _case_anvil_held()
+	await _case_bigger_refused()
 
 	DirAccess.remove_absolute("user://save.json")
 	if _fails.is_empty():

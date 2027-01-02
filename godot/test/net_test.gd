@@ -93,7 +93,7 @@ func _state_part(host: Node, g2: Node, g3: Node, hgs: Node, g2gs: Node, g3gs: No
 	_check(ok, "the host's changes did not reach the guests (%d, %s)" % [int(g2gs.state["money"]), str(g3gs.state["metals"])])
 
 	# Not shared: the raid bag and the place.
-	g2gs.state["bag"].append("coin")
+	g2gs.state["bag"].append("old_coins")
 	g2gs.save_game()
 	await _until(func(): return false, 400)
 	_check(hgs.state["bag"].is_empty() and g3gs.state["bag"].is_empty() and hgs.state["place"] == "HostSide", "bag or place leaked to the others")
@@ -107,7 +107,7 @@ func _state_part(host: Node, g2: Node, g3: Node, hgs: Node, g2gs: Node, g3gs: No
 	g3.join("127.0.0.1:%d" % port, "Ktos")
 	ok = await _until(func(): return g3gs.net_guest and int(g3gs.state["money"]) == 750)
 	_check(ok, "guest 3 could not come back into the room and see the host's cellar")
-	_check(g2gs.net_guest and g2gs.state["bag"] == ["medal", "coin"], "guest 2's bag changed")
+	_check(g2gs.net_guest and g2gs.state["bag"] == ["medal", "old_coins"], "guest 2's bag changed")
 
 # Hardening (#567 audit): a guest's wrong ops are dropped, two buyers don't overwrite each other, the host starting over
 # reaches the guests, the New game button is dead for a guest, a guest closing the window gets his own save written.
@@ -154,7 +154,7 @@ func _hardening_part(host: Node, g2: Node, g3: Node, hgs: Node, g2gs: Node, g3gs
 	ok = await _until(func(): return int(g2gs.state["elevator"]["stage"]) == 0 and int(g3gs.state["elevator"]["stage"]) == 0)
 	_check(ok, "the guests did not get the host's new game (stage %d)" % int(g2gs.state["elevator"]["stage"]))
 	_check(int(g2gs.state["day"]) == 1 and int(g2gs.state["money"]) == 0 and g2gs.state["tools"].is_empty(), "the new game did not arrive whole")
-	_check(g2gs.net_guest and g2gs.state["bag"] == ["medal", "coin"] and g2gs.state["place"] == "Guest2", "a guest's bag/place changed when the host started over (%s, %s)" % [str(g2gs.state["bag"]), str(g2gs.state["place"])])
+	_check(g2gs.net_guest and g2gs.state["bag"] == ["medal", "old_coins"] and g2gs.state["place"] == "Guest2", "a guest's bag/place changed when the host started over (%s, %s)" % [str(g2gs.state["bag"]), str(g2gs.state["place"])])
 	# ...and a normal change afterwards still travels
 	hgs.state["money"] = 40
 	host.state_sync.flush()
