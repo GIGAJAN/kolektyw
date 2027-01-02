@@ -1,5 +1,8 @@
 {
-  "_comment": "What stands in the rooms of the power buildings (#1276); scripts/depot6/depot6_power_rooms.gd puts it there, test/depot6_power_rooms_test.gd checks it. Metres: x east, y up, z north. One entry per room: id = the room in works.json, building = whose zone it is in, floor = height of the floor. items: piece of a baked set (set: tools/bake_depot_props.py), at = [x, z] of its origin, face = where its front looks (N, S, E, W), angle = degrees more, solids = boxes [x0, x1, y0, y1, z0, z1] on the map, flat = no collider wanted. keepFree = [x0, x1, z0, z1] on that floor where nothing may be solid.",
+  "_comment": "What stands in the rooms of the power buildings (#1276); scripts/depot6/depot6_power_rooms.gd puts it there, test/depot6_power_rooms_test.gd checks it. Metres: x east, y up, z north. One entry per room: id = the room in works.json, building = whose zone it is in, floor = height of the floor. items: piece of a baked set (set: tools/bake_depot_props.py), at = [x, z] of its origin, face = where its front looks (N, S, E, W), angle = degrees more, solids = boxes [x0, x1, y0, y1, z0, z1] on the map, flat = no collider wanted. keepFree = [x0, x1, z0, z1] on that floor where nothing may be solid. MOVERS = pieces that move, not listed in items: {room, set, piece, at, face, pivotY (m over the floor), kind: clock_hour | clock_minute | tremble, deg (a clock hand: where it was baked, clockwise from 12; tremble: how far it swings), gap (tremble: seconds between twitches)}. LIVE.near = metres from the player past which nothing moves.",
+  "LIVE": {"near": 20.0},
+  "MOVERS": [],
+  "SOUNDS": [],
   "ROOMS": [
     {
       "id": "nas_sterownia",

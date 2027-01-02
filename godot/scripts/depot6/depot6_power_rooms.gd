@@ -9,6 +9,13 @@ const GameData := preload("res://scripts/game_data.gd")
 static func rooms() -> Array:
 	return GameData.load_data("depot6/power_rooms")["ROOMS"]
 
+# The pieces that move (depot6_power_live.gd): not in the zone's mesh, each drawn by itself.
+static func movers() -> Array:
+	return GameData.load_data("depot6/power_rooms").get("MOVERS", [])
+
+static func sounds() -> Array:
+	return GameData.load_data("depot6/power_rooms").get("SOUNDS", [])
+
 # zone_of: Callable(building id) -> Depot6Zone. Returns {pieces: [name], solids: [AABB]}.
 static func build(zone_of: Callable) -> Dictionary:
 	var out := {"pieces": [], "solids": []}

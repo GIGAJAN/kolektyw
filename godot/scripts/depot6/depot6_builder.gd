@@ -270,6 +270,7 @@ func _build() -> void:
 	works = Depot6Works.build(func(id: String) -> Depot6Zone: return zone_cache[id], cfg)
 	Depot6Works.add_locked(self, works)
 	Depot6PowerRooms.build(func(id: String) -> Depot6Zone: return zone_cache[id])  # #1276
+	add_child(preload("res://scripts/depot6/depot6_power_live.gd").new())  # #1276: the moving pieces and their sounds
 	_lap("works buildings")
 	var roof_ladders := Depot6RoofWalk.ladders(self, group_roofs, cfg)  # over the hall roof, tooth by tooth
 	_lap("roof ladders")
