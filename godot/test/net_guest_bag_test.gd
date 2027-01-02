@@ -7,8 +7,10 @@
 extends SceneTree
 
 const NetScript := preload("res://scripts/net.gd")
+const GameData := preload("res://scripts/game_data.gd")
 const GameStateScript := preload("res://scripts/save_state.gd")
 const Proc := preload("res://scripts/cellar_processing.gd")
+const RaidRun := preload("res://scripts/raid_run.gd")
 
 const FILE := "user://save_bag_guest.json"
 
@@ -55,6 +57,7 @@ func _start_guest() -> void:
 	g = _make("Guest%d" % _sides, FILE)
 	gs = g.get_meta("gs")
 	_check(gs.load_game(), "the guest's file does not load")
+	RaidRun.settle_quit(gs)   # as the launch does (places.gd): a raid still marked in the file is paid here (#1266)
 	g.join("127.0.0.1:%d" % port, "Ola")
 	_check(await _until(func(): return gs.net_guest and host.players.size() == 2), "the guest did not get in")
 
@@ -174,32 +177,36 @@ func _in_a_raid() -> void:
 	_check(await _until(func(): return g.raid.vote_open), "no raid vote")
 	g.raid.answer(true)
 	_check(await _until(func(): return g.raid.raid_place == "depot"), "the raid did not start")
+	_mark("depot")
 	gs.bag_add("extension_cord")
 	gs.save_game()
-	_file_is("found on the raid", ["medal"])
+	_file_is("found on the raid", ["medal", "extension_cord"])
 	gs.bag_remove_at(0)   # the medal he brought is thrown out (or taken from him): it must not stay in the file too
 	gs.save_game()
-	_file_is("lost on the raid", [])
+	_file_is("lost on the raid", ["extension_cord"])
 	gs.bag_add("medal")   # another medal, found out there
-	_file_is("found another", [])
+	_file_is("found another", ["extension_cord", "medal"])
 	var shelf := _shelf("medal")
 	await _crash()
 	await _quiet()
 	var states: Array = host.raid.raid_states.values()
 	_check(host.raid.raid_place == "depot" and states.has("gone") and states.has("inside"), "the host's raid: %s %s" % [host.raid.raid_place, str(states)])
-	_file_is("died on the raid", [])
+	_file_is("died on the raid", ["extension_cord", "medal"])
+	_check(_file()["raidOn"] == "depot", "died on the raid: no mark in the file")
 	await _start_guest()
 	await _quiet()
-	_check(gs.state["bag"] == [] and gs.state["place"] == "plots" and g.raid.raid_place == "" and _shelf("medal") == shelf, "rejoin: bag %s place %s raid '%s'" % [str(gs.state["bag"]), gs.state["place"], g.raid.raid_place])
+	_check(gs.state["bag"].size() == _after_quit(2) and gs.state["place"] == "plots" and g.raid.raid_place == "" and _shelf("medal") == shelf, "rejoin: bag %s place %s raid '%s'" % [str(gs.state["bag"]), gs.state["place"], g.raid.raid_place])
 	_check(host.raid.raid_place == "depot", "the host's raid stopped for the one who came back")
 	host.raid.finish("clean", 10.0)
 	_check(host.raid.raid_place == "", "the host's raid did not end")
 
 # The host closes the room mid-raid with the guest calm: he keeps what he has and is home (#1070, net_host_drop_test.gd).
 func _lost_line() -> void:
+	gs.state["bag"] = []   # what the crash left him
+	gs.bag_changed.emit()
 	await _go_raiding()
 	gs.bag_add("extension_cord")
-	_file_is("on the raid, line fine", [])
+	_file_is("on the raid, line fine", ["extension_cord"])
 	_homes = 0
 	host.leave()
 	_check(await _until(func(): return not gs.net_guest), "the guest did not notice the host is gone")
@@ -229,6 +236,16 @@ func _lost_line() -> void:
 	_file_is("left the room", ["medal"])
 	g.get_parent().free()
 
+# What RaidRun does at the start and end of a raid (this test has no raid scene).
+func _mark(place: String) -> void:
+	RaidRun.as_player = true
+	RaidRun.mark_raid(gs, place)
+	RaidRun.as_player = false
+
+# The pieces left of n after walking out of a raid.
+func _after_quit(n: int) -> int:
+	return n - roundi(n * float(GameData.load_data("raid")["RAID"]["failDropShare"]))
+
 func _go_raiding() -> void:
 	host.raid.propose("depot")
 	await _until(func(): return g.raid.vote_open)
@@ -243,22 +260,29 @@ func _same_either_way() -> void:
 		gs.state["bag"] = ["medal"]
 		gs.bag_changed.emit()
 		await _go_raiding()
+		_mark("depot")
 		gs.bag_add("extension_cord")   # the haul
 		if how == "crash":
 			await _crash()
-			bags.append(_file()["bag"])
+			var later: Node = GameStateScript.new()   # the next launch
+			later.save_path = FILE
+			later.load_game()
+			RaidRun.settle_quit(later)
+			bags.append((later.state["bag"] as Array).size())
+			later.free()
 			host.raid.finish("clean", 10.0)
 		elif how == "leave":
 			g.leave()
 			await _until(func(): return not gs.net_guest)
 			await _quiet(100)
-			bags.append(_file()["bag"])
+			bags.append((_file()["bag"] as Array).size())
 			_check(gs.state["bag"] == _file()["bag"], "leave: live bag %s, file %s" % [str(gs.state["bag"]), str(_file()["bag"])])
 			g.get_parent().free()
 			await _until(func(): return host.players.size() == 1)
 			host.raid.finish("clean", 10.0)
 		else:
 			# Out through the gate while the host is still inside: the haul is his, also if the line dies while he waits.
+			_mark("")   # RaidRun clears it as the raid ends
 			_check(g.raid.finish("clean", 10.0), "he did not have to wait")
 			await _quiet(300)
 			_file_is("out, waiting for the others", ["medal", "extension_cord"])
@@ -268,4 +292,4 @@ func _same_either_way() -> void:
 			_file_is("line lost while waiting", ["medal", "extension_cord"])
 			_check(gs.state["bag"] == ["medal", "extension_cord"], "a clean end lost the haul: %s" % str(gs.state["bag"]))
 			g.get_parent().free()
-	_check(bags.size() == 2 and bags[0] == ["medal"] and bags[1] == ["medal"], "crash and leaving differ: %s" % str(bags))
+	_check(bags.size() == 2 and bags[0] == _after_quit(2) and bags[1] == _after_quit(2), "crash and leaving differ: %s" % str(bags))
