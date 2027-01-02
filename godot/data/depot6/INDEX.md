@@ -56,10 +56,10 @@ _canopyLamp@9 "overrules the l…" · canopyLamp@10 D3 · _canopyGlow@11 "the la
 ## box_wagon.json (11 lines)
 _comment@2 "The covered goo…" · bogieAt@3 4.3 · bufferFace@4 7 · hatch@5 L3 · variants@6 L3
 
-## boxes.json (102 lines)
-depot@1 L21 · BOXES@24 L6 · size@32 L3 · tools@33 D6 · snapRadius@41 0.8 · openHoldSeconds@42 1.2 · pullSeconds@43 1.5 · pullOutM@44 0.1
-doorSeconds@45 0.4 · doorAngle@46 -165 · drawRangeM@47 60 · openVolume@48 0.4 · openNoise@49 D2 · pullNoise@50 D2 · wallDropM@51 0.8 · power@52 D25
-walk@79 D3 · pose@80 D5 · arc@81 0 · torch@82 D8 · caption@83 D2 · words@84 D15
+## boxes.json (105 lines)
+depot@1 L21 · BOXES@24 L6 · size@32 L3 · tools@33 D7 · snapRadius@42 0.8 · openHoldSeconds@43 1.2 · pullSeconds@44 1.5 · pullOutM@45 0.1
+doorSeconds@46 0.4 · doorAngle@47 -165 · drawRangeM@48 60 · openVolume@49 0.4 · openNoise@50 D2 · pullNoise@51 D2 · wallDropM@52 0.8 · power@53 D25
+walk@80 D3 · pose@81 D5 · arc@82 0 · torch@83 D8 · caption@84 D2 · words@85 D17
 
 ## buildings.json (860 lines)
 BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L61 · ROOMS@824 L7 · TANKS@833 L3 · _parts@850 L7
@@ -123,6 +123,9 @@ BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L61 · ROOMS@824 L7 · TA
 
 ## bus_stop.json (17 lines)
 _comment@1 "The old concret…" · at@2 L3 · face@3 "S" · _at@4 "Origin of the b…" · slab@5 L6 · _slab@6 "Boxes are [x0, …" · solids@7 D7
+
+## canteen_rooms.json (218 lines)
+_comment@1 "The rooms of th…" · GREEN_DOOR@2 L2 · GROUPS@3 D5 · ROOMS@59 L5
 
 ## catenary.json (52 lines)
 _comment@1 "Overhead tracti…" · _supportsComment@2 "kind: mast = co…" · supports@3 L22 · _linesComment@27 "The wires, from…" · lines@28 L5 · hang@35 D7
@@ -592,6 +595,10 @@ keep@152 D4 · _gatehousesComment@158 "Rooms outside t…" · gatehouses@159 L3 
 - gatePortiernia · L162 · x 19.4…22.6 · z 38.4…41.6 · in portiernia
 - warsztatLok · L163 · x 58.4…67.6 · z -27.6…-22.5 · in lokomotywownia
 
+## overgrown_yard.json (22 lines)
+_comment@1 "The overgrown y…" · _slabs@2 "looks = how man…" · slabs@3 D2 · _table@4 "Colliders [x0, …" · table@5 D4 · _trees@6 "The yard has fi…"
+trees@7 L3 · _grass@12 "rect = [x0, x1,…" · grass@13 D23
+
 ## phones.json (17 lines)
 _comment@1 "The ringing tel…" · chance@2 0.5 · firstSeconds@3 L2 · minDist@4 15 · maxDist@5 70 · retry@6 20 · ringSeconds@7 60 · ringEvery@8 4
 softStart@9 L3 · volume@10 0.6 · unit@11 7 · max@12 90 · lineVolume@13 0.7 · reach@14 1.6 · hangUp@15 2.2
@@ -617,6 +624,15 @@ _comment@1 "Written by tool…" · meshes@1 L1
 
 ## props_canteen.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1
+
+## props_canteen_hall.json (16 lines)
+_comment@1 "Written by tool…" · meshes@1 L14
+
+## props_canteen_kitchen.json (27 lines)
+_comment@1 "Written by tool…" · meshes@1 L25
+
+## props_canteen_rest.json (31 lines)
+_comment@1 "Written by tool…" · meshes@1 L29
 
 ## props_cars.json (5 lines)
 _comment@1 "Written by tool…" · meshes@1 L3
@@ -836,6 +852,12 @@ _comment@1 "Written by tool…" · meshes@1 L1
 
 ## props_works_stolowka_w.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1
+
+## props_yardgrown.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
+
+## props_yardthings.json (13 lines)
+_comment@1 "Written by tool…" · meshes@1 L11
 
 ## relief.json (50 lines)
 _comment@1 "Hills and scarp…" · cell@2 0.5 · maxSlope@3 42 · seed@3 1147 · _rough@3 "hills are not s…" · rough@4 D4 · _bare@5 "a slope steeper…"
@@ -1087,6 +1109,9 @@ _comment@1 "Depot 6 stage 6…" · defs@2 D8 · areas@12 D5 · ramp@108 D3 · pl
 ### ramp (2)
 - rail · L112 · z 29.3 · h 1
 - steps · L110 · x 75.6…78 · z 28…29.3
+
+## yard_hide.json (15 lines)
+_comment@1 "Hiding in the o…" · boiler@2 D4 · grass@8 D4
 
 ## yard_slabs.json (55 lines)
 _comment@1 "Old concrete ro…" · seed@2 1987 · length@3 6 · width@4 3 · _bond@5 "every other row…" · bond@6 3 · fenceGap@7 0.3

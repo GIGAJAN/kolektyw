@@ -33,6 +33,14 @@ const POCKETS := [Rect2i(430, 346, 40, 40), Rect2i(430, 388, 40, 40)]
 const PATCH := Rect2i(474, 346, 30, 30)
 const COLLAR := Rect2i(0, 430, 512, 28)
 const ZIP := Rect2i(504, 234, 8, 142)
+const UNDER := [Rect2i(104, 460, 202, 52), Rect2i(310, 460, 202, 52)]   # the inside of the long coat: back half, front half
+const UNDER_PPM := Vector2(250.0, 187.0)
+const UNDER_TOP := 0.80       # its heights: over the highest tear...
+const UNDER_MID := 0.740      # ...down to here close behind the hem (UNDER_WIDE)...
+const UNDER_LOW := 0.726      # ...a hair under the lower edge of the skirt, at the back further in (under_edge)
+const UNDER_WIDE := Vector2(0.322, 0.200)     # 8 mm inside the skirt: the strips hang between
+const UNDER_HALF := Vector2(0.318, 0.198)     # the edge of its bottom
+const UNDER_BACK := 0.18                     # the same at the back
 
 static var _mats := {}
 
@@ -149,6 +157,30 @@ static func flap(u: float, middle: float, per_rad: float, low: float, next: floa
 		var y := low if p.y < next - 0.001 else p.y
 		return Vector2((u + angle_difference(middle, atan2(p.x, p.z)) * per_rad) * BODY.size.x / ROUND, (TOP - HEM - (y - low)) * PPM)
 
+## The inside of the skirt on foot, sewn of a back and a front half (0, 1), each laid out flat from the seam between his legs to
+## the rim and on up the inside of the hem.
+static func under() -> Callable:
+	return func(p: Vector3, _n: Vector3, mid: Vector3) -> Vector2:
+		var at := Vector2(p.x, absf(p.z))
+		if p.y > UNDER_LOW + 0.001:
+			var q := at / UNDER_WIDE
+			at = q * (UNDER_HALF if mid.z > 0.0 else Vector2(UNDER_HALF.x, UNDER_BACK)) + q.normalized() * ((0.042 if mid.z < 0.0 else 0.026) + maxf(0.0, p.y - UNDER_MID)) * 0.7      # pressed together: only its shade is seen
+		var r: Rect2i = UNDER[0 if mid.z < 0.0 else 1]
+		return Vector2(r.position) + Vector2(r.size.x / 2.0, 0.0) + at * UNDER_PPM
+
+## A point of the edge of the bottom; q = the place on the outline, -1..1.
+static func under_edge(q: Vector2) -> Vector3:
+	return Vector3(q.x * UNDER_HALF.x, 0.0, q.y * (UNDER_HALF.y if q.y > 0.0 else UNDER_BACK))
+
+## Gives the corners of a flat-faceted mesh of guard_gfx.gd other normals. way: point -> normal.
+static func soften(mi: MeshInstance3D, way: Callable) -> MeshInstance3D:
+	var src: Array = mi.mesh.get_meta("arrays")
+	var n := PackedVector3Array()
+	for p: Vector3 in src[0]:
+		n.append(way.call(p))
+	mi.mesh.set_meta("arrays", [src[0], n])
+	return mi
+
 static func lining(middle: float, low: float, next: float) -> Callable:
 	return func(p: Vector3, _n: Vector3, _mid: Vector3) -> Vector2:
 		var y := low if p.y < next - 0.001 else p.y
@@ -163,7 +195,7 @@ static func sleeve(side: float, from := 0.0, scale := 1.0, end := End.INSIDE) ->
 	var i := 0 if side > 0.0 else 1
 	var r: Rect2i = SLEEVES[i]
 	return func(p: Vector3, n: Vector3, mid: Vector3) -> Vector2:
-		if absf(n.y) > 0.85:
+		if absf(n.y) > (0.6 if end == End.CROWN else 0.85):
 			if end == End.INSIDE or n.y < 0.0:
 				return Vector2(r.get_center().x, r.position.y + 160.0) + Vector2(p.x, p.z) * PPM * 0.6      # the black of the cuff
 			if end == End.CROWN:

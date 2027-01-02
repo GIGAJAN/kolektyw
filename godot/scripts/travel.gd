@@ -2,6 +2,7 @@
 # Shared by the cellar wall map (location_map.gd). The scene change frees everything, the new place starts clear.
 # Trip minutes = the way (data/travel_places.json) at the speed of the vehicle you ride now (data/vehicles.json speedKmh, #1210),
 # added to the world clock (WorldClock). In a room the vehicle is the cellar's (net_state.gd), so one answer for everybody.
+# The way home from a raid takes the same (#1304, raid_run.gd and net_raid.gd).
 extends RefCounted
 
 const PaletteScript := preload("res://scripts/palette.gd")

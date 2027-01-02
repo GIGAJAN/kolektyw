@@ -47,6 +47,8 @@ import depot_heat_shapes                                          # noqa: E402
 import depot_annex_shapes                                         # noqa: E402
 import depot_node_shapes                                          # noqa: E402
 import depot_wild_shapes                                          # noqa: E402
+import depot_yard_overgrown_shapes                                # noqa: E402
+import depot_yard_table_shapes                                    # noqa: E402
 import depot_water_shapes                                         # noqa: E402
 import depot_infra_shapes                                         # noqa: E402
 import depot_infra_north_shapes                                   # noqa: E402
@@ -71,6 +73,8 @@ SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1), "canteen": (depot_canteen_s
         "annex": (depot_annex_shapes.annex, 1024, 1.0),
         "node": (depot_node_shapes.node, 1024, 1.0),
         "wild": (depot_wild_shapes.wild, 1024, 0.98),
+        "yardgrown": (depot_yard_overgrown_shapes.yardgrown, 1024, 1.25),
+        "yardthings": (depot_yard_table_shapes.yardthings, 1024, 1.25),
         "infra": (depot_infra_shapes.infra, 1024, 0.98),
         "infra_north": (depot_infra_north_shapes.north, 1024, 0.98),
         "water": (depot_water_shapes.water, 1024, 1.15),

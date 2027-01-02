@@ -145,7 +145,13 @@ func _cars() -> void:
 			continue
 		var s: Array = sizes[c["id"]]["size"]
 		var low := float(sizes[c["id"]]["sill"]) - 0.02 if c.has("work") else 0.0
-		_box(String(c["id"]).to_pascal_case(), Vector3(c["at"][0], (float(s[1]) + low) * 0.5, c["at"][1]), Vector3(s[0], float(s[1]) - low, s[2]), float(c["ry"]))
+		var title := String(c["id"]).to_pascal_case()
+		_box(title, Vector3(c["at"][0], (float(s[1]) + low) * 0.5, c["at"][1]), Vector3(s[0], float(s[1]) - low, s[2]), float(c["ry"]))
+		if low > 0.0:
+			var i := 0
+			for w: Array in SampleScript.wheel_boxes(Vector2(c["at"][0], c["at"][1]), float(c["ry"]), low):
+				_box("%sWheel%d" % [title, i], w[0], w[1], float(c["ry"]))
+				i += 1
 
 func _things() -> void:
 	var i := 0

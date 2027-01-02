@@ -26,6 +26,7 @@ res://test/cart_ledge_test.gd --fixed-fps 60 -- part=main | CART LEDGE OK | all
 res://test/cart_ledge_test.gd --fixed-fps 60 -- part=pockets | CART LEDGE OK | all
 res://test/cart_tug_test.gd --fixed-fps 60 -- part=main | CART TUG OK | all
 res://test/cart_tug_test.gd --fixed-fps 60 -- part=pen | CART TUG OK | all
+res://test/cart_tug_slow_test.gd --fixed-fps 60 | CART TUG SLOW OK | all
 res://test/bike_ride_test.gd --fixed-fps 60 -- part=a | BIKE RIDE OK | all
 res://test/bike_ride_test.gd --fixed-fps 60 -- part=b | BIKE RIDE OK | all
 res://test/bike_ride_test.gd --fixed-fps 60 -- part=c | BIKE RIDE OK | all
@@ -120,6 +121,7 @@ res://test/vehicles_test.gd | VEHICLES OK | all
 res://test/folding_bike_test.gd | FOLDING BIKE OK | all
 res://test/cable_test.gd | CABLE OK | all
 res://test/thick_cable_test.gd | THICK CABLE OK | all
+res://test/scrap_unscrew_test.gd --fixed-fps 60 | SCRAP UNSCREW OK | all
 res://test/stove_test.gd | STOVE OK | all
 res://test/strip_test.gd | STRIP OK | all
 res://test/dismantle_test.gd | DISMANTLE OK | all
@@ -193,6 +195,8 @@ res://test/depot6_works_garage_test.gd | DEPOT6 GARAGE OK | all
 res://test/depot6_magazyn_test.gd | DEPOT6 MAGAZYN OK | all
 res://test/depot6_stolowka_test.gd --fixed-fps 60 | DEPOT6 STOLOWKA OK | all
 res://test/depot6_canteen_rooms_test.gd | CANTEEN ROOMS OK | all
+res://test/depot6_overgrown_yard_test.gd | DEPOT6 OVERGROWN YARD OK | all
+res://test/depot6_yard_hide_test.gd --fixed-fps 60 | YARD HIDE OK | all
 res://test/depot6_under_test.gd --fixed-fps 60 | DEPOT6 UNDER OK | all
 res://test/depot6_walks_test.gd --fixed-fps 60 | DEPOT6 WALKS OK | all
 res://test/depot6_gallery_test.gd | DEPOT6 GALLERY OK | all
@@ -229,6 +233,9 @@ res://test/dog_step_test.gd --fixed-fps 60 | DOG STEP OK | all
 res://test/bum_figure_test.gd | BUM FIGURE OK | script
 res://test/bum_coat_test.gd | BUM COAT OK | all
 res://test/bum_kit_test.gd | BUM KIT OK | all
+res://test/bum_ground_test.gd | BUM GROUND OK | all
+res://test/bum_walk_test.gd | BUM WALK OK | all
+res://test/bum_hem_test.gd | BUM HEM OK | all
 res://test/worker_model_test.gd | WORKER MODEL OK | all
 res://test/net_test.gd | NET OK | script | lock=net
 res://test/raid_vote_test.gd | RAID VOTE OK | script | lock=net
@@ -243,8 +250,10 @@ res://test/net_bike_seat_test.gd --fixed-fps 60 | NET BIKE SEAT OK | script | lo
 res://test/net_bike_pose_test.gd --fixed-fps 60 | NET BIKE POSE OK | script | lock=net
 res://test/net_bike_cart_test.gd --fixed-fps 60 | NET BIKE CART OK | script | lock=net
 res://test/net_cart_leave_test.gd --fixed-fps 60 | NET CART LEAVE OK | script | lock=net
+res://test/net_cart_tug_test.gd --fixed-fps 60 | NET CART TUG OK | script | lock=net
 res://test/net_predict_test.gd | NET PREDICT OK | script | lock=net
 res://test/net_sleep_vote_test.gd | NET SLEEP VOTE OK | script | lock=net
+res://test/vehicle_seats_test.gd | VEHICLE SEATS OK | all | lock=net
 res://test/net_guest_bag_test.gd | NET GUEST BAG OK | script | lock=net
 res://test/net_host_drop_test.gd --fixed-fps 60 | NET HOST DROP OK | all | lock=net
 res://test/net_guest_quit_test.gd | NET GUEST QUIT OK | script | lock=net
@@ -302,16 +311,21 @@ res://test/plots_build_test.gd --fixed-fps 60 | PLOTS_BUILD OK | all | lock=net
 res://test/plots_guardhouse_test.gd --fixed-fps 60 | PLOTS_GUARDHOUSE OK | all
 res://test/plots_trip_test.gd --fixed-fps 60 | PLOTS_TRIP OK | all
 res://test/vehicle_trip_test.gd | VEHICLE TRIP OK | all
+res://test/return_trip_test.gd --fixed-fps 60 | RETURN TRIP OK | all | lock=net
 res://test/plots_road_test.gd --fixed-fps 60 | PLOTS ROAD OK | all
 res://test/fuse_box_test.gd --fixed-fps 60 | FUSE BOX OK | all
+res://test/voltage_tester_test.gd --fixed-fps 60 | VOLTAGE TESTER OK | all
 res://test/samples_test.gd | SAMPLES OK | all
 res://test/pgr_sample_test.gd | PGR SAMPLE OK | all
 res://test/carpark_sample_test.gd | CARPARK SAMPLE OK | all
 res://test/bar_sample_test.gd | BAR SAMPLE OK | all
 res://test/bar_outside_sample_test.gd | BAR OUTSIDE SAMPLE OK | all
 res://test/carpark_site_test.gd --fixed-fps 60 | CARPARK SITE OK | all
+res://test/crawl_under_car_test.gd --fixed-fps 60 | CRAWL UNDER CAR OK | all
+res://test/crawl_recheck_test.gd --fixed-fps 60 | CRAWL RECHECK OK | all
 res://test/catalytic_test.gd --fixed-fps 60 | CATALYTIC OK | all
 res://test/night_readability_test.gd --fixed-fps 60 | NIGHT READABILITY OK | all
+res://test/torch_ground_test.gd --fixed-fps 60 | TORCH GROUND OK | all
 res://test/carpark_watch_test.gd --fixed-fps 60 -- night | CARPARK WATCH OK | all
 res://test/carpark_watch_test.gd --fixed-fps 60 -- late | CARPARK WATCH OK | all
 res://test/carpark_caught_test.gd --fixed-fps 60 | CARPARK CAUGHT OK | all
@@ -331,3 +345,4 @@ res://test/raid_after_loading_test.gd --fixed-fps 60 | RAID AFTER LOADING OK | a
 res://test/raid_after_sleep_test.gd --fixed-fps 60 | RAID AFTER SLEEP OK | all
 res://test/wall_slide_test.gd --fixed-fps 60 | WALL SLIDE OK | all
 res://test/wall_rub_test.gd --fixed-fps 60 | WALL RUB OK | all
+res://test/narrow_ledge_test.gd --fixed-fps 60 | NARROW LEDGE OK | all

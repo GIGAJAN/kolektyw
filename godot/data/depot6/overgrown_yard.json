@@ -1,0 +1,22 @@
+{
+  "_comment": "The overgrown yard between the forge and the boiler works (#1275: the grass, the trees, how the slabs of the path look, the table with the dominoes). Read by scripts/depot6/depot6_overgrown_yard.gd. The boiler's place and size are BOILER in works.json, the slabs YARD_PATH there. Metres.",
+  "_slabs": "looks = how many different slabs are baked (tools/depot_yard_table_shapes.py; change = bake again), top = no corner stands higher (m).",
+  "slabs": {"looks": 10, "top": 0.105},
+  "_table": "Colliders [x0, x1, z0, z1]: the table up to y, the benches up to seat. Agreed with the guard's walk past it at x -21.5: bake again after a change.",
+  "table": {"top": [-23.1, -22.4, 96.6, 98.2], "y": 0.75, "benches": [[-23.52, -23.27, 96.7, 98.1], [-22.2, -21.95, 96.7, 98.1]], "seat": 0.45},
+  "_trees": "The yard has five thin trees: two have stood here since the groves were planted (-17.2, 94.2 and -19.2, 92.5), these are the rest. kind = birch | robinia (the builders of depot6_trees.gd), s = size, seed = its shape, trunk = half the width of its collider.",
+  "trees": [
+    {"at": [-22.6, 79.0], "kind": "robinia", "s": 0.9, "seed": 5, "trunk": 0.15},
+    {"at": [-17.0, 76.0], "kind": "birch", "s": 0.95, "seed": 2, "trunk": 0.15},
+    {"at": [-15.2, 98.8], "kind": "birch", "s": 0.8, "seed": 184, "trunk": 0.15}
+  ],
+  "_grass": "rect = [x0, x1, z0, z1] of the yard. Every plant is tried at a random spot and dropped when any part of its cards would touch the boiler, a wall, the slabs (+ path) or a box of 'clear'. cell = one mesh per so many metres along z. fade = metres from the slabs over which it grows from nothing to thick; edge = the same toward the yard's south and north ends; clump, clump_m = how patchy and how wide the patches are; dry = share of straw; gaps = short tufts in the joints of the path.",
+  "grass": {
+    "seed": 1275, "rect": [-23.6, -14.3, 73.5, 100.0], "cell": 9.0, "path": 0.68, "fade": 1.9, "edge": 1.2, "clump": 0.55, "clump_m": 1.7, "dry": 0.5,
+    "tufts": 5750, "h": [0.6, 1.12], "low": 1700, "low_h": [0.22, 0.45], "weeds": 340, "bushes": 38, "bush": [[0.7, 1.0], [0.8, 1.2]],
+    "foot": 260, "foot_h": [0.28, 0.75], "gaps": 520, "gaps_h": [0.14, 0.3],
+    "walls": [-23.9, -14.06],
+    "_clear": "[x0, x1, z0, z1]: nothing at all: the way into the boiler, the foot of the ladder, the table with its benches",
+    "clear": [[-16.7, -14.85, 91.1, 94.2], [-21.0, -20.0, 84.8, 86.4], [-24.5, -21.85, 96.5, 98.3]]
+  }
+}

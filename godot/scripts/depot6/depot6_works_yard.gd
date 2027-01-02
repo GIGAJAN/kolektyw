@@ -3,15 +3,13 @@
 class_name Depot6WorksYard
 extends RefCounted
 
-const SEG := 14
-
 static func build(z: Depot6Zone) -> Dictionary:
 	var d := Depot6Works.data()
 	var l: Dictionary = d["LORRIES"]
 	for i in (l["x"] as Array).size():
 		_lorry(z, float(l["x"][i]), float(l["z0"]), String(l["colors"][i]), d["LORRY"])
 	_boiler(z, d["BOILER"])
-	return {"lorries": (l["x"] as Array).size(), "slabs": _path(z, d["YARD_PATH"])}
+	return {"lorries": (l["x"] as Array).size(), "slabs": path(d["YARD_PATH"])}
 
 # A lorry standing with its front at z0, facing south (the road).
 static func _lorry(z: Depot6Zone, x: float, z0: float, colour: String, d: Dictionary) -> void:
@@ -40,28 +38,13 @@ static func _wheel(z: Depot6Zone, x: float, zz: float) -> void:
 		prof.append(Vector2(zz, 0.48) + Vector2.from_angle(TAU * i / 10) * 0.48)
 	z.merge.extrude(prof, "x", x - 0.15, x + 0.15, z.palette_name("warnBlack"))
 
-# The boiler nobody collected: a rusty drum lying along z, open at one end. Its lowest part is sunk into the ground.
+# The boiler nobody collected, lying along z, open at one end: only what you bump into. Its look is Depot6OvergrownYard's (#1275).
 static func _boiler(z: Depot6Zone, b: Dictionary) -> void:
 	var c := Vector2(b["x"], b["y"])
 	var z0 := float(b["z"][0])
 	var z1 := float(b["z"][1])
 	var r := float(b["r"])
 	var ri := r - float(b["t"])
-	var rust := z.palette_name("rust")
-	for i in SEG:
-		var p := Vector2.from_angle(TAU * i / SEG)
-		var q := Vector2.from_angle(TAU * (i + 1) / SEG)
-		z.merge.extrude(PackedVector2Array([c + p * ri, c + p * r, c + q * r, c + q * ri]), "z", z0, z1, rust)
-	var disc := PackedVector2Array()
-	for i in SEG:
-		disc.append(c + Vector2.from_angle(TAU * i / SEG) * (ri + 0.02))
-	z.merge.extrude(disc, "z", z0 + 0.1, z0 + 0.16, rust)
-	for e: float in [z0 + 0.9, (z0 + z1) / 2.0, z1 - 0.16]:  # seams
-		for i in SEG:
-			var p := Vector2.from_angle(TAU * i / SEG)
-			var q := Vector2.from_angle(TAU * (i + 1) / SEG)
-			z.merge.extrude(PackedVector2Array([c + p * (r - 0.01), c + p * (r + 0.04), c + q * (r + 0.04), c + q * (r - 0.01)]), "z", e, e + 0.12, rust)
-	Depot6WorksRoofs._drum(z, Vector2(c.x, z0 + 1.7), 0.4, c.y + r - 0.08, c.y + r + 0.4, "rust")
 	# Upright boxes in steps along the round wall, from outside in: what you bump into is what you see.
 	z.collider(c.x - r, c.x + r, 0.0, c.y + r, z0 + 0.1, z0 + 0.2)
 	const N := 5
@@ -78,8 +61,8 @@ static func _boiler(z: Depot6Zone, b: Dictionary) -> void:
 static func _half(dy: float, r: float) -> float:
 	return sqrt(maxf(0.0, r * r - dy * dy))
 
-# Concrete slabs along a bent line, each a little off; returns their centres.
-static func _path(z: Depot6Zone, d: Dictionary) -> Array:
+# Concrete slabs along a bent line, each a little off: [{at, yaw}]. Only where they lie; how they look is Depot6OvergrownYard's (#1275).
+static func path(d: Dictionary) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(d["seed"])
 	var out := []
@@ -91,8 +74,8 @@ static func _path(z: Depot6Zone, d: Dictionary) -> Array:
 			while left < a.distance_to(b):
 				var p := a + (b - a).normalized() * left
 				var yaw := rng.randf_range(-0.14, 0.14) + (PI / 2.0 if line == d["branch"] else 0.0)
-				z.turned_box(p.x, p.y, float(d["size"][0]) / 2.0, float(d["size"][1]) / 2.0, 0.0, float(d["top"]) - rng.randf_range(0.0, 0.012), yaw, "concrete", false)
-				out.append(p)
+				rng.randf()  # the height of the plain boxes that lay here: the turns after it stay the same
+				out.append({"at": p, "yaw": yaw})
 				left += float(d["step"])
 			left -= a.distance_to(b)
 	return out
