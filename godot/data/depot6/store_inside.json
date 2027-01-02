@@ -1,0 +1,23 @@
+{
+  "_comment": "What stands in the rooms of the warehouse sklad2 (#1278); scripts/depot6/depot6_store_inside.gd puts it there, test/depot6_store_inside_test.gd checks it. Metres: x east, y up, z north. One entry per room: id = the room in works.json, building = whose zone it is in, floor = height of the floor. items: piece of a baked set (set: tools/bake_depot_props.py), at = [x, z] of its origin, face = where its front looks (Depot6AnnexProps.FACES: N = z+), angle = degrees more, solids = boxes [x0, x1, y0, y1, z0, z1] on the map, flat = no collider wanted. keepFree = [x0, x1, z0, z1] on that floor where nothing may be solid. The pattern_* that stand in front of the south windows look like people in the dark on purpose: each has its own window seen from the stairs and the middle of the room, never in one row.",
+  "ROOMS": [
+    {
+      "id": "mag_modelarnia",
+      "building": "sklad2",
+      "floor": 8.6,
+      "keepFree": [[-93, -91.5, 114, 126]],
+      "items": [
+        {"piece": "pattern_column", "set": "store_inside", "at": [-91.1, 110.8], "face": "N", "angle": -8, "solids": [[-91.45, -90.75, 8.6, 10.4, 110.6, 111.05]]},
+        {"piece": "pattern_stooped", "set": "store_inside", "at": [-89.35, 112.3], "face": "N", "angle": 24, "solids": [[-89.65, -88.9, 8.6, 10.1, 112.0, 112.65]]},
+        {"piece": "pattern_tee", "set": "store_inside", "at": [-88.5, 110.7], "face": "N", "angle": 12, "solids": [[-88.8, -88.2, 8.6, 10.3, 110.5, 110.9]]},
+        {"piece": "pattern_seated", "set": "store_inside", "at": [-87.3, 112.5], "face": "N", "angle": 32, "solids": [[-87.65, -86.85, 8.6, 9.95, 112.2, 113.05]]},
+        {"piece": "pattern_covered", "set": "store_inside", "at": [-92.85, 111.4], "face": "N", "angle": -14, "solids": [[-93.2, -92.5, 8.6, 10.3, 111.1, 111.7]]},
+        {"piece": "pattern_bench", "set": "store_inside", "at": [-89.0, 115.0], "face": "N", "solids": [[-90.2, -87.8, 8.6, 9.5, 115.0, 115.95]]},
+        {"piece": "pattern_rack", "set": "store_inside", "at": [-95.6, 114.6], "face": "E", "solids": [[-95.6, -94.9, 8.6, 10.6, 112.2, 117.0]]},
+        {"piece": "pattern_gear", "set": "store_inside", "at": [-94.15, 109.4], "face": "N", "solids": [[-94.75, -93.55, 8.6, 9.75, 109.4, 109.75]]},
+        {"piece": "pattern_shop_walls", "set": "store_inside", "at": [-95.6, 109.4], "face": "N", "flat": true},
+        {"piece": "pattern_shop_floor", "set": "store_inside", "at": [-95.6, 109.4], "face": "N", "flat": true}
+      ]
+    }
+  ]
+}
