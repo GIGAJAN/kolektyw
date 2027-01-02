@@ -26,6 +26,7 @@ res://test/cart_ledge_test.gd --fixed-fps 60 -- part=main | CART LEDGE OK | all
 res://test/cart_ledge_test.gd --fixed-fps 60 -- part=pockets | CART LEDGE OK | all
 res://test/cart_tug_test.gd --fixed-fps 60 -- part=main | CART TUG OK | all
 res://test/cart_tug_test.gd --fixed-fps 60 -- part=pen | CART TUG OK | all
+res://test/cart_tug_slow_test.gd --fixed-fps 60 | CART TUG SLOW OK | all
 res://test/bike_ride_test.gd --fixed-fps 60 -- part=a | BIKE RIDE OK | all
 res://test/bike_ride_test.gd --fixed-fps 60 -- part=b | BIKE RIDE OK | all
 res://test/bike_ride_test.gd --fixed-fps 60 -- part=c | BIKE RIDE OK | all
@@ -120,6 +121,7 @@ res://test/vehicles_test.gd | VEHICLES OK | all
 res://test/folding_bike_test.gd | FOLDING BIKE OK | all
 res://test/cable_test.gd | CABLE OK | all
 res://test/thick_cable_test.gd | THICK CABLE OK | all
+res://test/scrap_unscrew_test.gd --fixed-fps 60 | SCRAP UNSCREW OK | all
 res://test/stove_test.gd | STOVE OK | all
 res://test/strip_test.gd | STRIP OK | all
 res://test/dismantle_test.gd | DISMANTLE OK | all
@@ -239,8 +241,10 @@ res://test/net_bike_seat_test.gd --fixed-fps 60 | NET BIKE SEAT OK | script | lo
 res://test/net_bike_pose_test.gd --fixed-fps 60 | NET BIKE POSE OK | script | lock=net
 res://test/net_bike_cart_test.gd --fixed-fps 60 | NET BIKE CART OK | script | lock=net
 res://test/net_cart_leave_test.gd --fixed-fps 60 | NET CART LEAVE OK | script | lock=net
+res://test/net_cart_tug_test.gd --fixed-fps 60 | NET CART TUG OK | script | lock=net
 res://test/net_predict_test.gd | NET PREDICT OK | script | lock=net
 res://test/net_sleep_vote_test.gd | NET SLEEP VOTE OK | script | lock=net
+res://test/vehicle_seats_test.gd | VEHICLE SEATS OK | all | lock=net
 res://test/net_guest_bag_test.gd | NET GUEST BAG OK | script | lock=net
 res://test/net_host_drop_test.gd --fixed-fps 60 | NET HOST DROP OK | all | lock=net
 res://test/net_guest_quit_test.gd | NET GUEST QUIT OK | script | lock=net
@@ -300,6 +304,7 @@ res://test/plots_trip_test.gd --fixed-fps 60 | PLOTS_TRIP OK | all
 res://test/vehicle_trip_test.gd | VEHICLE TRIP OK | all
 res://test/plots_road_test.gd --fixed-fps 60 | PLOTS ROAD OK | all
 res://test/fuse_box_test.gd --fixed-fps 60 | FUSE BOX OK | all
+res://test/voltage_tester_test.gd --fixed-fps 60 | VOLTAGE TESTER OK | all
 res://test/samples_test.gd | SAMPLES OK | all
 res://test/pgr_sample_test.gd | PGR SAMPLE OK | all
 res://test/carpark_sample_test.gd | CARPARK SAMPLE OK | all

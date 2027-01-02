@@ -186,7 +186,9 @@ Orders ask for steel and aluminium on purpose: they compete with the elevator, w
 | Screwdriver (kiosk; fuse box work time halved: 2.7 s to 1.35 s, #848) | 60 rub |
 | Pliers (kiosk; a fuse box gives x1.5 things: 4 to 6, 2 to 3) | 90 rub |
 | Insulated gloves (kiosk; no shock from a live fuse box) | 500 rub, unchanged |
+| Voltage tester (kiosk; shows which parts of a fuse box are live; without it every part of a live box reads the same, #1288) | 600 rub, unchanged |
 | Crowbar (kiosk; a manhole lid in 4 s instead of 12 s, a little louder, #1212) | 300 rub, unchanged |
+| Wrench (kiosk; radiators and rims in 1.5 s and quiet, #1287) | 250 rub, unchanged |
 
 **The choice for each converter (#865, breaking it open decided by Maciej 23.12):**
 - Sell it whole: 220 rub now, Heat +8 at the pawnshop (decided by Maciej 23.12, #1070; was 160).
@@ -271,3 +273,12 @@ Measured with the real rolls (200 nights of depot 6, values as in `loot_roll_tes
 
 A beginner is limited by the bag, not by the loot, so the start stays about as rich: 3-4 plain bags still buy the grinder.
 With the handcart too (80 kg in all) the loss is larger: 2-10 % over the whole depot, 28 % at the gate side and halls, 9-19 % in the PGR.
+
+## Unscrewing radiators and rims (#1287)
+
+Only pieces lying in their place; what you threw down is taken at once. Rods and beams are unchanged. No room in the bag (nor on a cart at hand): refused at once, in silence, nothing is unscrewed. "Heard" = by a calm guard with hearing 30 m, in the open.
+
+| | Radiator | Rim | Noise | Heard up to |
+|---|---|---|---|---|
+| Bare hands | 6 s | 4 s | 0.70 | 21 m |
+| Wrench | 1.5 s | 1.5 s | 0.18 | 5 m |
