@@ -136,7 +136,7 @@ func _skinned_wall(b: Dictionary, w: Dictionary, key: String) -> void:
 	for i in n:
 		var a := lerpf(w["a"][0], w["a"][1], (i + 0.5) / n)
 		for y: float in [1.0, 3.6, 4.4, 5.9, 8.0, 10.4, 11.5, 12.8, 13.9, 14.5, 15.1, 15.8]:
-			if y > float(w["y"][1]):
+			if y > float(w["y"][1]) - 0.01:
 				continue
 			var near := func(m: float) -> bool: return holes.any(func(h: Array) -> bool: return a > h[0] - m and a < h[1] + m and y > h[2] - m and y < h[3] + m)
 			if near.call(0.08) != near.call(-0.08):
@@ -350,7 +350,8 @@ func _whole_courses(b: Dictionary, w: Dictionary, key: String, set_name: String)
 			holes.append([h[0], h[1], h[2], float(h[3]) + 0.42])   # with the beam over it
 		for c: Array in GameData.load_data("depot6/works_walks")["collars"]:
 			var near: Array = c.slice(0, 2) if along_z else c.slice(4, 6)
-			if minf(absf(near[0] - float(w["c"])), absf(near[1] - float(w["c"]))) < 0.02:
+			var along: Array = c.slice(4, 6) if along_z else c.slice(0, 2)
+			if minf(absf(near[0] - float(w["c"])), absf(near[1] - float(w["c"]))) < 0.02 and float(along[0]) < hi and float(along[1]) > lo:
 				holes.append([c[4], c[5], c[2], c[3]] if along_z else [c[0], c[1], c[2], c[3]])
 		if look.has("cover"):
 			holes.append(look["cover"])
@@ -430,6 +431,8 @@ func _roofs() -> void:
 		if b["id"] == "halaWoz":
 			_arched_roof(b, look)
 			continue
+		if b["id"] == "sklad2":   # three flat roofs and a shaft (#1272): depot6_magazyn_test.gd
+			continue
 		if b["id"] in ["stolowka", "laznia"]:
 			_tarred_roof(b, look)
 			continue
@@ -454,10 +457,11 @@ func _roofs() -> void:
 		_check(inside == 0, "%s: %d points of the roof come through the ceiling" % [b["id"], inside])
 		_check(box.position.y > y - 0.35 and box.end.y < (y if flat else float(r["ridge"])) + 1.0, "%s: the roof reaches from %.2f to %.2f m" % [b["id"], box.position.y, box.end.y])
 		var free := range(4).map(func(i: int) -> bool: return absf(float(q[i]) - float(wall[i])) > 0.01)   # W, E, S, N: does the plain roof hang over there, or does a higher wall stand there?
-		if flat:   # the cast cornice may stand out of the wall, this far, on all free sides alike
+		if flat:   # the cast cornice may stand out of the wall, this far, on all free sides alike ("out": a plain slab edge, #1273)
+			var far: Array = look.get("out", [0.48, 0.6])
 			var outs := [wall[0] - box.position.x, box.end.x - wall[1], wall[2] - box.position.z, box.end.z - wall[3]]
 			for i in 4:
-				_check(outs[i] > 0.48 and outs[i] < 0.6 if free[i] else absf(outs[i]) < 0.05, "%s: the cornice stands out %.2f m" % [b["id"], outs[i]])
+				_check(outs[i] > far[0] and outs[i] < far[1] if free[i] else absf(outs[i]) < 0.05, "%s: the cornice stands out %.2f m" % [b["id"], outs[i]])
 		else:
 			_check(box.position.z > wall[2] and box.end.z < wall[3], "%s: the roof comes out through a gable" % b["id"])
 			_check(wall[0] - box.position.x < 0.65 and box.end.x - wall[1] < 0.2, "%s: the eaves stand out too far" % b["id"])

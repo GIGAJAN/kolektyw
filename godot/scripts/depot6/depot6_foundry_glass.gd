@@ -148,7 +148,7 @@ static func _glass(zone: Depot6Zone, cfg: Dictionary, s: Dictionary, w: Dictiona
 		gone.remove_at(rng.randi_range(0, gone.size() - 1))
 	var g := Depot6SteelWindows._bucket(zone, Depot6SteelWindows.META_GLASS)
 	var out := Depot6SteelWindows._out_normal(s)
-	var glass: Color = Palette.GLASS_DIRTY
+	var glass: Color = (Palette.GLASS_DIRTY as Color).darkened(float(SW.get("dust", 0.0)))  # dust: only windows with their own "pane" (#1273)
 	var wid := absi(rng.seed) % 100003
 	var seed := int(SW["seed"])
 	var cracks := Depot6SteelWindows.block_cfg(SW, "wezel")

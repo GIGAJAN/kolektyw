@@ -9,7 +9,9 @@
       "bonusKg": 0,
       "carriesHeavy": false,
       "maxTier": 1,
-      "speedKmh": 14
+      "speedKmh": 14,
+      "seats": 1,
+      "ownEach": true
     },
     "lada": {
       "name": "Łada 2105",
@@ -19,7 +21,8 @@
       "bonusKg": 20,
       "carriesHeavy": true,
       "maxTier": 3,
-      "speedKmh": 55
+      "speedKmh": 55,
+      "seats": 3
     },
     "uaz": {
       "name": "Furgon UAZ",
@@ -29,7 +32,8 @@
       "bonusKg": 50,
       "carriesHeavy": true,
       "maxTier": 4,
-      "speedKmh": 45
+      "speedKmh": 45,
+      "seats": 3
     }
   }
 }

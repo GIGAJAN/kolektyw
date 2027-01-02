@@ -407,8 +407,9 @@ func push_tick(body: CharacterBody3D, delta: float, speed_factor: float, gravity
 	slow = Input.is_action_pressed("crouch_hold") or Input.is_action_pressed("crouch_toggle")
 	tug.call("pull", body, delta)  # Space on a wedged cart jerks it free (cart_tug.gd)
 	var before := global_position
-	var drive := Input.get_axis("move_back", "move_forward")
-	var turn_in := Input.get_axis("move_right", "move_left")
+	var hands := 0.0 if tug.get("jerking") else 1.0   # no pushing while the tug looks for a place (#1311)
+	var drive := Input.get_axis("move_back", "move_forward") * hands
+	var turn_in := Input.get_axis("move_right", "move_left") * hands
 	var step := _advance(body, delta, drive, turn_in, speed_factor)
 	var motion: Vector3 = step[0]
 	var stopped: bool = step[1]  # could not roll on: a wall, a step, a door frame

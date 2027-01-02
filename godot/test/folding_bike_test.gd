@@ -44,21 +44,21 @@ func _check() -> String:
 		if not Rect2(0, 0, 1, 1).grow(0.0001).has_point(q):
 			return "a part lies outside the picture: %s" % q
 	bike.free()
-	# The bike you ride (ride_bike.gd, bike_front.gd): the same bicycle with the front straight, in five meshes: the body,
-	# the front that turns with the bar, the two wheels on their axles, and cranks with pedals and chainring.
+	# The bike you ride (ride_bike.gd, bike_front.gd): the same bicycle with the front straight, in seven meshes: the body,
+	# the front that turns with the bar, the two wheels on their axles, cranks with the chainring, and two pedals.
 	# Together they are the whole bike, no triangle more, and each turning part sits round its axle.
 	var ridden := Bike.new(0.0)
 	var count := {}
 	var box_of := {}
 	var sum := 0
-	for part: String in ["", "body", "front", "front_wheel", "rear_wheel", "cranks"]:
+	for part: String in ["", "body", "front", "front_wheel", "rear_wheel", "cranks", "pedal_right", "pedal_left"]:
 		var m := ridden.mesh(part)
 		count[part] = (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() / 3
 		box_of[part] = m.get_aabb()
 		if part != "":
 			sum += count[part]
-	print("ridden: body %d + front %d + front wheel %d + rear wheel %d + cranks %d = %d triangles (the whole: %d)" % [count["body"], count["front"],
-			count["front_wheel"], count["rear_wheel"], count["cranks"], sum, count[""]])
+	print("ridden: body %d + front %d + front wheel %d + rear wheel %d + cranks %d + pedals %d = %d triangles (the whole: %d)" % [count["body"], count["front"],
+			count["front_wheel"], count["rear_wheel"], count["cranks"], count["pedal_right"] + count["pedal_left"], sum, count[""]])
 	if sum != count[""] or count[""] > MAX_TRIANGLES:
 		return "the ridden bike's parts are %d triangles, the whole %d (at most %d)" % [sum, count[""], MAX_TRIANGLES]
 	for q: Array in [["front_wheel", Bike.FRONT, Bike.WHEEL], ["rear_wheel", Bike.REAR, Bike.WHEEL], ["cranks", Bike.BB, 0.16]]:

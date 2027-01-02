@@ -227,13 +227,15 @@ func _drive() -> void:
 	# Cranks and pedals: the right one forward and down, so the left one stays clear of the stand
 	var cranks_from := patches.size()
 	for s: float in [1.0, -1.0]:
-		var d := Vector3(cos(deg_to_rad(-35.0)), sin(deg_to_rad(-35.0)), 0) * s
+		var d := Vector3(cos(deg_to_rad(CRANK_DEG)), sin(deg_to_rad(CRANK_DEG)), 0) * s
 		var a := BB + Vector3(0, 0, 0.078 * s)
-		var b := a + d * 0.15 + Vector3(0, 0, 0.006 * s)
+		var b := pedal(s) - Vector3(0, 0, 0.052 * s)
 		_tube(CHROME, [a - d * 0.016, b + d * 0.012], [0.0155, 0.0105], 4, true)
-		var tilt := Vector3(0, 0, -14.0 if s > 0.0 else 22.0)
-		_box(GRIP, b + Vector3(0, 0, 0.052 * s), Vector3(0.072, 0.024, 0.078), tilt)
 	_part(cranks_from, "cranks")
+	for s: float in [1.0, -1.0]:   # each on its own axle: level, however the cranks stand (bike_front.gd)
+		cranks_from = patches.size()
+		_box(GRIP, pedal(s), PEDAL)
+		_part(cranks_from, "pedal_right" if s > 0.0 else "pedal_left")
 	# Half a guard over the upper run: a plate with its top edge folded in over the chain
 	var rings := []
 	for q: Array in [[0.030, 0.280, 0.010, 0.279], [0.016, 0.326, -0.010, 0.297], [-0.018, 0.359, -0.040, 0.318], [-0.07, 0.376, -0.075, 0.322], [-0.15, 0.366, -0.15, 0.318],
@@ -242,6 +244,14 @@ func _drive() -> void:
 		var o := lerpf(0.064, 0.057, t)
 		rings.append([Vector3(q[0], q[1], o - 0.022), Vector3(q[0], q[1], o), Vector3(q[2], q[3], o + 0.001)])
 	_grid(PAINT, rings, false)
+
+const CRANK_DEG := -35.0                                  # where the right crank points as built
+const PEDAL := Vector3(0.072, 0.024, 0.078)
+
+# The middle of a pedal as built, on its axle (which lies along z); side +1 = the right one.
+static func pedal(side: float) -> Vector3:
+	var a := deg_to_rad(CRANK_DEG)
+	return BB + Vector3(cos(a), sin(a), 0.0) * 0.15 * side + Vector3(0.0, 0.0, 0.136 * side)
 
 const STAND_HINGE := Vector3(-0.088, 0.262, -0.028)
 const STAND_FOOT := Vector3(-0.156, 0.025, -0.166)       # down: where its leg meets the ground
@@ -454,7 +464,8 @@ func _pack() -> void:
 		push_error("folding bike: the picture is too small (%d of %d rows)" % [bottom, SIZE])
 
 # The whole bicycle, or one part of it: "front" = fork, mudguard, bar and lamp (what turns with the bar), "front_wheel" and
-# "rear_wheel" (each turns on its axle, FRONT and REAR), "cranks" = cranks, pedals and chainring (they turn about BB), "body" = the rest.
+# "rear_wheel" (each turns on its axle, FRONT and REAR), "cranks" = cranks and chainring (they turn about BB),
+# "pedal_right" and "pedal_left" (each on its axle at the end of its crank, pedal()), "body" = the rest.
 func mesh(part := "") -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

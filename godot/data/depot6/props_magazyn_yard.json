@@ -1,0 +1,14 @@
+{"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
+  {"piece": "ramp", "layer": "solid", "at": 0, "vertices": 313, "corners": 672},
+  {"piece": "gate", "layer": "solid", "at": 7070, "vertices": 1472, "corners": 2208},
+  {"piece": "hoist", "layer": "solid", "at": 36510, "vertices": 322, "corners": 600},
+  {"piece": "canopy", "layer": "solid", "at": 43418, "vertices": 322, "corners": 972},
+  {"piece": "luk1_a", "layer": "solid", "at": 51814, "vertices": 220, "corners": 330},
+  {"piece": "luk1_b", "layer": "solid", "at": 56214, "vertices": 280, "corners": 420},
+  {"piece": "luk2_a", "layer": "solid", "at": 61814, "vertices": 192, "corners": 288},
+  {"piece": "luk2_b", "layer": "solid", "at": 65654, "vertices": 292, "corners": 438},
+  {"piece": "luk3_a", "layer": "solid", "at": 71494, "vertices": 220, "corners": 330},
+  {"piece": "luk3_b", "layer": "solid", "at": 75894, "vertices": 208, "corners": 312},
+  {"piece": "door_a", "layer": "solid", "at": 80054, "vertices": 400, "corners": 600},
+  {"piece": "door_b", "layer": "solid", "at": 88054, "vertices": 452, "corners": 678}
+]}
