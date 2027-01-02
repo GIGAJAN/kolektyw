@@ -72,7 +72,7 @@ func stop() -> void:
 	_slope = DEFAULT_SLOPE
 
 # Instead of move_and_slide while standing: if step edges hold the feet, move the body over them and return true.
-# False = plain ground, nothing was done. `wish` = where the keys point (without it: the way the body moves), see _next_step().
+# False = plain ground, nothing was done. `wish` = where the keys point, see _next_step().
 func walk(body: CharacterBody3D, delta: float, wish := Vector3.ZERO) -> bool:
 	_wish = wish.normalized()
 	var flat := Vector3(body.velocity.x, 0.0, body.velocity.z)
@@ -163,12 +163,12 @@ func _held(e: Vector3, touch: float) -> float:
 
 # On steep stairs (the old signal box: 32 cm up, 31 cm deep) the body leans on the second step before its middle is over the first one.
 # Then one step above the ground is too low to pass and the player stood still (#1310): the feet may go as high as that second step
-# holds them. Only for steps ahead (straight on or at 45 degrees): nothing behind or beside has to be passed. _edges() has already
+# holds them. Only for the player and steps ahead (straight on or at 45 degrees): nothing behind or beside has to be passed. _edges() has already
 # found it to be a step of its own, no more than a step above the one before, with room to stand.
 # At a sharper slant than MAX_SLANT it stays as it was: squeezed along a side wall the rays see the step only now and then, and the feet
-# would tremble halfway up.
+# would tremble halfway up. Without a wish (keys let go, or a guard, who walks on his own mesh: he got caught on other steps) likewise.
 func _next_step(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3, d: Vector3, e: Vector3, ground: float, held: float) -> float:
-	if e.y - ground <= _step_height + 0.02:
+	if _wish == Vector3.ZERO or e.y - ground <= _step_height + 0.02:
 		return -INF
 	var from := Vector3(at.x, e.y - EDGE_JUMP * 0.5, at.z)  # the face of the step, just under its edge
 	var face := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + d * (e.x + PROBE), WORLD_MASK, skip))
@@ -177,7 +177,7 @@ func _next_step(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3,
 	var into := -(face["normal"] as Vector3)
 	if e.x * d.dot(into) > _radius + 0.02:  # straight across to the step, not along the ray: the body does not touch it yet
 		return -INF
-	return held if into.dot(_wish if _wish != Vector3.ZERO else _dir) > cos(deg_to_rad(MAX_SLANT)) else -INF
+	return held if into.dot(_wish) > cos(deg_to_rad(MAX_SLANT)) else -INF
 
 # How far below an edge `d` metres away the capsule's round bottom rests on it.
 func _round(d: float) -> float:
