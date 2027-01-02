@@ -253,7 +253,7 @@ func _launch(home: String, role: String, port: int, place := PLACE) -> Array:
 	OS.set_environment("XDG_CONFIG_HOME", home)
 	OS.set_environment("APPDATA", home)
 	c.pid = OS.create_process(OS.get_executable_path(), ["--headless", "--path", ProjectSettings.globalize_path("res://"),
-		"-s", "res://test/net_guest_quit_test.gd", "--", "role=" + role, "box=" + c.box, "port=%d" % port, "place=" + place])
+		"-s", (get_script() as Script).resource_path, "--", "role=" + role, "box=" + c.box, "port=%d" % port, "place=" + place])
 	_all.append(c)
 	return [c, await _answer(c, 0)]
 
