@@ -184,6 +184,8 @@ static func _outer_wall(z: Depot6Zone, b: Dictionary, w: Dictionary, d: Dictiona
 # The boxes of a wall by height, [[along, across, height], ...]: usually one. A shape that begins over a lower house (skins "from") leaves
 # the whole wall below it, and the walls round its corners change there too. The same behind a lower house (skins "cover").
 static func _seen(b: Dictionary, w: Dictionary, cfg: Dictionary) -> Array:
+	if b["id"] == "sklad2":  # two lower houses against one wall (#1272)
+		return Depot6Magazyn.seen(b, w, cfg)
 	var ys: Array[float] = [float(w["y"][0]), float(w["y"][1])]
 	for o: Dictionary in b["walls"]:
 		var from := Depot6Skins.from(b["id"], cfg, o["side"], o["c"], _mid(o))
@@ -330,16 +332,17 @@ static func _ground_floor(z: Depot6Zone, b: Dictionary, d: Dictionary) -> void:
 
 static func _extras(z: Depot6Zone, b: Dictionary, d: Dictionary, cfg: Dictionary, info: Dictionary) -> void:
 	var steel := _col(d, "steel")
+	var plain := Depot6MagazynYard.blocks(z, b)  # the warehouse's yard is baked shapes (#1272): its blocks are only colliders
 	for k: Dictionary in b.get("canopies", []):
 		var od := 1.0 if k["side"] in ["E", "N"] else -1.0
 		var c := float(k["c"])
-		_box(z, axis_of(k), k["a"][0], k["a"][1], float(k["y"]), float(k["y"]) + 0.14, minf(c, c + od * float(k["out"])), maxf(c, c + od * float(k["out"])), _col(d, "roof"), true)
+		_box(plain, axis_of(k), k["a"][0], k["a"][1], float(k["y"]), float(k["y"]) + 0.14, minf(c, c + od * float(k["out"])), maxf(c, c + od * float(k["out"])), _col(d, "roof"), true)
 	if b.has("ramp"):
 		var q: Dictionary = b["ramp"]
 		var r: Array = q["rect"]
-		z.box(r[0], r[1], 0.0, float(q["y"]), r[2], r[3], _col(d, "floor"))
+		plain.box(r[0], r[1], 0.0, float(q["y"]), r[2], r[3], _col(d, "floor"))
 		var s: Array = q["steps"]["rect"]
-		info["stairs"].append(Depot6Levels._stairs(z, String(b["id"]) + "_ramp", Rect2(s[0], s[2], s[1] - s[0], s[3] - s[2]), q["steps"]["up"], 0.0, float(q["y"]), false, cfg["levels"], _col(d, "floor")))
+		info["stairs"].append(Depot6Levels._stairs(plain, String(b["id"]) + "_ramp", Rect2(s[0], s[2], s[1] - s[0], s[3] - s[2]), q["steps"]["up"], 0.0, float(q["y"]), false, cfg["levels"], _col(d, "floor")))
 	if b.has("lift"):  # the cage hangs at the first floor: you can walk under it and into it
 		var l: Array = b["lift"]["rect"]
 		var y := float(b["lift"]["y"])
@@ -358,12 +361,13 @@ static func _extras(z: Depot6Zone, b: Dictionary, d: Dictionary, cfg: Dictionary
 		var hz := float(o["z"])
 		var hx := float(o["x"])
 		var hy := float(o["y"])
-		z.box(hx, hx + float(o["out"]), hy, hy + 0.24, hz - 0.1, hz + 0.1, steel)
+		plain.box(hx, hx + float(o["out"]), hy, hy + 0.24, hz - 0.1, hz + 0.1, steel)
 		var tip := hx + float(o["out"]) - 0.25
-		z.box(tip - 0.02, tip + 0.02, hy - 0.9, hy, hz - 0.02, hz + 0.02, steel, false)
-		z.box(tip - 0.1, tip + 0.1, hy - 1.15, hy - 0.9, hz - 0.07, hz + 0.07, steel, false)
+		plain.box(tip - 0.02, tip + 0.02, hy - 0.9, hy, hz - 0.02, hz + 0.02, steel, false)
+		plain.box(tip - 0.1, tip + 0.1, hy - 1.15, hy - 0.9, hz - 0.07, hz + 0.07, steel, false)
 	if b.has("yardGate"):
-		Depot6WorksGates.yard_gate(z, b["yardGate"], steel, _col(d, "wall"))
+		Depot6WorksGates.yard_gate(plain, b["yardGate"], steel, _col(d, "wall"))
+	Depot6MagazynYard.finish(z, b, plain)
 
 # The leaves nobody can open: they say so (like the one in the workshops' cellar) and are not among the doors of Depot6Doors.
 static func add_locked(parent: Node3D, info: Dictionary) -> void:

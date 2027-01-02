@@ -135,7 +135,7 @@ func _skinned_wall(b: Dictionary, w: Dictionary, key: String) -> void:
 	for i in n:
 		var a := lerpf(w["a"][0], w["a"][1], (i + 0.5) / n)
 		for y: float in [1.0, 3.6, 4.4, 5.9, 8.0, 10.4, 11.5, 12.8, 13.9, 14.5, 15.1, 15.8]:
-			if y > float(w["y"][1]):
+			if y > float(w["y"][1]) - 0.01:
 				continue
 			var near := func(m: float) -> bool: return holes.any(func(h: Array) -> bool: return a > h[0] - m and a < h[1] + m and y > h[2] - m and y < h[3] + m)
 			if near.call(0.08) != near.call(-0.08):
@@ -349,7 +349,8 @@ func _whole_courses(b: Dictionary, w: Dictionary, key: String, set_name: String)
 			holes.append([h[0], h[1], h[2], float(h[3]) + 0.42])   # with the beam over it
 		for c: Array in GameData.load_data("depot6/works_walks")["collars"]:
 			var near: Array = c.slice(0, 2) if along_z else c.slice(4, 6)
-			if minf(absf(near[0] - float(w["c"])), absf(near[1] - float(w["c"]))) < 0.02:
+			var along: Array = c.slice(4, 6) if along_z else c.slice(0, 2)
+			if minf(absf(near[0] - float(w["c"])), absf(near[1] - float(w["c"]))) < 0.02 and float(along[0]) < hi and float(along[1]) > lo:
 				holes.append([c[4], c[5], c[2], c[3]] if along_z else [c[0], c[1], c[2], c[3]])
 		if look.has("cover"):
 			holes.append(look["cover"])
@@ -428,6 +429,8 @@ func _roofs() -> void:
 			continue
 		if b["id"] == "halaWoz":
 			_arched_roof(b, look)
+			continue
+		if b["id"] == "sklad2":   # three flat roofs and a shaft (#1272): depot6_magazyn_test.gd
 			continue
 		if b["id"] in ["stolowka", "laznia"]:
 			_tarred_roof(b, look)
