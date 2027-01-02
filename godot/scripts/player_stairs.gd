@@ -195,7 +195,7 @@ func _edges(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3, dir
 					lo = mid
 					low = y
 			if high - low > EDGE_JUMP:
-				if high - stand > _step_height:
+				if high - stand > _step_height + 0.02:  # the same slack as in _ground()
 					break  # a wall, though the ledge in front of it is less than a step lower
 				var tread := at + dir * (hi + 0.01)
 				narrow = not _fits(space, skip, Vector3(tread.x, high, tread.z))
