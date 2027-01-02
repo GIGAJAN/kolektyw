@@ -135,7 +135,7 @@ def sheet(S, k, a, b, folds, lost, hem):
             amp = 0.030 * deep[i] * min(1, 0.35 + 2 * v)
             row.append((side + (x - side) * waist, top + (foot - top) * v, ROD_Z + amp * np.sin(2 * np.pi * folds * t[i] + 0.6 * np.sin(v * 3 + k))))
         rows.append(row)
-    S.grid(rows, "hall_net", layer="cut", dens=1.9, sheet=k, torn=bool(len(lost) > 3), z0=ROD_Z, decal=own.net_holes, dirt=0, dust=0, damp=0)
+    S.grid(rows, "hall_net", layer="cut", dens=2.5, sheet=k, torn=bool(len(lost) > 3), z0=ROD_Z, decal=own.net_holes, dirt=0, dust=0, damp=0)
 
 
 # ================================================================ a cast-iron radiator of 20 ribs, its two pipes go down through the floor

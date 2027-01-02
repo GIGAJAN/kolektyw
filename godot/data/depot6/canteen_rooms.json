@@ -34,8 +34,8 @@
         {"piece": "panel_south", "at": [17.9, 51.4], "face": "N"},
         {"piece": "radiator", "at": [17.9, 53.0], "face": "E"},
         {"piece": "radiator", "at": [17.9, 55.85], "face": "E"},
-        {"piece": "curtain_a", "at": [17.9, 53.0], "face": "E"},
-        {"piece": "curtain_b", "at": [17.9, 55.85], "face": "E"},
+        {"piece": "curtain_b", "at": [17.9, 53.0], "face": "E"},
+        {"piece": "curtain_a", "at": [17.9, 55.85], "face": "E"},
         {"group": "table_four", "at": [19.4, 54.8], "face": "N"},
         {"piece": "palm", "at": [18.3, 51.85], "face": "N", "solids": [[18.05, 18.55, 0.0, 0.8, 51.6, 52.1]]}
       ]

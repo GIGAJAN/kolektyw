@@ -107,7 +107,7 @@ def net(c, sheet=0, torn=False, z0=0.085, **_):
     up, near = c.h - c.v, np.clip((c.P[..., 2] - z0) / 0.03, -1, 1)
     steep = 1 - np.abs(c.N[..., 2])
     t = 0.60 + 0.30 * near + 0.28 * (big - 0.5) + 0.18 * (mid - 0.5) + 0.08 * (c.fine - 0.5) - 0.16 * ss(0.3, 0.8, steep) - 0.15 * ss(0.3, 0.0, c.v)
-    rgb = ramp(t, "MORTAR_DARK SILICATE_DARK WHITEWASH_DARK SILICATE_LIGHT WHITEWASH_LIGHT".split())
+    rgb = ramp(t, "MORTAR_DARK MORTAR_GREY SILICATE_DARK WHITEWASH_DARK SILICATE_LIGHT".split())
     rgb = mix(rgb, "WALLPAPER_DARK", ss(0.50, 0.78, c.n((0.09, 0.8, 0.09), 43, 2)) * 0.40)
     rgb = mix(rgb, "DIRT", ss(0.40, 0.0, up + 0.24 * (mid - 0.5)) * 0.55)
     return mix(rgb, "MUD", ss(0.06, 0.0, up + 0.05 * (mid - 0.5)) * 0.4)
@@ -162,7 +162,7 @@ def laminate(c, own=0, **_):
     """Pale laminate with a dull speckle: cleaned ten thousand times in the middle of each place, rings, cuts, one corner broken to the chipboard."""
     x, z = c.P[..., 0], c.P[..., 2]
     big, mid, small = c.n(0.40, 61 + own, 3), c.n(0.09, 62, 3), c.n(0.022, 63, 2)
-    rgb = ramp(0.60 + 0.5 * (big - 0.5) + 0.3 * (mid - 0.5) + 0.12 * (c.fine - 0.5), "DIRT WALLPAPER_DARK WHITEWASH_DARK SILICATE_LIGHT SILICATE_LIGHT".split())
+    rgb = ramp(0.60 + 0.5 * (big - 0.5) + 0.3 * (mid - 0.5) + 0.12 * (c.fine - 0.5), "DIRT WALLPAPER_DARK SILICATE_DARK WHITEWASH_DARK SILICATE_LIGHT".split())
     rgb = mix(rgb, "WALLPAPER_DARK", (c.n((0.011, 0.011, 0.030), 64, 1) > 0.74) * 0.45)
     for s, q in ((-1, 0.28), (-1, -0.28), (1, 0.30), (1, -0.26)):                                # four places, rubbed to the brown paper underneath
         d = np.hypot((x - q) / 0.20, (z - s * 0.27) / 0.10) + 0.9 * (mid - 0.5) + 0.5 * (small - 0.5)
@@ -195,12 +195,12 @@ def ply(c, own=0, front=False, edge=False, rest=False, **_):
     if edge:                                                   # five sheets of veneer
         return mix(ramp(0.5 + 0.7 * (mid - 0.5) + 0.2 * (c.fine - 0.5), ["WOOD_DARK", "WOOD", "STRAW"]), "MUD", ((c.v / max(c.h, 1e-6) * 5) % 2 < 1) * 0.5)
     g = grain(c, c.v if rest else c.u, c.u if rest else c.v, c.seed % 40, 0.008)
-    rgb = ramp(0.62 + 0.45 * (g - 0.5) + 0.3 * (c.n(0.3, 73) - 0.5) + 0.10 * (c.fine - 0.5), VARNISHED)
+    rgb = ramp(0.62 + 0.45 * (g - 0.5) + 0.3 * (c.n(0.3, 73) - 0.5) + 0.10 * (c.fine - 0.5), "MUD WOOD_DARK WOOD_DARK WOOD WOOD DIRT".split())
     if front:
         d = np.hypot(c.u / c.w - 0.5, (c.v / c.h - 0.5) * 0.9)                                  # sat off in the middle, chipped at the rim
         worn = 0.55 * mid + 0.25 * small + 0.34 * ss(0.50, 0.10, d) + 0.12 * ss(0.018, 0.0, np.minimum(np.minimum(c.u, c.w - c.u), np.minimum(c.v, c.h - c.v)))
         rgb = mix(rgb, "WALLPAPER_DARK", (worn > 0.60) * 0.40)
-        rgb = np.where((worn > 0.67)[..., None], ramp(0.60 + 0.5 * (g - 0.5) + 0.3 * (small - 0.5), ["WOOD", "DIRT", "STRAW", "WHITEWASH_DARK"]), rgb)
+        rgb = np.where((worn > 0.67)[..., None], ramp(0.60 + 0.5 * (g - 0.5) + 0.3 * (small - 0.5), ["WOOD_DARK", "MORTAR_DARK", "DIRT", "SILICATE_DARK"]), rgb)
         for u, v in ((0.12, 0.28), (0.88, 0.28), (0.12, 0.72), (0.88, 0.72)):
             lost = own == 1 and rest and u < 0.5
             q = np.hypot(c.u - u * c.w, c.v - v * c.h)
@@ -229,7 +229,7 @@ def pot(c, **_):
     """A plastic tub that was brown once: bleached on the side of the window, a split down from the rim, a tide line of watering a plastic plant."""
     x, y, z = (c.P[..., i] for i in range(3))
     big, mid, small = c.n(0.22, 91, 3), c.n(0.05, 92, 3), c.n(0.018, 93, 2)
-    rgb = ramp(0.50 + 0.5 * (big - 0.5) + 0.30 * (mid - 0.5) + 0.12 * (c.fine - 0.5) + 0.25 * np.clip(x / 0.2, -0.5, 1), "MUD BRICK_SOOT OXIDE_RED BRICK_DARK DIRT".split())
+    rgb = ramp(0.50 + 0.5 * (big - 0.5) + 0.30 * (mid - 0.5) + 0.12 * (c.fine - 0.5) + 0.25 * np.clip(x / 0.2, -0.5, 1), "MUD WOOD_DARK BRICK_SOOT BRICK_SOOT WOOD DIRT".split())
     rgb = mix(rgb, "MUD", (np.abs((y - 0.19) % 0.050 - 0.025) < 0.005) * (y < 0.31) * 0.45)       # ribs pressed in the plastic
     rgb = mix(rgb, "WHITEWASH_DARK", ss(0.60, 0.72, mid * 0.6 + big * 0.4) * 0.40)
     rgb = mix(rgb, "WHITEWASH_DARK", (np.abs(y - 0.10 - 0.05 * (mid - 0.5)) < 0.006) * (small > 0.4) * 0.5)
