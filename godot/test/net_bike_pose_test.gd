@@ -1,6 +1,6 @@
 # How a friend SITS on the folding bike (#1186), measured on the watcher's screen: a host rides, a guest watches, in one
 # process (as net_bike_seat_test.gd). Feet on the pedals, fists on the grips, the name over his head, the bar turned
-# with the turn, nothing of him inside the bike, and the walking man untouched when he gets off. Where the pedals and
+# with the turn, nothing of him inside the bike, his back leaning as the bike does, and the walking man untouched when he gets off. Where the pedals and
 # the grips are is read from the bike's own model (folding_bike.gd patches) and its drawn parts, not from the pose's numbers.
 #   godot --headless --path godot -s res://test/net_bike_pose_test.gd --fixed-fps 60
 # Prints "NET BIKE POSE OK" (exit 0) or "NET BIKE POSE FAIL: <reason>" (exit 1).
@@ -130,7 +130,7 @@ func _read_model() -> void:
 		if not q.has("p"):
 			continue   # spokes, chainring, sprocket: flat sheets; the wheels are whole discs, see _inside()
 		var is_grip: bool = q["m"] == Bike.GRIP
-		if part == "cranks" and is_grip:
+		if part.begins_with("pedal"):
 			var side := signf((q["p"][0][0] as Vector3).z)
 			for row: Array in q["p"]:
 				for v: Vector3 in row:
@@ -177,6 +177,23 @@ func _points(part: Node3D) -> PackedVector3Array:
 
 # ---- one frame of the ride ----
 
+# Each pedal as it is drawn: [degrees its top leans from the bike's up, how far the lowest corner of the sole over it is under its top face]
+func _treads(look: Node3D, rig: Node3D) -> Array:
+	var at := look.get_node("Look") as Node3D
+	var here := at.global_transform.affine_inverse()
+	var worst := [0.0, 0.0]
+	for side: float in [1.0, -1.0]:
+		var node := at.get_node("Cranks/PedalRight" if side > 0.0 else "Cranks/PedalLeft") as Node3D
+		var pedal := here * node.global_transform
+		worst[0] = maxf(worst[0], rad_to_deg(pedal.basis.y.angle_to(Vector3.UP)))
+		var middle := pedal * Bike.pedal(side)
+		var boot := rig.get("_legs")[side][2] as Node3D
+		for p: Vector3 in _points(boot):
+			var q := here * (boot.global_transform * p) - middle
+			if absf(q.x) < Bike.PEDAL.x / 2.0 and absf(q.z) < Bike.PEDAL.z / 2.0:
+				worst[1] = maxf(worst[1], Bike.PEDAL.y / 2.0 - q.y)
+	return worst
+
 # [ankle off its pedal, fist off its grip, least the knee is ahead of the hip-ankle line]
 func _limbs(look: Node3D, rig: Node3D) -> Array:
 	var at := look.get_node("Look") as Node3D
@@ -196,6 +213,14 @@ func _limbs(look: Node3D, rig: Node3D) -> Array:
 		for fist: Vector3 in [(arm[2] as Node3D).global_position, (arm[1] as Node3D).global_transform * Vector3(0.0, -RidePose.FOREARM, 0.0)]:
 			worst[1] = maxf(worst[1], fist.distance_to(front.global_transform * (_grips[side] as Vector3)))
 	return worst
+
+# How far to the left the bike, his trunk (hips to neck) and his head lean in the world, degrees.
+func _rolls(look: Node3D, man: BumFigure) -> Array:
+	var at := (look.get_node("Look") as Node3D).global_basis   # the bike points along +X
+	var flat := Vector3(at.x.x, 0.0, at.x.z).normalized()
+	var left := Vector3.UP.cross(flat)
+	var upper := man.parts["upper"] as Node3D
+	return [at.y, upper.global_basis.y, (man.parts["head"] as Node3D).global_basis.y].map(func(up: Vector3) -> float: return rad_to_deg(atan2(up.dot(left), up.y)))
 
 func _run() -> void:
 	root.get_node("Places").autostart = false
@@ -253,6 +278,7 @@ func _ride(h: Dictionary, g: Dictionary, figure: NetAvatar) -> void:
 	var peak := [0.0, 0.0]
 	var agree := [0, 0]
 	var yaws: Array = []
+	var rolls := []
 	# 5 s of W, the bar left and right by turns; brake; then at walking pace the bar hard over to both sides; brake, rest.
 	var stopped := -1
 	var after := 99.0
@@ -282,10 +308,20 @@ func _ride(h: Dictionary, g: Dictionary, figure: NetAvatar) -> void:
 		var steer := float(remote.get("steer"))
 		peak = [maxf(peak[0], steer), minf(peak[1], steer)]
 		yaws.append(figure.rotation.y)
+		rolls.append(_rolls(_look(g), figure.figure) + [absf(float(remote.get("speed"))), rad_to_deg(steer)])
 		if absf(steer) > deg_to_rad(6.0) and yaws.size() > 8:
 			agree[1] += 1
 			if signf(angle_difference(yaws[-9], yaws[-1])) == signf(steer):
 				agree[0] += 1
+	var most := [0.0, 0.0]
+	var tip := [0.0, 0.0]
+	for q: Array in rolls:
+		most = [maxf(most[0], absf(q[1] - q[0])), maxf(most[1], absf(q[2] - q[0]))]
+		if absf(q[0]) > absf(tip[0]):
+			tip = q
+	print("g: leaning most: bike %.1f deg, trunk %.1f, head %.1f at %.1f m/s, bar %.1f deg" % tip)
+	_check(absf(tip[0]) > 8.0 and maxf(most[0], most[1]) < 3.0, "g: the trunk leans %.1f deg and the head %.1f deg more or less than the bike" % most)
+	print("OK g: over the whole slalom the trunk's roll is within %.2f deg of the bike's, the head's within %.2f" % most)
 	var turns := (float(cranks.angle) - crank0) / TAU
 	_check(turns >= 2.0 and worst[0] <= 0.02 and worst[2] > 0.0, "a: ankles up to %.4f m off the pedals in %.1f crank turns, knee %.3f m ahead of the leg's line" % [worst[0], turns, worst[2]])
 	print("OK a: 1200 frames, %.1f crank turns: each ankle at most %.4f m from its place over the pedal, the knee at least %.3f m ahead of the hip-ankle line" % [turns, worst[0], worst[2]])
@@ -314,6 +350,7 @@ func _grid(g: Dictionary, figure: NetAvatar) -> void:
 	var lock := deg_to_rad(float(g["bike"].get("cfg")["maxSteerDeg"]))
 	var inside := {}
 	var count := 0
+	var level := [0.0, 0.0]
 	var off := 0.0
 	for i in 16:
 		for steer: float in [lock, 0.0, -lock]:
@@ -324,6 +361,8 @@ func _grid(g: Dictionary, figure: NetAvatar) -> void:
 			figure.figure.ride_pose(crank, steer)
 			var now := _limbs(_look(g), rig)
 			off = maxf(off, maxf(now[0], now[1]))
+			var tread := _treads(_look(g), rig)
+			level = [maxf(level[0], tread[0]), maxf(level[1], tread[1])]
 			var turned := (_look(g).get_node("Look/Cranks") as Node3D).transform
 			for part: Array in parts:
 				var at := (part[0] as Node3D).transform
@@ -333,6 +372,8 @@ func _grid(g: Dictionary, figure: NetAvatar) -> void:
 						count += 1
 						var key := "%s in %s, bar %.0f" % [part[0].get_index(), where, rad_to_deg(steer)]
 						inside[key] = int(inside.get(key, 0)) + 1
+	_check(level[0] < 1.0 and level[1] < 0.003, "e: a pedal leans %.2f deg, a sole is %.4f m inside it" % level)
+	print("OK e: at 16 crank angles each pedal is level to %.3f deg, the soles at most %.4f m under its top" % level)
 	var bags := 0
 	var carriers := 0
 	for look_seed in 8:   # every second man carries the bag: in the saddle it must not be seen at all
@@ -370,7 +411,7 @@ func _off(h: Dictionary, figure: NetAvatar) -> void:
 			f.set("_t", 3.0)
 			f.set("_phase", i * TAU / 16.0)
 			f.set_speed(1.8)
-			f.call("_apply")
+			f.snap()
 		var leg := (m.parts["legL"] as Node3D).rotation.x
 		swing = [minf(swing[0], leg), maxf(swing[1], leg)]
 		var a := _shown(m)
@@ -382,7 +423,7 @@ func _off(h: Dictionary, figure: NetAvatar) -> void:
 			for axis in 3:
 				worst = maxf(worst, ((a[j] as Transform3D).basis[axis] - (b[j] as Transform3D).basis[axis]).length())
 	_check(worst < 0.0001 and float(swing[1]) - float(swing[0]) > 0.5, "f: walking he is %.5f off, legs swing %.2f rad" % [worst, float(swing[1]) - float(swing[0])])
-	_check(label.position.is_equal_approx(Vector3(0.0, 2.05, 0.0)), "f: the name is at %s on foot" % label.position)
+	_check(label.position.is_equal_approx(Vector3(0.0, 2.1225, 0.0)), "f: the name is at %s on foot" % label.position)
 	print("OK f: off the bike all %d pieces seen are where they are on a man who never rode (%.6f off at 16 moments of the step), legs swing %.2f rad, name at %.3f m" % [
 			seen, worst, float(swing[1]) - float(swing[0]), label.position.y])
 

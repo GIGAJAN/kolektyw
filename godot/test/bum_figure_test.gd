@@ -64,11 +64,11 @@ func _run() -> void:
 	# Walking moves the legs.
 	var leg := f.parts["legL"] as Node3D
 	f.set_speed(0.0)
-	f._apply()
+	f.snap()
 	var still := leg.rotation.x
 	f.set_speed(2.0)
 	f._phase = 1.0
-	f._apply()
+	f.snap()
 	_check(absf(leg.rotation.x - still) > 0.1, "walking does not swing the legs")
 
 	# Same seed = same man; another seed = another man.

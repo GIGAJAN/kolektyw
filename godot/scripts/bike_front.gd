@@ -3,8 +3,9 @@
 #     ride_bike.gd's `steer`; the dynamo lamp (bike_lamp.gd, a sibling) is turned with it, and bike_hands.gd reads this
 #     node's transform for the fists and the torch on the bar;
 #   - "Front/FrontWheel" and "RearWheel": each turns on its axle by the ground that passed under the bike;
-#   - "Cranks": cranks, pedals and chainring, round once per WHEELS.metresPerCrankTurn while you pedal forwards
-#     (W held, not braking), still when you coast, brake or push back with your feet.
+#   - "Cranks": cranks and chainring, round once per WHEELS.metresPerCrankTurn while you pedal forwards
+#     (W held, not braking), still when you coast, brake or push back with your feet;
+#   - "Cranks/PedalRight", "Cranks/PedalLeft": turned back on their own axles by as much as the cranks have turned, so always level.
 # A bike nobody has ridden yet is one mesh. Once ridden it stays in these parts when it is parked again (the front back
 # at the kickstand's turn), so that the wheels and the cranks stay as they stopped and do not snap back.
 # Angles only change on physics ticks; between them they are blended with the physics interpolation fraction, as
@@ -16,7 +17,7 @@ const Bike := preload("res://scripts/folding_bike.gd")
 const Spin := preload("res://scripts/wheel_spin.gd")
 const GameData := preload("res://scripts/game_data.gd")
 const NAME := "Front"
-const PARTS := ["body", "front", "front_wheel", "rear_wheel", "cranks"]
+const PARTS := ["body", "front", "front_wheel", "rear_wheel", "cranks", "pedal_right", "pedal_left"]
 
 static var _meshes := {}
 
@@ -45,12 +46,12 @@ static func dress(body: MeshInstance3D, rider_of: Node, now_ridden: bool) -> voi
 		front.material_override = body.material_override
 		front.set("ride", rider_of)
 		body.add_child(front)
-		for q: Array in [["FrontWheel", "front_wheel", front], ["RearWheel", "rear_wheel", body], ["Cranks", "cranks", body]]:
+		for q: Array in [["FrontWheel", "front_wheel", front], ["RearWheel", "rear_wheel", body], ["Cranks", "cranks", body], ["PedalRight", "pedal_right", "Cranks"], ["PedalLeft", "pedal_left", "Cranks"]]:
 			var mi := MeshInstance3D.new()
 			mi.name = q[0]
 			mi.mesh = _meshes[q[1]]
 			mi.material_override = body.material_override
-			(q[2] as Node).add_child(mi)
+			(q[2] if q[2] is Node else body.get_node(q[2])).add_child(mi)
 			(front.get("_parts") as Dictionary)[q[0]] = mi
 	body.mesh = _meshes["body" if now_ridden else "body_parked"]   # parked again too: the parts stay as they stopped
 	front.call("_set_ridden", now_ridden)
@@ -123,3 +124,7 @@ func _place(f: float) -> void:
 		var part := _parts.get(q[0]) as Node3D
 		if part != null:
 			part.transform = Spin.about(q[2], Vector3.BACK, -(spins[q[1]] as Spin).at(f))
+	for q: Array in [["PedalRight", 1.0], ["PedalLeft", -1.0]]:
+		var pedal := _parts.get(q[0]) as Node3D
+		if pedal != null:
+			pedal.transform = Spin.about(Bike.pedal(q[1]), Vector3.BACK, (spins["cranks"] as Spin).at(f))

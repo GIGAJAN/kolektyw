@@ -30,7 +30,7 @@ var _turn := 0.0          # radians a second, the same way
 var _step := false        # the next pose is a step into or out of the saddle, not a speed
 var _speed := 0.0
 var _label: Label3D
-var _name_y := 2.05       # the name's height on foot, eased
+var _name_y := 2.1225       # the name's height on foot, eased
 var _name_ride := 0.0     # 0 = over his feet, 1 = over his head in the saddle
 var _body: StaticBody3D
 var _shape: CollisionShape3D
@@ -57,7 +57,7 @@ func setup(id: int, player_name: String, colour_idx: int) -> void:
 	_label.outline_modulate = Palette.PANEL_DARK
 	_label.outline_size = 10
 	_label.font_size = 40
-	_label.position = Vector3(0.0, 2.05, 0.0)
+	_label.position = Vector3(0.0, 2.1225, 0.0)
 	add_child(_label)
 	_body = StaticBody3D.new()
 	_body.collision_layer = 1 << (FRIEND_LAYER - 1)
@@ -159,7 +159,7 @@ func _process(delta: float) -> void:
 	# Never trap me: if he walked into me and my feet are low (I am not climbing onto him), he is empty this frame.
 	if not _shape.disabled and _overlaps_my_feet():
 		_shape.disabled = true
-	_name_y = lerpf(_name_y, 1.55 if crouched else 2.05, 1.0 - exp(-10.0 * delta))
+	_name_y = lerpf(_name_y, 1.6225 if crouched else 2.1225, 1.0 - exp(-10.0 * delta))
 	_name_ride = move_toward(_name_ride, 1.0 if riding else 0.0, 5.0 * delta)
 	place_name()
 
