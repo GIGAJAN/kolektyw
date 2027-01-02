@@ -472,6 +472,80 @@ func _case_paid_first() -> void:
 	for n: Node in [host, g2]:
 		n.state_sync.left_behind.disconnect(hear)
 
+# ---- the bag against the room's vehicle when the vehicle changes at an awkward moment (#1303) ----
+
+# Nobody drives anywhere in this process: the vote and the way home are the room's own, the trips are stubbed.
+func _no_trips() -> void:
+	for n: Node in [host, g1, g2]:
+		n.raid.trip_fn = func(_place: Dictionary) -> void: pass
+		n.raid.home_fn = func() -> void: pass
+
+func _all_in() -> bool:
+	return [host, g1, g2].all(func(n: Node) -> bool: return n.raid.in_raid())
+
+func _all_out() -> bool:
+	return [host, g1, g2].all(func(n: Node) -> bool: return not n.raid.in_raid() and not n.raid.raid_going())
+
+func _come_home() -> void:
+	for n: Node in [g2, g1, host]:
+		n.raid.finish("clean", 100.0)
+		await _quiet(150)
+	_check(await _until(func(): return _all_out()), "the raid did not end")
+	await _quiet(300)
+
+func _uaz_full(name_of_case: String) -> void:
+	for g: Node in [hgs, gs1, gs2]:
+		g.state["bag"] = []
+	await _fresh(name_of_case, func():
+		hgs.state["ownedVehicles"] = ["bicycle", "uaz"]
+		hgs.state["vehicle"] = "uaz")
+	for g: Node in [hgs, gs2]:
+		g.state["bag"] = ["traction_motor", "traction_motor"]   # 52 kg: the UAZ takes it, the bicycle does not
+
+func _bags(name_of_case: String) -> void:
+	_say(name_of_case, "host %.0f / %.0f kg, g2 %.0f / %.0f kg, rides %s" % [hgs.bag_weight(), hgs.bag_capacity(), gs2.bag_weight(), gs2.bag_capacity(), gs2.state["vehicle"]])
+	for g: Node in [hgs, gs2]:
+		_check(g.bag_weight() <= g.bag_capacity() + 1e-9, "%s: %s bag %.0f kg over the limit %.0f" % [name_of_case, "the host's" if g == hgs else "a guest's", g.bag_weight(), g.bag_capacity()])
+
+func _case_vehicle_changes() -> void:
+	_no_trips()
+	# Somebody who is not driving picks a smaller vehicle while the others are out.
+	await _uaz_full("switch while out")
+	host.raid.propose("carpark")
+	await _until(func(): return g1.raid.vote_open and g2.raid.vote_open)
+	g1.raid.answer(true)
+	g2.raid.answer(true)
+	_check(await _until(func(): return _all_in()), "switch while out: the room did not set off")
+	Vehicles.select(gs1, "bicycle")
+	gs1.save_game()
+	await _quiet(400)
+	_check(gs2.state["bag"].size() == 2, "switch while out: a bag shrank in the middle of a raid")
+	await _come_home()
+	_bags("switch while out")
+
+	# The vehicle changes right at the last "yes", while a message of the guest's is still on its way.
+	await _uaz_full("switch at the last yes")
+	g1.raid.propose("carpark")
+	await _until(func(): return g2.raid.vote_open)
+	g2.raid.answer(true)
+	await _until(func(): return (host.raid.vote_yes as Array).size() == 2)
+	await _quiet(200)
+	_hold(g2)
+	Vehicles.select(hgs, "bicycle")
+	hgs.save_game()
+	host.raid.answer(true)
+	await _quiet(200)
+	gs2.add_metal("steel", 1.0)
+	gs2.save_game()
+	await _quiet(200)
+	_release()
+	_check(await _until(func(): return _all_in()), "switch at the last yes: the room did not set off")
+	await _quiet(500)
+	_bags("switch at the last yes")
+	await _come_home()
+	for g: Node in [hgs, gs1, gs2]:
+		g.state["bag"] = []
+
 func _run() -> void:
 	await process_frame
 	host = _make("HostSide")
@@ -491,6 +565,7 @@ func _run() -> void:
 	await _case_buying()
 	await _case_slow()
 	await _case_paid_first()
+	await _case_vehicle_changes()
 
 	DirAccess.remove_absolute("user://save.json")
 	if _fails.is_empty():
