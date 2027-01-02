@@ -91,12 +91,12 @@ def jacket(c, **_):
     """A wadded jacket: navy-black cotton gone grey on the folds, quilted in upright rows, wadding out of two tears."""
     folds = c.n((0.11, 0.05, 0.11), 31, 2)
     t = 0.42 + 0.75 * (folds - 0.5) + 0.35 * (c.n(0.3, 32) - 0.5) + 0.18 * (c.fine - 0.5)
-    rgb = ramp(t, ["COAL", "WORKER_QUILT", "GUARD_OLD_TROUSERS", "TAR", "GUARD_OLD_COAT_DARK", "CINDER"])
+    rgb = ramp(t, ["COAL", "WORKER_QUILT", "TAR", "GUARD_OLD_TROUSERS", "FELT_GREY"])
     q = (c.u / 0.062) % 1
     rgb = mix(rgb, "COAL", ((q < 0.13) & ((c.v / 0.022) % 1 < 0.75)) * 0.75)
     rgb = mix(rgb, "LEAD_GREY", ((q > 0.40) & (q < 0.65) & (c.n(0.06, 33) > 0.56)) * 0.30)
     wool = (c.n(0.085, 34, 3, True) > 0.855)
-    rgb = mix(rgb, ramp(c.fine, ["CINDER", "WOOL_DARK", "WOOL"]), wool * 0.9)
+    rgb = mix(rgb, ramp(c.fine, ["MUD", "WALLPAPER_DARK", "WOOL_DARK"]), wool * 0.85)
     rgb = mix(rgb, "MUD", ss(0.03, 0.0, np.minimum(c.v, c.h - c.v)) * 0.55)
     return mix(rgb, "MORTAR_GREY", ss(0.35, 0.9, c.N[..., 1]) * (c.fine > 0.55) * 0.55)                # sawdust and lime on the shoulders
 
@@ -106,7 +106,7 @@ def tarp(c, **_):
     turn = (c.u / c.w)
     fold = np.sin(turn * 2 * np.pi * 9 + 1.5 * c.n(0.25, 41)) * ss(1.5, 0.8, c.P[..., 1])
     t = 0.48 + 0.22 * fold + 0.50 * (c.n(0.32, 42, 3) - 0.5) + 0.20 * (c.fine - 0.5) + 0.04 * np.sin(c.v * 400)
-    rgb = ramp(t, ["TAR", "FLOOR_DARK", "GUARD_GREEN_DARK", "GRASS_DULL", "DIRT"])
+    rgb = ramp(t, ["COAL", "TAR", "FLOOR_DARK", "GRASS_DULL", "GUARD_GREEN_DARK"])
     ring = c.n(0.5, 43, 2)
     rgb = mix(rgb, "WALLPAPER_DARK", (np.abs(ring - 0.60) < 0.010) * 0.55)
     rgb = mix(rgb, "MUD", ss(0.62, 0.8, ring) * 0.35)
@@ -169,7 +169,7 @@ def wall(c, side, windows, end):
     coat = gone < 0.585
     rgb = np.where(coat[..., None], np.where((y < line)[..., None], oil, lime), rgb)
     thin = coat & (gone > 0.555) & (y < line)                      # under the oil paint the lime shows first
-    rgb = mix(rgb, "WHITEWASH_DARK", thin * 0.8)
+    rgb = mix(rgb, "SILICATE_DARK", thin * 0.8)
     rgb = mix(rgb, "LAMPERIA_LINE", (np.abs(y - line) < 0.013) * coat * (small < 0.7) * 0.85)
     rgb = mix(rgb, "TAR", (coat & ~np.roll(coat, -2, 0)) * 0.55)
     # --- what happened to the whole wall
@@ -197,8 +197,8 @@ def floor(c, rgb, bench, fw, fd):
     col, fx = np.floor(q), q - np.floor(q)
     own = kit._hash(row, col, row * 0 + 5, 1280)
     Q = np.dstack([x / 0.30 + own * 40, z / 0.010, own * 23])
-    t = 0.42 + 0.42 * (own - 0.5) + 0.35 * (n3(Q, 1.0, 81) - 0.5) + 0.35 * (c.n(1.2, 82, 2) - 0.5) + 0.12 * (c.fine - 0.5)
-    rgb = ramp(t, ["TAR", "WOOD_DARK", "FLOORBOARDS", "WOOD", "DIRT"])
+    t = 0.50 + 0.42 * (own - 0.5) + 0.35 * (n3(Q, 1.0, 81) - 0.5) + 0.35 * (c.n(1.2, 82, 2) - 0.5) + 0.12 * (c.fine - 0.5)
+    rgb = ramp(t, ["TAR", "WOOD_DARK", "CINDER", "DIRT", "SILICATE_DARK"])
     ends = np.minimum(fx, 1 - fx) * long
     rgb = mix(rgb, "NEAR_BLACK", ((np.minimum(fz, 1 - fz) < 0.045 + 0.03 * own) | (ends < 0.010)) * 0.85)
     rgb = mix(rgb, "RUST", ((np.abs(ends - 0.05) < 0.013) & (np.abs(np.abs(fz - 0.5) - 0.25) < 0.07)) * 0.8)

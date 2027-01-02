@@ -1,13 +1,13 @@
 # The pattern shop on the top floor of the depot 6 warehouse (#1278): pictures and frame cost. Needs a window, so always through quiet.py:
-#   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/depot6_store_shots.gd -- shots=<folder>/<prefix> [only=people,rack] [bright=0.9] [torch=0]
+#   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/depot6_store_shots.gd -- shots=<folder>/<prefix> [only=people,rack] [modes=light,torch,dark] [bright=0.9]
 #   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/depot6_store_shots.gd      (cost from the two PERF views, torch on)
-# Without `shots` it prints draw calls, triangles and frame time; frames=N and measure=N set how long it waits and measures.
+# light = raised ambient, torch = the night with the torch, dark = the night without it. Without `shots` it prints draw calls, triangles and frame time; frames=N and measure=N set how long it waits and measures.
 extends SceneTree
 
 # name -> [eye position, yaw, pitch]; yaw 0 looks to z-, 180 to z+, -90 to x+
 const VIEWS := {
-	"people": [Vector3(-90.1, 10.25, 119.0), 0.0, -4.0],
-	"close": [Vector3(-90.2, 10.25, 113.6), -12.0, -10.0],
+	"people": [Vector3(-89.6, 10.25, 119.0), 0.0, -4.0],
+	"close": [Vector3(-90.75, 10.25, 114.3), 6.0, -6.0],
 	"bench": [Vector3(-90.4, 10.25, 117.4), -35.0, -22.0],
 	"rack": [Vector3(-92.6, 10.25, 116.6), 62.0, -12.0],
 	"stairs": [Vector3(-92.2, 10.25, 125.0), -8.0, -3.0],
@@ -18,6 +18,8 @@ const LENS := Vector3(0.12, -0.165, 0.0)  # where the hand holds the torch, from
 
 var _scene: Node3D
 var _torch: SpotLight3D
+var _torch_on := true
+var _ambient := {}  # Environment -> [source, colour, energy] of the game's own night
 
 func _initialize() -> void:
 	_run()
@@ -47,25 +49,32 @@ func _run() -> void:
 	for n in root.find_children("*", "CanvasLayer", true, false):
 		if not n.is_in_group("retro_pass"):
 			(n as CanvasLayer).visible = false
-	var bright := float(_arg("bright", "0"))
-	if bright > 0.0:
-		for e: WorldEnvironment in _scene.find_children("*", "WorldEnvironment", true, false):
-			e.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			e.environment.ambient_light_color = Color.WHITE
-			e.environment.ambient_light_energy = bright
 	var out := _arg("shots", "")
-	var only := _arg("only", "").split(",", false)
 	if out == "":
 		await _perf(settle, int(_arg("measure", "20")))
 	else:
-		for id: String in VIEWS:
-			if only.is_empty() or id in only:
-				_aim(VIEWS[id])
-				for i in settle:
-					await process_frame
-				root.get_texture().get_image().save_png("%s_%s.png" % [out, id])
+		for mode: String in _arg("modes", "light,torch,dark").split(",", false):
+			_light(float(_arg("bright", "0.9")) if mode == "light" else 0.0)
+			_torch_on = mode != "dark"
+			var only := _arg("only", "").split(",", false)
+			for id: String in VIEWS:
+				if only.is_empty() or id in only:
+					_aim(VIEWS[id])
+					for i in settle:
+						await process_frame
+					root.get_texture().get_image().save_png("%s_%s_%s.png" % [out, id, mode])
 	print("DEPOT6 STORE SHOTS OK")
 	quit(0)
+
+# Raised ambient light to judge shapes and paint by; 0 = the night as it is in the game.
+func _light(bright: float) -> void:
+	for w: WorldEnvironment in _scene.find_children("*", "WorldEnvironment", true, false):
+		var e := w.environment
+		if not _ambient.has(e):
+			_ambient[e] = [e.ambient_light_source, e.ambient_light_color, e.ambient_light_energy]
+		e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR if bright > 0.0 else _ambient[e][0]
+		e.ambient_light_color = Color.WHITE if bright > 0.0 else _ambient[e][1]
+		e.ambient_light_energy = bright if bright > 0.0 else _ambient[e][2]
 
 func _aim(v: Array) -> void:
 	var player := _scene.get_node("Player") as Node3D
@@ -74,7 +83,7 @@ func _aim(v: Array) -> void:
 	var head := player.get_node("Head") as Node3D
 	head.position = Vector3(0, 1.7, 0)
 	head.rotation = Vector3(deg_to_rad(v[2]), 0, 0)
-	_torch.visible = _arg("torch", "1") != "0"
+	_torch.visible = _torch_on
 	_scene.call("update_cells")
 
 func _perf(settle: int, frames: int) -> void:

@@ -1,15 +1,15 @@
 {"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
   {"piece": "pattern_column", "layer": "solid", "at": 0, "vertices": 398, "corners": 1452},
   {"piece": "pattern_stooped", "layer": "solid", "at": 11380, "vertices": 242, "corners": 960},
-  {"piece": "pattern_stooped", "layer": "cut", "at": 18608, "vertices": 184, "corners": 840},
-  {"piece": "pattern_tee", "layer": "solid", "at": 24544, "vertices": 489, "corners": 1692},
-  {"piece": "pattern_seated", "layer": "solid", "at": 38158, "vertices": 740, "corners": 2268},
-  {"piece": "pattern_covered", "layer": "solid", "at": 57590, "vertices": 189, "corners": 780},
-  {"piece": "pattern_covered", "layer": "cut", "at": 63356, "vertices": 350, "corners": 1872},
-  {"piece": "pattern_bench", "layer": "solid", "at": 75744, "vertices": 1159, "corners": 2796},
-  {"piece": "pattern_bench", "layer": "cut", "at": 103154, "vertices": 200, "corners": 480},
-  {"piece": "pattern_rack", "layer": "solid", "at": 107874, "vertices": 2642, "corners": 6840},
-  {"piece": "pattern_gear", "layer": "solid", "at": 172222, "vertices": 620, "corners": 1716},
-  {"piece": "pattern_shop_walls", "layer": "cut", "at": 187766, "vertices": 8, "corners": 12},
-  {"piece": "pattern_shop_floor", "layer": "cut", "at": 187926, "vertices": 4, "corners": 6}
+  {"piece": "pattern_stooped", "layer": "cut", "at": 18608, "vertices": 197, "corners": 912},
+  {"piece": "pattern_tee", "layer": "solid", "at": 25014, "vertices": 489, "corners": 1692},
+  {"piece": "pattern_seated", "layer": "solid", "at": 38628, "vertices": 740, "corners": 2268},
+  {"piece": "pattern_covered", "layer": "solid", "at": 58060, "vertices": 189, "corners": 780},
+  {"piece": "pattern_covered", "layer": "cut", "at": 63826, "vertices": 350, "corners": 1872},
+  {"piece": "pattern_bench", "layer": "solid", "at": 76214, "vertices": 1159, "corners": 2796},
+  {"piece": "pattern_bench", "layer": "cut", "at": 103624, "vertices": 200, "corners": 480},
+  {"piece": "pattern_rack", "layer": "solid", "at": 108344, "vertices": 2642, "corners": 6840},
+  {"piece": "pattern_gear", "layer": "solid", "at": 172692, "vertices": 620, "corners": 1716},
+  {"piece": "pattern_shop_walls", "layer": "cut", "at": 188236, "vertices": 8, "corners": 12},
+  {"piece": "pattern_shop_floor", "layer": "cut", "at": 188396, "vertices": 4, "corners": 6}
 ]}

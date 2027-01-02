@@ -52,15 +52,16 @@ def column(S):
 def stooped(S):
     """P2: a pipe bend on its flange with a wadded jacket thrown over the hump; its black core print hangs forward (+x) out of the collar."""
     turned(S, [(0.20, 0), (0.20, 0.045), (0.105, 0.055), (0.100, 0.10)], 10, paint=own.GREEN, lost=0.12)
-    bend = [(0, 0.09, 0), (0, 0.55, 0), (0.005, 0.92, 0), (0.05, 1.14, 0), (0.15, 1.30, 0), (0.27, 1.375, 0), (0.325, 1.385, 0)]
+    up = lambda pts: [(x, y * 1.10, z) for x, y, z in pts]
+    bend = up([(0, 0.09, 0), (0, 0.55, 0), (0.005, 0.92, 0), (0.05, 1.14, 0), (0.15, 1.30, 0), (0.25, 1.375, 0), (0.30, 1.39, 0)])
     S.tube(bend, [0.100, 0.100, 0.100, 0.100, 0.100, 0.085, 0.075], 10, "store_wood", paint=own.GREEN, lost=0.06, decal=own.chalk("27", 0.42, 0.06, 6), **K)
-    d = unit(A(0.80, -0.46, 0.10))                                 # the head: bowed
-    S.lathe(A(0.315, 1.43, 0), [(0.070, -0.02), (0.100, 0.02), (0.112, 0.10), (0.102, 0.18), (0.068, 0.225)], 10, "store_wood", axis=tuple(d), paint=own.PRINT, lost=0.04, lam=0.05, seg=0.16, **K)
+    d = unit(A(0.84, -0.40, 0.10))                                 # the head: bowed
+    S.lathe(A(0.285, 1.575, 0), [(0.070, -0.02), (0.100, 0.02), (0.112, 0.10), (0.102, 0.18), (0.068, 0.225)], 10, "store_wood", axis=tuple(d), paint=own.PRINT, lost=0.04, lam=0.05, seg=0.16, **K)
     wide = A(1, 1, 1.28)
-    S.tube([(0.015, 0.66, 0), (-0.005, 0.72, 0), (-0.015, 0.90, 0), (0.005, 1.08, 0), (0.060, 1.23, 0), (0.145, 1.345, 0), (0.235, 1.40, 0), (0.300, 1.42, 0)],
-           [0.205, 0.215, 0.200, 0.205, 0.205, 0.180, 0.130, 0.100], 12, "store_jacket", caps=False, solid=False, squash=wide, bump=0.016, dens=1.5, damp=0, dust=0.6, layer="cut")
+    S.tube(up([(0.020, 0.66, 0), (-0.005, 0.72, 0), (-0.015, 0.90, 0), (0.005, 1.08, 0), (0.055, 1.23, 0), (0.135, 1.335, 0), (0.215, 1.395, 0), (0.262, 1.425, 0), (0.300, 1.435, 0)]),
+           [0.212, 0.220, 0.200, 0.205, 0.205, 0.180, 0.128, 0.098, 0.118], 12, "store_jacket", caps=False, solid=False, squash=wide, bump=0.016, dens=1.5, damp=0, dust=0.6, layer="cut")
     for s in (-1, 1):                                              # empty sleeves, pulled down by their own weight
-        S.tube([(0.095, 1.25, s * 0.20), (0.165, 1.12, s * 0.270), (0.215, 0.92, s * 0.285), (0.245, 0.72, s * 0.265), (0.250, 0.60 - 0.05 * s, s * 0.255)], [0.085, 0.084, 0.072, 0.064, 0.060], 7, "store_jacket", caps=False, solid=False,
+        S.tube(up([(0.095, 1.25, s * 0.20), (0.165, 1.12, s * 0.270), (0.215, 0.92, s * 0.285), (0.245, 0.72, s * 0.265), (0.250, 0.60 - 0.05 * s, s * 0.255)]), [0.085, 0.084, 0.072, 0.064, 0.060], 7, "store_jacket", caps=False, solid=False,
                squash=A(1, 1, 0.8), bump=0.010, dens=1.4, damp=0, layer="cut")
 
 
@@ -76,7 +77,7 @@ def tee(S):
         S.tube([a, a + d * L], [0.062, 0.054], 8, "store_wood", paint=own.BLUE, lost=0.06, split=False, **K)
         S.tube([a + d * L, a + d * (L + 0.035)], 0.083, 8, "store_wood", paint=own.BLUE, lost=0.16, split=False, **K)
         S.tube([a + d * (L + 0.03), a + d * (L + 0.14)], [0.045, 0.040], 7, "store_wood", paint=own.PRINT, lost=0.05, split=False, **K)
-    S.frame((0.012, 1.605, 0), (0, 22, -7))                        # the pulley stands on its rim, stuck on the print
+    S.frame((0.012, 1.625, 0), (0, 22, -7))                        # the pulley stands on its rim, stuck on the print
     S.tube([(0, 0, -0.050), (0, 0, -0.032), (0, 0, 0.0), (0, 0, 0.032), (0, 0, 0.050)], [0.116, 0.118, 0.104, 0.118, 0.116], 14, "store_wood", split=True, lam=0.05, seg=0.12, decal=hub, **dict(K, dens=1.8))
     S.frame()
 
@@ -93,20 +94,20 @@ def hub(c, rgb):
 def seated(S):
     """P4: a valve body left on a crate; two pipe bends are leaned on the crate's edge (thigh, knee, shin), two sticks lie from it to them."""
     r = np.random.default_rng(4)
-    S.solids.append((A(0, 0.20, -0.02), np.eye(3), A(0.24, 0.19, 0.20), S.name))
+    S.solids.append((A(0, 0.25, -0.02), np.eye(3), A(0.24, 0.24, 0.20), S.name))
     for z, rx in ((-0.235, 0), (0.195, 0)):                        # the crate: slats, gaps, one off
         for i in range(4):
             if (z, i) != (0.195, 1):
-                S.box((r.normal(0, 0.004), 0.055 + 0.105 * i, z), (0.56, 0.092, 0.018), "wood", rot=(0, 0, r.normal(0, 0.9)), tone="brown", dens=1.1, damp=0.6, solid=False,
+                S.box((r.normal(0, 0.004), 0.065 + 0.130 * i, z), (0.56, 0.115, 0.018), "wood", rot=(0, 0, r.normal(0, 0.9)), tone="brown", dens=1.1, damp=0.6, solid=False,
                       decal=on_face("+z", lambda c, rgb, i=i: own.brushed(c, rgb, c.text("ЛИТ. ЦЕХ", 0.06, 0.020, 0.034, 0.009, 3, 0.02), "TAR", 0.8) if i == 2 else rgb))
     for x in (-0.27, 0.27):
-        S.box((x, 0.21, -0.02), (0.018, 0.40, 0.41), "wood", tone="brown", dens=0.9, damp=0.6, solid=False)
-    S.box((0, 0.430, -0.02), (0.58, 0.022, 0.45), "wood", tone="brown", dens=1.1, damp=0, rot=(0, 0.8, 0))
-    b = 0.441
+        S.box((x, 0.255, -0.02), (0.018, 0.50, 0.41), "wood", tone="brown", dens=0.9, damp=0.6, solid=False)
+    S.box((0, 0.525, -0.02), (0.58, 0.022, 0.45), "wood", tone="brown", dens=1.1, damp=0, rot=(0, 0.8, 0))
+    b = 0.536
     S.frame((0, b, -0.05), (-3.5, 0, -2.5))
     half = A(1, 1, 0.72)
     turned(S, [(0.185, 0), (0.185, 0.040), (0.140, 0.055), (0.150, 0.18), (0.185, 0.33), (0.225, 0.47), (0.232, 0.52), (0.195, 0.575), (0.100, 0.620), (0.064, 0.645), (0.060, 0.70)], 12, squash=half, paint=own.RED, lost=0.07,
-           decal=own.chalk("З-80", 0.79, 0.055, 12))
+           decal=own.chalk("З-80", 0.88, 0.055, 12))
     S.frame((-0.010, b + 0.690, -0.075), (9, 0, 8))
     turned(S, [(0.072, 0), (0.098, 0.035), (0.106, 0.11), (0.098, 0.185), (0.066, 0.228)], 10, paint=own.PRINT, lost=0.06, lam=0.05, seg=0.16)
     S.frame()
@@ -136,11 +137,12 @@ def covered(S):
         a = -np.pi / 2 + 0.55 + 2 * np.pi * (slit / 2 + (1 - slit) * th)
         fold = 1 + (0.02 + 0.13 * low) * np.cos(9 * 2 * np.pi * th + 0.5 * jig) + 0.03 * jig * low
         hem = np.where(y < 0.4, 0.24 * np.sin(2.3 * np.pi * th) + 0.05 * jig, 0)
+        y *= 1.045
         pts.append(np.stack([x + rx * fold * np.cos(a), np.maximum(y - hem * (1 if y < 0.4 else 0), 0.012), -rz * fold * np.sin(a)], 1))
     S.grid(pts, "store_tarp", layer="cut", dens=1.3, damp=0.5, dust=0.4)
-    ring = [(0.212 * np.cos(a), 0.972 + 0.012 * np.sin(a * 2), 0.176 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 13)[:-1]]
+    ring = [(0.212 * np.cos(a), 1.016 + 0.012 * np.sin(a * 2), 0.176 * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 13)[:-1]]
     S.tube(ring, 0.012, 4, "stuff", closed=True, names="WOOL_DARK STRAW WOOL", dens=1.0, damp=0, solid=False)
-    S.tube([(0.10, 0.97, 0.168), (0.115, 0.86, 0.205), (0.105, 0.70, 0.235)], [0.012, 0.011, 0.014], 4, "stuff", names="WOOL_DARK STRAW WOOL", dens=1.0, damp=0, solid=False)
+    S.tube([(0.10, 1.01, 0.168), (0.115, 0.90, 0.205), (0.105, 0.73, 0.235)], [0.012, 0.011, 0.014], 4, "stuff", names="WOOL_DARK STRAW WOOL", dens=1.0, damp=0, solid=False)
 
 
 # ================================================================ work
