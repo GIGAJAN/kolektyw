@@ -385,6 +385,8 @@ func _build() -> void:
 
 	Depot6Walks.build(zones["worksWalks"], func(id: String) -> Depot6Zone: return zone_cache[id])  # pipes, conveyor and channel lids of the works (#1165)
 	works["yard"] = Depot6WorksYard.build(zones["worksYard"])  # lorries, the old boiler, the slab path (#1163)
+	works["overgrown"] = Depot6OvergrownYard.build(zones["worksYard"], Depot6Works.data())  # how the boiler looks, and the grass round it (#1275)
+	add_child(Depot6YardHide.new())  # the boiler and the tall grass hide you (#1275)
 	_lap("works walks and yard")
 	Depot6Catenary.build(zones, cfg)  # overhead traction wires and their masts, zone "catenary" (#767)
 	_lap("catenary wires")

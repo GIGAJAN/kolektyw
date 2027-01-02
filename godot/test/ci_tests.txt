@@ -194,6 +194,8 @@ res://test/depot6_works_test.gd --fixed-fps 60 | DEPOT6 WORKS OK | all
 res://test/depot6_works_garage_test.gd | DEPOT6 GARAGE OK | all
 res://test/depot6_magazyn_test.gd | DEPOT6 MAGAZYN OK | all
 res://test/depot6_stolowka_test.gd --fixed-fps 60 | DEPOT6 STOLOWKA OK | all
+res://test/depot6_overgrown_yard_test.gd | DEPOT6 OVERGROWN YARD OK | all
+res://test/depot6_yard_hide_test.gd --fixed-fps 60 | YARD HIDE OK | all
 res://test/depot6_under_test.gd --fixed-fps 60 | DEPOT6 UNDER OK | all
 res://test/depot6_walks_test.gd --fixed-fps 60 | DEPOT6 WALKS OK | all
 res://test/depot6_gallery_test.gd | DEPOT6 GALLERY OK | all

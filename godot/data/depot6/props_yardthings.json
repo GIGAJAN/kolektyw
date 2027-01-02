@@ -1,0 +1,13 @@
+{"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
+  {"piece": "slab0", "layer": "solid", "at": 0, "vertices": 47, "corners": 81},
+  {"piece": "slab1", "layer": "solid", "at": 982, "vertices": 63, "corners": 108},
+  {"piece": "slab2", "layer": "solid", "at": 2296, "vertices": 26, "corners": 45},
+  {"piece": "slab3", "layer": "solid", "at": 2840, "vertices": 47, "corners": 81},
+  {"piece": "slab4", "layer": "solid", "at": 3822, "vertices": 73, "corners": 126},
+  {"piece": "slab5", "layer": "solid", "at": 5348, "vertices": 47, "corners": 81},
+  {"piece": "slab6", "layer": "solid", "at": 6330, "vertices": 47, "corners": 81},
+  {"piece": "slab7", "layer": "solid", "at": 7312, "vertices": 73, "corners": 126},
+  {"piece": "slab8", "layer": "solid", "at": 8838, "vertices": 26, "corners": 45},
+  {"piece": "slab9", "layer": "solid", "at": 9382, "vertices": 47, "corners": 81},
+  {"piece": "table", "layer": "solid", "at": 10364, "vertices": 1190, "corners": 2418}
+]}
