@@ -138,6 +138,13 @@ def steel(c, **o):
     return mix(F.foundry(c, "steel", **o), "TAR", np.full(c.u.shape, 0.45))
 
 
+def tin(c, **_):
+    """The folded edge and the pipes of the roof: the gates' dull brown, zinc left here and there, a dark seam every sheet."""
+    rgb = rusty(c, lambda cell, seed, octaves=2: c.n(cell, seed, octaves), 0.08)
+    rgb = mix(rgb, ramp(c.fine, ["CINDER", "LEAD_GREY"]), (c.n((0.6, 0.3, 0.6), 991, 3) > 0.60) * 0.6)
+    return mix(rgb, "COAL", ((c.u % 1.93) < 0.028) * 0.7)
+
+
 OWN = dict(wall=wall, jamb=jamb, reveal=reveal, soffit=reveal, steel=steel)
 
 
@@ -164,13 +171,13 @@ def garage(c, tag, **o):
 # ---------------------------------------------------------------- the folding gates
 
 COATS = {"green": ["CONCRETE_DARK", "PAINT_GREEN_FADED", "TILE_GREEN_GREY", "PAINT_GREEN_FADED", "WHITEWASH_DARK"],
-         "red": ["SOOT", "MUD", "BRICK_SOOT", "CINDER", "RUST", "CINDER"]}
+         "red": ["SOOT", "MUD", "CINDER", "RUST", "CINDER", "DIRT"]}
 
 
 def rusty(c, n, deep=0.0):
     """Dull brown, as on the old boiler in the yard, never red or orange: clouds from scale black to earth, long drips, a little ochre."""
     t = 0.50 - deep + 1.05 * (n((0.45, 0.8, 1), 21, 3) - 0.5) + 0.40 * (n((0.05, 0.55, 1), 22, 2) - 0.5) + 0.28 * (n((0.05, 0.06, 1), 23, 2) - 0.5) + 0.20 * (c.fine - 0.5)
-    rgb = ramp(t, ["COAL", "SOOT", "MUD", "RUST", "CINDER", "RUST"])
+    rgb = ramp(t, ["COAL", "SOOT", "MUD", "RUST", "CINDER", "CINDER"])
     scale = n((0.16, 0.30, 1), 24, 3)
     rgb = mix(rgb, "SOOT", (scale > 0.63) * 0.62)
     return mix(rgb, "VARNISH", ((scale < 0.27) & (c.fine > 0.3)) * 0.35)
@@ -192,7 +199,7 @@ def sheet(c, s, side, frame):
     if upright and c.h > 0.3:
         run = running(bare, 0.34 * c.dens * kit.SS, 0.93 + 0.07 * n((0.022, 9, 1), 36, 1)) * (n((0.03, 1.2, 1), 37, 2) > 0.44) + 0.12 * (c.fine - 0.5)
         skin = mix(skin, ramp(c.fine, ["SOOT", "RUST"]), (run > 0.22) * 0.42 + (run > 0.55) * 0.30)
-    skin = mix(skin, ramp(c.fine, ["BRICK_SOOT", "RUST"]), primer * 0.85)
+    skin = mix(skin, ramp(c.fine, ["MUD", "RUST"]), primer * 0.85)
     rgb = mix(rust, skin, 1 - bare)
     if upright and c.h > 0.1:                                      # the torn edge of the paint
         rgb = mix(rgb, "SOOT", np.clip(bare - np.roll(bare, 2, 0), 0, 1) * 0.60)

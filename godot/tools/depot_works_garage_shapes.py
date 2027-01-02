@@ -19,6 +19,7 @@ import depot_works_roofs_shapes as roofs
 from depot_canteen_shapes import UP, Side
 from depot_foundry_shapes import DENS, REACH, Window, tidy
 
+roofs.paint.TAGS["garage_tin"] = paint.tin
 MATS["garage"], MATS["garage_gates"] = paint.garage, paint.gates
 ID = "garCiez"
 FALLEN = -0.035                                                    # the brick behind the plaster
@@ -216,6 +217,12 @@ class Roof(roofs.Flat):
         self.b = next(b for b in works.load("works")["BUILDINGS"] if b["id"] == ID)
         self.SEED = self.d["seed"]
         works.Sides.__init__(self, S)
+
+    def part(self, tag, dens, **o):                                # no orange tin here
+        return roofs.Flat.part(self, "garage_tin" if tag in ("flashing", "vent") else tag, dens, **o)
+
+    def tube(self, path, r, n, tag, dens=40, **o):
+        return roofs.Flat.tube(self, path, r, n, "garage_tin" if tag == "vent" else tag, dens, **o)
 
     def lie(self, x, z):
         e = min(1.0, (self.HX - abs(x)) / 1.2, (self.HZ - abs(z)) / 1.2)

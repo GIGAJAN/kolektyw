@@ -450,10 +450,11 @@ func _roofs() -> void:
 		_check(inside == 0, "%s: %d points of the roof come through the ceiling" % [b["id"], inside])
 		_check(box.position.y > y - 0.35 and box.end.y < (y if flat else float(r["ridge"])) + 1.0, "%s: the roof reaches from %.2f to %.2f m" % [b["id"], box.position.y, box.end.y])
 		var free := range(4).map(func(i: int) -> bool: return absf(float(q[i]) - float(wall[i])) > 0.01)   # W, E, S, N: does the plain roof hang over there, or does a higher wall stand there?
-		if flat:   # the cast cornice may stand out of the wall, this far, on all free sides alike
+		if flat:   # the cast cornice may stand out of the wall, this far, on all free sides alike ("out": a plain slab edge, #1273)
+			var far: Array = look.get("out", [0.48, 0.6])
 			var outs := [wall[0] - box.position.x, box.end.x - wall[1], wall[2] - box.position.z, box.end.z - wall[3]]
 			for i in 4:
-				_check(outs[i] > 0.48 and outs[i] < 0.6 if free[i] else absf(outs[i]) < 0.05, "%s: the cornice stands out %.2f m" % [b["id"], outs[i]])
+				_check(outs[i] > far[0] and outs[i] < far[1] if free[i] else absf(outs[i]) < 0.05, "%s: the cornice stands out %.2f m" % [b["id"], outs[i]])
 		else:
 			_check(box.position.z > wall[2] and box.end.z < wall[3], "%s: the roof comes out through a gable" % b["id"])
 			_check(wall[0] - box.position.x < 0.65 and box.end.x - wall[1] < 0.2, "%s: the eaves stand out too far" % b["id"])
