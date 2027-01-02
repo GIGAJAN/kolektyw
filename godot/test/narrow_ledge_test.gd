@@ -156,8 +156,8 @@ func _valley() -> void:
 	_check(moved < 0.03, "roof valley: the feet tremble, %.3f m in all" % moved)
 	_check(_player.global_position.x > -14.0, "roof valley: stuck at x %.1f" % _player.global_position.x)
 
-# The place it was seen in: the brick hut on its 0.25 m foundation, built from its own numbers. Only along its tall front wall: where
-# the foundation is bare or the wall is low, it really can be stepped on.
+# The place it was seen in: the brick hut on its 0.25 m foundation, built from its own numbers. Along its front wall and its low
+# back wall; where the foundation is bare, it really can be stepped on.
 func _hut() -> void:
 	_new_world()
 	var d: Dictionary = GameData.load_data("depot6/infra")
@@ -174,6 +174,11 @@ func _hut() -> void:
 					var got := await _push(mid + Vector3((part.x + part.y) * 0.5, 0, side), into, sprint,
 						Rect2(mid.x + part.x, mid.z + 1.5, part.y - part.x, 3.0))
 					worst = maxf(worst, got)
+		# The low back wall (0.6-1 m) from outside: the ledge in front of it is 3 cm deep, the wall itself less than a step above the ledge.
+		for x: float in [-3.8, -3.3, -2.8, -2.0, -0.4, 1.2, 3.0]:
+			for deg: float in [0.0, 30.0, -30.0, 60.0, -60.0]:
+				var into := Vector3(0, 0, 1).rotated(Vector3.UP, deg_to_rad(deg))
+				worst = maxf(worst, await _push(mid + Vector3(x, 0, -4.1), into, sprint, Rect2(mid.x - 4.2, mid.z - 5.0, 8.4, 3.0)))
 	print("the hut in depot 6: feet at most %.3f m up" % worst)
 	_check(worst <= MAX_LIFT, "the hut in depot 6: the feet rose %.3f m" % worst)
 
