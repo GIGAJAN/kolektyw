@@ -1,9 +1,10 @@
 # The scrap cart (#850): a handcart by your vehicle. E on the handle takes it, E or Esc lets go. While you hold it, this
 # script moves both of you (player.gd calls push_tick): the cart goes where its nose points, you walk behind the handle.
 # Nothing is pushed by physics forces, so nothing can jitter or be thrown through a wall: each tick a new pose is tried and
-# taken only if the cart's box is free, the floor under it has no step, and you can walk to the handle.
+# taken only if the cart's box is free, the floor under it has no step, and you can walk to the handle. Down a ledge of
+# up to maxDropM it does roll, where it can get all the way down (#1234, cart_descent.gd).
 # Its load is not the bag: it is the take-home only if the cart stands at the exit when you leave (raid_run.gd).
-# Online the host's cart is the truth (net_loot.gd section 4). Numbers: data/cart.json. Test: test/cart_test.gd.
+# Online the host's cart is the truth: cart_room.gd and cart_room_host.gd. Numbers: data/cart.json. Test: test/cart_test.gd.
 extends CharacterBody3D
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -14,13 +15,18 @@ const Sfx := preload("res://scripts/sfx.gd")
 const CartSound := preload("res://scripts/cart_sound.gd")
 const Throwing := preload("res://scripts/throwing.gd")
 const MenuKeys := preload("res://scripts/menu_keys.gd")
+const Descent := preload("res://scripts/cart_descent.gd")
+const Tug := preload("res://scripts/cart_tug.gd")
+const Room := preload("res://scripts/cart_room.gd")
+const RoomHost := preload("res://scripts/cart_room_host.gd")
 
 const GROUP := "scrap_cart"
-const HANDLE_Z := 1.1       # where your feet are, behind the axle
+const HANDLE_Z := preload("res://scripts/cart_dims.gd").HANDLE_Z
 const BOX_SIZE := Vector3(0.84, 0.67, 1.2)
 const BOX_AT := Vector3(0.0, 0.465, -0.1)  # bottom at 0.13: kerbs are judged by the floor rays, not by the box
 const SAMPLE_X := [-0.38, 0.0, 0.38]
 const SAMPLE_Z := [-0.66, -0.44, -0.22, 0.0, 0.23, 0.45]
+const AXLE_ROW := 3          # SAMPLE_Z[3] = 0: the row under the wheels
 const MASK := WorldLayers.BODY | (1 << 2)  # world, wire mesh and the guard's dog
 
 # The wheels turned (#851): the sound listens (cart_sound.gd); the noise guards hear is _rattle() below.
@@ -36,15 +42,9 @@ var net_loot: Node = null   # tests only, as in pickup_item.gd
 var gs_node: Node = null    # tests only: each side of a room has its own save
 var slow := false           # crouch key held while pushing (#925): half speed, quieter
 var hitch: Node = null      # the bike that tows me (#1179, ride_bike.gd / bike_tow.gd): my handle hangs on its hook
-var hitched := false        # on that hook, the room's word (#1186): while true every computer has `hitch` (_match_hitch)
-var _waiting: CharacterBody3D = null   # guest: my player, let through me until the host answers (_hold_off)
-var _asks := 0              # guest: hitch wishes the host has not answered; what I did myself is newer than what he sends
+var hitched := false        # on that hook, the room's word (#1186): while true every computer has `hitch` (cart_room.gd match_hitch)
 var finished := false       # the raid is over: nothing is written to the save any more
-var _linked: Node = null     # the room I have told about myself (null = offline): see _check_room
-var _was_host := false
-var _borrowed := false       # guest: what I show is the room's cart, never into my save (until mine is back)
-var _quiet_pose := 0.0      # seconds a pose has been waiting to go out
-var _unsent := false
+var room := Room.new(self)  # my line to the others in a room
 var _left_early := false    # host: I walked out while a friend is still on the raid; the cart stays in use until he is out too
 var _exit_at := Vector3.ZERO
 var cfg: Dictionary
@@ -52,12 +52,10 @@ var _speed := 0.0
 var _want_yaw := 0.0
 var _was_e := true
 var _let_go_frame := -1
-var _pose_left := 0.0
 var _load_view: Node3D
 var _shown_load: Array = []
 var _look: Node3D
 var _lag := Transform3D.IDENTITY  # where the picture still is behind a pose from the network (#852); it closes up at netSmooth
-var _wanted := false        # guest: I asked for the handle and wait for the host's yes (a late echo must not re-grab)
 var _clank_news := false    # a knock the others have not been told of yet
 var last_note := ""         # the last line said about the cart (tests)
 var sound: Node3D           # cart_sound.gd
@@ -70,6 +68,7 @@ var spot_override: Dictionary = {}  # "pos" / "yawDeg" instead of data/cart.json
 var _ground_left := 0.0     # metres until the ground is looked at again
 var _clear_m := 0.0         # metres rolled since the last blocked knock
 var _clank_left := 0.0
+var tug: RefCounted          # the way out when it is wedged (cart_tug.gd)
 
 static func placed(id: String) -> Node:
 	var cart: Node = load("res://scripts/scrap_cart.gd").new()
@@ -112,6 +111,7 @@ func _ready() -> void:
 	_load_view = Node3D.new()
 	_load_view.name = "Load"
 	add_child(_load_view)
+	tug = Tug.new(self)
 	sound = CartSound.new()
 	sound.name = "Sound"
 	add_child(sound)
@@ -141,83 +141,13 @@ func _ready() -> void:
 		rotation.y = deg_to_rad(float(spot["yawDeg"]))
 		_show_load()
 	if loot != null:
-		_join_room(loot)
+		room.join(loot)
 	# The room may open or close while I stand here (at home, from the menu): looked at every frame, paused or not.
-	get_tree().process_frame.connect(_check_room)
+	get_tree().process_frame.connect(room.check)
 
 func _exit_tree() -> void:
-	get_tree().process_frame.disconnect(_check_room)
-	# Leaving the allotments with the handle: the room must not think I still push.
-	var loot := _link()
-	if loot == null or place_id != NetLoot.HOME or pusher == null or finished:
-		return
-	if loot.is_host():
-		holder = 0
-		_keep_home(loot)
-		loot.cart_broadcast(entry())
-	else:
-		loot.cart_send("release", _pose())
-
-func _check_room() -> void:
-	var loot := _link()
-	if loot == _linked or not is_in_group(GROUP):
-		return
-	_linked = loot
-	if loot != null:
-		_join_room(loot)
-	elif place_id == NetLoot.HOME:
-		_leave_room()
-
-# I am in a room from now on. The host's cart is the room's; a guest lets go of his own and asks for that one.
-func _join_room(loot: Node) -> void:
-	_linked = loot
-	_was_host = loot.is_host()
-	_asks = 0
-	if not loot.is_host():
-		_borrowed = true
-		_unhook()
-		release()
-		_wanted = false
-		loot.cart = self
-		loot.cart_send("hello", {})
-		return
-	loot.cart = self
-	if place_id == NetLoot.HOME and loot is NetLoot:
-		if holder == 0:
-			holder = int(loot.home["holder"])   # a friend may have it in his hands already
-		hitched = hitched or bool(loot.home["hitched"])   # ... or on the bike
-		_keep_home(loot)
-
-# The room closed. A guest's cart is his own again, as his own save has it; the host's stays.
-func _leave_room() -> void:
-	_wanted = false
-	_asks = 0
-	if _was_host:
-		if holder != 1:
-			holder = 0
-		return
-	_unhook()
-	release()   # still borrowed: the room's cart let go of here is not written down
-	_let_in()
-	holder = 0
-	last_pusher = 0
-	_unsent = false
-	var mine: Dictionary = (_gs().state["cart"] as Dictionary).get(place_id, {})
-	if _valid(mine):
-		_apply(mine)
-	elif not _spot.is_empty():
-		var p: Array = _spot["pos"]
-		position = Vector3(p[0], p[1], p[2])
-		rotation.y = deg_to_rad(float(_spot["yawDeg"]))
-		load_ids = []
-		_show_load()
-	_close_up()
-	_borrowed = false
-
-func _keep_home(loot: Node) -> void:
-	if place_id == NetLoot.HOME and loot is NetLoot:
-		loot.home["holder"] = holder
-		loot.home["hitched"] = hitched
+	get_tree().process_frame.disconnect(room.check)
+	room.exit()
 
 func _gs() -> Node:
 	return gs_node if gs_node != null else get_node("/root/GameState")
@@ -380,26 +310,11 @@ func _on_handle() -> void:
 			return
 		if not loot.is_host():
 			if was_hooked:
-				_hold_off(get_tree().get_first_node_in_group("player") as CharacterBody3D)
-			_wanted = true
+				room.hold_off(get_tree().get_first_node_in_group("player") as CharacterBody3D)
+			room.wanted = true
 			loot.cart_send("grab", {})
 			return
 	grab(get_tree().get_first_node_in_group("player") as Node3D)
-
-# Guest, just off the hook and waiting for the host's yes: I stand where the cart was a moment ago. Until physics has
-# heard that it rolled back it must not shove me into the bike, or there is no room to take the handle.
-func _hold_off(body: CharacterBody3D) -> void:
-	_let_in()
-	if body == null:
-		return
-	_waiting = body
-	add_collision_exception_with(body)
-	body.add_collision_exception_with(self)
-
-func _let_in() -> void:
-	if _waiting != null and is_instance_valid(_waiting) and pusher != _waiting:
-		_free_player(_waiting)
-	_waiting = null
 
 func handle_spot() -> Vector3:
 	return global_position + global_basis.z * HANDLE_Z
@@ -431,6 +346,7 @@ func grab(player: Node3D) -> bool:
 	ground = ""  # moved here by hand: standing on a rail is not crossing it
 	_clear_m = float(_noise["rearmM"])
 	body.set("cart", self)
+	tug.call("start")
 	var throwing := body.get_node_or_null("Throwing")
 	if throwing != null:
 		throwing.call("cancel")
@@ -441,7 +357,7 @@ func grab(player: Node3D) -> bool:
 	return true
 
 func release() -> void:
-	_wanted = false
+	room.wanted = false
 	if pusher == null:
 		return
 	var body := pusher as CharacterBody3D
@@ -451,6 +367,7 @@ func release() -> void:
 	holder = 0
 	_let_go_frame = Engine.get_physics_frames()
 	_speed = 0.0
+	tug.call("rest")
 	if is_instance_valid(body):
 		body.set("cart", null)
 		body.velocity = Vector3.ZERO
@@ -488,95 +405,178 @@ func push_tick(body: CharacterBody3D, delta: float, speed_factor: float, gravity
 	_was_e = e
 	# Crouching is off while pushing, so either crouch key is free: held, it means "gently".
 	slow = Input.is_action_pressed("crouch_hold") or Input.is_action_pressed("crouch_toggle")
-	var drive := Input.get_axis("move_back", "move_forward")
-	var rate := deg_to_rad(float(cfg["turnRateDeg"]))
-	var lead_max := deg_to_rad(float(cfg["maxTurnLeadDeg"]))
-	var lead := clampf(wrapf(_want_yaw + Input.get_axis("move_right", "move_left") * rate * delta - rotation.y, -PI, PI), -lead_max, lead_max)
-	_want_yaw = rotation.y + lead
-	var yaw_step := clampf(lead, -rate * delta, rate * delta)
-	_speed = move_toward(_speed, drive * top_speed() * speed_factor, float(cfg["accel"]) * delta)
+	tug.call("pull", body, delta)  # Space on a wedged cart jerks it free (cart_tug.gd)
 	var before := global_position
-	var motion := Vector3.ZERO
-	var moved := false
-	var stopped := false  # could not roll on: a wall, a step, a door frame
-	var speed_was := absf(_speed)
-	for attempt: Array in [[_speed, yaw_step], [_speed, 0.0], [0.0, yaw_step]]:
-		var found: Variant = _try(body, float(attempt[0]) * delta, float(attempt[1]))
-		if found != null:
-			motion = found
-			moved = true
-			stopped = float(attempt[0]) == 0.0
-			break
-	if not moved:
-		stopped = true
-		_speed = 0.0
-		_want_yaw = rotation.y
+	var drive := Input.get_axis("move_back", "move_forward")
+	var turn_in := Input.get_axis("move_right", "move_left")
+	var step := _advance(body, delta, drive, turn_in, speed_factor)
+	var motion: Vector3 = step[0]
+	var stopped: bool = step[1]  # could not roll on: a wall, a step, a door frame
+	var speed_was: float = step[2]
 	body.rotation.y = rotation.y
 	body.velocity = Vector3(motion.x / delta, 0.0 if body.is_on_floor() else body.velocity.y - gravity * delta, motion.z / delta)
+	# What _try let me walk over (the ledge the cart came down) is higher than the round feet roll onto: step up.
+	var stairs: Variant = body.get("_stairs")
+	if stairs != null and body.is_on_floor():
+		stairs.call("step_up", body, motion)
 	body.move_and_slide()
 	var went := Vector2(global_position.x - before.x, global_position.z - before.z).length()
 	_rattle(delta, went, stopped and speed_was >= float(_noise["hitSpeed"]))
 	if went > 0.001:
 		rolled.emit(went, load_kg())
 	_send_pose(delta)
+	tug.call("watch", body, delta, drive, turn_in)
+
+# One tick of the cart itself for this drive (+1 nose first) and turn (+1 left): as much of both as is free. Returns
+# [the walk the one who pushes has to make, whether it could not roll on, the speed it tried]. `dry`: only tried out,
+# by the tug asking whether the hands could get away (cart_tug.gd), which puts the cart back.
+func _advance(body: CharacterBody3D, delta: float, drive: float, turn_in: float, speed_factor: float, dry := false) -> Array:
+	var rate := deg_to_rad(float(cfg["turnRateDeg"]))
+	var lead_max := deg_to_rad(float(cfg["maxTurnLeadDeg"]))
+	var lead := clampf(wrapf(_want_yaw + turn_in * rate * delta - rotation.y, -PI, PI), -lead_max, lead_max)
+	_want_yaw = rotation.y + lead
+	var yaw_step := clampf(lead, -rate * delta, rate * delta)
+	_speed = move_toward(_speed, drive * top_speed() * speed_factor, float(cfg["accel"]) * delta)
+	var speed_was := absf(_speed)
+	for attempt: Array in [[_speed, yaw_step], [_speed, 0.0], [0.0, yaw_step]]:
+		var found: Variant = _try(body, float(attempt[0]) * delta, float(attempt[1]), dry)
+		if found != null:
+			return [found, float(attempt[0]) == 0.0, speed_was]
+	_speed = 0.0
+	_want_yaw = rotation.y
+	return [Vector3.ZERO, true, speed_was]
 
 # Moves the cart if it can go there and returns the walk the player has to make; null = blocked (nothing changes).
-func _try(body: CharacterBody3D, dist: float, dyaw: float) -> Variant:
+# `dry`: nobody is at the handle yet, so the walk is asked of the place he would stand, not of where he is now.
+func _try(body: CharacterBody3D, dist: float, dyaw: float, dry := false) -> Variant:
 	var yaw := rotation.y + dyaw
 	var back := Basis(Vector3.UP, yaw).z
 	var to := global_position - back * dist
+	if not _lead_free(body, global_position, to, yaw, dist):
+		return null
 	var ground: Variant = _ground(body, to, yaw)
+	var free: bool = ground != null and _clear(body, Vector3(to.x, ground, to.z), yaw)
+	if not free:
+		# Not a floor it rolls on as it is: it may still be the way down off a low ledge (#1234, cart_descent.gd).
+		var down: Variant = Descent.ground(self, body, to, yaw, dist)
+		if down != null:
+			ground = down
+			free = true
 	if ground == null:
 		return null
 	to.y = ground
-	var walk := to + back * HANDLE_Z - body.global_position
+	var stands := body.global_transform
+	if dry:
+		stands.origin = handle_spot()
+		stands.origin.y = maxf(global_position.y, _stand_y(body, stands.origin))
+	var walk := to + back * HANDLE_Z - stands.origin
 	walk.y = 0.0
-	var from := body.global_transform
-	from.origin.y += float(cfg["maxStepM"]) + 0.03
-	if walk.length() > 0.0005 and body.test_move(from, walk):
+	# The one who pushes walks over what the cart came down from (maxDropM), so he is never the reason it stays
+	# half way down; he does not climb on: the floor at the handle is at most a ledge and a step above the wheels.
+	var from := stands
+	from.origin.y += float(cfg["maxDropM"]) + 0.03
+	# A dry try asks whether his capsule would be free there: test_move would take along whatever else is on him now.
+	if walk.length() > 0.0005 and ((not _stand_free(body, from.origin + walk) if dry else body.test_move(from, walk)) or _stand_y(body, to + back * HANDLE_Z) > to.y + float(cfg["maxDropM"]) + float(cfg["maxStepM"]) + Descent.TOL):
 		return null
 	# Already stuck in something (a door shut on it): backing out is allowed.
-	if not _clear(body, to, yaw) and (dist >= 0.0 or _clear(body, global_position, rotation.y)):
+	if not free and (dist >= 0.0 or _clear(body, global_position, rotation.y)):
 		return null
 	global_position = to
 	rotation.y = yaw
 	return walk
 
-func _clear(body: CharacterBody3D, at: Vector3, yaw: float) -> bool:
+# Between two ticks the floor points jump up to 4 cm, so a thing thinner than that (a rod, a pipe on the ground) could
+# pass between them unseen and leave the cart astride it, unable to roll either way (#1234). The leading row of points
+# is therefore also asked every centimetre of the way from `a` to `b`: nothing there may stand a step above it.
+const SWEEP_M := 0.01
+func _lead_free(body: CharacterBody3D, a: Vector3, b: Vector3, yaw: float, dist: float, every := SWEEP_M) -> bool:
+	if dist == 0.0:
+		return true
+	var space := get_world_3d().direct_space_state
+	var basis_at := Basis(Vector3.UP, yaw)
+	var lead: float = SAMPLE_Z[0] if dist > 0.0 else SAMPLE_Z[-1]
+	var most := float(cfg["maxStepM"]) + tan(deg_to_rad(float(cfg["maxSlopeDeg"]))) * 0.22
+	var n := maxi(1, ceili(absf(dist) / every))
+	var q := PhysicsRayQueryParameters3D.create(a, b, 1, [get_rid(), body.get_rid()])   # one query, aimed anew for each ray
+	for x: float in SAMPLE_X:
+		var ref := INF
+		for k in n:
+			var p := a.lerp(b, float(k) / n) + basis_at * Vector3(x, 0.0, lead)
+			p.y = a.y
+			q.from = p + Vector3.UP * 0.8
+			q.to = p + Vector3.DOWN * 0.6
+			var hit := space.intersect_ray(q)
+			if hit.is_empty():
+				continue
+			var y: float = (hit["position"] as Vector3).y
+			if y > ref + most:
+				return false
+			ref = minf(ref, y) if k > 0 else y
+	return true
+
+# Would the pusher's capsule, feet at `at`, touch nothing (the cart itself aside)?
+func _stand_free(body: CharacterBody3D, at: Vector3) -> bool:
+	var shape := body.get_node("CollisionShape3D") as CollisionShape3D
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = shape.shape
+	q.transform = Transform3D(Basis.IDENTITY, at + shape.position)
+	q.collision_mask = body.collision_mask
+	q.exclude = [get_rid(), body.get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+# The floor where the one who pushes would stand (far below when there is none: he may walk off an edge as before).
+func _stand_y(body: CharacterBody3D, at: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.8, at + Vector3.DOWN * 0.6, 1, [get_rid(), body.get_rid()])
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	return -INF if hit.is_empty() else (hit["position"] as Vector3).y
+
+# `lift`: the box's bottom is this much higher (on the way down a ledge of exactly 13 cm it only touches the edge).
+func _clear(body: CharacterBody3D, at: Vector3, yaw: float, lift := 0.0) -> bool:
 	var box := BoxShape3D.new()
-	box.size = BOX_SIZE
+	box.size = BOX_SIZE - Vector3(0.0, lift, 0.0)
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = box
-	q.transform = Transform3D(Basis(Vector3.UP, yaw), at) * Transform3D(Basis.IDENTITY, BOX_AT)
+	q.transform = Transform3D(Basis(Vector3.UP, yaw), at) * Transform3D(Basis.IDENTITY, BOX_AT + Vector3(0.0, lift * 0.5, 0.0))
 	q.collision_mask = MASK
 	q.exclude = [get_rid(), body.get_rid()]
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 # The floor height under the axle at this pose; null when there is a step, a kerb, too steep a slope or no floor.
 func _ground(body: CharacterBody3D, at: Vector3, yaw: float) -> Variant:
+	var h: Variant = _heights(body, at, yaw)
+	return null if h == null else _flat(h, global_position.y)
+
+# The floor under the cart's 6 x 3 points at this pose (rows front to back); null when one of them has none.
+func _heights(body: CharacterBody3D, at: Vector3, yaw: float) -> Variant:
 	var space := get_world_3d().direct_space_state
 	var basis_at := Basis(Vector3.UP, yaw)
-	var slope := tan(deg_to_rad(float(cfg["maxSlopeDeg"])))
-	var step := float(cfg["maxStepM"])
 	var h: Array = []
+	var q := PhysicsRayQueryParameters3D.create(at, at, 1, [get_rid(), body.get_rid()])   # one query, aimed anew for each ray
 	for z: float in SAMPLE_Z:
 		var row: Array = []
 		for x: float in SAMPLE_X:
 			var p := at + basis_at * Vector3(x, 0.0, z)
-			var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.8, p + Vector3.DOWN * 0.6, 1, [get_rid(), body.get_rid()])
+			q.from = p + Vector3.UP * 0.8
+			q.to = p + Vector3.DOWN * 0.6
 			var hit := space.intersect_ray(q)
 			if hit.is_empty():
 				return null
 			row.append((hit["position"] as Vector3).y)
 		h.append(row)
+	return h
+
+# Those heights as a floor to roll on, coming from the height `from_y`: the axle's height, or null (a step, a slope).
+func _flat(h: Array, from_y: float) -> Variant:
+	var slope := tan(deg_to_rad(float(cfg["maxSlopeDeg"])))
+	var step := float(cfg["maxStepM"])
 	for i in SAMPLE_Z.size():
 		for j in SAMPLE_X.size():
 			if i > 0 and absf(h[i][j] - h[i - 1][j]) > step + slope * (SAMPLE_Z[i] - SAMPLE_Z[i - 1]):
 				return null
 			if j > 0 and absf(h[i][j] - h[i][j - 1]) > step + slope * (SAMPLE_X[j] - SAMPLE_X[j - 1]):
 				return null
-	var axle: float = h[3][1]
-	if absf(axle - global_position.y) > step + slope * 0.1:
+	var axle: float = h[AXLE_ROW][1]
+	if absf(axle - from_y) > step + slope * 0.1:
 		return null
 	return axle
 
@@ -642,7 +642,7 @@ func ground_kind() -> String:
 				return "slabs"
 	return found
 
-# ---- save and the room ----
+# ---- the save, the picture and the room ----
 
 func entry() -> Dictionary:
 	var e := _pose()
@@ -671,9 +671,9 @@ func _apply(e: Dictionary) -> void:
 
 # Kept in the save the way thrown-out things are (in place; the game writes the file). Online the host tells the room.
 # A guest writes nothing while the cart is the room's. That lasts past the line going: the frame after, _link() is null
-# already, but the cart still stands where the host had it, with the host's load (_leave_room has not run yet).
+# already, but the cart still stands where the host had it, with the host's load (cart_room.gd _leave has not run yet).
 func _persist() -> void:
-	if finished or _borrowed:
+	if finished or room.borrowed:
 		return
 	var loot := _link()
 	if loot != null and not loot.is_host():
@@ -685,58 +685,17 @@ func _changed() -> void:
 	_persist()
 	var loot := _link()
 	if loot != null and loot.is_host():
-		_keep_home(loot)
+		room.keep_home(loot)
 		loot.cart_broadcast(entry())
 		_clank_news = false
 
+# Moved by hand or by the bike: saved, and told to the room.
 func _send_pose(delta: float) -> void:
 	_persist()
-	var loot := _link()
-	_pose_left -= delta
-	_quiet_pose = 0.0
-	_unsent = loot != null
-	if loot == null or _pose_left > 0.0:
-		return
-	_ship_pose(loot)
+	room.send_pose(delta)
 
-func _ship_pose(loot: Node) -> void:
-	_pose_left = 1.0 / float(cfg["netPosesPerSecond"])
-	_unsent = false
-	if loot.is_host():
-		loot.cart_broadcast(entry())
-	else:
-		loot.cart_send("pose", _pose())
-	_clank_news = false
-
-# The last move since the last message goes out now (the cart has stopped, or I am getting off the bike).
 func flush_pose() -> void:
-	var loot := _link()
-	if _unsent and loot != null:
-		_ship_pose(loot)
-
-# A friend pushes it and here is where to: the body goes there at once (guards, exit), the picture follows smoothly, and the
-# wheels are heard from here. A jump of over 2 m (a late joiner) is not rolled.
-func _follow(e: Dictionary, pos: Vector3, yaw: float) -> void:
-	var seen := global_transform * _lag
-	var from := global_position
-	position = pos
-	rotation.y = yaw
-	var went := Vector2(global_position.x - from.x, global_position.z - from.z).length()
-	_lag = global_transform.affine_inverse() * seen
-	slow = bool(e.get("slow", false))
-	if went > 2.0:
-		_close_up()
-		return
-	if bool(e.get("clank", false)):
-		_clank_news = true  # the host passes it on
-		sound.clank(load_share())
-	if went > 0.001:
-		_ground_left -= went
-		if ground == "" or _ground_left <= 0.0:
-			_ground_left = float(_noise["sampleM"])
-			ground = ground_kind()
-		rolled.emit(went, load_kg())
-	_show_lag()
+	room.flush_pose()
 
 func _close_up() -> void:
 	_lag = Transform3D.IDENTITY
@@ -758,196 +717,27 @@ func _process(delta: float) -> void:
 func _busy() -> void:
 	_note("Ktoś już pcha")
 
-# Host: a guest's wish (net_loot.gd has checked he is in the room).
+# The room's messages and the hitch (cart_room.gd, cart_room_host.gd).
 func net_op(from: int, op: String, data: Dictionary) -> void:
-	var loot := _link()
-	if loot == null or finished:
-		return
-	var id := String(data.get("item", ""))
-	var known: bool = (GameData.load_data("items")["ITEMS"] as Dictionary).has(id)
-	match op:
-		"grab":
-			if hitched:
-				loot.cart_to(from, "busy", {})
-			elif holder == 0:
-				holder = from
-				_mark(from)
-			elif holder != from:
-				loot.cart_to(from, "busy", {})
-		"release", "pose":
-			# A hitched cart has no holder: whoever rides the bike moves it.
-			if holder != from and not (op == "pose" and hitched and loot.bike_rider() == from):
-				return
-			if not NetLoot.near_pose(data, global_position, place_id):
-				_refuse(from, loot)
-				return
-			var pos: Array = data["pos"]
-			_follow(data, Vector3(pos[0], pos[1], pos[2]), float(data["yaw"]))
-			_mark(from)
-			if op == "release":
-				holder = 0
-		"add":
-			if known:
-				load_ids.append(id)  # he has it off the floor already: never lose it, even a little over the limit
-		"take":
-			var i := load_ids.rfind(id)
-			if i >= 0:
-				load_ids.remove_at(i)
-				loot.cart_to(from, "give", {"item": id})
-		"lost":
-			load_ids.clear()
-			holder = 0
-		"caught":
-			if holder == from:
-				holder = 0
-				_mark(from)
-			_confiscate(from)
-			return
-		"hitch", "unhitch":
-			var on := op == "hitch"
-			if loot.may_hitch(from, on, global_position, rotation.y, data, holder, hitched):
-				var pos: Array = data["pos"]
-				if not on:
-					hitched = false
-					_match_hitch()
-				_follow(data, Vector3(pos[0], pos[1], pos[2]), float(data["yaw"]))
-				if on:
-					holder = 0
-					hitched = true
-					_match_hitch()
-				_mark(from)
-			loot.cart_to(from, "answer", entry())
-		"hello":
-			pass
-		_:
-			return
-	_changed()
+	RoomHost.net_op(self, from, op, data)
 
-# Host: a pose he cannot have moved it to. His hands and his hook are emptied and he is given my cart, or he would go on
-# pushing one that is somewhere else, every pose after this one refused too.
-func _refuse(from: int, loot: Node) -> void:
-	if holder == from:
-		holder = 0
-	if hitched and loot.bike_rider() == from:
-		_unhook()
-	_mark(from)
-	var no := entry()
-	no["refused"] = true
-	loot.cart_to(from, "sync", no)
-	_changed()
-
-# My bike.gd has hooked the cart on or taken it off (#1186). The host's own is already the truth; a guest asks him.
-func tell_hitch(on: bool) -> void:
-	var loot := _link()
-	if loot == null:
-		return
-	if loot.is_host():
-		_changed()
-		return
-	_asks += 1
-	loot.cart_send("hitch" if on else "unhitch", _pose())
-
-# Somebody else's hitch: the link and the tow appear on my bike, or go, as the room says.
-func _match_hitch() -> void:
-	if hitched == (hitch != null):
-		return
-	if hitch != null:
-		hitch.get("tow").call("drop")
-		return
-	for bike: Node in get_tree().get_nodes_in_group("ride_bike"):
-		if (bike as Node3D).get_world_3d() == get_world_3d() and bike.get("tow") == null:
-			load("res://scripts/bike_tow.gd").call("adopt", bike, self)
-			return
-
-# Off any hook, whatever the room said before.
-func _unhook() -> void:
-	hitched = false
-	_match_hitch()
-
-func _i_tow() -> bool:
-	return hitch != null and hitch.get("rider") != null
-
-# The host's line to a rider is gone (net_loot.gd): the cart comes off the hook and, as when it is taken off by hand,
-# stands a little behind the bike, or nobody could get to its handle. Called after the bike has been stood (deferred).
-func rider_lost() -> void:
-	if not hitched:
-		return
-	var bike := hitch as Node3D
-	var back := float(load("res://scripts/bike_tow.gd").call("data")["unhitchBackM"])
-	var to := global_position - global_basis.z * back
-	var yaw := rotation.y
-	if bike != null:   # behind the bike as it stands here, which may be a step from where the cart was last heard of
-		var ahead: Vector3 = bike.call("ahead")
-		var hook: Vector3 = bike.call("middle") - ahead * float(load("res://scripts/bike_tow.gd").call("data")["hitchBackM"])
-		var behind := hook - ahead * (back + HANDLE_Z)
-		if Vector2(behind.x - global_position.x, behind.z - global_position.z).length() < 2.0:
-			to = Vector3(behind.x, global_position.y, behind.z)
-			yaw = atan2(ahead.x, ahead.z)
-	_unhook()
-	if _clear(self, to, yaw):
-		position = to
-		rotation.y = yaw
-	_changed()
-
-# Guest: what the host says.
 func net_down(op: String, data: Dictionary) -> void:
-	if op == "give":
-		var id := String(data.get("item", ""))
-		if not _gs().bag_add(id):
-			_link().cart_send("add", {"item": id})
-		return
-	if op == "busy":
-		_wanted = false
-		_let_in()
-		_busy()
-		return
-	if op == "answer":
-		_asks = maxi(0, _asks - 1)
-	elif op != "sync":
-		return
-	if not _valid(data):
-		return
-	if bool(data.get("refused", false)):   # the host will not have my pose: hands off, off the hook, his cart is the one
-		_unhook()
-		release()
-		_asks = 0
-	var who := int(data.get("holder", 0))
-	var hooked := bool(data.get("hitched", false))
-	# I drive (by hand or behind the bike), or a wish of mine is still on its way: only the load is news.
-	if (pusher != null and who == _my_id()) or (_i_tow() and hooked) or _asks > 0:
-		load_ids = (data["load"] as Array).duplicate()
-		_show_load()
-		return
-	if not hooked:
-		_unhook()
-	var p: Array = data["pos"]
-	load_ids = (data["load"] as Array).duplicate()
-	_show_load()
-	_follow(data, Vector3(p[0], p[1], p[2]), float(data.get("yaw", 0.0)))
-	holder = who
-	hitched = hooked
-	_match_hitch()
-	if who == _my_id() and _wanted:
-		_wanted = false
-		if not grab(get_tree().get_first_node_in_group("player") as Node3D):
-			_link().cart_send("release", _pose())
-		_let_in()
+	room.net_down(op, data)
+
+func tell_hitch(on: bool) -> void:
+	room.tell_hitch(on)
+
+func rider_lost() -> void:
+	RoomHost.rider_lost(self)
 
 func _physics_process(delta: float) -> void:
-	if _linked != null:
-		_match_hitch()   # the bike may have been built after the room's word arrived
+	if room.linked != null:
+		room.match_hitch()   # the bike may have been built after the room's word arrived
 	(get_node("Handle") as InteractableScript).enabled = not _friend_tows()   # E there would only say "somebody pushes"
 	last_ago += delta
 	if holder != 0:
 		_mark(holder)
-	var loot := _link()
-	if loot != null and loot.is_host() and holder > 1 and not loot.has_player(holder):
-		holder = 0  # he left the room with it
-		_changed()
-	if _unsent:
-		_quiet_pose += delta
-		if _quiet_pose > 1.0 / float(cfg["netPosesPerSecond"]):
-			flush_pose()
+	room.tick(delta)
 
 # A thing the bag could not take landed here (pickup_item.gd, cable_run.gd): say where it went.
 func tell_loaded(id: String) -> void:

@@ -80,7 +80,7 @@ func _run() -> void:
 	var sh := Shelter.place(_json("plots/shelter"))
 	var r: Dictionary = _cfg["radio"]
 	var set_at := sh * Vector3(r["at"][0], float(r["high"]) + 0.15, r["at"][1])
-	await _walk([Vector3(2.0, 0, 16.0), sh * Vector3(-0.9, 0, 2.6), sh * Vector3(0.9, 0, 0.1)], set_at, true)
+	await _walk([Vector3(1.0, 0, 17.0), Vector3(1.6, 0, 14.4), sh * Vector3(-0.9, 0, 2.6), sh * Vector3(0.9, 0, 0.1)], set_at, true)
 	await _press(KEY_E)
 	var radio := _place.get_node("Radio")
 	_check(radio.get("is_open") and radio.get("is_on"), "E at the radio does not turn it on")
@@ -428,7 +428,7 @@ func _wait_scene(title: String) -> bool:
 # E at the map (no cellar on it any more, #836), back from it, then a raid from the hut's map, and home.
 func _trip() -> void:
 	_gs.state["minutes"] = 13.0 * 60.0
-	await _walk([Shelter.place(_json("plots/shelter")) * Vector3(-0.9, 0, 2.6), Vector3(2.4, 0, 16.5), _at(-0.59, 2.6), _at(-0.45, 0.2)], _v(_cfg["map"]["at"]))
+	await _walk([Shelter.place(_json("plots/shelter")) * Vector3(-0.9, 0, 2.6), Vector3(3.8, 0, 18.4), _at(-0.59, 2.6), _at(-0.45, 0.2)], _v(_cfg["map"]["at"]))
 	await _press(KEY_E)
 	var board := _place.get_node("MapBoard")
 	_check(board.get("_open") and not _place.get_node("Phone").get("view").is_open(), "E at the map does not open it (alone)")

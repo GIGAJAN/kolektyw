@@ -19,6 +19,12 @@ static func current_id(gs: Node) -> String:
 static func current(gs: Node) -> Dictionary:
 	return vehicles()[current_id(gs)]
 
+# How fast you drive to a place (travel.gd): the vehicle you ride now, not the best one you own.
+static func speed_kmh(gs: Node, id := "") -> float:
+	if id == "":
+		id = current_id(gs) if gs != null else String(GameData.load_data("vehicles")["START_VEHICLE"])
+	return float(vehicles()[id]["speedKmh"])
+
 static func owns(gs: Node, id: String) -> bool:
 	return id in (gs.state.get("ownedVehicles", []) as Array) or id == String(GameData.load_data("vehicles")["START_VEHICLE"])
 
@@ -38,6 +44,10 @@ static func access_of(gs: Node, place: Dictionary) -> Dictionary:
 		return {"locked": false, "need": ""}
 	var tier := int(place.get("tier", 1))
 	return {"locked": not can_reach_tier(gs, tier), "need": "" if tier <= 1 else name_for_tier(tier)}
+
+# The ones you can take, cheapest first.
+static func owned(gs: Node) -> Array:
+	return order().filter(func(id: String) -> bool: return owns(gs, id))
 
 # Returns { ok, message } (Polish, ready to show). Buying also puts you on the new vehicle.
 # Whatever no longer fits leaves the bag only once the vehicle is really paid for: a guest the host turns down keeps his
@@ -88,4 +98,5 @@ static func fit_bag(gs: Node) -> String:
 	var names: Array = []
 	for id in left:
 		names.append(String(items[id]["name"]).to_lower())
-	return "Nie zmieści się: %s (zostaje w domu)." % ", ".join(names)
+	var more := names.size() - 3  # the caption has room for a few
+	return "Nie zmieści się: %s%s (zostaje w domu)." % [", ".join(names.slice(0, 3)), "" if more <= 0 else " i %d więcej" % more]

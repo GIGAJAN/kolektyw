@@ -32,7 +32,7 @@ func _run() -> void:
 	_cfg = GameData.load_data("pgr/site")
 	var entry: Dictionary = root.get_node("Net").raid.place_info("kolkhoz")
 	_check(entry.get("scene") == "pgr" and entry.get("raid", false) and entry.get("name") == "PGR", "map entry: %s" % entry)
-	_check(NightGate.has_rule("kolkhoz") and NightGate.wait_text("kolkhoz", _gs, Travel.minutes_for(entry)) != "", "no night rule / waiting")
+	_check(NightGate.has_rule("kolkhoz") and NightGate.wait_text("kolkhoz", _gs, Travel.minutes_for(entry, _gs)) != "", "no night rule / waiting")
 	_check(RaidRunScript.duration_for("kolkhoz") == RaidRunScript.duration_for("depot"), "raid length differs from the depot")
 
 	# the map's own way there
@@ -49,7 +49,7 @@ func _run() -> void:
 	var place := current_scene as Node3D
 	await _ticks(40)
 	_check(_places.current == "kolkhoz", "current place is %s" % _places.current)
-	_check(NightGate.abs_now(_gs) - day_before > Travel.minutes_for(entry), "no waiting until night")
+	_check(NightGate.abs_now(_gs) - day_before > Travel.minutes_for(entry, _gs), "no waiting until night")
 	for p: String in ["Ground", "Road", "Cowshed/Look/Wall", "Cowshed/LampPost/Light", "Lamp1", "Lamp2", "Lamp3", "DarkEdge/Wood", "RaidRun/Vehicle", "BikeDoor", "ExitMarkers", "Loot", "RetroPass"]:
 		_check(place.has_node(p), "missing part " + p)
 	_player = place.get_node("Player")

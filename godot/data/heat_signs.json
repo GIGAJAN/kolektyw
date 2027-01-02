@@ -27,24 +27,26 @@
     "caption": {"pixelEvery": 500, "bottom": 0.05}
   },
   "PLOTS": {
-    "_comment": "The same Heat levels on the allotments (#835, scripts/plots/plots_heat.gd): everything stands beyond the fence (half 30 x 22.5), site.json axes, metres and seconds. torches: somebody walks from a to b and back in 'walk' s, the beam sweeps 'sweep' deg each way. figures: stand still at night; gone while you are nearer than near_m. day: one still figure far off, there for 'stay' s, gone for 'away' s, then at the next spot; only seen from further than far_m. car: at level car_from at night, on the road. dog: a bark from one of 'from' every 'every' s. raid: the militia come in at the gate (yaw turns the cellar's +x to outwards) and leave the protocol at 'protocol'.",
+    "_comment": "The same Heat levels on the allotments (#835, scripts/plots/plots_heat.gd): everything stands beyond the fence (half 30 x 22.5), site.json axes, metres and seconds. Every person stands at least 1.5 m outside the wall of the wood (data/plots/site.json woodWall), so you can never walk up to one (#1189). torches: somebody walks from a to b and back in 'walk' s, the beam sweeps 'sweep' deg each way. figures: stand still at night; gone while you are nearer than near_m. day: one still figure far off, there for 'stay' s, gone for 'away' s, then at the next spot; only seen from further than far_m. car: on the top level at night, the militia's car (scripts/plots/plots_militia_car.gd) among the first trees beyond the end of the old road, at least 1.5 m outside the same wall, so nobody can touch it and it needs no collider (#1189): at = x, z of its middle, yaw = its nose looks up the road at the gate, sink and tilt = how it sits in soft ground, lamps = middle of the two glasses in the car's own metres, their picture's size, how much weaker the second one is, star = the star round the glass is hidden behind it up to the first of these metres and whole at the second, far = between these metres glass and star grow to this many times (fog); dark = the share of the night (0 day, 1 night, plots_daylight.gd) from which it stands there; it comes and goes only while you look elsewhere and are at least far_m from it; pool = the short light on the grass before the bumper, painted, there only while the lamps burn: from = metres ahead of them, size = width and length, grass = so many lit tufts stand in it. The plants and stems in front of it: site.json edge.day.close.planted. dog: a bark from one of 'from' every 'every' s. raid: the militia come in at the gate (yaw turns the cellar's +x to outwards) and leave the protocol at 'protocol'.",
     "levels": [
       {"torches": 0, "figures": [], "note": false, "car": false, "day": false, "dog": false},
       {"torches": 1, "figures": [], "note": false, "car": false, "day": true, "dog": true},
-      {"torches": 2, "figures": [[-6.0, -24.6], [-31.8, 2.0]], "note": true, "car": false, "day": true, "dog": true},
-      {"torches": 2, "figures": [[-3.0, -23.4], [10.0, -23.6], [-30.9, 9.0], [30.9, -1.0]], "note": true, "car": true, "day": true, "dog": true}
+      {"torches": 2, "figures": [[-4.3, -30.9], [-37.5, 4.2]], "note": true, "car": false, "day": true, "dog": true},
+      {"torches": 2, "figures": [[-1.2, -30.0], [13.0, -30.5], [-36.5, 6.6], [38.6, -4.2]], "note": true, "car": true, "day": true, "dog": true}
     ],
     "torches": [
-      {"a": [-13.0, -25.5], "b": [0.0, -25.0], "walk": 26.0, "look": 180.0},
-      {"a": [-32.5, -2.0], "b": [-32.5, 15.0], "walk": 34.0, "look": -90.0}
+      {"a": [-11.0, -33.0], "b": [0.0, -30.0], "walk": 26.0, "look": 180.0},
+      {"a": [-38.9, 0.4], "b": [-38.7, 12.4], "walk": 34.0, "look": -90.0}
     ],
     "beam": {"height": 1.15, "energy": 5.0, "range": 13.0, "angle": 20.0, "attenuation": 0.6, "tilt": -12.0, "sweep": 45.0, "seconds": 9.0, "glare": 0.6},
     "near_m": 7.0,
-    "day": {"spots": [[12.0, -24.2], [-31.5, -6.0], [31.5, 9.0], [-18.0, -24.2]], "far_m": 22.0, "stay": 40.0, "away": 55.0},
-    "car": {"at": [3.6, 33.0], "yaw": 8.0},
+    "day": {"spots": [[14.4, -29.8], [-38.3, -8.4], [36.7, 11.1], [-19.8, -29.8]], "far_m": 22.0, "stay": 40.0, "away": 55.0},
+    "car": {"at": [11.0, 58.6], "yaw": 26.0, "sink": -0.05, "tilt": [0.6, -1.4], "dark": 0.6, "far_m": 20.0,
+      "lamps": {"at": [[-0.54, 0.557, -2.0], [0.535, 0.564, -2.0]], "size": 0.42, "weak": 0.25, "star": [6.0, 11.0], "far": [10.0, 34.0, 2.3]},
+      "pool": {"from": 0.25, "size": [2.1, 3.0], "y": 0.07, "grass": 9}},
     "dog": {"every": [14.0, 32.0], "first": 4.0, "volume": 0.5, "unit": 9.0, "from": [[-38.0, -30.0], [42.0, -12.0], [-40.0, 30.0], [20.0, -36.0]]},
-    "note": {"at": [1.35, 1.38, 22.44], "size": [0.32, 0.245], "say": "„Działkowcy! Dym z waszych pieców widać z osiedla. Obcy na działkach będą zgłaszani. Zarząd”"},
-    "say": ["", "Ktoś chodzi za siatką.", "Na bramie wisi kartka.", "Ktoś stoi na drodze. Milicja?"],
+    "note": {"at": [3.95, 1.38, 22.42], "size": [0.32, 0.245], "say": "„Działkowcy! Dym z waszych pieców widać z osiedla. Obcy na działkach będą zgłaszani. Zarząd”"},
+    "say": ["", "Ktoś chodzi za siatką.", "Na bramie wisi kartka.", "W lesie za drogą stoją światła. Milicja?"],
     "sayCalm": "Za siatką znowu cisza.",
     "raid": {
       "gate": [2.0, 22.5], "yaw": -90.0, "watch": [2.0, 0.05, 15.5], "face": 180.0, "start_in": -0.5, "out_to": -0.4,

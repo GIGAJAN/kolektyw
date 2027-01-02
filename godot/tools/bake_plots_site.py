@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bakes the whole allotment garden (#828): everything the accepted sample (bake_plots_sample.py, #827) does not have yet.
 
-  python godot/tools/bake_plots_site.py [mesh] [gate] [tinshed] [ruin] [stead] [green] [trees] [wrecks] [heaps] [grown] [ground] [layout]     (Pillow + numpy; no name = all)
+  python godot/tools/bake_plots_site.py [mesh] [gate] [tinshed] [ruin] [stead] [green] [trees] [wrecks] [heaps] [grown] [ground] [groundmesh] [puddles] [layout] [roadside]     (Pillow + numpy; no name = all)
   godot --headless --path godot --import
   godot --headless --path godot -s res://tools/build_plots_site.gd
 
@@ -71,16 +71,41 @@ def quarters(g):
     return [(x + k * s / 2, z + i * s / 2, s / 2) for i in (0, 1) for k in (0, 1)]
 
 
+def open_mean(cfg, box, pic):
+    """The mean colour outside the wood, whose floor is painted black (#1189)."""
+    c = (np.arange(ground.PX) + 0.5) / ground.PX * box[2]
+    x, z = np.meshgrid(box[0] + c, box[1] + c)
+    return pic[ground.wood_depth(x, z, cfg) < -0.5].mean(0)
+
+
+def bake_puddles(cfg):
+    w = ground.water(cfg)
+    img, a = sample.few_colours(w[..., :3], 0.012), (w[..., 3] * 255).astype(np.uint8)
+    for m, most in ((a == 255, sample.COLOURS - 4), (a == 178, 4)):  # water and wet mud share the 24 colours of the picture
+        c, back, n = np.unique(img[m], axis=0, return_inverse=True, return_counts=True)
+        best = c[np.argsort(-n)[:most]].astype(int)
+        img[m] = best[((c[:, None].astype(int) - best[None]) ** 2).sum(-1).argmin(1)][back.reshape(-1)]
+    img[a == 0] = 0
+    save_png(np.dstack([img, a]), os.path.join(MATS, "site_puddles.png"))
+
+
 def bake_ground(cfg, pool):
     """All tiles share one set of 24 colours, or the seams would show."""
     t0, g = time.time(), cfg["ground"]
     names = ["ground_%d%d" % (i, k) for i in range(g["count"][1]) for k in range(g["count"][0])] + ["skirt_%d%d" % (i, k) for i in (0, 1) for k in (0, 1)]
     boxes = [ground.tile_box(cfg, i, k) for i in range(g["count"][1]) for k in range(g["count"][0])] + quarters(g)
+    names[-4:-4] = ["ground_m%d" % i for i in range(len(g["more"]))]          # the ground outside the gate (#1189)
+    boxes[-4:-4] = [(x, z, g["tile"]) for x, z, _ in g["more"]]
+    names[-4:-4] = ["strip_%d" % i for i in range(len(g["strip"]))]           # the way round the fence, half as fine
+    boxes[-4:-4] = [(x, z, g["strip_size"]) for x, z in g["strip"]]
     pics = pool.map(tile, [(cfg, b) for b in boxes], 1)
     small = len(names) - 4
     edge = np.mean([pics[names.index("ground_%d%d" % (i, k))][a] for i, k, a in ((0, 2, np.s_[:80]), (g["count"][1] - 1, 1, np.s_[-80:]))], axis=(0, 1, 2))
     for q in range(4):                                         # the coarse pictures take the tone of the fine ones they meet
-        pics[small + q] = np.clip(pics[small + q] * edge / pics[small + q].mean((0, 1)), 0, 1)
+        pics[small + q] = np.clip(pics[small + q] * edge / open_mean(cfg, boxes[small + q], pics[small + q]), 0, 1)
+    strips = list(zip(boxes[small - len(g["strip"]):small], pics[small - len(g["strip"]):small]))
+    tiles = small - len(strips)
+    pics[:tiles] = pool.starmap(ground.dissolve, [(cfg, b, p, pics[small:], strips) for b, p in zip(boxes[:tiles], pics)], 1)
     count = {}
     for p in pics:
         c, n = np.unique(sample._all_colours(p, 0.012).reshape(-1, 3), axis=0, return_counts=True)
@@ -92,9 +117,18 @@ def bake_ground(cfg, pool):
         img = sample._all_colours(p, 0.012)
         save_png(np.dstack([img, np.full(img.shape[:2], 255, np.uint8)]), os.path.join(MATS, "site_%s.png" % n))
     kit.NOT_USED = keep
-    w = sample.few_colours(ground.water(cfg), 0.012)
-    save_png(np.dstack([w, np.full(w.shape[:2], 255, np.uint8)]), os.path.join(MATS, "site_puddles.png"))
-    meshes = {(n, "solid"): ground.tile_mesh(cfg, b) for n, b in zip(names[:small], boxes)}
+    bake_puddles(cfg)
+    bake_ground_mesh(cfg)
+    print("PLOTS SITE OK: ground, %d pictures, %.0f s" % (len(names), time.time() - t0))
+
+
+def bake_ground_mesh(cfg):
+    """Only the shape of the fine tiles; the pictures stay as they are."""
+    t0, g = time.time(), cfg["ground"]
+    tiles = {"ground_%d%d" % (i, k): ground.tile_box(cfg, i, k) for i in range(g["count"][1]) for k in range(g["count"][0])}
+    tiles.update({"ground_m%d" % i: (x, z, g["tile"]) for i, (x, z, _) in enumerate(g["more"])})
+    cells = {"ground_m%d" % i: q[2] for i, q in enumerate(g["more"])}
+    meshes = {(n, "solid"): ground.tile_mesh(cfg, b, cells.get(n, 0)) for n, b in tiles.items()}
     info, size = save_meshes(meshes, os.path.join(DATA, "site_ground"), NOTE)
     print("PLOTS SITE OK: ground, %d tiles, %d triangles, bin %d B, %.0f s" % (len(info), sum(i["corners"] for i in info) // 3, size, time.time() - t0))
 
@@ -147,7 +181,7 @@ def layout(cfg):
     put("site_gate", "arch", gx, hz, 0)
     put("site_gate", "leafa", gx - gw / 2, hz, g["ry"][0], rz=g["rz"][0])
     put("site_gate", "leafb", gx + gw / 2, hz, g["ry"][1], rz=g["rz"][1], y=-0.02)
-    put("site_gate", "chain", gx, hz, 0)
+    put("site_gate", "chain", g["chainAt"][0], g["chainAt"][1], 0)  # off the open gate, round the west post (#1189)
 
     def boards(x0, z0, x1, z1, step, gone, keep):
         c = [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
@@ -209,16 +243,57 @@ def layout(cfg):
     print("PLOTS SITE OK: layout, %d pieces, %d of them weeds" % (len(out), n))
 
 
+def roadside(cfg):
+    """Grass by the old road, in its middle, in the ditches and at the foot of the wood round the gate (#1189). Added to the layout by a seed of its own,
+    so the garden inside the fence stays as it is."""
+    path, r, g = os.path.join(DATA, "site_layout.json"), np.random.default_rng(cfg["seed"] + 1189), cfg["road"]
+    old = [p for p in json.load(open(path, encoding="utf8"))["pieces"] if "road" not in p]
+    out = []
+    for _ in range(g["grass"]["tries"]):
+        x, z = r.uniform(-33.5, 33.5), r.uniform(23.0, 55.5)
+        X, Z = np.array([[x]]), np.array([[z]])
+        deep = float(ground.wood_depth(X, Z, cfg)[0, 0])
+        if deep > 0.8:
+            continue
+        m = {k: float(v[0, 0]) for k, v in ground.road(X, Z, cfg).items()}
+        if max(m["rut"], m["hole"]) > 0.3 or float(ground.shape(X, Z, cfg)[5][0, 0]) < 1.3 or abs(x - 2.0) < 2.4 and z < 24.6:
+            continue
+        a, b, c, d = g["grass"]["none"]
+        if a < x < c and b < z < d:
+            continue
+        clump = float(kit.n3(np.array([[x, 0.0, z]]), 1.6, 321, 2)[0])
+        edge = np.exp(-((deep + 0.4) / 0.9) ** 2)
+        want = max(1.2 * edge, 1.5 * m["mid"], 0.8 * m["ditch"], g["grass"]["verge"] * m["verge"], 0.10 * (1 - m["mud"])) * (0.1 + 1.6 * max(clump - 0.25, 0))
+        if r.random() > want:
+            continue
+        tall = m["mid"] < 0.2 and r.random() < g["grass"]["tall"] * (0.35 + edge)
+        name = ("site_grown", "tall%d" % r.integers(5)) if tall else ("site_green", "weed%d" % int(r.choice(12, p=[0.055] * 4 + [0.07] * 3 + [0.114] * 5)))
+        size = r.uniform(0.6, 1.15) if tall else r.uniform(0.45, 0.75) if m["mid"] > 0.2 else r.uniform(0.8, 1.4)
+        out.append({"set": name[0], "piece": name[1], "at": [round(x, 3), -0.03, round(z, 3)], "ry": round(r.uniform(0, 360), 1), "rz": 0.0, "stretch": 1.0, "scale": round(size, 3),
+                    "flip": bool(r.random() < 0.5), "tint": round(r.uniform(0.6, 1.1), 3), "sway": False, "road": True})
+    for x, z, ry, thick, far in g["sticks"]:                   # boughs the wind broke off, lying where nobody drives
+        out.append({"set": "site_heaps", "piece": "trunk", "at": [x, -0.04, z], "ry": ry, "rz": 0.0, "stretch": far, "scale": thick, "flip": False, "tint": 0.7, "sway": False, "road": True})
+    with open(path, "w", encoding="utf8", newline="\n") as f:
+        f.write('{"_comment": "%s", "pieces": [\n' % NOTE + ",\n".join(json.dumps(o) for o in old + out) + "\n]}\n")
+    print("PLOTS SITE OK: roadside, %d weeds" % len(out))
+
+
 def main():
     cfg = json.load(open(os.path.join(DATA, "site.json"), encoding="utf8"))
-    asked = sys.argv[1:] or list(SETS) + ["ground", "layout"]
+    asked = sys.argv[1:] or list(SETS) + ["ground", "layout", "roadside"]
     with Pool() as pool:
         for line in pool.imap_unordered(bake_set, [(n, cfg) for n in asked if n in SETS], 1):
             print(line, flush=True)
         if "ground" in asked:
             bake_ground(cfg, pool)
+        elif "puddles" in asked:
+            bake_puddles(cfg)
+    if "groundmesh" in asked:
+        bake_ground_mesh(cfg)
     if "layout" in asked:
         layout(cfg)
+    if "roadside" in asked or "layout" in asked:
+        roadside(cfg)
 
 
 if __name__ == "__main__":
