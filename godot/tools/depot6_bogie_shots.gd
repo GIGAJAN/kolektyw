@@ -13,7 +13,7 @@ const VIEWS := {
 	"back": [Vector3(4.5, 1.7, 52.6), 180.0, -14.0],
 	"behind": [Vector3(7.6, 1.7, 46.6), 172.0, -14.0],
 	"from_gate": [Vector3(-2.6, 1.7, 35.6), -155.0, 0.0],
-	"hall": [Vector3(-0.6, 4.8, 26.7), -167.0, -19.0],
+	"hall": [Vector3(-2.4, 6.0, 26.75), -145.0, -31.0],
 	"frame": [Vector3(0.2, 1.7, 43.6), -138.0, -16.0],
 	"press": [Vector3(2.4, 1.7, 38.6), -125.0, -10.0],
 	"changing": [Vector3(-0.5, 1.7, 57.0), 155.0, -18.0],
@@ -51,9 +51,7 @@ func _run() -> void:
 	player.set_process(false)  # the hand would move the torch after every jump of the camera
 	_torch = player.get_node("Head/Camera3D/Flashlight") as SpotLight3D
 	_torch.position = LENS
-	for n in root.find_children("*", "CanvasLayer", true, false):
-		if not n.is_in_group("retro_pass"):
-			(n as CanvasLayer).visible = false
+	_hide_hud()
 	var bright := float(_arg("bright", "0"))
 	if bright > 0.0:
 		for e: WorldEnvironment in _scene.find_children("*", "WorldEnvironment", true, false):
@@ -70,9 +68,16 @@ func _run() -> void:
 				_aim(VIEWS[id])
 				for i in settle:
 					await process_frame
+				_hide_hud()  # a jump of the camera can bring up a message
+				await process_frame
 				root.get_texture().get_image().save_png("%s_%s.png" % [out, id])
 	print("DEPOT6 BOGIE SHOTS OK")
 	quit(0)
+
+func _hide_hud() -> void:
+	for n in root.find_children("*", "CanvasLayer", true, false):
+		if not n.is_in_group("retro_pass"):
+			(n as CanvasLayer).visible = false
 
 func _aim(v: Array) -> void:
 	var player := _scene.get_node("Player") as Node3D
