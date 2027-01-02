@@ -82,6 +82,8 @@
     "_comment": "The one lamp of the hall that still burns. wall = [x of the wall, y, z] where the pipe arm is bolted on (the pier between two windows), at = [x, y, z] of the bulb. light = a real SpotLight3D, so it also lights the player for the guards: energy, range m, angle deg, aim = the way it leans (x, z: to the lathe, a little to the rack and the second wheelset), tilt = degrees from straight down, fades in metres.",
     "wall": [8.2, 3.75, 50.2],
     "at": [5.0, 3.15, 50.2],
-    "light": {"energy": 12.0, "range": 9.0, "angle": 76.0, "attenuation": 0.7, "angleAttenuation": 0.4, "aim": [0.75, 0.65], "tilt": 20.0, "shadow": true, "fadeBegin": 30.0, "fadeLength": 8.0}
+    "light": {"energy": 12.0, "range": 9.0, "angle": 76.0, "attenuation": 0.7, "angleAttenuation": 0.4, "aim": [0.75, 0.65], "tilt": 20.0, "shadow": true, "fadeBegin": 30.0, "fadeLength": 8.0},
+    "flicker": {"_comment": "every = s between two stutters, dips = how many, low = share of the light left in a dip", "every": [7.0, 18.0], "dips": [2, 4], "low": 0.45},
+    "tick": {"_comment": "the ticking of cooling iron at the lathe: every s, volume 0..1, heard up to max m", "at": [5.6, 1.4, 50.4], "every": [1.4, 4.5], "volume": 0.35, "unit": 2.0, "max": 11.0}
   }
 }
