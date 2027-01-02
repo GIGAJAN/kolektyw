@@ -13,10 +13,10 @@ const DEPTH := 0.24
 const BAY := Vector2(0.446, 0.706)
 const BOARD := 0.115  # how deep the nail board stands
 # Two nails under each tool in the bays: the points its lower edge rests on (they follow "at" and "pose" in shop_kiosk.json), so no
-# nail crosses a tool: hacksaw by its bow, pliers, wrench; gloves, crowbar. The tools hang flat against the board, so the nails
-# are short. The board between the gloves and the crowbar is free for the voltage tester (#1288).
+# nail crosses a tool: hacksaw by its bow, pliers, wrench; gloves, voltage tester (#1288), crowbar. The tools hang flat against the
+# board, so the nails are short.
 const NAILS: Array[Vector2] = [Vector2(-0.637, 0.4707), Vector2(-0.576, 0.4797), Vector2(-0.659, 0.2769), Vector2(-0.551, 0.261), Vector2(-0.625, 0.0941), Vector2(-0.555, 0.1214),
-	Vector2(0.565, 0.3759), Vector2(0.64, 0.3591), Vector2(0.567, 0.0745), Vector2(0.652, 0.1)]
+	Vector2(0.57, 0.3963), Vector2(0.645, 0.3792), Vector2(0.55, 0.2282), Vector2(0.61, 0.2307), Vector2(0.567, 0.0719), Vector2(0.652, 0.0911)]
 const NAIL := Vector3(0.0045, 0.009, 0.026)  # shank, head, how far it stands out of the board
 const BACK := Rect2(-0.744, -0.065, 1.488, 0.615)  # what the picture "back" covers: both boards and the inside between them
 

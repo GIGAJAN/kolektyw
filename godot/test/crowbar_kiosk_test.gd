@@ -6,7 +6,7 @@ extends SceneTree
 const GameData := preload("res://scripts/game_data.gd")
 const Shop := preload("res://scripts/shop_logic.gd")
 # Hidden on purpose: no script reads them. Whoever makes one work puts it in shop.json and takes it off this list.
-const HIDDEN := ["bolt_cutters", "voltage_tester"]
+const HIDDEN := ["bolt_cutters"]
 
 var _bad := 0
 var _gs: Node
