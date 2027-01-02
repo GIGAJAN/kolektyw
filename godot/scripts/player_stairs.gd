@@ -87,7 +87,7 @@ func walk(body: CharacterBody3D, delta: float) -> bool:
 	active = true
 	var y := move_toward(body.global_position.y, target, _climb_speed * delta)
 	var up := y - body.global_position.y
-	if up > 0.0 and body.test_move(body.global_transform, Vector3.UP * up):
+	if up > 0.0 and _under_ceiling(body, up):
 		stop()  # no headroom: leave it to ordinary physics
 		return false
 	body.velocity = flat
@@ -103,6 +103,17 @@ func walk(body: CharacterBody3D, delta: float) -> bool:
 	body.floor_snap_length = snap
 	body.velocity.y = 0.0
 	return true
+
+# Does something overhead stop the body from rising by `up`? The sweep also reports what the body already touches with its side or its
+# round bottom, such as the top edge of a low wall: taken for a ceiling, that dropped the player a step again and again (#1310).
+func _under_ceiling(body: CharacterBody3D, up: float) -> bool:
+	var hit := KinematicCollision3D.new()
+	if not body.test_move(body.global_transform, Vector3.UP * up, hit, 0.001, false, 4):
+		return false
+	for i in hit.get_collision_count():
+		if hit.get_normal(i).y < -0.01:
+			return true
+	return false
 
 # Where the feet belong at `at` (the body's position after this tick), or NAN when no step edge lifts them.
 func _feet_height(space: PhysicsDirectSpaceState3D, body: CharacterBody3D, at: Vector3) -> float:
