@@ -165,13 +165,17 @@ func can_leave(body: CharacterBody3D, at: Vector3, yaw: float, first := 1.0, sli
 
 # When this tick's share is used up, waits for the next. False when the answer is no longer wanted.
 func _breathe(run: int) -> bool:
-	if Time.get_ticks_usec() - _slice_from < float(cfg["sliceMs"]) * 1000.0:
+	if not _slice_over():
 		return true
 	var me: RefCounted = self
 	await (Engine.get_main_loop() as SceneTree).physics_frame
 	_slice_from = Time.get_ticks_usec()
 	me = null
 	return run == _run and is_instance_valid(cart) and cart.is_inside_tree()
+
+# By the clock, so a slow computer gets less done in a tick. Its own function so that the test can count instead.
+func _slice_over() -> bool:
+	return Time.get_ticks_usec() - _slice_from >= float(cfg["sliceMs"]) * 1000.0
 
 # The cart turned on the spot from `yaw` by `want` towards `side` (0 = not at all): [axle, heading, it would go no further].
 func _turned(body: CharacterBody3D, at: Vector3, yaw: float, side: float, want: float) -> Array:
