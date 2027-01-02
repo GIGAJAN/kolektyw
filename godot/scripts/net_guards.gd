@@ -27,6 +27,7 @@ extends Node
 const GameData := preload("res://scripts/game_data.gd")
 const DogSound := preload("res://scripts/npc/dog_sound.gd")
 const BribeHud := preload("res://scripts/npc/bribe_hud.gd")
+const HudTicks := preload("res://scripts/npc/hud_ticks.gd")
 const BRIBE_NEWS := ["offer", "offerOver", "peace", "peaceOver"]
 const DOG_SOUNDS := ["bark", "whine", "growl", "yelp"]
 const HAS_TICK := 1   # flags of one HUD message
@@ -145,6 +146,9 @@ class RemoteBar extends Node:
 	func wants_dog() -> bool:
 		return (get_parent() as StandIn).stealth.stance == "crouch"
 
+	func wants_heard_dog() -> bool:
+		return true
+
 	func set_dog(id: int, dist: float, data: Dictionary) -> void:
 		var d := data.duplicate()
 		d["dist"] = dist
@@ -212,7 +216,7 @@ func arrived(guards: Node) -> void:
 	_grips.clear()
 	for s: StandIn in stand_ins.values():   # what he said in the last raid does not count in this one
 		s.age = INF
-		(s.get_node("StealthEye") as RemoteEye).tick = {}
+		HudTicks.clear(s.get_node("StealthEye"))
 		(s.get_node("NoiseBar") as RemoteBar).dogs.clear()
 	if _in_raid():
 		_ask_alert.rpc_id(1)
@@ -340,16 +344,14 @@ func _hud_tick(dt: float) -> void:
 
 func _pack_hud(s: StandIn) -> PackedByteArray:
 	var tick: Dictionary = (s.get_node("StealthEye") as RemoteEye).tick
-	var nose: Dictionary = {}
-	var nose_i := -1
+	var here := {}   # the dogs of this place among those that told him
 	var dogs: Dictionary = (s.get_node("NoiseBar") as RemoteBar).dogs
 	for id: int in dogs:
-		var d: Dictionary = dogs[id]
 		var dog := instance_from_id(id) as Node if is_instance_id_valid(id) else null
-		var i: int = _here.guards.find(dog.get_parent()) if dog != null else -1
-		if i >= 0 and (nose.is_empty() or float(d["dist"]) < float(nose["dist"])):   # the nearest, as the bar picks
-			nose = d
-			nose_i = i
+		if dog != null and _here.guards.find(dog.get_parent()) >= 0:
+			here[id] = dogs[id]
+	var nose := HudTicks.merge_dogs(here)   # one figure, as the bar makes it
+	var nose_i: int = -1 if nose.is_empty() else _here.guards.find((instance_from_id(nose["id"]) as Node).get_parent())
 	var b := StreamPeerBuffer.new()
 	var flags := 0 if tick.is_empty() else HAS_TICK
 	if nose_i >= 0:

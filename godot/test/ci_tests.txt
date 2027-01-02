@@ -217,6 +217,7 @@ res://test/stealth_test.gd | STEALTH OK | all
 res://test/moonlight_visibility_test.gd --fixed-fps 60 | MOONLIGHT_VISIBILITY OK | all
 res://test/step_noise_test.gd --fixed-fps 60 | STEP NOISE OK | all
 res://test/step_noise_surface_test.gd --fixed-fps 60 | STEP NOISE SURFACE OK | all
+res://test/hud_all_watchers_test.gd --fixed-fps 60 | HUD ALL WATCHERS OK | all
 res://test/step_surface_test.gd --fixed-fps 60 | STEP SURFACE OK | all
 res://test/dog_test.gd --fixed-fps 60 | DOG OK | all | lock=net
 res://test/dog_loose_test.gd --fixed-fps 60 | DOG LOOSE OK | all
@@ -321,6 +322,8 @@ res://test/net_manhole_test.gd | NET MANHOLE OK | all | lock=net
 res://test/export_data_test.gd | EXPORT DATA OK | all | a raw data file type is missing from include_filter in export_presets.cfg: the downloaded game would not have it
 res://test/depot6_search_routes_test.gd | SEARCH ROUTES OK | all
 res://test/loading_screen_test.gd | LOADING SCREEN OK | all
+res://test/night_frame_test.gd | NIGHT FRAME OK | all
 res://test/raid_after_loading_test.gd --fixed-fps 60 | RAID AFTER LOADING OK | all
+res://test/raid_after_sleep_test.gd --fixed-fps 60 | RAID AFTER SLEEP OK | all
 res://test/wall_slide_test.gd --fixed-fps 60 | WALL SLIDE OK | all
 res://test/wall_rub_test.gd --fixed-fps 60 | WALL RUB OK | all
