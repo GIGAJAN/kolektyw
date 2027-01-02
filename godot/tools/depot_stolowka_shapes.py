@@ -1,4 +1,4 @@
-"""The outside of depot 6's works canteen (#1274): one baked shape per outer wall. A plain 1970s block: pale render fallen off in places down to
+"""The outside of depot 6's works canteen (#1274), and what is added to stolowka_look.json after it: one baked shape per outer wall. A plain 1970s block: pale render fallen off in places down to
 grey brick, a dark tarred plinth, a moulded cornice under the flat roof, large wooden windows, СТОЛОВАЯ on the wall over the door.
 
   python godot/tools/bake_depot_props.py - works_stolowka_w
@@ -7,6 +7,7 @@ Sizes come from data/depot6/works.json (the colliders too), the damage from data
 x = metres from the wall's left end seen from outside, y up, z out of its face. The game keeps the inner 0.2 m of the wall, the door's leaf,
 the roof slab and the canopy's slab; the tin edge and the canopy's faces here lie 1 cm outside those. The glass is real
 (works_windows.json, written by depot_foundry_windows.py from windows() below). Nothing of a window stands out of its hole but the sill.
+Where two baked walls of a building meet, what runs round the corner (cornice, tin, soffit, plinth) is cut at 45 degrees and has no end.
 """
 import numpy as np
 from cellar_props_kit import MATS
@@ -17,7 +18,6 @@ from depot_foundry_sides import Sides
 from depot_works_shapes import find, load
 
 MATS["stolowka"] = paint.stolowka
-ID = "stolowka"
 BRICK = -0.035                                                     # the brick lies this far behind the render
 SKIN = 0.01                                                        # how far the faces over the game's own slabs stand off them
 HANG = 0.3                                                         # the roof slab's edge before the wall (works.json "roofs")
@@ -46,11 +46,17 @@ class OnMap:
 
 
 class Stolowka(Sides):
-    def __init__(self, S, key):
+    def __init__(self, S, building, key):
         works = load("works")
-        self.building, self.key, self.roof_t = next(b for b in works["BUILDINGS"] if b["id"] == ID), key, works["roofT"]
+        self.building, self.key, self.roof_t = next(b for b in works["BUILDINGS"] if b["id"] == building), key, works["roofT"]
         self.w, look = find(self.building["walls"], key), load("stolowka_look")
-        self.look = dict(look, **look["walls"][key])
+        baked = look["walls"][building]
+        self.look = dict(look, **baked[key])
+        # the baked walls round this one's left and right corner; low = those that stand on the ground there, not behind a lower house
+        beside = {"W": "SN", "N": "WE", "E": "NS", "S": "EW"}[self.w["side"]]
+        edge = {"W": self.building["rect"][0], "E": self.building["rect"][1], "S": self.building["rect"][2], "N": self.building["rect"][3]}[self.w["side"]]
+        self.met = [s in baked for s in beside]
+        self.met_low = [s in baked and edge not in baked[s].get("cover", [])[:2] for s in beside]
         self.SEED = self.look["seed"]
         Sides.__init__(self, S)
 
@@ -71,8 +77,14 @@ class Stolowka(Sides):
         mid, low = self.wide / 2, 2.0
         self.begin("wall", OnMap(side, float(w["c"]), self.start, (r[0], r[2])), self.wide, mid, low)
         at = [self.start + self.dir * mid, low, w["c"]] if side in "NS" else [w["c"], low, self.start + self.dir * mid]
-        self.skin = '{"set": "%s", "piece": "wall", "only": [["%s", %g]], "at": [%g, %g, %g], "out": "%s"}' % (set_name(self.key), side, w["c"], *at, side)
+        self.skin = '{"set": "%s", "piece": "wall", "only": [["%s", %g]], "at": [%g, %g, %g], "out": "%s"%s}' % (
+            set_name(self.building["id"], self.key), side, w["c"], *at, side, ', "cover": %s' % self.look["cover"] if "cover" in self.look else "")
         self.panes = [self.glaze(i, q) for i, q in enumerate(w.get("windows", []))]
+        self.cover = None                                          # [u0, u1, top]: a lower house stands there, the game keeps its own wall behind it
+        if "cover" in self.look:
+            a, b = sorted(map(self.u, self.look["cover"][:2]))
+            self.cover = (a, b, float(self.look["cover"][3]))
+            assert abs(b - self.wide) < 1e-6 and a > 0, "a cover reaches the wall's right end"
         self.doors = [(self.u(o["at"]) - o["w"] / 2, self.u(o["at"]) + o["w"] / 2, float(o["top"])) for o in w.get("openings", [])]
         self.wall()
         for win in self.panes:
@@ -91,7 +103,7 @@ class Stolowka(Sides):
     def glaze(self, i, q):
         g = self.look["glazing"]
         cols, rows = g["big"] if q["w"] > 1.5 else g["small"]
-        w = Window("%s_%s%d" % (ID, self.key, i + 1), self.u(q["at"]), float(q["w"]), float(q["sill"]), float(q["sill"] + q["h"]), 0.0, cols, rows, self.look["panes"][i], self.look["seed"] + i + 1)
+        w = Window("%s_%s%d" % (self.building["id"], self.key, i + 1), self.u(q["at"]), float(q["w"]), float(q["sill"]), float(q["sill"] + q["h"]), 0.0, cols, rows, self.look["panes"][i], self.look["seed"] + i + 1)
         near = [sorted((self.u(k["a"][0]), self.u(k["a"][1]))) for k in self.building.get("canopies", []) if k["side"] == self.w["side"]]
         w.plain = [any(0 < w.u0 - b < 0.5 for a, b in near), any(0 < a - w.u1 < 0.5 for a, b in near)]      # beside a canopy: no white band there
         assert [len(p) for p in w.panes.split()] == [cols] * rows, "%s: panes %s" % (w.name, w.panes)
@@ -118,7 +130,8 @@ class Stolowka(Sides):
         outline = [(0.0, low)]
         for a, b, t in sorted(self.doors):
             outline += [(a, low), (a, t), (b, t), (b, low)]
-        outline += [(self.wide, low), (self.wide, top), (0.0, top)]
+        outline += [(self.wide, low)] if not self.cover else [(self.cover[0], low), (self.cover[0], self.cover[2]), (self.wide, self.cover[2])]
+        outline += [(self.wide, top), (0.0, top)]
         edges = [e for w in self.panes for q in [rect(w.u0, w.u1, w.y0, w.y1)] for e in zip(q, q[1:] + q[:1])]
         of_window = lambda a, b: any(on_line(p, q, a) and on_line(p, q, b) and min(p[0], q[0]) - 1e-6 <= min(a[0], b[0]) and max(a[0], b[0]) <= max(p[0], q[0]) + 1e-6
                                      and min(p[1], q[1]) - 1e-6 <= min(a[1], b[1]) and max(a[1], b[1]) <= max(p[1], q[1]) + 1e-6 for p, q in edges)
@@ -140,8 +153,9 @@ class Stolowka(Sides):
                     if of_window(a, b):
                         self.edge(emit, F, a, b, 0.0, BRICK)
         self.face(F, (-1 / 32, self.wide + 1 / 32, low - 0.03, self.top), "wall", mesh, caps=caps, look=L, windows=self.panes)
-        for u, s in ((0.0, -1), (self.wide, 1)):                   # as thick as the shape, seen from round the corner
-            self.end(u, low, top, s)
+        for u, s, met in ((0.0, -1, self.met[0]), (self.wide, 1, self.met[1])):      # as thick as the shape, seen from round the corner
+            if not met:
+                self.end(u, self.cover[2] if self.cover and s > 0 else low, top, s)
 
     # -- a window: reveal, wooden frame, sill. The glass is the game's
     def window(self, w):
@@ -197,17 +211,30 @@ class Stolowka(Sides):
             us |= {p - 0.03, p, (p * 0.6 + q * 0.4), q, q + 0.025}
         return sorted(us)
 
+    def row(self, us, y, z, met):
+        """One line of a strip: y(v), z(v) at the places us; its ends run on to the 45 degree line of a corner where a baked wall meets this one."""
+        at = lambda i, v: -z(v) if i == 0 and met[0] else self.wide + z(v) if i == len(us) - 1 and met[1] else v
+        return [A(at(i, v), y(v), z(v)) for i, v in enumerate(us)]
+
+    def loose(self, us, met):
+        """The places free to be crooked: at a shared corner both walls keep to the same numbers."""
+        return set(us[1:-1]) | ({us[0]} if not met[0] else set()) | ({us[-1]} if not met[1] else set())
+
     def cornice(self):
         """Two steps of render under the slab; the upper one is broken off in places, never through to the wall."""
         gaps, steps = [tuple(q) for q in self.look["cornice"]], self.look["cornice_steps"]
         us = self.along(0.0, self.wide, gaps)
+        free = self.loose(us, self.met)
         for i, (y0, y1, d) in enumerate(steps):
             broken = lambda v: i == 1 and any(p - 1e-6 <= v <= q + 1e-6 for p, q in gaps)
-            z = {v: (0.078 + self.r.uniform(0, 0.02) if broken(v) else d + self.r.uniform(-0.006, 0.006)) for v in us}
+            z = {v: (0.078 + self.r.uniform(0, 0.02) if broken(v) else d + self.r.uniform(-0.006, 0.006) * (v in free)) for v in us}
+            line = lambda y, out: self.row(us, lambda v: y, out, self.met)
             back = steps[0][2] - 0.01 if i else 0.0
-            self.sheet([[A(v, y1, z[v]) for v in us], [A(v, y0, z[v]) for v in us]], "moulding", (0, 0, 1), 56)
-            self.sheet([[A(v, y0, z[v]) for v in us], [A(v, y0, back) for v in us]], "moulding", (0, -1, 0), 40)
-            for v, s in ((us[0], -1), (us[-1], 1)):
+            self.sheet([line(y1, z.get), line(y0, z.get)], "moulding", (0, 0, 1), 56)
+            self.sheet([line(y0, z.get), line(y0, lambda v: back)], "moulding", (0, -1, 0), 40)
+            for v, s, met in ((us[0], -1, self.met[0]), (us[-1], 1, self.met[1])):
+                if met:
+                    continue
                 P = [A(v, y1, 0), A(v, y1, z[v]), A(v, y0, z[v]), A(v, y0, 0)]
                 self.quad(*(P if s < 0 else P[::-1]), "moulding", 40, face=(s, 0, 0))
             self.solid((0, y0, 0), (self.wide, y1, d - 0.01))
@@ -216,32 +243,41 @@ class Stolowka(Sides):
         """Folded tin over the edge of the roof slab, in lengths, bent by ladders and snow; under it the slab's damp underside."""
         y, a, b = self.top, -HANG - SKIN, self.wide + HANG + SKIN
         us = self.along(a, b, [], 1.1)
-        low = {v: y - 0.045 + self.r.uniform(-0.018, 0.014) for v in us}
-        out = {v: HANG + SKIN + 0.012 + self.r.uniform(0, 0.022) for v in us}
+        free = self.loose(us, self.met)
+        low = {v: y - 0.045 + self.r.uniform(-0.018, 0.014) * (v in free) for v in us}
+        out = {v: HANG + SKIN + 0.012 + self.r.uniform(0, 0.022) * (v in free) for v in us}
+        line = lambda y, z: self.row(us, y if callable(y) else lambda v: y, z if callable(z) else lambda v: z, self.met)
         up = y + self.roof_t + 0.03
-        self.sheet([[A(v, up, HANG - 0.14) for v in us], [A(v, up + 0.005, HANG + SKIN) for v in us]], "apron", (0, 1, 0), 36)
-        self.sheet([[A(v, up + 0.005, HANG + SKIN) for v in us], [A(v, low[v], out[v]) for v in us]], "apron", (0, 0, 1), 52, smooth=False)
-        self.sheet([[A(v, low[v], out[v]) for v in us], [A(v, y - 0.005, HANG - 0.02) for v in us]], "under", (0, -1, 0), 30)
-        self.quad(A(a, y - 0.004, HANG), A(b, y - 0.004, HANG), A(b, y - 0.004, 0.0), A(a, y - 0.004, 0.0), "soffit", 36, face=(0, -1, 0))
-        for v, s in ((a, -1), (b, 1)):
+        self.sheet([line(up, HANG - 0.14), line(up + 0.005, HANG + SKIN)], "apron", (0, 1, 0), 36)
+        self.sheet([line(up + 0.005, HANG + SKIN), line(low.get, out.get)], "apron", (0, 0, 1), 52, smooth=False)
+        self.sheet([line(low.get, out.get), line(y - 0.005, HANG - 0.02)], "under", (0, -1, 0), 30)
+        s0, s1 = (0.0 if self.met[0] else a), (self.wide if self.met[1] else b)
+        self.quad(A(s0 - HANG * self.met[0], y - 0.004, HANG), A(s1 + HANG * self.met[1], y - 0.004, HANG), A(s1, y - 0.004, 0.0), A(s0, y - 0.004, 0.0), "soffit", 36, face=(0, -1, 0))
+        for v, s, met in ((a, -1, self.met[0]), (b, 1, self.met[1])):
+            if met:
+                continue
             P = [A(v, up, HANG - 0.14), A(v, up, HANG + SKIN), A(v, low[us[0 if s < 0 else -1]], HANG + SKIN), A(v, y - 0.03, HANG - 0.14)]
             self.quad(*(P if s < 0 else P[::-1]), "apron", 40, face=(s, 0, 0))
         self.solid((a, y, 0.0), (b, up, HANG))
 
     def plinth(self):
         top, d, k = self.look["plinth_size"]["top"], self.look["plinth_size"]["out"], 0.13
-        xs = [0.0] + [v for a, b, _ in sorted(self.doors) for v in (a - k, b + k)] + [self.wide]
+        xs = [0.0] + [v for a, b, _ in sorted(self.doors) for v in (a - k, b + k)] + [self.cover[0] if self.cover else self.wide]
         for a, b in zip(xs[::2], xs[1::2]):
             gaps = [tuple(q) for q in self.look["plinth"] if a < q[0] < b]
             us = self.along(a, b, gaps, 1.3)
+            met = (a == 0.0 and self.met_low[0], b == self.wide and self.met_low[1])      # only the two corners of the wall, not the door's sides
+            free = self.loose(us, met)
             gone = lambda v: any(p - 1e-6 <= v <= q + 1e-6 for p, q in gaps)
-            wob = {v: self.r.uniform(-0.015, 0.015) for v in us}
+            wob = {v: self.r.uniform(-0.015, 0.015) * (v in free) for v in us}
             high = {v: top + wob[v] - (self.r.uniform(0.10, 0.20) if gone(v) else 0.0) for v in us}
             out = {v: (0.035 if gone(v) else d + 0.3 * wob[v]) for v in us}
-            row = lambda y, z: [A(v, y(v), z(v)) for v in us]
+            row = lambda y, z: self.row(us, y, z, met)
             self.sheet([row(lambda v: high[v], lambda v: out[v]), row(lambda v: 0.2, lambda v: out[v] * 0.5 + d * 0.5), row(lambda v: -0.05, lambda v: d + 0.005)], "plinth", (0, 0, 1), 56)
             self.sheet([row(lambda v: high[v] + 0.03, lambda v: 0.0), row(lambda v: high[v], lambda v: out[v])], "plinth_top", (0, 1, 0), 48)
-            for v, s in ((us[0], -1), (us[-1], 1)):
+            for v, s, m in ((us[0], -1, met[0]), (us[-1], 1, met[1])):
+                if m:
+                    continue
                 P = [A(v, high[v] + 0.03, 0), A(v, high[v], out[v]), A(v, -0.05, d + 0.005), A(v, -0.05, 0)]
                 self.quad(*(P if s < 0 else P[::-1]), "plinth", 44, face=(s, 0, 0))
             self.solid((a, 0, 0), (b, top, d - 0.01))
@@ -273,18 +309,19 @@ class Stolowka(Sides):
         self.pipe([(u, t - 0.01, 0.235), (u, t - 0.12, 0.235), (u, t - 0.42, 0.10), (u + 0.01, 2.6, 0.10), (u - 0.02, low + 0.45, 0.10), (u - 0.10, low, 0.16)], r=0.055, hooks=((u, 3.5, 3), (u, 2.2, -5)), bare=((u, 0.95, 10),))
 
 
-def set_name(key):
-    return "works_%s_%s" % (ID, key.lower())
+def set_name(building, key):
+    return "works_%s_%s" % (building, key.lower())
 
 
 def listed():
-    return list(load("stolowka_look")["walls"])
+    """(building, wall) of every wall in stolowka_look.json."""
+    return [(b, k) for b, walls in load("stolowka_look")["walls"].items() for k in walls]
 
 
-def maker(key):
+def maker(building, key):
     """For bake_depot_props.SETS."""
     def make(S):
-        w = Stolowka(S, key)
+        w = Stolowka(S, building, key)
         w.build()
         S.skin = w.skin
     return make
@@ -295,10 +332,12 @@ def windows():
     import cellar_props_kit as kit
     from depot_foundry_paint import BORROWED
     out = []
-    for key in listed():
-        w = Stolowka(kit.Set(0), key)
+    for building, key in listed():
+        w = Stolowka(kit.Set(0), building, key)
+        if not w.w.get("windows"):
+            continue
         w.build()
         for k in BORROWED:
             kit.PAL.pop(k, None)
-        out.append((ID, w))
+        out.append((building, w))
     return out

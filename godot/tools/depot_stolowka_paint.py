@@ -46,7 +46,8 @@ def wall(c, box, caps=(), look=None, windows=(), **_):
         band = (d < 0.13) & (c.n(0.10, 251, 3) < 0.66)
         rgb = mix(rgb, ramp(0.5 + 0.9 * (c.n(0.2, 252, 3) - 0.5) + 0.2 * (c.fine - 0.5), ["WHITEWASH_DARK", "PLASTER", "WHITEWASH_LIGHT"]), band * 0.55)
         rgb = mix(rgb, "MORTAR_DARK", ((d > 0.13) & (d < 0.145)) * 0.40)
-    rgb = sign(c, rgb, box, look["letters"])
+    if "letters" in look:
+        rgb = sign(c, rgb, box, look["letters"])
     for k, w in enumerate(windows):                                # the render cracks from the corners of every hole
         rgb = C.crack(c, rgb, (w.u1, w.y1), 1.0 + 0.2 * (k % 3), 0.55 + 0.2 * (k % 2), 31 * k + 5, box)
         rgb = C.crack(c, rgb, (w.u0, w.y0), -2.1 + 0.2 * (k % 2), 0.6, 31 * k + 8, box)
