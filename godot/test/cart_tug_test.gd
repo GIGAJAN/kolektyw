@@ -7,6 +7,7 @@
 #   ... -- full       the random runs of 2 in full (600 of them; the ordinary run takes 30)
 #   ... -- seed=7 runs=200   other random runs
 #   ... -- part=main / part=pen   sections 1-4 / section 5 (the CI runs them apart, each under a minute)
+#   ... -- looks=3   a slower computer: so many looks of the search fit in one tick (LOOKS below; 0 = all in one tick)
 # Prints "CART TUG OK" (exit 0) or "CART TUG FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -19,6 +20,24 @@ const FREE_M := 1.0     # "not wedged": some key, or a turn and then a key, stil
 const FREE_S := 4.0     # ... within this many seconds
 const HELD_TICKS := 60  # a cart that has not stirred for this long never will with the same keys
 const OFFER_S := 2.0    # a wedged cart must be offered the tug within this long of holding a key
+
+# In the game a tick's share of the search ends by the clock (TUG.sliceMs), so how many ticks it takes, and with that
+# what the cart does meanwhile, hangs on the speed of the computer. Here the share is counted in looks instead (#1300),
+# 40 of them: a fast computer, yet the longer searches still go over several ticks. Slower ones (looks=1 to 10) pass too
+# since #1311; cart_tug_slow_test.gd presses Space at those speeds.
+const LOOKS := 40
+
+class CountedTug extends "res://scripts/cart_tug.gd":
+	static var looks := LOOKS
+	var _tick := -1
+	var _looked := 0
+
+	func _slice_over() -> bool:
+		if Engine.get_physics_frames() != _tick:
+			_tick = Engine.get_physics_frames()
+			_looked = 0
+		_looked += 1
+		return looks > 0 and _looked >= looks
 
 var _world: Node3D
 var _player: CharacterBody3D
@@ -90,6 +109,7 @@ func _floor_at(p: Vector3) -> float:
 func _take(at: Vector3, yaw: float) -> bool:
 	_cart = Cart.placed("tug_test")
 	_world.add_child(_cart)
+	_cart.tug = CountedTug.new(_cart)
 	_cart.global_position = at
 	_cart.rotation.y = yaw
 	await physics_frame
@@ -657,6 +677,7 @@ func _run() -> void:
 		runs = 600 if a == "full" else (int(a.trim_prefix("runs=")) if a.begins_with("runs=") else runs)
 		seed_of = int(a.trim_prefix("seed=")) if a.begins_with("seed=") else seed_of
 		only = a.trim_prefix("only=") if a.begins_with("only=") else only
+		CountedTug.looks = int(a.trim_prefix("looks=")) if a.begins_with("looks=") else CountedTug.looks
 		part = a.trim_prefix("part=") if a.begins_with("part=") else part
 	if part == "pen":
 		only = "5"
