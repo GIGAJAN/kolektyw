@@ -1,6 +1,7 @@
 # The pool the torch throws on the ground ahead (#1216, scripts/torch_ground.gd, data/night.json "ground"): there with the gaze level, on
 # the ground 2.5 to 6 m ahead; gone at -30 degrees, looking up and with the torch off; the beam itself untouched; turned with the
-# player; dimmed by a wall close ahead, smoothly, but not by open ground or a thin post; and what gives you away is the same number with it and without it.
+# player; its light hangs beyond near walls and never reaches a floor below; it does not blink when you walk past things (sample 2
+# did: it measured what stands ahead); and what gives you away is the same number with it and without it.
 #   godot --headless --path godot --fixed-fps 60 -s res://test/torch_ground_test.gd        prints "TORCH GROUND OK"
 # What it looks like needs a window: tools/torch_ground_shots.gd
 extends SceneTree
@@ -57,7 +58,7 @@ func _run() -> void:
 	if _pool != null:
 		_player.global_position = SPOTS["yard"]
 		await _light()
-		await _near()
+		await _walks()
 		await _stealth()
 	print("TORCH GROUND OK" if _bad == 0 else "TORCH GROUND FAILED: %d" % _bad)
 	quit(0 if _bad == 0 else 1)
@@ -75,17 +76,20 @@ func _light() -> void:
 		if pitch == -8.0 or pitch == -12.0:   # the beam is not down there yet: without the pool the ground went dark on the way down
 			_check(_pool.light_energy > 0.2 * float(_pool.get("cfg")["energy"]), "the pool is gone too early: %.3f at %.0f" % [_pool.light_energy, pitch])
 		last = _pool.light_energy
-	_check(last > 0.5 and last < _beam.light_energy * 1.2, "level: the pool is %.2f against the beam's %.2f" % [last, _beam.light_energy])
+	_check(last > 0.1 and last < _beam.light_energy * 0.5, "level: the pool is %.2f against the beam's %.2f" % [last, _beam.light_energy])
 	_check(not _pool.shadow_enabled and _pool.light_cull_mask & (1 << 19) == 0 and _pool.light_color == Palette.TORCH_BULB, "a shadow, a lit hand or another colour")
 	for yaw: float in [0.0, 90.0, 205.0]:
 		await _look(yaw, 0.0)
 		var from := _pool.global_position
 		var d := -_pool.global_basis.z
 		var ahead := -_player.global_basis.z
-		var at := d * (EYE / -d.y)
-		_check(from.distance_to(_beam.global_position) < 0.05, "the pool does not start at the torch")
+		var out := from - _beam.global_position
+		var at := out + d * ((EYE + out.y) / -d.y)
+		_check(absf(out.dot(ahead) - 4.0) < 0.1 and absf(out.dot(_player.global_basis.x)) < 0.1, "yaw %.0f: the light hangs at %s from the torch" % [yaw, out])
 		_check(at.dot(ahead) > 2.5 and at.dot(ahead) < 6.0 and absf(at.dot(_player.global_basis.x)) < 1.0, "yaw %.0f: the pool lies at %s" % [yaw, at])
-		_check(rad_to_deg(d.angle_to(ahead)) > _pool.spot_angle, "the pool reaches up to the horizon")
+		_check(rad_to_deg(d.angle_to(Vector3.DOWN)) < 20.0 and _pool.spot_angle < 60.0, "the pool shines at walls, not down")
+		_check(_pool.spot_attenuation < 0.0, "a wall right beside the light would get a bright spot")
+		_check(_pool.global_position.y - _player.global_position.y - _pool.spot_range > -3.2, "it reaches a floor a storey below")
 	await _look(0.0, 40.0)
 	_check(_pool.light_energy < 0.0001, "looking up it burns")
 	await _look(0.0, 0.0)
@@ -94,39 +98,45 @@ func _light() -> void:
 	_beam.visible = true
 	_check(_pool.is_visible_in_tree(), "it did not come back with the torch")
 
-func _put(size: Vector3, ahead: float) -> StaticBody3D:
-	var b := StaticBody3D.new()
+# Real steps past things that stand close: the two places where sample 2 blinked (audit), and a trunk put in the open (you bump into it and slide past).
+func _walks() -> void:
+	var trunk := StaticBody3D.new()
 	var c := CollisionShape3D.new()
-	c.shape = BoxShape3D.new()
-	(c.shape as BoxShape3D).size = size
-	b.add_child(c)
-	current_scene.add_child(b)
-	b.global_position = _player.global_position + Vector3(0.0, size.y * 0.5, -ahead - size.z * 0.5)
-	return b
-
-func _near() -> void:
-	await _look(0.0, 0.0)
-	await _frames(60)
-	_check(_pool.get("room") > 0.99, "open ground dims the pool: %.2f" % _pool.get("room"))
-	# what is put there, how far, how much of the pool may be left
-	for what: Array in [["wall", Vector3(4.0, 3.0, 0.2), 1.0, 0.0, 0.05], ["wall", Vector3(4.0, 3.0, 0.2), 2.0, 0.0, 0.1], ["low wall", Vector3(4.0, 1.1, 0.2), 1.5, 0.0, 0.1],
-			["wall", Vector3(4.0, 3.0, 0.2), 6.0, 0.99, 1.0], ["thin post", Vector3(0.12, 3.0, 0.12), 1.5, 0.99, 1.0]]:
-		var body := _put(what[1], what[2])
-		var last: float = _pool.get("room")
-		var jump := 0.0
-		for i in 90:
-			await physics_frame
-			jump = maxf(jump, absf(float(_pool.get("room")) - last))
-			last = _pool.get("room")
-		print("TORCH GROUND %s %.1f m ahead leaves %.3f of the pool, at most %.3f in one tick" % [what[0], what[2], last, jump])
-		_check(last >= what[3] and last <= what[4], "%s at %.1f m leaves %.3f" % [what[0], what[2], last])
-		_check(jump < 0.15, "the pool pops: %.2f in one tick" % jump)
-		body.free()
-		await _frames(90)
+	c.shape = CylinderShape3D.new()
+	(c.shape as CylinderShape3D).radius = 0.2
+	(c.shape as CylinderShape3D).height = 4.0
+	trunk.add_child(c)
+	current_scene.add_child(trunk)
+	trunk.global_position = SPOTS["yard"] + Vector3(0.2, 2.0, -6.0)
+	_player.set_physics_process(true)
+	for walk: Array in [["trunk", SPOTS["yard"], 0.0], ["spot 1", Vector3(-14.0, 0.05, 118.0), 45.0], ["spot 2", Vector3(6.35, 0.05, 133.65), -135.0]]:
+		_player.global_position = walk[1]
+		_player.velocity = Vector3.ZERO
+		await _look(walk[2], 0.0)
+		await _frames(60)
+		Input.action_press("move_forward")
+		var from := _player.global_position
+		var full := float(_pool.get("cfg")["energy"])
+		var above := _pool.light_energy > full * 0.5
+		var turned := -1000
+		var blinks := 0
+		var least := INF
+		for i in 240:
+			await process_frame
+			least = minf(least, _pool.light_energy / full)
+			if (_pool.light_energy > full * 0.5) != above:
+				above = not above
+				blinks += int(i - turned < 90)   # across half strength and back within 1.5 s
+				turned = i
+		Input.action_release("move_forward")
+		print("TORCH GROUND walk %s: %.1f m, %d blinks, never under %.0f %%" % [walk[0], from.distance_to(_player.global_position), blinks, least * 100.0])
+		_check(from.distance_to(_player.global_position) > 5.0, "%s: did not walk" % walk[0])
+		_check(blinks == 0, "%s: the pool blinks %d times" % [walk[0], blinks])
+		await _frames(30)
+	trunk.free()
+	_player.set_physics_process(false)
 
 func _stealth() -> void:
-	_pool.set_physics_process(false)   # the most light it can give, whatever stands at the spot
-	_pool.set("room", 1.0)
 	var st: Node = _player.get("stealth")
 	_check(not (st.get("_lights") as Array).has(_pool), "stealth counts the pool as a lamp")
 	var numbers: Dictionary = _pool.get("cfg")
