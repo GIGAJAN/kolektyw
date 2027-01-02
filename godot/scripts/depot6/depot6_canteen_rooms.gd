@@ -6,6 +6,7 @@ extends RefCounted
 
 const GameData := preload("res://scripts/game_data.gd")
 const SET := "canteen_hall"
+const GREEN := "res://materials/doors/door_wood_green.tres"  # tools/bake_green_door.py
 
 static func data() -> Dictionary:
 	return GameData.load_data("depot6/canteen_rooms")
@@ -32,6 +33,19 @@ static func build(zone_of: Callable) -> Dictionary:
 			zone.collider(b.position.x, b.end.x, b.position.y, b.end.y, b.position.z, b.end.z)
 			info["solids"].append(b)
 	return info
+
+# The baths' door to the yard was painted green once (the sketch of the works). Every door of the works shares one picture and one mesh,
+# so only this door's own nodes get the other material. Returns how many doors were painted.
+static func paint_door(doors: Array) -> int:
+	var at: Array = data()["GREEN_DOOR"]
+	var n := 0
+	for d: SwingDoor in doors:
+		if Vector2(d.middle().x, d.middle().z).distance_to(Vector2(at[0], at[1])) > 0.5:
+			continue
+		for path: String in ["Pivot/Leaf", "Frame"]:
+			(d.get_node(path) as MeshInstance3D).set_surface_override_material(0, load(GREEN))
+		n += 1
+	return n
 
 # Every piece of a room, groups taken apart: [{piece, o: Vector2, vv: Vector2, y}].
 static func placed(room: Dictionary) -> Array:

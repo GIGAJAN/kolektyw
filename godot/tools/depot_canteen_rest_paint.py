@@ -110,16 +110,16 @@ def crust(c, rgb):
 def alu(c, soup=False, tray=False, clean=False, **_):
     """Canteen aluminium: grey, dull, scratched all ways, dark where fingers and the sink never reach."""
     big, mid, small = c.n(0.12, 41, 3), c.n(0.035, 42, 2), c.n(0.012, 43, 2)
-    rgb = ramp(0.58 + 0.4 * (big - 0.5) + 0.25 * (mid - 0.5) + 0.16 * (c.fine - 0.5), "STEEL_DARK LEAD_GREY ALUMINIUM ALUMINIUM_LIGHT".split())
+    rgb = ramp(0.56 + 0.40 * (big - 0.5) + 0.14 * (mid - 0.5) + 0.06 * (c.fine - 0.5), "CINDER MORTAR_DARK MORTAR_GREY CONCRETE SILICATE_DARK ALUMINIUM".split())
     if clean:
         return mix(rgb, "ALUMINIUM_LIGHT", 0.45)
     r = np.random.default_rng(c.seed % 997)
     ln = []
-    for _ in range(int(20 + 260 * c.w * c.h)):
+    for _ in range(int(8 + 60 * c.w * c.h)):
         a, b, n, w = r.uniform(0, c.w), r.uniform(0, c.h), r.uniform(0.02, 0.09), r.uniform(0, 6.3)
         ln.append([(a, b), (a + n * np.cos(w), b + n * np.sin(w))])
-    rgb = mix(rgb, "STEEL_DARK", c.strokes(ln, 0.003) * (c.fine > 0.3) * 0.5)
-    rgb = mix(rgb, "MUD", ss(0.60, 0.75, mid * 0.6 + big * 0.4) * 0.5)
+    rgb = mix(rgb, "STEEL_DARK", c.strokes(ln, 0.003) * (c.fine > 0.3) * 0.32)
+    rgb = mix(rgb, "MUD", ss(0.55, 0.80, mid * 0.3 + big * 0.7) * 0.55)
     if tray and c.face == "+y":
         rgb = mix(rgb, "STEEL_DARK", (np.abs(c.edge - 0.022) < 0.004) * 0.7)
         rgb = mix(rgb, "WOOD", (np.abs(np.hypot(c.u - 0.13, c.v - 0.17) - 0.05) < 0.005) * 0.6)
@@ -127,4 +127,4 @@ def alu(c, soup=False, tray=False, clean=False, **_):
         inside = ramp(0.5 + 0.8 * (small - 0.5) + 0.3 * (c.fine - 0.5), ["MUD", "WOOD_DARK", "WOOD", "DIRT"])
         rim = c.w / 2 - np.hypot(c.u - c.w / 2, c.v - c.h / 2)
         rgb = np.where((rim > 0.040 + 0.02 * (mid - 0.5))[..., None], inside, mix(rgb, "STEEL_DARK", ss(0.006, 0.03, rim) * 0.6))
-    return mix(rgb, brown(c), (small > 0.80) * 0.5)
+    return mix(rgb, brown(c), ((0.5 * big + 0.5 * small) > 0.74) * 0.5)

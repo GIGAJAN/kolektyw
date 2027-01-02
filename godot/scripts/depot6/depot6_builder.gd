@@ -79,6 +79,7 @@ func _ready() -> void:
 	nav.start(self, GATE_SPAWN)  # before update_cells(): every hall interior still has its colliders
 	_lap("navmesh: parse colliders")
 	swing_doors.build(self, _segs)  # after the mesh took its picture of the colliders: a shut door is no wall for a guard
+	Depot6CanteenRooms.paint_door(swing_doors.doors)  # the baths' green one (#1280)
 	_lap("swing doors")
 	guards.start(self)
 	_lap("guards start")

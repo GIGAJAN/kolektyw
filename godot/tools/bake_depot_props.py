@@ -57,6 +57,7 @@ import depot_coal_shapes                                          # noqa: E402
 import depot_crane_shapes                                         # noqa: E402
 import depot_canteen_hall_shapes                                  # noqa: E402
 import depot_canteen_rest_shapes                                  # noqa: E402
+import depot_canteen_kitchen_shapes                               # noqa: E402
 import depot_stolowka_shapes                                      # noqa: E402
 import depot_stolowka_roofs                                       # noqa: E402
 
@@ -87,7 +88,7 @@ SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1), "canteen": (depot_canteen_s
 SETS.update({depot_stolowka_shapes.set_name(*k): (depot_stolowka_shapes.maker(*k), 2048, 1.0) for k in depot_stolowka_shapes.listed()})      # #1274
 SETS.update(roofs_stolowka=(depot_stolowka_roofs.stolowka, 1024, 1.0), roofs_laznia=(depot_stolowka_roofs.laznia, 1024, 1.0))
 SETS.update(canteen_hall=(depot_canteen_hall_shapes.hall, 1024, 1.0))                                                                         # #1280
-SETS.update(canteen_rest=(depot_canteen_rest_shapes.rest, 1024, 1.0))
+SETS.update(canteen_rest=(depot_canteen_rest_shapes.rest, 1024, 1.0), canteen_kitchen=(depot_canteen_kitchen_shapes.kitchen, 1024, 1.0))
 # The walls of the works buildings (#1175) are made from data: works_<building>_<side>. Any wall can be baked; those in works_looks.json are in the game.
 WORKS = [depot_works_shapes.set_name(*q) for q in depot_works_shapes.listed()]
 

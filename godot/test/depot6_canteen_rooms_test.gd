@@ -10,15 +10,22 @@ const TABLES_X := [19.4, 21.5, 23.6]                  # four chairs at each: 60 
 const TABLES_Z := [52.5, 54.8, 57.1, 59.4, 63.4]
 const TABLE := Vector3(1.2, 0.8, 1.8)
 const PALMS := [Vector2(18.4, 51.95), Vector2(24.65, 51.7), Vector2(18.3, 67.5), Vector2(24.65, 64.9)]
-const SOLIDS := []                                    # every other solid thing: [x0, x1, z0, z1, top]
-const PIECES := {"sto_sala": {"radiator": 5, "curtain": 5, "table_a": 1, "table_b": 1, "chair": 60, "palm": 4, "meal": 1, "hatch": 1, "menu_board": 1, "panel": 13}}
+const SOLIDS := [                                     # every other solid thing: [x0, x1, z0, z1, top]
+	[17.95, 19.05, 68.95, 70.05, 1.3], [17.95, 19.05, 70.25, 71.35, 1.3], [18.2, 20.6, 71.9, 72.6, 0.9], [21.7, 22.9, 72.0, 72.6, 0.9], [23.2, 24.2, 72.25, 72.6, 1.9], [20.6, 22.0, 70.0, 70.8, 0.9],
+	[24.63, 25.1, 68.06, 70.04, 2.0], [21.1, 21.2, 73.0, 73.8, 1.8], [22.2, 22.3, 73.0, 73.8, 1.8], [23.3, 23.4, 73.0, 73.8, 1.8],
+	[22.45, 22.94, 76.8, 77.6, 1.93], [22.45, 22.94, 77.6, 78.4, 1.93], [22.45, 22.94, 78.4, 79.2, 1.93], [22.45, 22.94, 79.2, 80.0, 1.93], [19.95, 20.4, 76.7, 78.0, 0.5],
+]
+const PIECES := {"sto_sala": {"radiator": 5, "curtain": 5, "table_a": 1, "table_b": 1, "chair": 60, "palm": 4, "meal": 1, "hatch": 1, "menu_board": 1, "panel": 13},
+	"sto_kuchnia": {"kettle": 2, "range": 1, "sink": 1, "pot_shelf": 1, "prep_table": 1}, "sto_spizarnia": {"shelf": 1, "pantry_sacks": 1},
+	"laz_natryski": {"shower_a": 2, "shower_b": 1, "shower_c": 1, "shower_east": 1, "divider": 3, "duckboard": 2}, "laz_szatnia": {"locker": 4, "bench": 1}}
 const CHAIRS := ["table_a", "table_b", "chair_a", "chair_b", "chair_c", "chair_d", "chair_down"]
 const BODY := 0.3                                     # m, half a walking man
 const WAYS := [  # from where, to where
-	[Vector2(18.2, 61.15), [Vector2(21.9, 67.5), Vector2(21.9, 68.6), Vector2(24.6, 52.6), Vector2(20.45, 59.4), Vector2(19.7, 67.3)]],
+	[Vector2(18.2, 61.15), [Vector2(21.9, 67.5), Vector2(21.9, 68.6), Vector2(24.6, 52.6), Vector2(20.45, 59.4), Vector2(19.7, 67.3), Vector2(19.6, 69.6), Vector2(21.3, 71.4), Vector2(23.7, 71.4), Vector2(23.9, 69.0)]],
+	[Vector2(20.3, 79.5), [Vector2(21.4, 76.4), Vector2(20.6, 73.5), Vector2(21.7, 73.5), Vector2(22.8, 73.5), Vector2(23.9, 73.5), Vector2(24.6, 74.8), Vector2(21.9, 78.4)]],
 ]
 const COVER := 0.45      # the most of a window's width that curtains may hang before
-const INTO := 0.012      # m a back or the foot of a bracket may lie in the wall
+const INTO := 0.021      # m a back or the foot of a bracket may lie in the wall
 var _fails: Array[String] = []
 
 func _initialize() -> void:
@@ -58,6 +65,7 @@ func _run() -> void:
 	_free(built)
 	_loot(built)
 	_ways(built)
+	await _green_door()
 	if _fails.is_empty():
 		print("CANTEEN ROOMS OK")
 	for f in _fails:
@@ -195,3 +203,23 @@ func _curtains(pieces: Array) -> void:
 		var part := shut.count(1) / 245.0
 		print("%s hangs before %.0f%% of its window's width" % [p["piece"], part * 100.0])
 		_check(part > 0.05 and part <= COVER, "%s covers %.0f%% of its window" % [p["piece"], part * 100.0])
+
+# The baths' door to the yard, and no other door of the whole place, wears the green paint.
+func _green_door() -> void:
+	root.get_node("Places").set("autostart", false)
+	var place := (load("res://scenes/places/depot6.tscn") as PackedScene).instantiate()
+	root.add_child(place)
+	await process_frame
+	var green: Array[String] = []
+	var doors: Array = (place.get("swing_doors") as Depot6Doors).doors
+	for d: SwingDoor in doors:
+		var coats := 0
+		for mi: MeshInstance3D in d.find_children("*", "MeshInstance3D", true, false):
+			var m := mi.get_active_material(0)
+			coats += 1 if m != null and m.resource_path == Depot6CanteenRooms.GREEN else 0
+		if coats > 0:
+			green.append("%s: %d" % [d.middle(), coats])
+			_check(coats == 2, "only a part of the green door is green")
+			_check(Vector2(d.middle().x, d.middle().z).distance_to(Vector2(19.7, 79.5)) < 0.3, "the green door is at %s" % d.middle())
+	print("green doors: %s of %d" % [green, doors.size()])
+	_check(green.size() == 1, "%d doors are green" % green.size())

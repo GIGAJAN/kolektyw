@@ -1,5 +1,6 @@
 {
-  "_comment": "The dining hall of the works canteen (#1280); scripts/depot6/depot6_canteen_rooms.gd builds it, test/depot6_canteen_rooms_test.gd checks it. Metres: x east, y up, z north. ROOMS: building = whose zone it is in, floor = top of the floor the things stand on. walls: photo paint on the wall faces; axis = the wall runs along x or z, c = its face, side = where it looks (+1 = towards +), a = from, to; style = one of strip.json styles; the holes of windows and doors are read from works.json. floors / ceilings: [x0, x1, z0, z1], look = strip.json skin. items: piece of a baked set (tools/bake_depot_props.py; set = its name, canteen_hall when not given) or a group from GROUPS, at = [x, z] of its origin, face = where its front looks (N, S, E, W), angle = degrees more, up = metres over the floor, solids = boxes [x0, x1, y0, y1, z0, z1] on the map. GROUPS: at, angle, up of each piece from the group's middle with the group looking N; its solids are turned with it. keepFree = [x0, x1, z0, z1] where nothing may be solid. Another table = one more line in items.",
+  "_comment": "The rooms of the works canteen and baths (#1280); scripts/depot6/depot6_canteen_rooms.gd builds it, test/depot6_canteen_rooms_test.gd checks it. Metres: x east, y up, z north. ROOMS: building = whose zone it is in, floor = top of the floor the things stand on. walls: photo paint on the wall faces; axis = the wall runs along x or z, c = its face, side = where it looks (+1 = towards +), a = from, to; style = one of strip.json styles; the holes of windows and doors are read from works.json. floors / ceilings: [x0, x1, z0, z1], look = strip.json skin. items: piece of a baked set (tools/bake_depot_props.py; set = its name, canteen_hall when not given) or a group from GROUPS, at = [x, z] of its origin, face = where its front looks (N, S, E, W), angle = degrees more, up = metres over the floor, solids = boxes [x0, x1, y0, y1, z0, z1] on the map. GROUPS: at, angle, up of each piece from the group's middle with the group looking N; its solids are turned with it. keepFree = [x0, x1, z0, z1] where nothing may be solid. GREEN_DOOR = [x, z] of the one door with green paint. Another table = one more line in items.",
+  "GREEN_DOOR": [19.7, 79.5],
   "GROUPS": {
     "table_four": {
       "pieces": [
@@ -118,6 +119,99 @@
         {"piece": "palm_b", "set": "canteen_rest", "at": [24.65, 51.7], "face": "W", "solids": [[24.4, 24.9, 0.0, 0.8, 51.45, 51.95]]},
         {"piece": "palm_c", "set": "canteen_rest", "at": [18.3, 67.5], "face": "E", "solids": [[18.05, 18.55, 0.0, 0.8, 67.25, 67.75]]},
         {"piece": "palm", "at": [24.65, 64.9], "face": "S", "solids": [[24.4, 24.9, 0.0, 0.8, 64.65, 65.15]]}
+      ]
+    },
+    {
+      "id": "sto_kuchnia",
+      "building": "stolowka",
+      "floor": 0.11,
+      "keepFree": [[21.35, 22.45, 68.06, 69.4], [21.95, 22.54, 68.7, 69.7], [23.3, 24.1, 70.9, 71.95]],
+      "walls": [
+        {"axis": "z", "c": 17.9, "side": 1, "a": [68.06, 72.6], "style": "tilePhoto"},
+        {"axis": "x", "c": 72.6, "side": -1, "a": [17.9, 25.1], "style": "tilePhoto"},
+        {"axis": "z", "c": 25.1, "side": -1, "a": [70.16, 72.6], "style": "tilePhoto"},
+        {"axis": "x", "c": 68.06, "side": 1, "a": [17.9, 22.54], "style": "tilePhoto"},
+        {"axis": "z", "c": 22.54, "side": -1, "a": [68.06, 70.16], "style": "tilePhoto"},
+        {"axis": "x", "c": 70.16, "side": 1, "a": [22.54, 25.1], "style": "tilePhoto"}
+      ],
+      "floors": {"look": "canteen_concrete", "rects": [[17.9, 25.1, 70.16, 72.6], [17.9, 22.54, 68.06, 70.16]]},
+      "ceilings": {"look": "canteen_ceiling", "y": 4.19, "rects": [[17.9, 25.1, 70.16, 72.6], [17.9, 22.54, 68.06, 70.16]]},
+      "items": [
+        {"piece": "kettle_a", "set": "canteen_kitchen", "at": [18.5, 69.5], "face": "E", "solids": [[17.95, 19.05, 0.0, 1.3, 68.95, 70.05]]},
+        {"piece": "kettle_b", "set": "canteen_kitchen", "at": [18.5, 70.8], "face": "E", "solids": [[17.95, 19.05, 0.0, 1.3, 70.25, 71.35]]},
+        {"piece": "steam_main", "set": "canteen_kitchen", "at": [17.9, 71.4], "face": "E"},
+        {"piece": "range", "set": "canteen_kitchen", "at": [19.4, 72.6], "face": "S", "solids": [[18.2, 20.6, 0.0, 0.9, 71.9, 72.6]]},
+        {"piece": "sink", "set": "canteen_kitchen", "at": [22.3, 72.6], "face": "S", "solids": [[21.7, 22.9, 0.0, 0.9, 72.0, 72.6]]},
+        {"piece": "pot_shelf", "set": "canteen_kitchen", "at": [23.7, 72.6], "face": "S", "solids": [[23.2, 24.2, 0.0, 1.9, 72.25, 72.6]]},
+        {"piece": "prep_table", "set": "canteen_kitchen", "at": [21.3, 70.4], "face": "S", "solids": [[20.6, 22.0, 0.0, 0.9, 70.0, 70.8]]}
+      ]
+    },
+    {
+      "id": "sto_spizarnia",
+      "building": "stolowka",
+      "floor": 0.11,
+      "keepFree": [[22.66, 23.3, 68.7, 69.7]],
+      "walls": [
+        {"axis": "x", "c": 68.06, "side": 1, "a": [22.66, 25.1], "style": "lamPhotoB"},
+        {"axis": "z", "c": 25.1, "side": -1, "a": [68.06, 70.04], "style": "lamPhoto"},
+        {"axis": "x", "c": 70.04, "side": -1, "a": [22.66, 25.1], "style": "lamPhotoB"},
+        {"axis": "z", "c": 22.66, "side": 1, "a": [68.06, 70.04], "style": "lamPhoto"}
+      ],
+      "floors": {"look": "canteen_concrete", "rects": [[22.66, 25.1, 68.06, 70.04]]},
+      "ceilings": {"look": "canteen_ceiling", "y": 4.19, "rects": [[22.66, 25.1, 68.06, 70.04]]},
+      "items": [
+        {"piece": "shelf", "set": "annex", "at": [25.1, 69.05], "face": "W", "solids": [[24.63, 25.1, 0.0, 2.0, 68.06, 70.04]]},
+        {"piece": "pantry_sacks", "set": "canteen_kitchen", "at": [24.05, 70.04], "face": "N"}
+      ]
+    },
+    {
+      "id": "laz_natryski",
+      "building": "laznia",
+      "floor": 0.11,
+      "keepFree": [[20.85, 21.95, 75.3, 76.34]],
+      "walls": [
+        {"axis": "x", "c": 73, "side": 1, "a": [19.9, 25.1], "style": "bathPhoto"},
+        {"axis": "z", "c": 19.9, "side": 1, "a": [73, 76.34], "style": "bathPhoto"},
+        {"axis": "z", "c": 25.1, "side": -1, "a": [73, 76.34], "style": "bathPhoto"},
+        {"axis": "x", "c": 76.34, "side": -1, "a": [19.9, 25.1], "style": "bathPhoto"}
+      ],
+      "floors": {"look": "canteen_concrete", "rects": [[19.9, 25.1, 73, 76.34]]},
+      "ceilings": {"look": "canteen_ceiling", "y": 3.29, "rects": [[19.9, 25.1, 73, 76.34]]},
+      "items": [
+        {"piece": "shower_pipes", "set": "canteen_kitchen", "at": [19.9, 73], "face": "N"},
+        {"piece": "shower_a", "set": "canteen_kitchen", "at": [20.6, 73], "face": "N"},
+        {"piece": "shower_b", "set": "canteen_kitchen", "at": [21.7, 73], "face": "N"},
+        {"piece": "shower_c", "set": "canteen_kitchen", "at": [22.8, 73], "face": "N"},
+        {"piece": "shower_a", "set": "canteen_kitchen", "at": [23.9, 73], "face": "N"},
+        {"piece": "shower_east", "set": "canteen_kitchen", "at": [25.1, 74.8], "face": "W"},
+        {"piece": "divider_a", "set": "canteen_kitchen", "at": [21.15, 73], "face": "N", "solids": [[21.1, 21.2, 0.0, 1.8, 73, 73.8]]},
+        {"piece": "divider_b", "set": "canteen_kitchen", "at": [22.25, 73], "face": "N", "solids": [[22.2, 22.3, 0.0, 1.8, 73, 73.8]]},
+        {"piece": "divider_a", "set": "canteen_kitchen", "at": [23.35, 73], "face": "N", "solids": [[23.3, 23.4, 0.0, 1.8, 73, 73.8]]},
+        {"piece": "duckboard", "set": "canteen_kitchen", "at": [21.35, 75.6], "face": "N", "angle": 4},
+        {"piece": "duckboard", "set": "canteen_kitchen", "at": [23.05, 74.7], "face": "S", "angle": -13}
+      ]
+    },
+    {
+      "id": "laz_szatnia",
+      "building": "laznia",
+      "floor": 0.11,
+      "keepFree": [[20.85, 21.95, 76.46, 77.6], [19.9, 21.1, 78.95, 80.05]],
+      "walls": [
+        {"axis": "z", "c": 19.9, "side": 1, "a": [76.46, 80.6], "style": "lamPhoto"},
+        {"axis": "x", "c": 80.6, "side": -1, "a": [19.9, 22.94], "style": "lamPhotoB"},
+        {"axis": "z", "c": 22.94, "side": -1, "a": [76.46, 80.6], "style": "lamPhoto"},
+        {"axis": "x", "c": 76.46, "side": 1, "a": [19.9, 22.94], "style": "lamPhotoB"}
+      ],
+      "floors": {"look": "canteen_concrete", "rects": [[19.9, 22.94, 76.46, 80.6]]},
+      "ceilings": {"look": "canteen_ceiling", "y": 3.29, "rects": [[19.9, 22.94, 76.46, 80.6]]},
+      "items": [
+        {"piece": "locker_b", "set": "canteen_kitchen", "at": [22.94, 77.2], "face": "W", "solids": [[22.45, 22.94, 0.0, 1.93, 76.8, 77.6]]},
+        {"piece": "locker", "set": "annex", "at": [22.94, 78.0], "face": "W", "solids": [[22.45, 22.94, 0.0, 1.93, 77.6, 78.4]]},
+        {"piece": "locker_c", "set": "canteen_kitchen", "at": [22.94, 78.8], "face": "W", "solids": [[22.45, 22.94, 0.0, 1.93, 78.4, 79.2]]},
+        {"piece": "locker_d", "set": "canteen_kitchen", "at": [22.94, 79.6], "face": "W", "solids": [[22.45, 22.94, 0.0, 1.93, 79.2, 80.0]]},
+        {"piece": "bench", "set": "annex", "at": [19.92, 77.35], "face": "E", "solids": [[19.95, 20.4, 0.0, 0.5, 76.7, 78.0]]},
+        {"piece": "washtub", "set": "canteen_kitchen", "at": [20.15, 77.0], "face": "E", "up": 0.465},
+        {"piece": "hook_rail", "set": "canteen_kitchen", "at": [19.9, 77.35], "face": "E"}
       ]
     }
   ]

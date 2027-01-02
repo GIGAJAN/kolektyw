@@ -1,0 +1,10 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://materials/doors/door_wood_green.png" id="1_tex"]
+
+; door_wood.tres under old green paint, for the one door of the works' baths (#1280). Painted by tools/bake_green_door.py.
+[resource]
+albedo_texture = ExtResource("1_tex")
+roughness = 0.88
+metallic_specular = 0.2
+texture_filter = 2
