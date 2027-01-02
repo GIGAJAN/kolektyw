@@ -159,7 +159,8 @@ func _held(e: Vector3, touch: float) -> float:
 
 # On steep stairs (the old signal box: 32 cm up, 31 cm deep) the body leans on the second step before its middle is over the first one.
 # Then one step above the ground is too low to pass and the player stood still (#1310): the feet may go as high as that second step
-# holds them. Only for steps ahead (straight on or at 45 degrees): nothing behind or beside has to be passed. _edges() has already found it to be a step of its own, no more than a step above the one before, with room to stand.
+# holds them. Only for steps ahead (straight on or at 45 degrees): nothing behind or beside has to be passed. _edges() has already
+# found it to be a step of its own, no more than a step above the one before, with room to stand.
 func _next_step(e: Vector3, ground: float, held: float) -> float:
 	return held if e.x < _radius and e.y - ground > _step_height + 0.02 else -INF
 
