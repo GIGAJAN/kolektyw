@@ -118,6 +118,7 @@ func _feet_height(space: PhysicsDirectSpaceState3D, body: CharacterBody3D, at: V
 		return NAN
 	var feet := ground
 	var hold := ground  # by ledges too narrow to stand on: they keep the feet from sinking past them, but never lift them (#1302)
+	var most := ground + _step_height  # the feet go no higher than one step above what is under the middle of the body, except:
 	var slope := 0.0
 	var lines: Array = []
 	for d: Vector3 in [_dir, -_dir]:  # along the walking line: find the edges and how steep the flight is
@@ -136,6 +137,7 @@ func _feet_height(space: PhysicsDirectSpaceState3D, body: CharacterBody3D, at: V
 				hold = maxf(hold, _held(e, touch))
 			else:
 				feet = maxf(feet, _held(e, touch))
+				most = maxf(most, _next_step(e, ground, _held(e, touch)))
 	for a: float in SIDE_ANGLES:
 		# Walking into a step at a slant: its slant rays draw the line too. Walking past something: only the round bottom.
 		var toward: bool = (absf(a) < 90.0 and not (lines[0] as Array).is_empty()) or (absf(a) > 90.0 and not (lines[1] as Array).is_empty())
@@ -145,12 +147,19 @@ func _feet_height(space: PhysicsDirectSpaceState3D, body: CharacterBody3D, at: V
 				hold = maxf(hold, h)
 			else:
 				feet = maxf(feet, h)
-	feet = minf(maxf(feet, minf(hold, body.global_position.y)), ground + _step_height)
+				most = maxf(most, _next_step(e, ground, h))
+	feet = minf(maxf(feet, minf(hold, body.global_position.y)), most)
 	return feet if feet - ground > LIFT_FROM else NAN
 
 # The height an edge (distance, height, narrow) holds the feet at: round bottom up to `touch`, the straight line further out.
 func _held(e: Vector3, touch: float) -> float:
 	return e.y - _round(minf(e.x, touch)) - _slope * maxf(0.0, e.x - touch) + CLEARANCE
+
+# On steep stairs (the old signal box: 32 cm up, 31 cm deep) the body leans on the second step before its middle is over the first one.
+# Then one step above the ground is too low to pass and the player stood still (#1310): the feet may go as high as that second step
+# holds them. _edges() has already found it to be a step of its own, no more than a step above the one before, with room to stand.
+func _next_step(e: Vector3, ground: float, held: float) -> float:
+	return held if e.x < _radius and e.y - ground > _step_height + 0.02 else -INF
 
 # How far below an edge `d` metres away the capsule's round bottom rests on it.
 func _round(d: float) -> float:
