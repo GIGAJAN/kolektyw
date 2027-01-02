@@ -1,4 +1,4 @@
-# The wheel-repair post in the bogie hall of depot 6 (#1277): pictures and frame cost. Needs a window, so always through quiet.py:
+# The inside of the bogie hall of depot 6 (#1277): pictures and frame cost. Needs a window, so always through quiet.py:
 #   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/depot6_bogie_shots.gd -- shots=<folder>/<prefix> [only=station,lathe] [bright=0.9] [torch=0]
 #   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/depot6_bogie_shots.gd      (cost from the two PERF views, torch on)
 # Without `shots` it prints draw calls, triangles and frame time; frames=N and measure=N set how long it waits and measures.
@@ -13,7 +13,7 @@ const VIEWS := {
 	"back": [Vector3(4.5, 1.7, 52.6), 180.0, -14.0],
 	"behind": [Vector3(7.6, 1.7, 46.6), 172.0, -14.0],
 	"from_gate": [Vector3(-2.6, 1.7, 35.6), -155.0, 0.0],
-	"hall": [Vector3(-3.2, 4.4, 26.9), -157.0, -17.0],
+	"hall": [Vector3(-0.6, 4.8, 26.7), -167.0, -19.0],
 	"frame": [Vector3(0.2, 1.7, 43.6), -138.0, -16.0],
 	"press": [Vector3(2.4, 1.7, 38.6), -125.0, -10.0],
 	"changing": [Vector3(-0.5, 1.7, 57.0), 155.0, -18.0],
