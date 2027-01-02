@@ -215,12 +215,24 @@ def ply(c, own=0, front=False, edge=False, rest=False, **_):
 
 def glass(c, own=0, **_):
     """A faceted glass nobody washed: a dull grey-green thing, brown where the tea dried in."""
+    if c.face.startswith("cap"):                               # looking in from above
+        return ramp(0.5 + 0.6 * (c.n(0.02, 83) - 0.5) + 0.2 * (c.fine - 0.5), ["NEAR_BLACK", "MUD", "WOOD_DARK"])
     y = c.P[..., 1]
     face = np.abs((c.u / c.w * 8) % 1 - 0.5) * 2
     rgb = ramp(0.35 + 0.45 * face + 0.3 * (c.n(0.03, 81) - 0.5) + 0.15 * (c.fine - 0.5), "ETERNIT_DARK TILE_GREEN_GREY GLASS_BLOCK SILICATE_LIGHT".split())
     line = 0.050 if own == 0 else 0.018
     rgb = mix(rgb, "VARNISH", (y < line + 0.006 * (c.n(0.02, 82) - 0.5)) * 0.65)
     return mix(rgb, "WOOD_DARK", (np.abs(y - line) < 0.003) * 0.8)
+
+
+def ash(c, rgb):
+    """The hollow of an ashtray: black, grey flakes, two ends."""
+    if not c.face.startswith("cap"):
+        return rgb
+    rgb = ramp(c.n(0.012, 84, 2), ["NEAR_BLACK", "SOOT", "CINDER", "SILICATE_DARK"])
+    for u, v, s in ((0.030, 0.045, 1), (0.068, 0.060, -1)):
+        rgb = mix(rgb, "WHITEWASH_LIGHT", ((np.abs(c.u - u - s * (c.v - v) * 0.5) < 0.005) & (np.abs(c.v - v) < 0.014)) * 0.9)
+    return rgb
 
 
 # ================================================================ the palm

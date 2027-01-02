@@ -7,10 +7,10 @@
   {"piece": "curtain_b", "layer": "cut", "at": 51490, "vertices": 406, "corners": 2016},
   {"piece": "radiator", "layer": "solid", "at": 65238, "vertices": 1218, "corners": 4032},
   {"piece": "table_a", "layer": "solid", "at": 98418, "vertices": 222, "corners": 588},
-  {"piece": "table_things", "layer": "solid", "at": 103878, "vertices": 196, "corners": 750},
-  {"piece": "table_things", "layer": "cut", "at": 109622, "vertices": 8, "corners": 12},
-  {"piece": "chair_a", "layer": "solid", "at": 109782, "vertices": 256, "corners": 828},
-  {"piece": "chair_b", "layer": "solid", "at": 116678, "vertices": 256, "corners": 828},
-  {"piece": "palm", "layer": "solid", "at": 123574, "vertices": 221, "corners": 852},
-  {"piece": "palm", "layer": "cut", "at": 130076, "vertices": 198, "corners": 660}
+  {"piece": "table_things", "layer": "solid", "at": 103878, "vertices": 168, "corners": 600},
+  {"piece": "table_things", "layer": "cut", "at": 108630, "vertices": 8, "corners": 12},
+  {"piece": "chair_a", "layer": "solid", "at": 108790, "vertices": 256, "corners": 828},
+  {"piece": "chair_b", "layer": "solid", "at": 115686, "vertices": 256, "corners": 828},
+  {"piece": "palm", "layer": "solid", "at": 122582, "vertices": 229, "corners": 876},
+  {"piece": "palm", "layer": "cut", "at": 129292, "vertices": 198, "corners": 660}
 ]}

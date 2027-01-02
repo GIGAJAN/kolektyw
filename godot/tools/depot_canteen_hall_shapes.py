@@ -199,10 +199,10 @@ def table_things(S):
     S.piece("table_things")
     S.solids.append((A(0, -0.02, 0), np.eye(3), A(0.5, 0.02, 0.3), S.name))
     for i, (x, z) in enumerate(((-0.16, 0.08), (0.03, -0.05))):
-        S.lathe((x, 0, z), [(0.026, 0.0), (0.034, 0.088), (0.035, 0.096), (0.031, 0.096), (0.027, 0.030)], 8, "hall_glass", own=i, dens=2.4, **STEEL)
+        S.lathe((x, 0, z), [(0.026, 0.0), (0.034, 0.088), (0.035, 0.096), (0.031, 0.097)], 8, "hall_glass", own=i, dens=2.4, **STEEL)
     S.quad((0.005, 0.135, -0.056), (0.066, 0.150, -0.030), (0.052, 0.030, -0.040), (0.012, 0.030, -0.056), "paper", layer="cut", hard="", folds=1, dens=2.0, dirt=0.3, dust=0, damp=0)
     S.quad((-0.006, 0.140, -0.036), (0.048, 0.126, -0.076), (0.046, 0.030, -0.060), (0.014, 0.030, -0.044), "paper", layer="cut", hard="", folds=1, dens=2.0, dirt=0.3, dust=0, damp=0)
-    S.lathe((0.29, 0, 0.10), [(0.040, 0.0), (0.058, 0.014), (0.060, 0.020), (0.052, 0.017), (0.038, 0.005)], 9, "hall_steel", tone="tin", dens=2.2, **dict(STEEL, dirt=0.8))
+    S.lathe((0.29, 0, 0.10), [(0.040, 0.0), (0.058, 0.014), (0.060, 0.020), (0.052, 0.021)], 9, "hall_steel", tone="tin", dens=2.2, decal=own.ash, **dict(STEEL, dirt=0.8))
 
 
 # ================================================================ a chair: bent plywood on steel tube
@@ -256,9 +256,9 @@ FRONDS = [(38, 0.66, 0.30, 0.42, 0.21), (82, 0.62, 0.22, 0.55, 0.20), (125, 0.44
 
 def palm(S):
     S.piece("palm")
-    S.lathe((0, 0, 0), [(0.150, 0.0), (0.158, 0.012), (0.208, 0.318), (0.225, 0.322), (0.227, 0.372), (0.212, 0.376), (0.204, 0.335)], 12, "hall_pot", caps=False, dens=1.7, dirt=0.7, dust=0.4, damp=0.6)
-    S.tube([(0, 0.336, 0), (0, 0.349, 0)], [0.206, 0.200], 10, "stuff", names="TAR MUD WOOD_DARK DIRT", dens=1.5, dirt=0.3, dust=0.6, damp=0, solid=False, decal=own.litter)
-    stem = [(0.00, 0.33, 0.00), (0.016, 0.52, 0.010), (0.040, 0.74, 0.016), (0.052, 0.93, 0.040), (0.075, 1.085, 0.065)]      # it leans out into the room
+    S.lathe((0, 0, 0), [(0.150, 0.0), (0.158, 0.012), (0.208, 0.318), (0.225, 0.322), (0.227, 0.372), (0.212, 0.376), (0.204, 0.377)], 12, "hall_pot", caps=False, dens=1.7, dirt=0.7, dust=0.4, damp=0.6)
+    S.tube([(0, 0.350, 0), (0, 0.372, 0)], [0.207, 0.207], 12, "stuff", names="TAR MUD WOOD_DARK DIRT", dens=1.5, dirt=0.3, dust=0.6, damp=0, solid=False, decal=own.litter)
+    stem = [(0.00, 0.33, 0.00), (0.016, 0.52, 0.010), (0.040, 0.74, 0.016), (0.052, 1.00, 0.040), (0.075, 1.175, 0.065)]      # it leans out into the room
     S.tube(stem, [0.036, 0.032, 0.030, 0.029, 0.034], 7, "hall_trunk", dens=1.8, dirt=0.5, dust=0.3, damp=0)
     S.tube([(-0.05, 0.33, 0.06), (-0.030, 0.60, 0.045), (-0.045, 0.80, 0.030)], [0.021, 0.018, 0.014], 5, "hall_trunk", dens=1.5, dirt=0.5, dust=0.3, damp=0)      # the second stem was broken off
     head = A(*stem[-1])
