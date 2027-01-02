@@ -139,6 +139,34 @@
    {"set": "works_halaWoz_e4", "piece": "wall", "only": [["E", 4]], "at": [4, 2, 57.5], "out": "E"},
    {"set": "works_halaWoz_n60", "piece": "wall", "only": [["N", 60]], "at": [0, 2, 60], "out": "N"}
   ]},
+  "garCiez": {"depth": 0.2, "pieces": [
+   {"set": "works_garCiez_w", "piece": "wall", "only": [["W", 17.5]], "at": [17.5, 3, 101.5], "out": "W"},
+   {"set": "works_garCiez_s", "piece": "wall", "only": [["S", 90]], "at": [21.5, 3, 90], "out": "S"},
+   {"set": "works_garCiez_e", "piece": "wall", "only": [["E", 25.5]], "at": [25.5, 3, 101.5], "out": "E"},
+   {"set": "works_garCiez_n", "piece": "wall", "only": [["N", 113]], "at": [18.5, 3, 113], "out": "N", "cover": [19.5, 25.5, 0, 5.5]}
+  ]},
+  "dyspoz": {"depth": 0.2, "pieces": [
+   {"set": "works_dyspoz_w", "piece": "wall", "only": [["W", 19.5]], "at": [19.5, 4, 116], "out": "W"},
+   {"set": "works_dyspoz_n", "piece": "wall", "only": [["N", 119]], "at": [22.5, 4, 119], "out": "N"},
+   {"set": "works_dyspoz_e", "piece": "wall", "only": [["E", 25.5]], "at": [25.5, 4, 116], "out": "E"},
+   {"set": "works_dyspoz_s", "piece": "wall", "only": [["S", 113]], "at": [22.5, 6, 113], "out": "S", "from": 5.5}
+  ]},
+  "sklad2": {"depth": 0.2, "pieces": [
+   {"set": "works_sklad2_s-at-87", "piece": "wall", "only": [["S", 109, -96, -78]], "at": [-87, 6, 109], "out": "S"},
+   {"set": "works_sklad2_n131-at-87", "piece": "wall", "only": [["N", 131, -96, -78]], "at": [-87, 6, 131], "out": "N"},
+   {"set": "works_sklad2_w", "piece": "wall", "only": [["W", -96]], "at": [-96, 6, 120], "out": "W"},
+   {"set": "works_sklad2_s109-at-71", "piece": "wall", "only": [["S", 109, -78, -65]], "at": [-71.5, 4, 109], "out": "S"},
+   {"set": "works_sklad2_n131-at-71", "piece": "wall", "only": [["N", 131, -78, -65]], "at": [-71.5, 4, 131], "out": "N"},
+   {"set": "works_sklad2_n115", "piece": "wall", "only": [["N", 115]], "at": [-71.5, 4, 115], "out": "N"},
+   {"set": "works_sklad2_s125", "piece": "wall", "only": [["S", 125]], "at": [-71.5, 4, 125], "out": "S"},
+   {"set": "works_sklad2_e-65-at112", "piece": "wall", "only": [["E", -65, 109, 115]], "at": [-65, 4, 112], "out": "E"},
+   {"set": "works_sklad2_e-65-at128", "piece": "wall", "only": [["E", -65, 125, 131]], "at": [-65, 4, 128], "out": "E"},
+   {"set": "works_sklad2_e", "piece": "wall", "only": [["E", -78]], "at": [-78, 6, 120], "out": "E", "cover": [109, 115, 0, 8], "cover2": [125, 131, 0, 8]},
+   {"set": "roofs_sklad2", "piece": "shaft_e", "only": [["E", -84]], "at": [-84, 14, 125], "out": "E"},
+   {"set": "roofs_sklad2", "piece": "shaft_w", "only": [["W", -88]], "at": [-88, 14, 125], "out": "W"},
+   {"set": "roofs_sklad2", "piece": "shaft_s", "only": [["S", 123]], "at": [-86, 14, 123], "out": "S"},
+   {"set": "roofs_sklad2", "piece": "shaft_n", "only": [["N", 127]], "at": [-86, 14, 127], "out": "N"}
+  ]},
   "stolowka": {"depth": 0.2, "pieces": [
    {"set": "works_stolowka_w", "piece": "wall", "only": [["W", 17.5]], "at": [17.5, 2, 62], "out": "W"},
    {"set": "works_stolowka_e", "piece": "wall", "only": [["E", 25.5]], "at": [25.5, 2, 62], "out": "E"},

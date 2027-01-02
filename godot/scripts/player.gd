@@ -1,7 +1,7 @@
 # First-person player (port of src/raid/playerControls.js, phase 1b).
 # Walk / run / crouch / jump / flashlight. All numbers from data/player.json (PLAYER) and data/flashlight.json.
 # Also: stair stepping (player_stairs.gd), ledge climb (player_ledge.gd), lean (player_lean.gd), slide (player_slide.gd), coyote time and
-# a jump buffer. ladders (player_ladder.gd). Later (not ported yet): prone, window vault, load weight.
+# a jump buffer. ladders (player_ladder.gd), lying down and crawling (player_prone.gd). Later (not ported yet): window vault, load weight.
 extends CharacterBody3D
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -17,6 +17,7 @@ const LedgeScript := preload("res://scripts/player_ledge.gd")
 const DogStepScript := preload("res://scripts/player_dog_step.gd")
 const LeanScript := preload("res://scripts/player_lean.gd")
 const SlideScript := preload("res://scripts/player_slide.gd")
+const ProneScript := preload("res://scripts/player_prone.gd")
 const LadderScript := preload("res://scripts/player_ladder.gd")
 const MoveProfile := preload("res://scripts/move_profile.gd")
 const FeelScript := preload("res://scripts/player_feel.gd")
@@ -81,6 +82,7 @@ var _dog_step := DogStepScript.new()
 var _dog_up := 0.0       # standing on a guard's dog: feet this far above its ground; a jump or a climb gets nothing from it
 var _lean: LeanScript
 var _slide: SlideScript
+var _prone: ProneScript   # lying: _crouched stays true too, so all that reads it works as crouched
 var _ladder: LadderScript
 var _blend_from := Vector3.ZERO  # world: where the view was minus where the ladder put it
 var _blend_t := 0.0
@@ -125,6 +127,8 @@ func may_use(it: InteractableScript) -> bool:
 # A guard has grabbed you: off the ladder.
 func on_hands_bound() -> void:
 	_ladder.stop()
+	if _prone.active:
+		_rise([true, false])
 	if cart != null:
 		cart.release()
 	if bike != null:
@@ -161,6 +165,7 @@ func _ready() -> void:
 	_ledge = LedgeScript.new(_cfg)
 	_lean = LeanScript.new(_cfg)
 	_slide = SlideScript.new(_cfg)
+	_prone = ProneScript.new(_cfg)
 	_ladder = LadderScript.new(_cfg)
 	_feel = FeelScript.new(_cfg)
 	_edge = EdgeScript.new(_cfg)
@@ -263,6 +268,8 @@ func _setup_flashlight() -> void:
 	_flashlight.spot_angle_attenuation = lerpf(3.0, 0.6, penumbra)  # soft edge for a big penumbra
 	_flashlight.spot_attenuation = float(GameData.load_data("flashlight")["TORCH_DECAY"])
 	_flashlight.shadow_enabled = false  # perf: no shadow by default
+	if Night.on():
+		_flashlight.add_child(TorchGround.new())  # the ground a few steps ahead (#1216)
 
 # First-person hands: scripts/fp_hand.gd builds our own low-poly hands from code (right hand holding the torch, left hand pushing
 # doors). How they are drawn: they sit on their own render layer and a second camera (56 degrees, inside a SubViewport that shares
@@ -271,6 +278,7 @@ func _setup_flashlight() -> void:
 # USE_PACK_ARMS: the CC0 "PSX First Person Arms" rig with our texture (fp_arms.gd, built for a wide lens: same 75 degrees as our camera).
 # false: our own built-from-code hands (fp_hand.gd, modelled for 56 degrees), kept as a fallback.
 const USE_PACK_ARMS := true
+const TorchGround := preload("res://scripts/torch_ground.gd")
 const FpHand := preload("res://scripts/fp_hand.gd")
 const FpArms := preload("res://scripts/fp_arms.gd")
 const HANDS_FOV := 75.0 if USE_PACK_ARMS else 56.1
@@ -438,6 +446,41 @@ func _apply_capsule(crouched: bool) -> void:
 	_shape.shape = cap
 	_shape.position.y = h * 0.5
 	_crouched = crouched
+	_prone.active = false
+
+# Prone key (#1243): down from standing or crouched on the ground; lying, up again (crouched if that is all there is room for).
+func _toggle_prone() -> void:
+	if not is_physics_processing():
+		return  # someone else holds the body (under a car with the saw, catalytic_car.gd)
+	if _prone.active:
+		_rise([true, false])
+		return
+	if cart != null or bike != null or _ladder.active or _ledge.active or _slide.active or not is_grounded() or (cuffs != null and cuffs.rubbing != null):
+		return
+	var cap := CapsuleShape3D.new()
+	cap.radius = _prone.radius
+	cap.height = _prone.height
+	_shape.shape = cap
+	_shape.position.y = _prone.height * 0.5
+	_prone.active = true
+	_crouched = true
+	_crouch_toggle = false
+
+# Up from lying, into the first of `heights` there is room for (true = standing, false = crouched). False: you stay lying.
+func _rise(heights: Array, stay_crouched := true) -> bool:
+	for stand: bool in heights:
+		var at: Variant = _prone.room_for(self, (_eye_stand if stand else _eye_crouch) + _headroom, _radius)
+		if at == null:
+			continue
+		var seen := head_world_position()
+		var moved: bool = at != global_position
+		global_position = at
+		if moved:
+			_blend_view_from(seen)  # a small step off the wall: the view glides there
+		_apply_capsule(not stand)
+		_crouch_toggle = not stand and stay_crouched
+		return true
+	return false
 
 # Standing: on Godot's floor, or held by step edges on stairs (player_stairs.gd).
 func is_grounded() -> bool:
@@ -477,9 +520,17 @@ func _input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		elif k.is_action_pressed("jump"):
 			_jump_buf = _jump_buffer_time
+		elif k.is_action_pressed("prone"):
+			_toggle_prone()
 		elif k.is_action_pressed("crouch_hold"):
-			_try_slide(true)  # crouch-hold is polled; pressed while sprinting it is a slide
+			if _prone.active:
+				_rise([false], false)  # held: let go and you stand up
+			else:
+				_try_slide(true)  # crouch-hold is polled; pressed while sprinting it is a slide
 		elif k.is_action_pressed("crouch_toggle"):
+			if _prone.active:
+				_rise([false])
+				return
 			if _try_slide(false):
 				return
 			if _crouched and not _room_to_stand():
@@ -537,9 +588,18 @@ func _physics_process(delta: float) -> void:
 		if _slide.active:
 			_slide.stop()  # slid off an edge
 
-	# Crouch: Ctrl held or C toggled (a slide keeps you low). Standing up needs headroom.
+	# Lying: Space gets you up on your feet, if there is room. Never a jump.
+	if _prone.active and _jump_buf > 0.0:
+		_jump_buf = 0.0
+		_prone.space_held = _rise([true])
+	elif not Input.is_action_pressed("jump"):
+		_prone.space_held = false
+
+	# Crouch: Ctrl held or C toggled (a slide keeps you low). Standing up needs headroom. Lying, only a key press gets you up.
 	var want_crouch := _crouch_toggle or Input.is_action_pressed("crouch_hold") or _slide.active
-	if want_crouch and not _crouched:
+	if _prone.active:
+		pass
+	elif want_crouch and not _crouched:
 		_apply_capsule(true)
 	elif not want_crouch and _crouched and _room_to_stand():
 		_apply_capsule(false)
@@ -550,7 +610,7 @@ func _physics_process(delta: float) -> void:
 		_jump_buf = 0.0
 
 	# Space facing a ledge (pressed, or held while jumping up to it): climb instead of jumping.
-	if not rubbing and (_jump_buf > 0.0 or Input.is_action_pressed("jump")) and _try_ledge():
+	if not rubbing and not _prone.active and not _prone.space_held and (_jump_buf > 0.0 or Input.is_action_pressed("jump")) and _try_ledge():
 		_climb_tick(delta)
 		return
 
@@ -567,7 +627,7 @@ func _physics_process(delta: float) -> void:
 		_jump_buf = 0.0
 
 	# Wanted direction in the body's own frame (-Z is forward). Alt held: the keys lean the head instead of walking.
-	var alt := Input.is_action_pressed("lean") and not _slide.active
+	var alt := Input.is_action_pressed("lean") and not _slide.active and not _prone.active
 	var input := Vector2(_axis("move_left", "move_right"), _axis("move_forward", "move_back"))
 	_lean_want = Vector2(input.x, maxf(0.0, -input.y)) if alt else Vector2.ZERO
 	if alt or rubbing:
@@ -599,6 +659,8 @@ func _physics_process(delta: float) -> void:
 			_feel.stopped_running()
 
 	var speed := _crouch_speed if _crouched else (_run_speed if _running or carried else _walk_speed)  # out of breath mid-air still lands at speed
+	if _prone.active:
+		speed = _prone.speed
 	speed *= health.speed_factor()
 	_load_factor = 1.0 if _crouched else _bag_factor()
 	speed *= _load_factor
@@ -670,7 +732,7 @@ func _physics_process(delta: float) -> void:
 		_peak_y = global_position.y  # highest point of this jump or fall
 	_was_on_floor = on_floor
 	if not _slide.active:
-		_footsteps(delta, on_floor)  # a slide scrapes, it has no steps
+		_footsteps(delta, on_floor and not _prone.active)  # a slide scrapes, it has no steps; crawling neither
 
 	_update_camera(delta, on_floor)
 	_update_arm_pullback(delta)
@@ -694,7 +756,9 @@ func _cart_tick(delta: float) -> void:
 	_air_run = false
 	_load_factor = 1.0   # the cart has its own rules
 	_lean_want = Vector2.ZERO
-	if _crouched and _room_to_stand():
+	if _prone.active:
+		_rise([true, false])
+	elif _crouched and _room_to_stand():
 		_apply_capsule(false)
 	_stamina = minf(1.0, _stamina + delta / _refill_walking)
 	cart.push_tick(self, delta, health.speed_factor(), _gravity)
@@ -716,7 +780,9 @@ func _bike_tick(delta: float) -> void:
 	_air_run = false
 	_load_factor = 1.0
 	_lean_want = Vector2.ZERO
-	if _crouched and _room_to_stand():
+	if _prone.active:
+		_rise([true, false])
+	elif _crouched and _room_to_stand():
 		_apply_capsule(false)
 	if _winded and _stamina >= _sprint_again_at:
 		_winded = false
@@ -863,6 +929,7 @@ func stealth_state() -> Dictionary:
 	var climbing: bool = ladder_active
 	return {
 		"crouched": _crouched or _crouch_toggle,
+		"prone": _prone.active,
 		"slide": _slide.active,
 		"limp": health.noise_factor(),
 		"torch": _flashlight.visible,
@@ -933,6 +1000,8 @@ func _footsteps(_delta: float, on_floor: bool) -> void:
 
 func _update_camera(delta: float, on_floor: bool) -> void:
 	var target_eye := _eye_crouch if (_crouched or _crouch_toggle) else _eye_stand
+	if _prone.active:
+		target_eye = _prone.eye
 	var ease_rate := _crouch_ease
 	if _slide.active:
 		target_eye = _slide.eye_height()

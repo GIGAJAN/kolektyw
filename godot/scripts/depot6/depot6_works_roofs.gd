@@ -11,13 +11,16 @@ const INSET := 0.05  # the plain slab ends this far inside the baked cornice; wh
 
 # How the outside of this building (or "chimney") looks as baked shapes; {} = none, the plain blocks stay.
 static func look(what: String) -> Dictionary:
-	return GameData.load_data("depot6/works_roofs").get(what, {})
+	return GameData.load_data("depot6/works_roofs").get(what, GameData.load_data("depot6/works_garage")["roofs"].get(what, {}))  # the truck garages' roof (#1273)
 
 static func _shapes(z: Depot6Zone, of: Dictionary) -> void:
 	for s: Array in of["shapes"]:
 		Depot6Shapes.place(z, s[0], s[1], {"o": Vector2(s[2], s[4]), "vv": Depot6Skins.OUT[s[5]], "fy": float(s[3])})
 
 static func build(z: Depot6Zone, b: Dictionary, r: Dictionary, d: Dictionary, cfg: Dictionary, info: Dictionary) -> void:
+	if b["id"] == "sklad2":  # the warehouse: a flat roof with a hole and the shaft as baked shapes (#1272)
+		Depot6MagazynRoofs.build(z, b, r, d, cfg, info)
+		return
 	var q: Array = r["rect"]
 	var y := float(r["y"])
 	var t := float(d["roofT"])
@@ -111,14 +114,20 @@ static func _between(line: PackedVector2Array, x0: float, x1: float) -> PackedVe
 # The head of the lift shaft over the roof, with one window [side, at, sill, w, h].
 static func _shaft(z: Depot6Zone, b: Dictionary, r: Dictionary, t: float, d: Dictionary, cfg: Dictionary, info: Dictionary) -> void:
 	var q: Array = r["rect"]
-	var y := [float(r["y"]), float(r["to"]) - t]
-	var win: Array = r["window"]
-	for w: Array in [["W", q[0], [q[2], q[3]]], ["E", q[1], [q[2], q[3]]], ["S", q[2], [q[0], q[1]]], ["N", q[3], [q[0], q[1]]]]:
-		var wall := {"side": w[0], "c": w[1], "a": w[2], "y": y}
-		if w[0] == win[0]:
-			wall["windows"] = [{"at": win[1], "sill": win[2], "w": win[3], "h": win[4]}]
+	var top := float(r["to"]) - t
+	for wall: Dictionary in shaft_walls(r, t):
 		Depot6Works._outer_wall(z, b, wall, d, cfg, info)
-	z.box(q[0] - 0.2, q[1] + 0.2, y[1], y[1] + t, q[2] - 0.2, q[3] + 0.2, Depot6Works._col(d, "roof"))
+	z.box(q[0] - 0.2, q[1] + 0.2, top, top + t, q[2] - 0.2, q[3] + 0.2, Depot6Works._col(d, "roof"))
+
+static func shaft_walls(r: Dictionary, t: float) -> Array:
+	var q: Array = r["rect"]
+	var win: Array = r["window"]
+	var out := []
+	for w: Array in [["W", q[0], [q[2], q[3]]], ["E", q[1], [q[2], q[3]]], ["S", q[2], [q[0], q[1]]], ["N", q[3], [q[0], q[1]]]]:
+		out.append({"side": w[0], "c": w[1], "a": w[2], "y": [float(r["y"]), float(r["to"]) - t]})
+		if w[0] == win[0]:
+			out[-1]["windows"] = [{"at": win[1], "sill": win[2], "w": win[3], "h": win[4]}]
+	return out
 
 # The tall chimney: one baked shape with its hoops, crown and rungs. Without one: only the hoops and the cap, and Depot6Props.chimney draws the shaft.
 static func chimney(z: Depot6Zone, c: Dictionary, hoop: String) -> void:
@@ -142,6 +151,8 @@ static func _drum(z: Depot6Zone, at: Vector2, r: float, y0: float, y1: float, co
 
 # The dispatcher's aerial and two loudspeakers on the roof.
 static func mast(z: Depot6Zone, b: Dictionary, colour: String) -> void:
+	if look(b["id"]).has("mast"):   # baked, placed with the roof (#1273); it never had colliders
+		return
 	var m: Dictionary = b["mast"]
 	var x := float(m["at"][0])
 	var zz := float(m["at"][1])

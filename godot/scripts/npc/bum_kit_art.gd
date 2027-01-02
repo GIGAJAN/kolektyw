@@ -582,27 +582,39 @@ func _boot(x: int, y: int, i: int) -> void:
 	_leather(p)
 	var mid := _mid.get_noise_3dv(p * 1.2)
 	var fine := _fine.get_noise_3dv(p)
-	# The strip: his right side, the toe, his left side, the heel; "toe" = px from the middle of the toe
-	var toe := absf(x - 97.5)
-	if toe < 34.0 + mid * 12.0 and y > 4:
-		_lay(Palette.GUARD_STUBBLE, 0.75)       # the toe kicked bald
-	if absf(toe - 38.0 - (y - 15.0) * 0.25) < 1.2:
+	# The strip: from the middle of the heel round his right side, the toe, his left side; "toe" = px from the middle of the toe, 340 to the metre
+	var toe := absf(x - 117.5)
+	if toe < 34.0:
+		_lay(Palette.CONCRETE_DARK, 0.24 + mid * 0.35 + (0.2 if fine > 0.45 else 0.0))     # the toe cap kicked grey
+	if absf(toe - 34.0 - (y - 22.0) * 0.5) < 1.2:
 		_lay(Palette.SOOT, 0.9)                      # the cap's seam
-	for crease: float in [52.0, 58.0, 65.0]:          # where the foot bends
-		if absf(toe - crease - sin(y * 0.35) * 2.0) < 1.0 and y < 21:
+	for crease: float in [44.0, 52.0]:          # where the foot bends
+		if absf(toe - crease - sin(y * 0.5) * 2.0) < 0.9 and y < 25:
 			_lay(Palette.SOOT, 0.75)
-		elif absf(toe - crease - 1.8 - sin(y * 0.35) * 2.0) < 0.9 and y < 19:
-			_lay(Palette.TEXT_GREY, 0.3)
-	if toe > 78.0 and absf(toe - 84.0) < 1.0:
+		elif absf(toe - crease - 2.0 - sin(y * 0.5) * 2.0) < 0.9 and y < 25:
+			_lay(Palette.TEXT_GREY, 0.16)
+	var quarter := toe - 64.0 - (29.0 - y) * 0.55      # the side piece with the eyelets, sewn over the front
+	if absf(quarter) < 1.0:
+		_lay(Palette.SOOT, 0.85)
+	elif absf(quarter - 2.0) < 0.6 and y % 2 == 0:
+		_lay(Palette.TEXT_GREY, 0.45)
+	if absf(toe - 92.0 + sin(y * 0.2) * 3.0) < 1.0:     # the piece round the heel
+		_lay(Palette.SOOT, 0.85)
+	elif toe > 93.0:
+		_lay(Palette.CONCRETE_DARK, 0.12 + mid * 0.4)
+	if y < 9:
+		_lay(Palette.SOOT, 0.45)                     # in the shade of the trousers
+	# The welt: a dark groove over the sole, its thread grey
+	if y >= 29:
 		_lay(Palette.SOOT, 0.8)
-	if y < 3:
-		_lay(Palette.SOOT, 0.6)
-	# Mud dries pale along its upper edge
-	var mud := (y - 20.0) / 12.0 + _big.get_noise_3dv(p * 2.0) * 0.7 + mid * 0.5 + fine * 0.15
-	if mud > 0.55:
-		_lay(Palette.LOCUST_POD if mud > 0.8 else Palette.DIRT, 0.85)
-	elif mud > 0.38:
-		_lay(Palette.DIRT, 0.45)
+	elif y == 28 and x % 3 > 0:
+		_lay(Palette.TEXT_GREY, 0.30)
+	# Mud dries pale along its upper edge; more of it behind
+	var mud := (y - 27.0) / 9.0 + toe * 0.0022 + _big.get_noise_3dv(p * 2.0) * 0.7 + mid * 0.5 + fine * 0.15
+	if mud > 0.60:
+		_lay(Palette.LOCUST_POD if mud > 0.85 else Palette.DIRT, 0.8)
+	elif mud > 0.44:
+		_lay(Palette.DIRT, 0.4)
 	if fine > 0.7:
 		_lay(Palette.DIRT, 0.5)
 
@@ -611,18 +623,21 @@ func _boot_top(x: int, y: int, i: int) -> void:
 	_leather(p)
 	var mid := _mid.get_noise_3dv(p * 1.2)
 	var off := absf(x - 20.5 + mid * 2.0)
-	if y > 56 + mid * 10.0:
-		_lay(Palette.GUARD_STUBBLE, 0.6)             # the toe (the front is down the piece)
-	if absf(y - 52.0 - off * 0.3) < 1.2:
+	if y > 60:
+		_lay(Palette.CONCRETE_DARK, 0.24 + mid * 0.35 + (0.2 if _fine.get_noise_3dv(p) > 0.45 else 0.0))     # the toe cap (the front is down the piece), as on the sides
+	if absf(y - 60.0 + off * 0.1) < 1.2:
 		_lay(Palette.SOOT, 0.9)
-	if off < 7.0 and y < 50:
+	for crease: float in [53.0, 56.5]:
+		if absf(y - crease - sin(x * 0.4) * 1.2) < 0.8:
+			_lay(Palette.SOOT, 0.7)
+	if off < 7.0 and y < 50 and y > 20:
 		_lay(Palette.SOOT, 0.55)                     # the tongue
-		if absf(fposmod(y + off * 0.7 * (1.0 if (y / 9) % 2 == 0 else -1.0), 9.0) - 4.0) < 1.2 and not (i == 1 and y > 20 and y < 32):
+		if absf(fposmod(y + off * 0.7 * (1.0 if (y / 9) % 2 == 0 else -1.0), 9.0) - 4.0) < 1.2 and not (i == 1 and y > 34 and y < 43):
 			_lay(Palette.WOOL_DARK, 0.9)             # string for laces; the right one has lost some
-	elif off < 9.0 and y < 50 and y % 9 in [3, 4]:
+	elif off < 9.0 and y < 50 and y > 20 and y % 9 in [3, 4]:
 		_lay(Palette.RUST, 0.8)
-	if mid > 0.34:
-		_lay(Palette.DIRT, 0.6)
+	if mid > 0.40:
+		_lay(Palette.LOCUST_POD, 0.55)
 
 func _sole(x: int, y: int, i: int) -> void:
 	var p := _at(x, y, Kit.SOLES[i])
@@ -633,7 +648,7 @@ func _sole(x: int, y: int, i: int) -> void:
 		_lay(Palette.SOOT, 0.8)                      # the tread
 	_lay(Palette.LOCUST_POD if _fine.get_noise_3dv(p) < 0.1 else Palette.DIRT, 0.55 + _mid.get_noise_3dv(p * 1.5) * 0.5)
 	_lay(Palette.DIRT, 0.35)
-	if absf(x - 97.0 - i * 9.0) < 15.0 and y < 4:
+	if absf(x - 112.0 - i * 9.0) < 13.0 and y < 4:
 		_lay(Palette.SOOT, 0.9)                      # coming off at the toe
 
 func _boot_low(x: int, y: int) -> void:

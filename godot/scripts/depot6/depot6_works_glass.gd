@@ -24,6 +24,8 @@ static func hole(id: String, w: Dictionary, win: Dictionary) -> Array:
 static func window(z: Depot6Zone, id: String, w: Dictionary, win: Dictionary, cfg: Dictionary, wall: String) -> void:
 	z.merge.wall_data = Vector2(float(w["y"][1]), z.wall_seed)
 	var r := record(id, w, win)
+	if r.has("pane"):   # its own glass (shells.json "steelWindow" keys): thick with dust where a pale wall stands close behind (#1273)
+		cfg = cfg.merged({"steelWindow": (cfg["steelWindow"] as Dictionary).merged(r["pane"], true)}, true)
 	Depot6FoundryGlass.draw(z, cfg, r, float(Depot6Works.data()["wallT"]), z.palette_name(Depot6Zone.WEAR_WALL.get(wall, wall)))
 	if win.get("dark", false):
 		_boards(z, w, r)

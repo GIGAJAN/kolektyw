@@ -800,10 +800,18 @@ class Works(Sides):
         P.cracks.append((pts, 0.026))
 
 
+def builder(b):
+    """The class that makes a building's walls: Works, or its own when it has openings of its own."""
+    if b == "sklad2":                                              # the warehouse (#1272)
+        from depot_magazyn_shapes import Magazyn
+        return Magazyn
+    return Works
+
+
 def maker(name):
     """For bake_depot_props.SETS: the function that builds the set `name`."""
     def make(S):
-        w = Works(S, *from_name(name))
+        w = builder(from_name(name)[0])(S, *from_name(name))
         w.build()
         S.skin = w.skin
     return make
@@ -814,9 +822,10 @@ def windows():
     import cellar_props_kit as kit
     out = []
     for b, key in listed():
-        w = Works(kit.Set(0), b, key)
+        w = builder(b)(kit.Set(0), b, key)
         w.build()
         for k in paint.F.BORROWED:
             kit.PAL.pop(k, None)
         out.append((b, w))
-    return out
+    from depot_magazyn_roofs_shapes import windows as shaft        # the warehouse's lift shaft (#1272)
+    return out + [("sklad2", shaft())]

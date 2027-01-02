@@ -159,5 +159,49 @@
         ]
       }
     }
+  },
+  "sklad2": {
+    "seed": 1272,
+    "bricks": ["BRICK_SOOT", 0.42],
+    "piers": null,
+    "belt": [4.7, 4.92],
+    "sills": "cast",
+    "teeth": null,
+    "cornice": [[0.77, 0.66, 0.05], [0.55, 0.22, 0.13], [0.22, 0, 0.235]],
+    "cornice_gaps": 0,
+    "coping": {"t": 0.13, "gone": 0.0},
+    "panes": [0.42, 0.45],
+    "glass": {"smashed": 0.16, "cracked": 0.14, "papered": 0.08, "tin": 0.0},
+    "gone": 0.5,
+    "soot": 1.0,
+    "damp": 1.0,
+    "walls": {
+      "S@-87": {"glass": {"smashed": 0.2, "cracked": 0.16, "papered": 0.06, "tin": 0.15}},
+      "N131@-87": {"glass": {"smashed": 0.12, "cracked": 0.2, "papered": 0.14, "tin": 0.1}},
+      "W": {"glass": {"smashed": 0.34, "cracked": 0.18, "papered": 0.03, "tin": 0.2}},
+      "S109@-71": {"cornice": [[0.33, 0.22, 0.13], [0.22, 0, 0.235]], "glass": {"smashed": 0.1, "cracked": 0.14, "papered": 0.16, "tin": 0.12}},
+      "N131@-71": {"cornice": [[0.33, 0.22, 0.13], [0.22, 0, 0.235]], "glass": {"smashed": 0.22, "cracked": 0.12, "papered": 0.1, "tin": 0.12}},
+      "N115": {"cornice": [[0.33, 0.22, 0.13], [0.22, 0, 0.235]], "glass": {"smashed": 0.14, "cracked": 0.2, "papered": 0.1, "tin": 0.1}},
+      "S125": {"cornice": [[0.33, 0.22, 0.13], [0.22, 0, 0.235]], "glass": {"smashed": 0.26, "cracked": 0.16, "papered": 0.05, "tin": 0.2}},
+      "E-65@112": {"cornice": [[0.33, 0.22, 0.13], [0.22, 0, 0.235]], "glass": {"smashed": 0.18, "cracked": 0.2, "papered": 0.05, "tin": 0}},
+      "E-65@128": {"cornice": [[0.33, 0.22, 0.13], [0.22, 0, 0.235]], "glass": {"smashed": 0.3, "cracked": 0.14, "papered": 0.05, "tin": 0.25}},
+      "E": {
+        "belt": null,
+        "cover": [109, 115, 0, 8],
+        "cover2": [125, 131, 0, 8],
+        "letters": {"at": 122.35, "lines": [["СКЛАД № 2", 8.62, 0.38, 0.1]]},
+        "glass_each": [
+          {"smashed": 0.1, "cracked": 0.2, "papered": 0.1},
+          {"tin": 1.0, "sheet": [2, 2]},
+          {"smashed": 0.5, "cracked": 0.1, "papered": 0.0},
+          {"smashed": 0.05, "cracked": 0.1, "papered": 0.3},
+          {"smashed": 0.2, "cracked": 0.3, "papered": 0.0},
+          {"smashed": 0.05, "cracked": 0.15, "papered": 0.15},
+          {"smashed": 0.45, "cracked": 0.15, "papered": 0.0, "tin": 1.0, "sheet": [3, 1]},
+          {"smashed": 0.35, "cracked": 0.2, "papered": 0.0},
+          {"smashed": 0.1, "cracked": 0.1, "papered": 0.3}
+        ]
+      }
+    }
   }
 }

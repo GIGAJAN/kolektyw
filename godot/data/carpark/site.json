@@ -15,6 +15,7 @@
   ],
   "kerbs": { "_comment": "runs of single stones [from x, z, to x, z] laid with the picture kerb; the first run of the sample's own yard (z -7.58, x -3.4..14.2) stays as it is", "runs": [[14.3, -7.58, 43.0, -7.58], [43.0, -7.6, 43.0, -10.6], [43.0, -10.62, -3.4, -10.62], [-3.4, -10.6, -3.4, -7.6], [-3.4, -32.36, 34.2, -32.36], [34.2, -32.4, 34.2, -34.4]] },
   "cars": {
+    "wheels": { "_comment": "blocks for the wheels of the cars that stand high (work, and the sample's estate_3): |x| across and |z| along from the car's middle, size [across, along]; the height is up to the car's box (#1243)", "x": 0.64, "z": 1.22, "size": [0.2, 0.7] },
     "_comment": "at = middle of the car, ry = the way the bonnet points (0 = towards the gate). work = a person can lie down beside it and slide under (#862): side 1 = the car's own +x, where its converter hangs; clear = metres of free ground there. Sizes, sill height and the converter's place: cars.json (baked).",
     "list": [
       { "id": "saloon_1", "row": 1, "at": [0.98, -4.95], "ry": -4.5, "sample": true, "why": "on bricks, a wheel gone" },
