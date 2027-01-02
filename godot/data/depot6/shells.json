@@ -144,6 +144,12 @@
    {"set": "works_garCiez_s", "piece": "wall", "only": [["S", 90]], "at": [21.5, 3, 90], "out": "S"},
    {"set": "works_garCiez_e", "piece": "wall", "only": [["E", 25.5]], "at": [25.5, 3, 101.5], "out": "E"},
    {"set": "works_garCiez_n", "piece": "wall", "only": [["N", 113]], "at": [18.5, 3, 113], "out": "N", "cover": [19.5, 25.5, 0, 5.5]}
+  ]},
+  "dyspoz": {"depth": 0.2, "pieces": [
+   {"set": "works_dyspoz_w", "piece": "wall", "only": [["W", 19.5]], "at": [19.5, 4, 116], "out": "W"},
+   {"set": "works_dyspoz_n", "piece": "wall", "only": [["N", 119]], "at": [22.5, 4, 119], "out": "N"},
+   {"set": "works_dyspoz_e", "piece": "wall", "only": [["E", 25.5]], "at": [25.5, 4, 116], "out": "E"},
+   {"set": "works_dyspoz_s", "piece": "wall", "only": [["S", 113]], "at": [22.5, 6, 113], "out": "S", "from": 5.5}
   ]}
  },
  "facade": {

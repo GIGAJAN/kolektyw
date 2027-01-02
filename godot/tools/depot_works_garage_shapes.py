@@ -1,11 +1,12 @@
-"""The truck garages of depot 6 (#1273): its four walls, folding gates and flat roof, baked by bake_depot_props.py:
+"""The truck garages of depot 6 and the dispatcher's house beside them (#1273): walls, folding gates and flat roofs, baked by bake_depot_props.py:
 
   python godot/tools/bake_depot_props.py - works_garCiez_w works_garCiez_s works_garCiez_e works_garCiez_n works_garCiez_gates roofs_garCiez
+  python godot/tools/bake_depot_props.py - works_dyspoz_w works_dyspoz_n works_dyspoz_e works_dyspoz_s roofs_dyspoz
 
 Old plaster on red brick: where it fell off the brick lies FALLEN deeper, with a ragged edge; slim cast piers between the gates, a cast
 beam over each gate, a plain cast eave. Sizes come from data/depot6/works.json (so the holes match the colliders), the look from
 data/depot6/works_garage.json. Frame, pictures and helpers: depot_works_shapes.py; here only what this building has of its own.
-Paint: depot_works_garage_paint.py. The north wall is made only as far as the dispatcher's house ("only").
+Paint: depot_works_garage_paint.py. The mast and the horns on the dispatcher's roof: depot_works_mast_shapes.py. The north wall is made only as far as the dispatcher's house ("only").
 Nothing stands out more than 0.25 m; folded leaves reach 0.95 m at most (checked below).
 """
 import json, os
@@ -21,7 +22,7 @@ from depot_foundry_shapes import DENS, REACH, Window, tidy
 
 roofs.paint.TAGS["garage_tin"] = paint.tin
 MATS["garage"], MATS["garage_gates"] = paint.garage, paint.gates
-ID = "garCiez"
+ID, HOUSE = "garCiez", "dyspoz"
 FALLEN = -0.035                                                    # the brick behind the plaster
 LOOSE = 0.0004                                                     # hair added to every corner: triangles() cannot take corners exactly in line
 
@@ -41,9 +42,9 @@ class Gate(Window):
 
 
 class Garage(works.Works):
-    def __init__(self, S, key="W"):
-        looks = load()[ID]
-        self.building, self.key = next(b for b in works.load("works")["BUILDINGS"] if b["id"] == ID), key
+    def __init__(self, S, key="W", ident=ID):
+        looks = load()[ident]
+        self.building, self.key = next(b for b in works.load("works")["BUILDINGS"] if b["id"] == ident), key
         self.w = works.find(self.building["walls"], key)
         self.look = dict(looks, **looks["walls"][key])
         if "only" in self.look:                                    # the rest stands behind another house
@@ -107,7 +108,7 @@ class Garage(works.Works):
             else:
                 self.ends += [(u, self.bite(u, 1 if u < 1 else -1, y0, y1, deep))]
         edges = sorted([0.0] + [x for x, _ in self.piers] + [self.u(m) for m in L.get("cuts", [])] + [self.wide])             # one picture, cut behind the piers: the cutting is quicker
-        foot, top = -0.07, self.top + self.lid
+        foot, top = self.foot - 0.07 if self.foot <= 0 else self.foot, self.top + self.lid
         caps = []
         for at, y, w, h in L["fallen"]:
             u = self.u(at)
@@ -201,15 +202,17 @@ class Garage(works.Works):
         while u < self.wide - 0.2:
             spots.append((u, r.uniform(0.3, 1.0) * r.choice([1.0, 1.0, 2.6]), r.uniform(0.07, 0.22), r.uniform(0.6, 1.0)))
             u += r.uniform(0.35, 1.5)
-        for n, at, _, size, _ in P.numbers:                        # a painted number stays readable
+        for n, at, top, size, _ in P.numbers:                        # a painted number stays readable
             half = size * (0.75 if len(n) == 1 else paint.works.length(n) / 2)
             spots = [(u, min(long, 0.25), w, k) if abs(u - at) < half else (u, long, w, k) for u, long, w, k in spots]
+            over = lambda q: abs(q[0] - at) < half + 0.1 and q[1] > top  # nor do the sills above it drip through it
+            P.runs, P.rust, P.lime = [[(*q[:2], min(q[2], 0.2), *q[3:]) if over(q) else q for q in runs] for runs in (P.runs, P.rust, P.lime)]
         P.runs = [q for q in P.runs if q[1] < y] + [(u, y, long, w, k) for u, long, w, k in spots]
 
 
-def wall(key):
+def wall(key, ident=ID):
     def make(S):
-        w = Garage(S, key)
+        w = Garage(S, key, ident)
         w.build()
         S.skin = w.skin
     return make
@@ -217,10 +220,10 @@ def wall(key):
 
 class Roof(roofs.Flat):
     """Tar paper on a flat slab: the slab's raw edge under folded tin on the three sides that hang over; flush to the north, where the felt is
-    turned up against the dispatcher's house."""
-    def __init__(self, S):
-        self.d = load()["roofs"][ID]
-        self.b = next(b for b in works.load("works")["BUILDINGS"] if b["id"] == ID)
+    turned up against the dispatcher's house. That house's own roof (no "neighbour") hangs over on all four."""
+    def __init__(self, S, ident=ID):
+        self.d = load()["roofs"][ident]
+        self.b = next(b for b in works.load("works")["BUILDINGS"] if b["id"] == ident)
         self.SEED = self.d["seed"]
         works.Sides.__init__(self, S)
 
@@ -238,14 +241,14 @@ class Roof(roofs.Flat):
         d, r = self.d, self.r
         at = self.open("roof", roofs.Place("N", 0.0, 0.0, foot=0.0, top=7.0))
         x0, x1, z0, z1 = self.b["roofs"][0]["rect"]
-        wall, free = self.b["rect"], d["neighbour"]                # the neighbour's wall on the north edge, from x to x
+        wall, free = self.b["rect"], d.get("neighbour")              # the neighbour's wall on the north edge, from x to x
         t = float(works.load("works")["roofT"])
         y = self.b["roofs"][0]["y"]
         self.c, self.y = A(at[2], 0, at[4]), y + t + 0.002
         p = lambda x, h, z: A(x, h, z) - self.c
         mx, mz = (x0 + x1) / 2, (z0 + z1) / 2
         self.HX, self.HZ = (x1 - x0) / 2 - 0.02, (z1 - z0) / 2 - 0.02
-        xs, zs = np.linspace(-self.HX, self.HX, 6), np.linspace(-self.HZ, self.HZ, 13)
+        xs, zs = np.linspace(-self.HX, self.HX, 6), np.linspace(-self.HZ, self.HZ, 13 if free else 6)
         P = lambda x, z: (p(mx + x, self.lie(x, z), mz + z), UP, (x + self.HX, roofs.BASE + z + self.HZ))
         spot = lambda x, z: (x - mx + self.HX, z - mz + self.HZ)
 
@@ -259,33 +262,43 @@ class Roof(roofs.Flat):
                   puddles=[(*spot(*k[:2]), k[2]) for k in d["puddles"]], vents=[spot(*k[:2]) for k in d["vents"]], soot=(*spot(*s["at"]), s["r"], *s["wind"]))
         hx, hz = (wall[1] - wall[0]) / 2, (wall[3] - wall[2]) / 2
         mid = p((wall[0] + wall[1]) / 2, 0, (wall[2] + wall[3]) / 2)
-        for name, m, right, half, stop in (("S", A(0, 0, -hz), A(-1, 0, 0), hx, (None, None)), ("W", A(-hx, 0, 0), A(0, 0, 1), hz, (None, hz)), ("E", A(hx, 0, 0), A(0, 0, -1), hz, (-hz, None))):
-            self.edge4(name, Side(name, mid + m, right, half, (0, 0)), half, stop)
+        for name, m, right, half, stop in (("S", A(0, 0, -hz), A(-1, 0, 0), hx, (None, None)), ("W", A(-hx, 0, 0), A(0, 0, 1), hz, (None, hz)), ("E", A(hx, 0, 0), A(0, 0, -1), hz, (-hz, None)), ("N", A(0, 0, hz), A(1, 0, 0), hx, (None, None))):
+            if name != "N" or not free:
+                self.edge4(name, Side(name, mid + m, right, half, (0, 0)), half, stop if free else (None, None))
+        if free:
+            self.beside(p, free, (x0, x1, z1), y + t, r)
+        for x, z, h, tilt, hat in d["vents"]:
+            self.vent(p(x, 0, z), h, tilt, hat)
+
+    def beside(self, p, free, at, top, r):
+        x0, x1, z1 = at
         for a, b in ((x0 - 0.036, free[0]), (free[1], x1 + 0.036)):                  # the flush edge, either side of the neighbour
             us = np.linspace(a, b, 4 if b - a > 1 else 2)
             low = [r.uniform(-0.006, 0.006) for _ in us]
             row = lambda h, out: [p(u, h + j, z1 + out) for u, j in zip(us, low)]
-            self.sheet([[p(u, y + t, z1 + 0.003) for u in us], [p(u, y - 0.006, z1 + 0.003) for u in us]], "slab", (0, 0, 1), 40)
-            self.sheet([row(y + t + 0.022, -0.15), row(y + t + 0.012, 0.033)], "flashing", UP, 40)
-            self.sheet([row(y + t + 0.012, 0.033), row(y + t - 0.066, 0.036)], "flashing", (0, 0, 1), 40)
+            self.sheet([[p(u, top, z1 + 0.003) for u in us], [p(u, top - 0.256, z1 + 0.003) for u in us]], "slab", (0, 0, 1), 40)
+            self.sheet([row(top + 0.022, -0.15), row(top + 0.012, 0.033)], "flashing", UP, 40)
+            self.sheet([row(top + 0.012, 0.033), row(top - 0.066, 0.036)], "flashing", (0, 0, 1), 40)
         us = np.linspace(free[0], free[1], 7)
         high = [r.uniform(0.14, 0.23) for _ in us]
         row = lambda up, out: [p(u, self.y + (h if up is None else up), z1 - out) for u, h in zip(us, high)]
         self.sheet([row(None, 0.012), row(0.04, 0.03)], "strip", (0, 0, -1), 40)
         self.sheet([row(0.04, 0.03), row(0.008, 0.25)], "strip", (0, 1, -0.3), 40)
-        for x, z, h, tilt, hat in d["vents"]:
-            self.vent(p(x, 0, z), h, tilt, hat)
 
 
 def roof(S):
     Roof(S).build()
 
 
+def house_roof(S):
+    Roof(S, HOUSE).build()
+
+
 def write_window():
     """These walls' windows in works_windows.json, which depot_foundry_windows.write_works() writes for the walls of works_looks.json only."""
     import cellar_props_kit as kit
     from depot_foundry_windows import listed
-    walls = [Garage(kit.Set(0), k) for k in load()[ID]["walls"]]
+    walls = [Garage(kit.Set(0), k, b) for b in (ID, HOUSE) for k in load()[b]["walls"]]
     for w in walls:
         w.build()
     for k in works.paint.F.BORROWED:
@@ -294,7 +307,7 @@ def write_window():
     with open(path, encoding="utf8", newline="") as f:
         text = f.read()
     a, b = text.split(head)
-    rows = ["  " + json.dumps(dict(q, id=ID, pane=w.look["pane"])) for w in walls if w.glazed for q in listed([(ID, w)])[0]] + [q.rstrip(",") for q in b.split("\n]}")[0].split("\n") if '"id": "%s"' % ID not in q]
+    rows = ["  " + json.dumps(dict(q, id=w.building["id"], pane=w.look["pane"])) for w in walls if w.glazed for q in listed([(w.building["id"], w)])[0]] + [q.rstrip(",") for q in b.split("\n]}")[0].split("\n") if not any('"id": "%s"' % b in q for b in (ID, HOUSE))]
     with open(path, "w", encoding="utf8", newline="\n") as f:
         f.write(a + head + ",\n".join(rows) + "\n]}\n")
 
@@ -364,4 +377,5 @@ def gates(S):
 
 
 WALLS = {"works_garCiez_" + k.lower(): (wall(k), width, 1.0) for k, width in (("W", 2048), ("S", 1024), ("E", 2048), ("N", 512))}
-SETS = dict(WALLS, works_garCiez_gates=(gates, 1024, 1.0), roofs_garCiez=(roof, 2048, 1.0))
+WALLS.update({"works_dyspoz_" + k.lower(): (wall(k, HOUSE), width, 1.0) for k, width in (("W", 1024), ("S", 512), ("E", 1024), ("N", 1024))})
+SETS = dict(WALLS, works_garCiez_gates=(gates, 1024, 1.0), roofs_garCiez=(roof, 2048, 1.0), roofs_dyspoz=(house_roof, 1024, 1.0))

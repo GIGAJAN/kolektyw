@@ -142,6 +142,8 @@ static func _drum(z: Depot6Zone, at: Vector2, r: float, y0: float, y1: float, co
 
 # The dispatcher's aerial and two loudspeakers on the roof.
 static func mast(z: Depot6Zone, b: Dictionary, colour: String) -> void:
+	if look(b["id"]).has("mast"):   # baked, placed with the roof (#1273); it never had colliders
+		return
 	var m: Dictionary = b["mast"]
 	var x := float(m["at"][0])
 	var zz := float(m["at"][1])

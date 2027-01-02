@@ -69,6 +69,49 @@
       }
     }
   },
+  "dyspoz": {
+    "seed": 2711,
+    "stone": "plaster",
+    "cornice": [],
+    "whole_beams": true,
+    "skin": 0.7,
+    "sills": "cast",
+    "panes": [0.46, 0.75],
+    "glass": {"smashed": 0.05, "cracked": 0.17, "papered": 0.0, "tin": 0.0},
+    "pane": {"glassAlpha": 0.8, "glassAlphaLow": 0.93, "smearShare": 0.5, "dust": 0.55},
+    "door_beam": {"high": 0.2, "out": 0.05, "over": 0.14},
+    "piers": {"cast": 0.14, "at": []},
+    "walls": {
+      "W": {
+        "eave": {"from": 6.77, "out": 0.2, "lengths": 2},
+        "numbers": [["ДИСПЕТЧЕР", 115.95, 3.84, 0.36, 0.085]],
+        "fallen": [[113.75, 0.8, 0.85, 1.2], [117.35, 0.3, 1.4, 0.55], [114.35, 2.85, 0.95, 0.4], [114.0, 6.25, 1.2, 0.55], [117.6, 6.3, 0.6, 0.4]],
+        "broken_edges": [[115.85, 0.2, 1.3, 0.24], [114.75, 1.3, 2.05, 0.16], [119.0, 2.0, 3.3, 0.3]]
+      },
+      "N": {
+        "seed": 2843,
+        "eave": {"from": 6.77, "out": 0.2, "lengths": 2, "past": [0.2, 0.1]},
+        "numbers": [],
+        "fallen": [[22.5, 1.55, 0.6, 1.2], [20.9, 0.3, 1.3, 0.55], [24.4, 3.3, 1.1, 0.65], [21.5, 3.15, 1.3, 0.45], [23.8, 6.25, 1.4, 0.5]],
+        "broken_edges": [[19.5, 2.0, 3.3, 0.3], [25.5, 4.6, 5.8, 0.26]]
+      },
+      "E": {
+        "seed": 2969,
+        "eave": {"from": 6.77, "out": 0.1, "lengths": 2},
+        "numbers": [],
+        "fallen": [[114.6, 1.0, 1.7, 1.3], [117.2, 2.7, 1.8, 1.7], [115.4, 4.9, 1.5, 1.1], [117.3, 6.0, 0.9, 0.55], [117.9, 0.6, 1.0, 0.6]],
+        "broken_edges": [[119.0, 4.6, 5.8, 0.26]]
+      },
+      "S": {
+        "seed": 3109,
+        "from": 5.5,
+        "eave": {"from": 6.77, "out": 0.1, "lengths": 2, "past": [0.1, 0.2]},
+        "numbers": [],
+        "fallen": [[21.2, 6.2, 1.2, 0.5], [24.1, 6.15, 0.9, 0.45]],
+        "broken_edges": []
+      }
+    }
+  },
   "roofs": {
     "garCiez": {
       "_comment": "The flat roof, keys as of the annex of halaWoz in works_roofs.json; neighbour = where the dispatcher's house stands against its north edge, from x to x.",
@@ -82,6 +125,24 @@
       "tin_gone": [["W", 99.0, 100.1], ["S", 23.4, 24.2]],
       "tin_bent": [["W", 93.6, 0.05], ["W", 107.3, 0.06], ["S", 19.6, 0.045], ["E", 97.5, 0.05]],
       "shapes": [["roofs_garCiez", "roof", 21.5, 5.5, 101.5, "N"]]
+    },
+    "dyspoz": {
+      "_comment": "As above, over all four walls. mast = the aerial and the horns (sizes and places: works.json mast), tools/depot_works_mast_shapes.py: bars [from the top, half its length, tilt, turn], guys [x, z on the roof], guy_at = how high they are tied, horns [turn from north to the east, tilt down, how long].",
+      "seed": 3251, "inner": 0.2, "out": [0.3, 0.36], "dip": 0.02,
+      "patches": [[20.9, 114.6, 1.6, 1.3, 5, 0.8], [24.1, 117.6, 1.3, 1.9, -4, 0.45]],
+      "puddles": [[23.6, 114.3, 1.0], [21.6, 117.0, 0.8]],
+      "vents": [[24.5, 116.3, 0.45, 4, true]],
+      "soot": {"at": [24.5, 116.3], "r": 1.4, "wind": [-0.6, 0.8]},
+      "cornice": [[0.0, 6.994], [0.3, 6.994], [0.3, 7.245], [0.2, 7.248]],
+      "tin": [[0.298, 7.185], [0.332, 7.183], [0.336, 7.262], [0.17, 7.272]],
+      "tin_gone": [["N", 23.0, 23.9]],
+      "tin_bent": [["W", 117.6, 0.05], ["N", 20.9, 0.045], ["E", 115.0, 0.05]],
+      "shapes": [["roofs_dyspoz", "roof", 22.5, 7, 116, "N"], ["works_dyspoz_mast", "mast", 22.5, 7, 115, "N"]],
+      "mast": {
+        "seed": 3371, "guy_at": 13.4, "guys": [[19.75, 113.25], [25.2, 113.4], [23.4, 118.9]],
+        "bars": [[0.25, 0.55, 3, 8], [0.75, 0.85, -4, 5], [1.3, 0.8, 2, 11], [2.05, 1.05, -1.5, 7]],
+        "horns": [[-60, 9, 0.56], [-125, 14, 0.5]]
+      }
     }
   },
   "gates": {
