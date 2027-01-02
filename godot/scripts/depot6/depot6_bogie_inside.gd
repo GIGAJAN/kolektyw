@@ -30,6 +30,8 @@ static func build(zone: Depot6Zone, cfg: Dictionary) -> Dictionary:
 	for s: Dictionary in d["swarf"]:
 		_swarf(zone, s, fl)
 	_lamp(zone, d["lamp"])
+	for s: Dictionary in d["solids"]:
+		zone.collider(s["x"][0], s["x"][1], fl + float(s["y"][0]), fl + float(s["y"][1]), s["z"][0], s["z"][1])
 	zone.merge.remap = {}
 	return {"boxes": zone.boxes.slice(first)}
 
@@ -127,5 +129,5 @@ static func _lamp(zone: Depot6Zone, l: Dictionary) -> void:
 		mg.quad(q[0], q[1], q[2], q[3], -n, "PLASTER")
 	Depot6HallParts.cyl(zone, at.x, z, at.y - 0.02, at.y + 0.1, 0.035, "TORCH_BULB@glow", 6)
 	var light: Dictionary = (l["light"] as Dictionary).duplicate()
-	light.merge({"color": Pal.TORCH_BULB, "wall": Vector2(1, 0), "tag": "bogie_lamp"})
+	light.merge({"color": Pal.TORCH_BULB, "wall": Vector2(light["aim"][0], light["aim"][1]).normalized(), "tag": "bogie_lamp"})
 	zone.lights.append({"pos": Vector3(at.x, at.y - 0.05, z), "cfg": light})

@@ -11,6 +11,9 @@
     {"k": "pallet", "x": 7.55, "z": 47.4, "ax": "x"},
     {"k": "trolley", "x": 4.45, "z": 54.35, "ax": "x"}
   ],
+  "solids": [
+    {"_comment": "the lathe's front: its box in interiors.json ends at x 5.15, the machine at 4.61; y above the floor", "x": [4.61, 5.15], "y": [0, 1.85], "z": [48.25, 52.75]}
+  ],
   "rails": [
     {"x": 3.65, "z": 50.3, "l": 1.6, "h": 0.2}
   ],
@@ -24,9 +27,9 @@
     {"x": 5.75, "z": 47.6, "r": 0.5, "h": 0.2, "seed": 7}
   ],
   "lamp": {
-    "_comment": "The one lamp of the hall that still burns. wall = [x of the wall, y, z] where the pipe arm is bolted on (the pier between two windows), at = [x, y, z] of the bulb. light = a real SpotLight3D, so it also lights the player for the guards: energy, range m, angle deg, tilt = degrees from straight down towards the lathe, fades in metres.",
+    "_comment": "The one lamp of the hall that still burns. wall = [x of the wall, y, z] where the pipe arm is bolted on (the pier between two windows), at = [x, y, z] of the bulb. light = a real SpotLight3D, so it also lights the player for the guards: energy, range m, angle deg, aim = the way it leans (x, z: to the lathe, a little to the rack and the second wheelset), tilt = degrees from straight down, fades in metres.",
     "wall": [8.2, 3.75, 50.2],
     "at": [5.0, 3.15, 50.2],
-    "light": {"energy": 3.2, "range": 6.5, "angle": 62.0, "attenuation": 1.2, "angleAttenuation": 0.4, "tilt": 12.0, "shadow": true, "fadeBegin": 30.0, "fadeLength": 8.0}
+    "light": {"energy": 12.0, "range": 9.0, "angle": 76.0, "attenuation": 0.7, "angleAttenuation": 0.4, "aim": [0.75, 0.65], "tilt": 20.0, "shadow": true, "fadeBegin": 30.0, "fadeLength": 8.0}
   }
 }

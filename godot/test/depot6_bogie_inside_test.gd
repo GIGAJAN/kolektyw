@@ -62,7 +62,7 @@ func _run() -> void:
 		await nav.nav_ready
 	for i in 3:
 		await physics_frame
-	for to: Vector3 in [Vector3(4.5, 0.1, 50.9), Vector3(0, 0.1, 54.0), Vector3(2.0, 0.1, 50.0), Vector3(7.3, 0.1, 50.5)]:
+	for to: Vector3 in [Vector3(4.25, 0.1, 51.95), Vector3(4.1, 0.1, 47.9), Vector3(0, 0.1, 54.0), Vector3(2.0, 0.1, 50.0), Vector3(7.3, 0.1, 50.5)]:
 		var path := NavigationServer3D.map_get_path(nav.region.get_navigation_map(), Vector3(-6.0, 0.1, 35.7), to, true)
 		_check(not path.is_empty() and path[-1].distance_to(to) < 0.5, "no way to %s, it ends at %s" % [to, path[-1] if not path.is_empty() else "nothing"])
 	if _fails.is_empty():
