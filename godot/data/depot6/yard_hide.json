@@ -1,0 +1,15 @@
+{
+  "_comment": "Hiding in the overgrown yard of depot 6 (#1275, scripts/depot6/depot6_yard_hide.gd). cover = the share of your visibility that is left while hidden (1 = in the open). It is never applied with your own torch on. Where the grass grows comes from overgrown_yard.json (rect, clear, path), the boiler from works.json (BOILER).",
+  "boiler": {
+    "_comment": "cover = deep in the black steel tube only a third of you can be made out: from the yard you are a shade, a torch shone in from the open end still finds you within about 5 m. from_m / full_m = metres in from the open end where it starts to hide you and where it hides fully (the mouth still gets the sky).",
+    "cover": 0.3,
+    "from_m": 0.3,
+    "full_m": 1.2
+  },
+  "grass": {
+    "_comment": "cover = crouched in waist-high grass your legs and body are hidden, head and shoulders show through the blades. Standing it hides nothing. fade_m = metres beside the slab path over which the grass gets thick enough (from the path's bare edge); end_m = the same at the yard's south and north ends.",
+    "cover": 0.4,
+    "fade_m": 1.0,
+    "end_m": 1.2
+  }
+}

@@ -311,3 +311,4 @@ res://test/export_data_test.gd | EXPORT DATA OK | all | a raw data file type is 
 res://test/depot6_search_routes_test.gd | SEARCH ROUTES OK | all
 res://test/loading_screen_test.gd | LOADING SCREEN OK | all
 res://test/wall_slide_test.gd --fixed-fps 60 | WALL SLIDE OK | all
+res://test/depot6_yard_hide_test.gd --fixed-fps 60 | YARD HIDE OK | all
