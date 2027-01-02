@@ -96,7 +96,8 @@ func _inside(p: Vector3) -> float:
 	var d := INF
 	for i in _loop.size():
 		d = minf(d, q.distance_to(Geometry2D.get_closest_point_to_segment(q, _loop[i], _loop[(i + 1) % _loop.size()])))
-	return d if Geometry2D.is_point_in_polygon(q, _loop) else -d
+	# asked twice: Godot's point-in-polygon can be wrong when its ray passes exactly through a corner of the loop
+	return d if Geometry2D.is_point_in_polygon(q, _loop) or Geometry2D.is_point_in_polygon(q + Vector2(0.0013, 0.0007), _loop) else -d
 
 func _tick() -> void:
 	var from := _player.global_position
@@ -134,6 +135,8 @@ func _follow(pts: Array, back := false, limit := 40.0) -> bool:
 		var to: Vector2 = pts[i]
 		var t := int(limit * HZ)
 		while _flat(_player.global_position).distance_to(to) > (REACHED if i < pts.size() - 1 else 0.8):
+			if i < pts.size() - 1 and _flat(_player.global_position).distance_to(pts[i + 1]) < to.distance_to(pts[i + 1]):
+				break  # gone by beside it: nobody rides back for a point of the road
 			var e := _off(to, back)
 			# Pushed back, the bar works the other way round.
 			await _drive(-e * 2.0 if back else e * 2.0, -1.0 if back else (PACE if absf(e) < 0.6 else SLOW))
@@ -210,34 +213,31 @@ func _there_and_back(who: String, side: float) -> void:
 			turn_at.x, turn_at.z, _player.global_position.x, _player.global_position.z, float(_worst) / HZ, _near, _where.x, _where.z])
 	print("PLOTS ROAD: %s: turning round took %.1f x %.1f m of ground (rider), the widest free circle at the road's end is %.1f m across" % [who, swept.size.x, swept.size.y, _room(turn_at)])
 
-# The road that runs on into the wood (edge.more): from the yard to its end, round in the lay-by, and home again, on the bike alone or with the cart.
-func _into_the_wood(side: float, cart: bool) -> void:
-	var more: Dictionary = _cfg["edge"]["more"]
-	var way := (more["path"] as Array).map(func(p: Array) -> Vector2: return Vector2(p[0], p[1]))
-	var who := "the road in the wood, %s, turning %s" % ["with the cart" if cart else "bike alone", "right" if side < 0.0 else "left"]
-	if not cart:
-		await _visit()
-	elif not await _hitched():
+func _way() -> Array:
+	return (_cfg["edge"]["more"]["path"] as Array).map(func(p: Array) -> Vector2: return Vector2(p[0], p[1]))
+
+# The road that runs on into the wood (edge.more), the whole of it once: from the yard with the cart down to the fork, round, and home again.
+# Turning round in its wide places and the ways on from the fork: test/plots_fork_test.gd.
+func _to_the_fork() -> void:
+	if not await _hitched():
 		return
 	_reset_ride()
+	var way := _way()
 	var ticks := Engine.get_physics_frames()
-	var ok := await _follow([_road()[0], _road()[1], _road()[2]] + way.slice(0, -1), false, 60.0)
+	var ok := await _follow([_road()[0], _road()[1], _road()[2]] + way, false, 60.0)
 	var took := float(Engine.get_physics_frames() - ticks) / HZ
-	_check(ok, who + ": never reached the end, at %s" % _player.global_position)
-	_check(_near > 1.5, who + ": only %.2f m from the trees' wall while riding down the middle, at %s" % [_near, _where])
+	_check(ok, "never reached the fork, at %s" % _player.global_position)
+	_check(_near > 1.5, "only %.2f m from the trees' wall while riding down the middle, at %s" % [_near, _where])
 	var mid := _near
-	var room: Array = more["rooms"][-1]
-	var at := Vector2(room[0], room[1])
-	ok = await _turn_round(side, way[-5])
-	_check(ok and _turn_near > 0.1, who + ": could not turn round, %.2f m from the wall, at %s" % [_turn_near, _player.global_position])
-	var back := way.duplicate()
-	back.reverse()
-	ok = await _follow(back.slice(3) + [_road()[2], _road()[1], _road()[0], Vector2(2.0, 19.0)], false, 60.0)
-	_check(ok and _worst < HZ, who + ": did not get home, at %s, stood %.1f s" % [_player.global_position, float(_worst) / HZ])
-	_check(_near > 0.0, who + ": beyond the wall at %s" % _where)
-	_check(_player.global_position.z < float(_cfg["fence"]["half"][1]), who + ": not inside the fence at the end: %s" % _player.global_position)
-	print("PLOTS ROAD: %s: to (%.1f, %.1f) in %.1f s at %.0f m/s, %.2f m from the wall on the way, %.2f m while turning (middle %s), longest stand %.2f s" % [who,
-			way[-2].x, way[-2].y, took, PACE, mid, _turn_near, at, float(_worst) / HZ])
+	ok = await _turn_round(1.0, way[-4])
+	_check(ok, "could not turn round at the fork, at %s" % _player.global_position)
+	way.reverse()
+	ok = await _follow(way.slice(3) + [_road()[2], _road()[1], _road()[0], Vector2(2.0, 19.0)], false, 60.0)
+	_check(ok and _worst < HZ, "did not get home from the fork, at %s, stood %.1f s" % [_player.global_position, float(_worst) / HZ])
+	_check(_near > 0.0, "beyond the wall at %s" % _where)
+	_check(_player.global_position.z < float(_cfg["fence"]["half"][1]), "not inside the fence at the end: %s" % _player.global_position)
+	_check(_cart.global_position.distance_to(_player.global_position) < 4.0, "the cart did not come home from the fork")
+	print("PLOTS ROAD: to the fork with the cart in %.1f s at %.0f m/s, %.2f m from the wall on the way, longest stand %.2f s, and home" % [took, PACE, mid, float(_worst) / HZ])
 
 func _run() -> void:
 	root.get_node("Places").set("autostart", false)
@@ -257,9 +257,7 @@ func _run() -> void:
 			_reset_ride()
 			await _straight_out("with the cart, turning " + way)
 			await _there_and_back("with the cart, turning " + way, side)
-	for side: float in [-1.0, 1.0]:
-		await _into_the_wood(side, false)
-		await _into_the_wood(side, true)
+	await _to_the_fork()
 	await _hut_door()
 
 	_wood_off_road()

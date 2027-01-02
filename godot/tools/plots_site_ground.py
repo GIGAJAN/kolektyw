@@ -39,7 +39,8 @@ def wood_depth(x, z, cfg):
     d = np.where(inside, -d, d)
     more = cfg["edge"].get("more")
     if more:                                                   # as scripts/outdoor/wood_line.gd
-        d = np.minimum(d, to_path(x, z, more["path"])[0] - more["by"])
+        for way in [more["path"]] + more.get("arms", []):
+            d = np.minimum(d, to_path(x, z, way)[0] - more["by"])
         for a, b, r in more.get("rooms", []):
             d = np.minimum(d, np.hypot(x - a, z - b) - r)
     return d
@@ -134,7 +135,7 @@ def litter(x, z, cfg):
     if not m:
         return np.zeros_like(x)
     more = cfg["edge"]["more"]
-    d = to_path(x, z, more["path"])[0] - more["by"]
+    d = np.min([to_path(x, z, way)[0] for way in [more["path"]] + more.get("arms", [])], 0) - more["by"]
     for a, b, r in more["rooms"]:
         d = np.minimum(d, np.hypot(x - a, z - b) - r)
     out = ss(9.0, 5.0, d)
