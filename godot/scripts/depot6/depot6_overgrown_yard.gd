@@ -150,6 +150,12 @@ static func on_slab(slabs: Array, size: Array, q: Vector2) -> bool:
 			return true
 	return false
 
+# Would a bush of the old groves here hide the yard's slabs or the branch to the side door? Its cards reach about a metre.
+static func shrub_covers_path(x: float, z: float) -> bool:
+	if x < -23.6 or x > -14.0 or z < 73.5 or z > 100.5:
+		return false
+	return _off_slabs(Depot6Works.data(), Vector2(x, z)) < 1.6
+
 # Metres from the middle line of the slab path and its branch.
 static func _off_slabs(works: Dictionary, q: Vector2) -> float:
 	var best := INF

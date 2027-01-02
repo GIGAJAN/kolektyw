@@ -18,6 +18,7 @@ const VIEWS := {
 	"slabs": [Vector3(-20.9, 1.7, 90.2), Vector3(-20.5, 0.0, 87.6)],
 	"lamp": [Vector3(-18.6, 1.7, 97.6), Vector3(-14.6, 2.0, 95.4)],
 	"tree": [Vector3(-19.5, 1.7, 80.0), Vector3(-17.0, 2.6, 75.8)],
+	"branch": [Vector3(-21.3, 1.7, 95.3), Vector3(-15.5, 0.2, 94.7)],  # from the slab path to the side door
 }
 # The frame is measured from these, every time the same ("perf" as an argument: only the numbers, no pictures).
 const MEASURED: Array[String] = ["road", "side", "south"]

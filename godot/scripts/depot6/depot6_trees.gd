@@ -261,8 +261,10 @@ static func generate(groves: Array, env: Depot6TreesEnv, seed_ := SEED + 1, no :
 			var at2 := _place(g, env, r, no)
 			if at2.x > 1e8:
 				continue
-			_shrub(b, at2.x, at2.y, r, 0.7 + r.randf() * 0.7)
-			shrubs += 1
+			# One on the yard's slabs is still grown, into nothing: every draw after it stays where it was (#1275).
+			var covers := Depot6OvergrownYard.shrub_covers_path(at2.x, at2.y)
+			_shrub(Batch.new() if covers else b, at2.x, at2.y, r, 0.7 + r.randf() * 0.7)
+			shrubs += 0 if covers else 1
 	return {"cells": cells, "trunks": trunks, "shrubs": shrubs}
 
 static func _place(g: Dictionary, env: Depot6TreesEnv, r: RandomNumberGenerator, no := Callable()) -> Vector2:
