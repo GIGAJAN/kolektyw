@@ -210,12 +210,14 @@ func _there_and_back(who: String, side: float) -> void:
 			turn_at.x, turn_at.z, _player.global_position.x, _player.global_position.z, float(_worst) / HZ, _near, _where.x, _where.z])
 	print("PLOTS ROAD: %s: turning round took %.1f x %.1f m of ground (rider), the widest free circle at the road's end is %.1f m across" % [who, swept.size.x, swept.size.y, _room(turn_at)])
 
-# The road that runs on into the wood (edge.more): with the cart from the yard to its end, round in the lay-by, and home again.
-func _into_the_wood(side: float) -> void:
+# The road that runs on into the wood (edge.more): from the yard to its end, round in the lay-by, and home again, on the bike alone or with the cart.
+func _into_the_wood(side: float, cart: bool) -> void:
 	var more: Dictionary = _cfg["edge"]["more"]
 	var way := (more["path"] as Array).map(func(p: Array) -> Vector2: return Vector2(p[0], p[1]))
-	var who := "the road in the wood, turning " + ("right" if side < 0.0 else "left")
-	if not await _hitched():
+	var who := "the road in the wood, %s, turning %s" % ["with the cart" if cart else "bike alone", "right" if side < 0.0 else "left"]
+	if not cart:
+		await _visit()
+	elif not await _hitched():
 		return
 	_reset_ride()
 	var ticks := Engine.get_physics_frames()
@@ -233,7 +235,8 @@ func _into_the_wood(side: float) -> void:
 	ok = await _follow(back.slice(3) + [_road()[2], _road()[1], _road()[0], Vector2(2.0, 19.0)], false, 60.0)
 	_check(ok and _worst < HZ, who + ": did not get home, at %s, stood %.1f s" % [_player.global_position, float(_worst) / HZ])
 	_check(_near > 0.0, who + ": beyond the wall at %s" % _where)
-	print("PLOTS ROAD: %s: with the cart to (%.1f, %.1f) in %.1f s at %.0f m/s, %.2f m from the wall on the way, %.2f m while turning (middle %s), longest stand %.2f s" % [who,
+	_check(_player.global_position.z < float(_cfg["fence"]["half"][1]), who + ": not inside the fence at the end: %s" % _player.global_position)
+	print("PLOTS ROAD: %s: to (%.1f, %.1f) in %.1f s at %.0f m/s, %.2f m from the wall on the way, %.2f m while turning (middle %s), longest stand %.2f s" % [who,
 			way[-2].x, way[-2].y, took, PACE, mid, _turn_near, at, float(_worst) / HZ])
 
 func _run() -> void:
@@ -255,7 +258,8 @@ func _run() -> void:
 			await _straight_out("with the cart, turning " + way)
 			await _there_and_back("with the cart, turning " + way, side)
 	for side: float in [-1.0, 1.0]:
-		await _into_the_wood(side)
+		await _into_the_wood(side, false)
+		await _into_the_wood(side, true)
 	await _hut_door()
 
 	_wood_off_road()

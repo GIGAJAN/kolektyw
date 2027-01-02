@@ -18,6 +18,7 @@ const Pal := preload("res://scripts/palette.gd")
 const Clear := preload("res://scripts/outdoor/dark_edge_clear.gd")
 const WoodLine := preload("res://scripts/outdoor/wood_line.gd")
 const Growth := preload("res://scripts/outdoor/wood_growth.gd")
+const Limbs := preload("res://scripts/outdoor/wood_limbs.gd")
 const SHEET := "res://textures/photo/forest_sheet.png"  # tools/bake_forest_sheet.py
 const DAY_SHEET := "res://textures/photo/forest_sheet_day.png"  # the same and the undergrowth of the day
 const NEAR_SHEET := "res://textures/photo/forest_sheet_near.png"  # 1024 x 512, so its x counts half in the rects below
@@ -248,6 +249,10 @@ static func _near_tree(st: Growth, clear: Clear, at: Vector2, into: Vector2, d: 
 	var way := clear.turned(p, d.rotated(yaw), d, h * 0.5)
 	var side := -h if mirror else h
 	c.b = float(near["lift"][0])
+	if near.get("limbs", false):  # round up into the crown (#1189); the tree below is still built, but thrown away: it throws the dice of all that follows
+		_limbed_tree(st, clear, p, way, d.rotated(yaw + PI * 0.5), side, tile, c, mirror, near)
+		st = Growth.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_uv2(Vector2(1.0, near["clear"]))
 	for k in 2:
 		var from: float = s[0] if k == 0 else s[3]
@@ -260,6 +265,21 @@ static func _near_tree(st: Growth, clear: Clear, at: Vector2, into: Vector2, d: 
 	var up := h * float(s[0])
 	_stem(st, [Vector3(foot.x, -0.1, foot.y), Vector3(foot.x, 0.3, foot.y), Vector3(lerpf(foot.x, top.x, 0.45), up * 0.5, lerpf(foot.y, top.y, 0.45)), Vector3(top.x, up + 0.1, top.y)],
 		[h * STEM_THICK * 1.35, h * STEM_THICK, h * STEM_THICK * 0.92, h * STEM_THICK * 0.86], 6, c, rng)
+
+# The same tree with trunk and boughs of round wood (wood_limbs.gd), and dice of its own.
+static func _limbed_tree(st: Growth, clear: Clear, p: Vector2, way: Vector2, across: Vector2, side: float, tile: int, c: Color, mirror: bool, near: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(p)
+	var h := absf(side)
+	var bark := Color(c.r, c.g, c.b, 0.0)
+	for k in 2:
+		var at := p if k == 0 else Limbs.second(tile, p, way, across, side)
+		var on := way if k == 0 else across
+		var from: float = STEMS[tile][0] if k == 0 else Limbs.TREES[tile]["second"]
+		st.set_uv2(Vector2(1.0, near["clear"]))
+		_clear_card(st, clear, at, on, h * 0.5, h * (1.0 - from), Rect2(tile * 96, 0, 96, 384.0 * (1.0 - from)), c, mirror, rng, false, 0.0, h * from - 0.05)
+		st.set_uv2(Vector2(2.0, near["clear"]))
+		Limbs.grow(st, tile, at, on, side, clear.reach(at, on, h * 0.5), bark, k == 0, rng)
 
 # Thin birches between the first trees, leaning towards the light of the open ground, some of them bent or snapped.
 static func _birches(st: Growth, clear: Clear, a: Vector2, b: Vector2, into: Vector2, rng: RandomNumberGenerator, near: Dictionary) -> void:
