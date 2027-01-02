@@ -41,9 +41,10 @@
     "_hudPerSecond": "times a second the host sends each guest the ticks for his eye and noise bar (#914): the guards look 10 times a second"
   },
   "GUEST_KEEP": {
-    "_comment": "The host vanishes mid-raid: a guest keeps his bag unless a guard had him (#1070). seenMemoryS: game seconds after being seen in which the haul is still lost (counted only while the host is talking). chaseNearM: metres within which a chasing guard or a loose dog counts as after him.",
+    "_comment": "The host vanishes mid-raid: a guest keeps his bag unless a guard had him (#1070). seenMemoryS: game seconds after being seen in which the haul is still lost (counted only while the host is talking). chaseNearM: metres within which a chasing guard or a loose dog counts as after him. hostSilentS: real seconds without the host's clock after which the line counts as dead: closing or leaving then costs a guest no more than a vanished host (#1266).",
     "seenMemoryS": 20,
-    "chaseNearM": 25
+    "chaseNearM": 25,
+    "hostSilentS": 6
   },
   "GUEST_SENSE": {
     "_comment": "A guest in a joint raid tells the host how visible, loud and lit he is (#911), so the host's guards can see and hear him. sendPerSecond: messages a second (10 = no step or clank is missed by more than a tenth of a second). staleSeconds: silent this long = unseen and unheard (a lost connection, or he has left the raid).",
@@ -71,6 +72,8 @@
     "host": "Załóż pokój",
     "join": "Dołącz",
     "leave": "Wyjdź z pokoju",
+    "leaveWarn": "Jesteś w środku wyprawy. Jeśli wyjdziesz, stracisz część torby.",
+    "leaveAnyway": "Wyjdź mimo to",
     "idle": "Załóż pokój albo wpisz adres kolegi i dołącz.",
     "hosting": "Pokój otwarty. Podaj kolegom adres z kartki.",
     "hostingWait": "Szukam sposobu, żeby kolegom dało się wejść z internetu…",
@@ -96,6 +99,7 @@
     "voteGone": "Ktoś wyszedł z pokoju. Wyjazd odwołany.",
     "voteBusy": "Już trwa głosowanie.",
     "raidBusy": "Koledzy są jeszcze na rajdzie.",
+    "raidSeats": "Nie pojedziecie: %s.",
     "waitTitle": "Czekasz na kolegów",
     "lootTooSlow": "Ktoś był szybszy.",
     "noMoney": "Brakuje pieniędzy.",
@@ -107,7 +111,6 @@
     "wrongVersionHost": "Inna wersja gry: ty %s, kolega %s. Pobierzcie tę samą paczkę.",
     "oldVersion": "starsza",
     "oldGuest": "Inna wersja gry: pobierzcie tę samą paczkę.",
-    "raidLineLost": "Połączenie zerwane w trakcie wypadu: łup z tej wyprawy przepadł.",
     "raidHostGone": "Gospodarz zniknął w trakcie wypadu: zabierasz to, co masz w plecaku.",
     "raidHostGoneSeen": "Gospodarz zniknął, a strażnik miał cię na oku: łup z tej wyprawy przepadł."
   },

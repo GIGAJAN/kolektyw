@@ -7,6 +7,8 @@
 # switch is up again each time the place is built (a new raid). Numbers, words, places: data/depot6/boxes.json.
 # Stage 3 (#848): tools of the room (state "tools"): screwdriver = half the work time, pliers = the box's "more" things too,
 # insulated gloves = no shock. A box with no live part is dead: switch down, no hum.
+# The voltage tester (#1288) is what tells the live parts apart: with it the E prompt warns of a box under voltage and the
+# live parts are tagged; without it (and without gloves), switch up, every part reads the same until you touch it.
 # Model: fuse_box_set.gd. Test: test/fuse_box_test.gd.
 extends Node3D
 
@@ -47,6 +49,7 @@ var parts := {}             # spot id -> Part still in the box
 var line := ""              # the last one-line answer (tests read it)
 var live := true            # the main switch is up
 var hum_on := false         # the live box buzzes (tests read it: nothing sounds in --headless)
+var _wired := false         # has a live part at all; a dead box never warns, whatever its switch says
 var rng := RandomNumberGenerator.new()   # the shock's luck; a test seeds it
 var net_loot: Node = null   # tests only
 
@@ -64,6 +67,7 @@ var _door_k := 0.0          # 0 = shut, 1 = open
 var _health := 0.0
 var _torch_energy := -1.0
 var _holding := false       # a live part is in your fingers: not yet known if it was a click or a steady hold
+var _said_tools: Array = []
 var _arm: Node3D
 var _lamp: MeshInstance3D
 var _hum: AudioStreamPlayer3D
@@ -97,7 +101,8 @@ func setup(cfg: Dictionary, spec: Dictionary, walls: Array) -> void:
 		normal = Vector3(s["nx"], 0.0, s["nz"])
 	position = at
 	basis = Basis(Vector3.UP.cross(normal), Vector3.UP, normal)
-	live = _listed(_spec["items"]).any(func(e: Dictionary) -> bool: return bool(e.get("live", false)))
+	_wired = _listed(_spec["items"]).any(func(e: Dictionary) -> bool: return bool(e.get("live", false)))
+	live = _wired
 
 func _ready() -> void:
 	var size := Vector3(_cfg["size"][0], _cfg["size"][1], _cfg["size"][2])
@@ -128,7 +133,7 @@ func _ready() -> void:
 	solid.add_child(shape)
 	add_child(solid)
 	_it = InteractableScript.new()
-	_it.prompt_text = _cfg["words"]["prompt"]
+	_it.prompt_text = _prompt()
 	_it.hold_seconds = _work(float(_cfg["openHoldSeconds"]))
 	_it.add_box(size + Vector3(0, 0, 0.1), Vector3(0, 0, size.z * 0.5 + 0.05))  # a bit proud of the solid, so the ray meets it first
 	add_child(_it)
@@ -176,10 +181,20 @@ func _work(seconds: float) -> float:
 func bites(spot_id: String) -> bool:
 	return hot(spot_id) and not _has_tool("gloves")
 
-# The one line under the box that says what would help.
+# The switch is up and nothing tells you which part bites: no tester, no gloves (#1288).
+func _blind() -> bool:
+	return live and not _has_tool("tester") and not _has_tool("gloves")
+
+# The E prompt outside: only the tester lights up before the door is open.
+func _prompt() -> String:
+	return String(_cfg["words"]["promptLive" if live and _wired and _has_tool("tester") else "prompt"])
+
+# The one line under the box that says what would help. Blind, it must not give a live part away.
 func _hint(id: String) -> String:
 	var words: Dictionary = _cfg["words"]
-	if bites(id):
+	if parts.has(id) and _blind():
+		return words["needTester"]
+	if bites(id) and _has_tool("tester"):
 		return words["needGloves"]
 	if not _has_tool("screwdriver"):
 		return words["needScrewdriver"]
@@ -485,6 +500,13 @@ func _remove(p: Part) -> void:
 		_view.screen.focus(left[mini(maxi(at, 0), left.size() - 1)]["id"] if not left.is_empty() else "")
 	_say()
 
+# A friend's tool arriving mid-raid changes what you can tell while you look.
+func _say_if_changed() -> void:
+	var now := [_has_tool("tester"), _has_tool("gloves"), _has_tool("screwdriver"), _has_tool("pliers")]
+	if now != _said_tools:
+		_said_tools = now
+		_say()
+
 func _say() -> void:
 	if _view.caption == null:
 		return
@@ -494,7 +516,9 @@ func _say() -> void:
 	var id: String = _view.screen.focused if _view.screen != null else ""
 	if parts.has(id):
 		head = String(GameData.load_data("items")["ITEMS"][parts[id].item_id]["name"])
-		if hot(id):
+		if _blind():   # the same footer on all, so snatch or careful hold is still yours to choose
+			foot = "footLive"
+		elif hot(id) and _has_tool("tester"):
 			head = String(words["liveTag"]) % head
 			if bites(id):
 				foot = "footLive"
@@ -508,6 +532,8 @@ func _say() -> void:
 
 func _process(delta: float) -> void:
 	_it.hold_seconds = _work(float(_cfg["openHoldSeconds"]))   # a room's tools may arrive after the floor is built
+	_it.prompt_text = _prompt()
+	_say_if_changed()
 	var open_now := _view.screen != null and _view.screen.is_open()
 	_door_k = move_toward(_door_k, 1.0 if open_now else 0.0, delta / float(_cfg["doorSeconds"]))
 	_door.rotation.y = deg_to_rad(float(_cfg["doorAngle"])) * smoothstep(0.0, 1.0, _door_k)

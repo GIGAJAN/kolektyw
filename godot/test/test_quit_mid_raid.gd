@@ -215,13 +215,15 @@ func _run() -> void:
 		return _fail("old save: bag %d, raidOn '%s'" % [_bag_size(), _gs.state["raidOn"]])
 	print("OK (d): old save loads, bag %d -> %d" % [BAG.size(), _bag_size()])
 
-	# A guest in a friend's room writes no flag (it would travel into the host's save).
+	# A guest in a friend's room has his own mark (#1266), and marking writes none of the room's state over his save
+	# (net_state.gd writes his file; there is no room here).
 	_gs.net_guest = true
 	RaidRun.mark_raid(_gs, "depot")
 	_gs.net_guest = false
-	if String(_gs.state["raidOn"]) != "":
-		return _fail("a guest marked the raid")
-	print("OK: a guest marks nothing")
+	if String(_gs.state["raidOn"]) != "depot" or String(_disk()["raidOn"]) != "":
+		return _fail("a guest's mark: '%s', on disk '%s'" % [_gs.state["raidOn"], _disk()["raidOn"]])
+	RaidRun.mark_raid(_gs, "")
+	print("OK: a guest marks his own state, save_game leaves his file to the room code")
 
 	# (e) the cart goes the way the dawn takes it: its load is gone, the bag pays the share.
 	var pair := 2 - roundi(2 * share)

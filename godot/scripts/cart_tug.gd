@@ -29,6 +29,7 @@ var cart: CharacterBody3D
 var cfg: Dictionary
 var offered := false       # the cart is wedged and the line says so
 var busy := false          # a dry try or a search is going on, over several ticks
+var jerking := false       # Space was pressed and the place is being looked for: the cart is held still (pull)
 var probes := 0            # dry tries asked while watching, tries for a place not counted (tests, tools)
 var offers := 0            # times the tug was offered (tests)
 var tugs := 0              # times it was done (tests)
@@ -67,24 +68,34 @@ func rest() -> void:
 		places.show_note(_said, 0.0)
 	_said = ""
 
-# One tick, before the push: the key on a wedged cart starts the search for a place, and the jerk follows it.
+# One tick, before the push: the key on a wedged cart starts the search for a place, and the jerk follows it. Until then
+# the cart is held still: pushed in vain it has built up speed, and on a slow computer, where the search takes many
+# ticks, it would lurch a few centimetres with it and the search would be dropped without a word (#1311).
 func pull(body: CharacterBody3D, delta: float) -> void:
 	_cooldown = maxf(0.0, _cooldown - delta)
 	var key := Input.is_action_pressed(KEY)
-	var pressed := key and not _was_key
+	# A short tap can begin and end between two ticks when the picture is slow: then only the second part sees it.
+	var pressed := (key and not _was_key) or Input.is_action_just_pressed(KEY)
 	_was_key = key
 	if pressed and offered and not busy and _cooldown <= 0.0:
 		_jerk(body)
+	if jerking:
+		cart.set("_want_yaw", cart.rotation.y)
+	# The same lurch came a moment after W was let go and took the offer away just before the key (at any speed).
+	if jerking or (offered and Input.get_axis("move_back", "move_forward") == 0.0):
+		cart.set("_speed", 0.0)
 
 func _jerk(body: CharacterBody3D) -> void:
 	var me: RefCounted = self   # held while the search waits for its next tick
 	busy = true
+	jerking = true
 	_cooldown = float(cfg["cooldownS"])
 	var run := _run
 	var t0 := Time.get_ticks_usec()
 	_slice_from = t0
 	var found: Array = await find(body, true)
 	busy = false
+	jerking = false
 	if run != _run:   # it moved by itself after all, or was let go
 		return
 	search_ms = (Time.get_ticks_usec() - t0) / 1000.0
@@ -165,13 +176,19 @@ func can_leave(body: CharacterBody3D, at: Vector3, yaw: float, first := 1.0, sli
 
 # When this tick's share is used up, waits for the next. False when the answer is no longer wanted.
 func _breathe(run: int) -> bool:
-	if Time.get_ticks_usec() - _slice_from < float(cfg["sliceMs"]) * 1000.0:
+	if not _slice_over():
 		return true
 	var me: RefCounted = self
 	await (Engine.get_main_loop() as SceneTree).physics_frame
 	_slice_from = Time.get_ticks_usec()
 	me = null
-	return run == _run and is_instance_valid(cart) and cart.is_inside_tree()
+	if not is_instance_valid(cart) or not cart.is_inside_tree():
+		_run += 1   # the place was left meanwhile: nobody is to go on with a cart that is gone
+	return run == _run
+
+# By the clock, so a slow computer gets less done in a tick. Its own function so that the test can count instead.
+func _slice_over() -> bool:
+	return Time.get_ticks_usec() - _slice_from >= float(cfg["sliceMs"]) * 1000.0
 
 # The cart turned on the spot from `yaw` by `want` towards `side` (0 = not at all): [axle, heading, it would go no further].
 func _turned(body: CharacterBody3D, at: Vector3, yaw: float, side: float, want: float) -> Array:
