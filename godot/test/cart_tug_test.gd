@@ -23,9 +23,8 @@ const OFFER_S := 2.0    # a wedged cart must be offered the tug within this long
 
 # In the game a tick's share of the search ends by the clock (TUG.sliceMs), so how many ticks it takes, and with that
 # what the cart does meanwhile, hangs on the speed of the computer. Here the share is counted in looks instead (#1300),
-# 40 of them: a fast computer, yet the longer searches still go over several ticks. NOT shown by this test: on a slow one
-# (looks=1 to 10) the cart, whose speed has built up while it was held, can lurch 1-3 cm during the search, which
-# is then dropped or ends with the cart moved: "only=rod looks=3" and "only=4 looks=3" fail. That is the game's, see #1300.
+# 40 of them: a fast computer, yet the longer searches still go over several ticks. Slower ones (looks=1 to 10) pass too
+# since #1311; cart_tug_slow_test.gd presses Space at those speeds.
 const LOOKS := 40
 
 class CountedTug extends "res://scripts/cart_tug.gd":
