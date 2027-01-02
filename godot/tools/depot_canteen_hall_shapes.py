@@ -21,8 +21,8 @@ STEEL = dict(dust=0, damp=0, dirt=0.3, solid=False)
 H, B, OUT, WALL = 1.50, 0.125, 0.030, 0.013                        # height, one board, how far it stands off; the bare wall where one is gone
 SILL = 0.575                                                       # under a window: up to the lip of its sill
 #         length, windows [x0, x1], the board that is gone, boards that let go at the foot or swelled in the middle {number: metres}
-PANELS = {"panel_west": (6.0, [(0.305, 2.795), (3.155, 5.645)], None, {1: 0.010, 9: 0.011, 15: 0.006, 23: 0.014, 31: 0.012, 33: 0.007}),
-          "panel_south": (3.1, [], 11, {3: 0.007, 10: 0.016, 17: 0.008, 22: 0.011})}
+PANELS = {"panel_west": (6.0, [(0.305, 2.795), (3.155, 5.645)], None, {9: 0.004, 23: 0.004}),
+          "panel_south": (3.1, [], 11, {17: 0.004})}
 
 
 def wall_behind(S):
@@ -37,7 +37,7 @@ def panelling(name):
         S.piece(name)
         wall_behind(S)
         r = np.random.default_rng(1280 + len(name))
-        lean = r.normal(0, 0.055, int(long / B) + 2)
+        lean = r.normal(0, 0.018, int(long / B) + 2)
         edges = [0.0] + [e for w in windows for e in w] + [long]
         for i, (x0, x1) in enumerate(zip(edges, edges[1:])):
             low = i % 2 == 1
@@ -50,7 +50,7 @@ def panelling(name):
                     S.box((x, (H + SILL) / 2 - 0.02, (OUT + 0.012) / 2), (0.040, H - SILL + 0.02, OUT + 0.012), "hall_rail", skip="-z+y", dens=1.5, solid=False, **CLEAN)
         skirt = [0.0, long] if gone is None else [0.0, (gone + 0.1) * B, long]
         for k, (a, b) in enumerate(zip(skirt, skirt[1:])):         # the skirting board is nailed over the boards' feet
-            S.box(((a + b) / 2, 0.042, 0.024), (b - a - 0.004 * k, 0.084, 0.048), "hall_rail", rot=(0, 0, 0.12 * k), skip="-z-y" + ("-x" if k == 0 else "") + ("" if b < long else "+x"), dens=1.4, solid=False, foot=True, **CLEAN)
+            S.box(((a + b) / 2, 0.036, 0.024), (b - a - 0.004 * k, 0.072, 0.048), "hall_rail", rot=(0, 0, 0.12 * k), skip="-z-y" + ("-x" if k == 0 else "") + ("" if b < long else "+x"), dens=1.4, solid=False, foot=True, **CLEAN)
     return f
 
 
@@ -250,28 +250,37 @@ def chair(name):
 # ================================================================ an artificial palm in a pot
 
 #         direction (degrees, 0 = +z, 90 = +x), how far out, how much it rises first, drop of its tip, width
-FRONDS = [(38, 0.66, 0.30, 0.42, 0.21), (82, 0.62, 0.22, 0.55, 0.20), (125, 0.44, 0.36, 0.22, 0.19), (8, 0.60, 0.16, 0.66, 0.20), (-28, 0.42, 0.34, 0.26, 0.19), (200, 0.34, 0.42, 0.05, 0.17),
-          (-85, 0.30, 0.44, 0.04, 0.17), (60, 0.38, 0.50, 0.10, 0.18), (105, 0.56, 0.05, 0.62, 0.17), (160, 0.34, 0.32, 0.20, 0.17), (22, 0.48, -0.02, 0.58, 0.16)]
+FRONDS = [(36, 0.74, 0.36, 0.62, 0.30), (128, 0.60, 0.34, 0.60, 0.30), (110, 0.56, 0.38, 0.46, 0.28), (-6, 0.66, 0.30, 0.72, 0.29), (-42, 0.48, 0.38, 0.52, 0.27), (200, 0.42, 0.50, 0.20, 0.26),
+          (-95, 0.40, 0.50, 0.22, 0.26), (58, 0.44, 0.56, 0.22, 0.28), (24, 0.64, 0.12, 0.74, 0.27), (172, 0.46, 0.46, 0.40, 0.27), (-58, 0.44, 0.14, 0.72, 0.28), (-20, 0.34, 0.56, 0.12, 0.25),
+          (80, 0.92, 0.10, 0.0, 0.26)]
+BROKEN = 12                                                        # this one snapped in the middle and hangs straight down
 
 
 def palm(S):
     S.piece("palm")
-    S.lathe((0, 0, 0), [(0.150, 0.0), (0.158, 0.012), (0.208, 0.318), (0.225, 0.322), (0.227, 0.372), (0.212, 0.376), (0.204, 0.377)], 12, "hall_pot", caps=False, dens=1.7, dirt=0.7, dust=0.4, damp=0.6)
-    S.tube([(0, 0.350, 0), (0, 0.372, 0)], [0.207, 0.207], 12, "stuff", names="TAR MUD WOOD_DARK DIRT", dens=1.5, dirt=0.3, dust=0.6, damp=0, solid=False, decal=own.litter)
-    stem = [(0.00, 0.33, 0.00), (0.016, 0.52, 0.010), (0.040, 0.74, 0.016), (0.052, 1.00, 0.040), (0.075, 1.175, 0.065)]      # it leans out into the room
-    S.tube(stem, [0.036, 0.032, 0.030, 0.029, 0.034], 7, "hall_trunk", dens=1.8, dirt=0.5, dust=0.3, damp=0)
-    S.tube([(-0.05, 0.33, 0.06), (-0.030, 0.60, 0.045), (-0.045, 0.80, 0.030)], [0.021, 0.018, 0.014], 5, "hall_trunk", dens=1.5, dirt=0.5, dust=0.3, damp=0)      # the second stem was broken off
-    head = A(*stem[-1])
+    S.lathe((0, 0, 0), [(0.168, 0.0), (0.176, 0.012), (0.228, 0.318), (0.247, 0.322), (0.249, 0.372), (0.233, 0.376), (0.226, 0.377)], 12, "hall_pot", caps=False, dens=1.7, dirt=0.5, dust=0.3, damp=0.6)
+    S.tube([(0, 0.350, 0), (0, 0.372, 0)], [0.229, 0.229], 12, "stuff", names="TAR MUD WOOD_DARK DIRT", dens=1.5, dirt=0.3, dust=0.6, damp=0, solid=False, decal=own.litter)
+    line = lambda y: (0.085 * ((y - 0.372) / 0.86) ** 1.5, y, 0.065 * ((y - 0.372) / 0.86) ** 1.3)        # it leans out into the room
+    n = 11
+    path, r = [], []
+    for i in range(n):                                             # every ring opens upwards, as cut leaf stumps do
+        k = 1 - 0.22 * i / n
+        path += [line(0.372 + own.RING * i), line(0.372 + own.RING * (i + 0.86))]
+        r += [0.046 * k, 0.064 * k]
+    S.tube(path + [line(0.372 + own.RING * n + 0.03)], r + [0.040], 7, "hall_trunk", dens=1.8, dirt=0.3, dust=0.3, damp=0)
+    head = A(*line(0.372 + own.RING * n))
     for i, (deg, out, rise, drop, wide) in enumerate(FRONDS):
         q = np.radians(deg)
         d, side = A(np.sin(q), 0, np.cos(q)), A(np.cos(q), 0, -np.sin(q))
         rows = []
-        for t in (0.0, 0.16, 0.38, 0.62, 0.82, 1.0):
+        for t in (0.0, 0.16, 0.38, 0.60, 0.82, 1.0):
             m = head + A(0, -0.03 + 0.012 * (i % 3), 0) + d * out * t + A(0, 2.1 * rise * t * (1 - 0.52 * t) - drop * t ** 2.4, 0)
+            if i == BROKEN and t > 0.4:
+                m = head + d * out * (0.40 + 0.06 * (t - 0.4)) + A(0, 0.04 - 0.78 * (t - 0.38), 0)
             w = wide / 2 * (0.25 + 0.75 * min(1, t * 4)) * (1 - 0.25 * t)
             twist = (0.35 if i % 2 else -0.28) * t
             p = [m - side * w + A(0, -w * (0.42 + twist), 0), m, m + side * w + A(0, -w * (0.42 - twist), 0)]
-            rows.append([(max(v[0], -0.27), v[1], max(v[2], -0.38)) for v in p])      # the walls behind it stop the leaves
+            rows.append([(max(v[0], -0.36), v[1], max(v[2], -0.45)) for v in p])      # the walls behind it stop the leaves
         S.grid(rows, "hall_frond", layer="cut", dens=2.1, own=i, decal=own.leaflets, dirt=0, dust=0, damp=0)
 
 

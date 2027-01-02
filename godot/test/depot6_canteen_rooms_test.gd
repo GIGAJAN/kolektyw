@@ -5,7 +5,7 @@
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
-const WANT := [AABB(Vector3(18.8, 0, 53.9), Vector3(1.2, 0.8, 1.8)), AABB(Vector3(18.05, 0, 51.6), Vector3(0.5, 0.8, 0.5))]  # the sample's table and palm
+const WANT := [AABB(Vector3(18.8, 0, 53.9), Vector3(1.2, 0.8, 1.8)), AABB(Vector3(18.15, 0, 51.7), Vector3(0.5, 0.8, 0.5))]  # the sample's table and palm
 const PIECES := {"panel_west": 1, "panel_south": 1, "radiator": 2, "table_a": 1, "table_things": 1, "chair_a": 3, "chair_b": 1, "palm": 1}
 const COVER := 0.45      # the most of a window's width that curtains may hang before
 const INTO := 0.012      # m a back or the foot of a bracket may lie in the wall

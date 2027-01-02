@@ -6,7 +6,7 @@ extends SceneTree
 
 # name -> [eye position, yaw, pitch]; yaw 0 looks to z-, 180 to z+, -90 to x+
 const VIEWS := {
-	"corner": [Vector3(21.9, 1.7, 56.9), 46.0, -8.0],
+	"corner": [Vector3(22.3, 1.7, 55.2), 60.0, -9.0],
 	"palm": [Vector3(19.9, 1.6, 53.2), 50.0, -18.0],
 	"panel": [Vector3(19.3, 1.5, 53.6), 52.0, -12.0],
 	"table": [Vector3(20.9, 1.6, 53.5), 130.0, -28.0],

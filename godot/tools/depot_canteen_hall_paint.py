@@ -23,6 +23,10 @@ def grain(c, across, along, number, cell=0.006):
 
 # ================================================================ panelling
 
+LACQUER = "MUD WOOD_DARK WOOD_DARK WOOD_DARK WOOD WOOD".split()              # an office brown: one tone over the whole wall, the boards hardly differ
+TRIM = "NEAR_BLACK MUD MUD WOOD_DARK WOOD_DARK".split()
+
+
 def board(c, width=0.125, gone=-1, top=1.5, h=1.5, windows=(), side=0, **_):
     x, y = c.P[..., 0], c.P[..., 1]
     j = np.floor(x / width + 1e-4)
@@ -32,16 +36,17 @@ def board(c, width=0.125, gone=-1, top=1.5, h=1.5, windows=(), side=0, **_):
     big, mid, small = c.n(0.55, 21, 3), c.n(0.12, 22, 3), c.n(0.035, 23, 2)
     g = grain(c, u, y, own(1) * 90)
     arch = np.abs(((np.hypot((u - width * (0.3 + 0.4 * own(2))) * 9, (y - own(3) * 1.5) * 0.9) * 9) % 1) - 0.5) * 2       # the arches of a flat-sawn board
-    t = 0.60 + 0.15 * (own(4) - 0.5) + 0.34 * (g - 0.5) + 0.10 * (arch - 0.5) + 0.24 * (big - 0.5) + 0.08 * (c.fine - 0.5)
+    t = 0.60 + 0.07 * (own(4) - 0.5) + 0.20 * (g - 0.5) + 0.05 * (arch - 0.5) + 0.26 * (big - 0.5) + 0.05 * (c.fine - 0.5)
     t = t - 0.16 * ss(0.35, 0.0, y + 0.2 * (mid - 0.5)) - 0.12 * ss(h - 0.22, h, y + 0.1 * (mid - 0.5))
-    rgb = ramp(t, VARNISHED)
+    rgb = ramp(t, LACQUER)
+    rgb = mix(rgb, "MORTAR_DARK", 0.16 + 0.34 * ss(0.45, 0.75, c.n(0.30, 27, 3)))                # the shine is gone: a grey bloom in clouds
     # -- where the varnish went: chair backs, shoulders, and the water under every window
     worn = 0.50 * mid + 0.34 * big + 0.16 * small + 0.10 * (own(5) - 0.5)
-    worn = worn + 0.17 * ss(0.10, 0.02, np.abs(y - 0.82 - 0.05 * (big - 0.5))) + 0.08 * ss(0.16, 0.03, y)
+    worn = worn + 0.09 * ss(0.10, 0.02, np.abs(y - 0.82 - 0.05 * (big - 0.5))) + 0.08 * ss(0.16, 0.03, y)
     for a, b in windows:
         inside = ss(a - 0.10, a + 0.15, x) * ss(b + 0.10, b - 0.15, x)
         worn = worn + inside * (0.10 + 0.16 * ss(0.15, 0.60, y) * (0.5 + c.n((0.07, 0.9, 0.07), 24, 2)))
-    thin, bare = worn > 0.655, worn > 0.715
+    thin, bare = worn > 0.675, worn > 0.735
     grey = ramp(0.55 + 0.45 * (g - 0.5) + 0.4 * (mid - 0.5) + 0.12 * (c.fine - 0.5), BARE)
     rgb = mix(rgb, "WALLPAPER_DARK", thin * 0.42)
     rgb = np.where(bare[..., None], grey, rgb)
@@ -52,20 +57,15 @@ def board(c, width=0.125, gone=-1, top=1.5, h=1.5, windows=(), side=0, **_):
         rgb = mix(rgb, "WHITEWASH_DARK", ss(a, a + 0.1, x) * ss(b, b - 0.1, x) * ss(0.66, 0.74, c.n((0.028, 0.35, 0.028), 26, 2)) * ss(0.05, 0.5, y) * 0.55)
     # -- knocks of chairs and trolleys
     r, ln = np.random.default_rng(side * 7 + int(c.P[0, 0, 0] * 10)), []
-    for _i in range(int(c.w * 9)):
+    for _i in range(int(c.w * 5)):
         a, v, n = r.uniform(0, c.w), c.h - r.choice([0.82, 0.80, 0.45, 0.30]) + r.normal(0, 0.03), r.uniform(0.03, 0.13)
         ln.append([(a, v), (a + n, v + r.normal(0, 0.012))])
     k = c.strokes(ln, 0.005) * (c.fine > 0.25)
     rgb = mix(mix(rgb, "STRAW", np.roll(k, 2, 0) * 0.45), "MUD", k * 0.75)
     # -- tongue and groove
-    gap = 0.0042
-    rgb = mix(rgb, "VARNISH_LIGHT", ((u > gap) & (u < gap + 0.006)) * 0.40)
-    rgb = mix(rgb, "MUD", ((width - u > gap) & (width - u < gap + 0.006)) * 0.50)
-    rgb = np.where((e < gap)[..., None], kit.col("COAL"), rgb)
-    for s, v in enumerate((0.22, 0.98)):                       # two screws a board, in line: this was done by a works, not by a barman
-        d = np.hypot(u - width / 2, y - v)
-        rgb = mix(rgb, "RUST", ss(0.008, 0.002, np.abs(u - width / 2)) * (y < v) * ss(0.02 + 0.14 * own(8 + s), 0.0, v - y) * 0.6)
-        rgb = mix(mix(rgb, "COAL", (d < 0.0075) * 0.85), "LEAD_GREY", (d < 0.0035) * 0.6)
+    gap = 0.0044                                               # one pixel: a fine line, no gap between the boards
+    rgb = mix(rgb, "MUD", (e < gap) * 0.62)
+    rgb = mix(rgb, "DIRT", ((u > gap) & (u < gap + 0.005)) * 0.18)
     rgb = mix(rgb, "TAR", ss(0.13 + 0.10 * own(10), 0.06, y + 0.05 * (mid - 0.5)) * 0.72)      # mop water
     if gone >= 0:
         hole = j == gone
@@ -88,16 +88,16 @@ def rail(c, cap=False, foot=False, **_):
     g = grain(c, c.u if up else c.v, c.v if up else c.u, c.seed % 50)
     mid, small = c.n(0.10, 31, 3), c.n(0.03, 32, 2)
     t = 0.48 + 0.5 * (g - 0.5) + 0.3 * (mid - 0.5) + 0.10 * (c.fine - 0.5)
-    rgb = ramp(t, VARNISHED)
+    rgb = ramp(t, TRIM)
     worn = 0.6 * c.n(0.26, 33, 3) + 0.4 * small + 0.14 * ss(0.012, 0.0, c.edge) + (0.06 if cap else 0.0)
-    rgb = np.where((worn > 0.66)[..., None], ramp(0.55 + 0.5 * (g - 0.5) + 0.4 * (small - 0.5), BARE), mix(rgb, "WALLPAPER_DARK", (worn > 0.62) * 0.4))
+    rgb = np.where((worn > 0.74)[..., None], ramp(0.45 + 0.5 * (g - 0.5) + 0.4 * (small - 0.5), BARE), mix(rgb, "WOOD", (worn > 0.69) * 0.6))
     if cap:
-        rgb = mix(rgb, "MORTAR_GREY", ss(0.5, 0.9, c.N[..., 1]) * ss(0.30, 0.60, mid) * 0.75)
+        rgb = mix(rgb, "MORTAR_GREY", ss(0.5, 0.9, c.N[..., 1]) * ss(0.40, 0.70, mid) * 0.45)
         rgb = mix(rgb, "MUD", ss(0.014, 0.004, np.abs(c.v - c.h * 0.62)) * 0.55)                    # dirt in the hollow of the moulding
     if foot:
         rgb = mix(rgb, "TAR", ss(0.055, 0.015, y + 0.03 * (mid - 0.5)) * 0.8)
-        rgb = mix(rgb, "STRAW", (c.n((0.05, 0.004, 0.05), 34, 1) > 0.80) * (y > 0.03) * 0.45)        # scuffed by shoes
-    return mix(rgb, "COAL", (np.abs((x + 0.07) % 0.62 - 0.31) < 0.004) * (np.abs(c.v - c.h * 0.45) < 0.005) * 0.9)
+        rgb = mix(rgb, "STRAW", (c.n((0.05, 0.004, 0.05), 34, 1) > 0.84) * (y > 0.03) * 0.30)        # scuffed by shoes
+    return rgb
 
 
 # ================================================================ net
@@ -238,10 +238,10 @@ def ash(c, rgb):
 # ================================================================ the palm
 
 def pot(c, **_):
-    """A plastic tub that was brown once: bleached on the side of the window, a split down from the rim, a tide line of watering a plastic plant."""
+    """A plastic tub that was cream once: bleached on the side of the window, a split down from the rim, a tide line of watering a plastic plant."""
     x, y, z = (c.P[..., i] for i in range(3))
     big, mid, small = c.n(0.22, 91, 3), c.n(0.05, 92, 3), c.n(0.018, 93, 2)
-    rgb = ramp(0.50 + 0.5 * (big - 0.5) + 0.30 * (mid - 0.5) + 0.12 * (c.fine - 0.5) + 0.25 * np.clip(x / 0.2, -0.5, 1), "MUD WOOD_DARK BRICK_SOOT BRICK_SOOT WOOD DIRT".split())
+    rgb = ramp(0.50 + 0.5 * (big - 0.5) + 0.30 * (mid - 0.5) + 0.12 * (c.fine - 0.5) + 0.25 * np.clip(x / 0.2, -0.5, 1), "WOOD DIRT WALLPAPER_DARK WHITEWASH_DARK PLASTER SILICATE_LIGHT".split())
     rgb = mix(rgb, "MUD", (np.abs((y - 0.19) % 0.050 - 0.025) < 0.005) * (y < 0.31) * 0.45)       # ribs pressed in the plastic
     rgb = mix(rgb, "WHITEWASH_DARK", ss(0.60, 0.72, mid * 0.6 + big * 0.4) * 0.40)
     rgb = mix(rgb, "WHITEWASH_DARK", (np.abs(y - 0.10 - 0.05 * (mid - 0.5)) < 0.006) * (small > 0.4) * 0.5)
@@ -264,13 +264,15 @@ def litter(c, rgb):
     return rgb
 
 
+RING = 0.075                                                       # from one ring of the trunk to the next
+
+
 def trunk(c, **_):
-    """A stick wound with brown plastic fibre, in turns."""
-    turn = (c.v + 0.35 * c.u) / 0.045
-    q = turn - np.floor(turn)
+    """Plastic made to look like the stumps of old leaves, ring over ring."""
+    q = (c.P[..., 1] - 0.372) / RING % 1
     fib = c.n((0.006, 0.05, 0.006), 96, 2)
-    rgb = ramp(0.45 + 0.6 * (fib - 0.5) + 0.3 * (q - 0.5) + 0.2 * (c.fine - 0.5), "MUD WOOD_DARK WOOD DIRT STRAW".split())
-    rgb = mix(rgb, "COAL", (q < 0.12) * 0.7)
+    rgb = ramp(0.45 + 0.6 * (fib - 0.5) + 0.3 * (q - 0.5) + 0.2 * (c.fine - 0.5), "WOOD_DARK WOOD DIRT STRAW WALLPAPER_DARK".split())
+    rgb = mix(rgb, "MUD", (q < 0.24) * 0.85)
     return mix(rgb, "MORTAR_GREY", ss(0.55, 0.75, c.n(0.07, 97, 3)) * 0.4)
 
 
@@ -279,22 +281,24 @@ def frond(c, own=0, **_):
     o = np.random.default_rng(980 + own).random(3)
     s, side = c.v / c.h, np.abs(c.u / c.w - 0.5) * 2
     mid, small = c.n(0.06, 98, 3), c.n(0.02, 99, 2)
-    rgb = ramp(0.48 + 0.25 * (o[0] - 0.5) + 0.35 * (mid - 0.5) + 0.25 * (small - 0.5) + 0.12 * (c.fine - 0.5) + 0.10 * side, "OIL_GREEN_DARK GUARD_GREEN GAS_BOTTLE_GREEN MOSS PAINT_GREEN_FADED TILE_GREEN_GREY".split())
+    rgb = ramp(0.48 + 0.25 * (o[0] - 0.5) + 0.35 * (mid - 0.5) + 0.25 * (small - 0.5) + 0.12 * (c.fine - 0.5) + 0.10 * side, "GUARD_GREEN GAS_BOTTLE_GREEN MOSS PAINT_GREEN_FADED MOSS_LIGHT CONCRETE_MOSSY".split())
     rgb = mix(rgb, "OIL_GREEN_DARK", (np.abs(c.u - c.w / 2) < 0.006) * 0.6)
     rgb = mix(rgb, "STRAW", ss(0.55, 0.95, side + 0.5 * (mid - 0.5)) * 0.45 + ss(0.84, 1.0, s + 0.1 * (mid - 0.5)) * 0.5)
+    if own == 12:                                              # the broken one went dry and brown-grey
+        rgb = mix(rgb, "WOOL_DARK", 0.30 + 0.30 * ss(0.3, 0.7, s))
     dust = ss(0.38, 0.62, c.n(0.10, 100, 3)) * (0.4 + 0.6 * (c.fine < 0.7)) * (0.45 + 0.35 * o[1])
     return mix(rgb, ramp(c.fine, ["DIRT", "MORTAR_GREY", "SILICATE_DARK"]), dust)
 
 
 def leaflets(c, rgb):
     """Cut out: narrow leaflets on both sides of a stalk, some of them lost."""
-    own, pitch = c.o["own"], 0.046
+    own, pitch = c.o["own"], 0.062
     x, s = c.u - c.w / 2, c.v / c.h
     q, half = np.abs(x), c.w / 2
     k = (c.v - 0.75 * q) / pitch + (x > 0) * 0.5
     n, f = np.floor(k), k - np.floor(k)
     rnd = kit._hash(n, (x > 0).astype(float), np.zeros_like(n), 77 + own)
     reach = half * (0.78 + 0.22 * rnd) * np.clip(np.sin(np.pi * np.clip(0.10 + 0.88 * s, 0, 1)), 0, 1) ** 0.55
-    on = (np.abs(f - 0.5) < 0.40 * np.clip(1.15 - (q / np.maximum(reach, 1e-3)) ** 2.2, 0, 1)) & (q < reach) & (rnd > 0.07) & (s > 0.06)
+    on = (np.abs(f - 0.5) < 0.47 * np.clip(1.15 - (q / np.maximum(reach, 1e-3)) ** 2.2, 0, 1)) & (q < reach) & (rnd > 0.05) & (s > 0.06)
     stalk = q < 0.0065 * (1.3 - 0.6 * s)
     return mix(rgb, "MUD", stalk * 0.35), (on | stalk).astype(float)
