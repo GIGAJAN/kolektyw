@@ -190,6 +190,7 @@ res://test/depot6_nav_ready_test.gd | DEPOT6 NAV READY OK | all
 res://test/depot6_layout_test.gd | DEPOT6 LAYOUT OK | all
 res://test/depot6_works_test.gd --fixed-fps 60 | DEPOT6 WORKS OK | all
 res://test/depot6_works_garage_test.gd | DEPOT6 GARAGE OK | all
+res://test/depot6_stolowka_test.gd --fixed-fps 60 | DEPOT6 STOLOWKA OK | all
 res://test/depot6_under_test.gd --fixed-fps 60 | DEPOT6 UNDER OK | all
 res://test/depot6_walks_test.gd --fixed-fps 60 | DEPOT6 WALKS OK | all
 res://test/depot6_gallery_test.gd | DEPOT6 GALLERY OK | all

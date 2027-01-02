@@ -675,7 +675,13 @@ _comment@1 "Written by tool…" · meshes@1 L2
 ## props_roofs_kotlarnia.json (4 lines)
 _comment@1 "Written by tool…" · meshes@1 L2
 
+## props_roofs_laznia.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
+
 ## props_roofs_nastElek.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
+
+## props_roofs_stolowka.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1
 
 ## props_stops.json (5 lines)
@@ -765,10 +771,31 @@ _comment@1 "Written by tool…" · meshes@1 L1
 ## props_works_kotlarnia_w.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1
 
+## props_works_laznia_e.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
+
+## props_works_laznia_n.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
+
+## props_works_laznia_w.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
+
 ## props_works_nastElek_e.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1
 
 ## props_works_nastElek_n.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
+
+## props_works_stolowka_e.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
+
+## props_works_stolowka_n.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
+
+## props_works_stolowka_s.json (3 lines)
+_comment@1 "Written by tool…" · meshes@1 L1
+
+## props_works_stolowka_w.json (3 lines)
 _comment@1 "Written by tool…" · meshes@1 L1
 
 ## relief.json (50 lines)
@@ -792,20 +819,23 @@ _comment@1 "Depot 6 roofs (…" · shader@2 D16
 ## sheds.json (14 lines)
 _comment@1 "Depot 6 garages…" · shader@2 D11 · fencePhoto@7 D12
 
-## shells.json (416 lines)
+## shells.json (427 lines)
 _comment@1 "Depot 6 grey-bo…" · colors@3 D62 · wallT@13 0.4 · innerT@14 0.2 · innerH@15 4 · height@17 D19 · heightDefault@22 3.2
 _flushStepsComment@23 "The wall of the…" · flushSteps@24 D2 · partHeight@25 D4 · wallColor@32 D12 · wallColorDefault@38 "brick" · roofColor@39 D3
 roofColorDefault@40 "tar" · roof@42 D7 · roofGroups@46 L1 · foundry@54 D20 · roofFlatT@83 0.3 · roofWalk@84 L3 · roofKerb@85 D5
-_roofWalkComment@90 "#607: flat roof…" · saw@91 D14 · gableRise@92 3 · noPilasters@94 L2 · wear@95 D11 · pilaster@96 D5 · skins@97 D8 · facade@155 D42
-steelWindow@167 D43 · wallDetails@186 D7 · door@198 D5 · garageDoor@199 D4 · extraDoors@200 D7 · _noLeafComment@209 "Buildings whose…" · noLeaf@210 L1
-doorOverride@211 D0 · _windowsComment@212 "Real see-throug…" · windows@213 D5 · _blockWindowsComment@220 "Glass-block win…" · blockWindows@221 D1
-_blindWallsComment@222 "building id:sid…" · blindWalls@223 L1 · _windowRowsComment@224 "Hand-placed win…" · windowRows@225 D1 · patchColor@233 D2
-patchKinds@234 L2 · patchH@235 0.1 · dockH@237 1.2 · bund@238 D3 · tankVH@239 10 · tankHR@240 1.5 · chimneyH@241 L2 · dystrH@242 1.8 · trafo@243 D5
-skip@245 L7 · props@246 L6 · wallKinds@247 L4 · oldModels@248 D9 · zones@260 D15 · cells@278 D7 · cellFloor@282 D6
-_hallFloorComment@283 "Hall floors by …" · hallFloor@284 D3 · _cellsComment@289 "hale = one cell…" · openWalls@290 L3
-_openWallsComment@295 "Shared walls re…" · columns@296 D6 · openRange@297 12 · _cellRange@298 "openRange of si…" · cellRange@299 D1 · cellOpenings@300 D1
-cellCheckSeconds@301 0.3 · floorH@302 0.1 · _floorHComment@303 "The JS floor wa…" · streaming@305 D10 · ground@318 D5 · fence@326 D23 · meshFence@334 D8
-tracks@339 D22 · table@354 D13 · levels@365 D11 · bounds@375 D3 · nav@376 D16 · graveyardGrowth@384 D9 · oldParts@402 D4
+_roofWalkComment@90 "#607: flat roof…" · saw@91 D14 · gableRise@92 3 · noPilasters@94 L2 · wear@95 D11 · pilaster@96 D5 · skins@97 D10 · facade@166 D42
+steelWindow@178 D43 · wallDetails@197 D7 · door@209 D5 · garageDoor@210 D4 · extraDoors@211 D7 · _noLeafComment@220 "Buildings whose…" · noLeaf@221 L1
+doorOverride@222 D0 · _windowsComment@223 "Real see-throug…" · windows@224 D5 · _blockWindowsComment@231 "Glass-block win…" · blockWindows@232 D1
+_blindWallsComment@233 "building id:sid…" · blindWalls@234 L1 · _windowRowsComment@235 "Hand-placed win…" · windowRows@236 D1 · patchColor@244 D2
+patchKinds@245 L2 · patchH@246 0.1 · dockH@248 1.2 · bund@249 D3 · tankVH@250 10 · tankHR@251 1.5 · chimneyH@252 L2 · dystrH@253 1.8 · trafo@254 D5
+skip@256 L7 · props@257 L6 · wallKinds@258 L4 · oldModels@259 D9 · zones@271 D15 · cells@289 D7 · cellFloor@293 D6
+_hallFloorComment@294 "Hall floors by …" · hallFloor@295 D3 · _cellsComment@300 "hale = one cell…" · openWalls@301 L3
+_openWallsComment@306 "Shared walls re…" · columns@307 D6 · openRange@308 12 · _cellRange@309 "openRange of si…" · cellRange@310 D1 · cellOpenings@311 D1
+cellCheckSeconds@312 0.3 · floorH@313 0.1 · _floorHComment@314 "The JS floor wa…" · streaming@316 D10 · ground@329 D5 · fence@337 D23 · meshFence@345 D8
+tracks@350 D22 · table@365 D13 · levels@376 D11 · bounds@386 D3 · nav@387 D16 · graveyardGrowth@395 D9 · oldParts@413 D4
+
+## stolowka_look.json (90 lines)
+_comment@1 "How the outer w…" · glazing@2 D4 · plinth_size@3 D2 · cornice_steps@4 L2 · walls@5 D2
 
 ## stones.json (13 lines)
 _comment@1 "Throwing stones…" · depot@2 L8
@@ -971,8 +1001,9 @@ _comment@1 "Gate leaves of …" · halaWoz@2 D5
 ## works_looks.json (163 lines)
 _comment@1 "How the outer w…" · kotlarnia@2 D12 · elektrownia@21 D14 · nastElek@42 D16 · halaWoz@63 D17
 
-## works_roofs.json (79 lines)
-_comment@1 "The roofs of th…" · chimney@2 D16 · kotlarnia@13 D13 · elektrownia@25 D14 · nastElek@39 D15 · halaWoz@52 D16
+## works_roofs.json (98 lines)
+_comment@1 "The roofs of th…" · chimney@2 D16 · kotlarnia@13 D13 · elektrownia@25 D14 · nastElek@39 D15 · halaWoz@52 D16 · stolowka@78 D10
+laznia@88 D10
 
 ## works_tunnel.json (46 lines)
 _comment@1 "The corridors u…" · depth@2 2.5 · wallT@3 0.2 · slabT@3 0.3 · rooms@3 L10 · niches@15 L3 · joins@20 L2 · open@24 L2 · stairs@28 L1
@@ -1001,8 +1032,8 @@ rails@29 L3 · lintels@34 L2 · shut@38 L4 · shutTop@44 2
 ## works_walks.json (49 lines)
 _comment@1 "What goes with …" · pipes@2 L19 · collars@23 L6 · manholes@27 L7 · conveyor@28 D9 · coal@29 D3 · doors@45 L1
 
-## works_windows.json (59 lines)
-_comment@1 "The see-through…" · glass@2 0.2 · windows@2 L56
+## works_windows.json (69 lines)
+_comment@1 "The see-through…" · glass@2 0.2 · windows@2 L66
 
 ## wrecks.json (48 lines)
 _comment@1 "The wrecks of d…" · solids@2 D14 · wagons@18 L12 · loco@32 D12 · stacks@46 D4
