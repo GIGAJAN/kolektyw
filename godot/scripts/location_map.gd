@@ -28,6 +28,7 @@ var _selected := ""
 var _open := false
 var _busy := false
 var _left_note := ""  # what did not fit on the vehicle you have just picked
+var _seats_note := ""  # ...or why you could not pick it (#1291): goes away when the room changes
 var _player: Node
 var _scrapyard: Node  # the scrapyard screen, opened by a place with "screen": "scrapyard"
 
@@ -50,6 +51,7 @@ func _ready() -> void:
 	if net != null:
 		net.state_sync.left_behind.connect(_on_left_behind)
 		net.state_sync.changed.connect(_rewrite)  # a friend took another vehicle while you look at the map
+		net.room_changed.connect(_on_room_changed)  # somebody came or went: the seats count anew
 	_refresh_marks.call_deferred()  # the scene we stand in is known only after this frame
 
 # --- prompt ---
@@ -100,12 +102,18 @@ func _block(p: Dictionary) -> String:
 	return why if why != "" else _night_block(p)
 
 # The vehicle you ride can't get there: "" or the reason (port of mapAccess.js accessOf).
+# A raid is driven by the whole crew of the room, so it must also have a seat for each (#1291).
 func _vehicle_block(p: Dictionary) -> String:
 	var gs := get_node_or_null("/root/GameState")
 	if gs == null:
 		return ""
 	var acc := VehicleLogic.access_of(gs, p)
-	return "za daleko dla twojego pojazdu (wymaga: %s)" % acc["need"] if bool(acc["locked"]) else ""
+	if bool(acc["locked"]):
+		return "za daleko dla twojego pojazdu (wymaga: %s)" % acc["need"]
+	return VehicleLogic.seats_block(VehicleLogic.current_id(gs), _crew()) if bool(p.get("raid", false)) else ""
+
+func _crew() -> int:
+	return VehicleLogic.crew(get_node_or_null("/root/Net"))
 
 # Night-only places: "" or the reason you can't go now, judged at arrival time (#431). The depot waits instead (#816).
 func _night_block(p: Dictionary) -> String:
@@ -152,16 +160,21 @@ func _show(id: String) -> void:
 		lines += _vehicle_line(gs, p)
 	_view.caption.write(String(p["name"]), lines, foot + ("Kliknij albo Enter: jedź    " if can_go(id) else "") + "Esc: odejdź od mapy")
 
-# What you can drive there: the minutes and the load of each vehicle you own (#1210). Nothing to choose from = no line.
+# What you can drive there: the minutes, the load and the seats of each vehicle you own (#1210, #1291). With one vehicle
+# there is nothing to choose: alone no line, in company who rides how.
 func _vehicle_line(gs: Node, p: Dictionary) -> String:
-	if gs == null or VehicleLogic.owned(gs).size() < 2:
+	if gs == null:
 		return ""
+	var riders := _crew()
+	if VehicleLogic.owned(gs).size() < 2:
+		var only := VehicleLogic.current_id(gs)
+		return "" if riders <= 1 else "\nJedziecie: %s, %s." % [VehicleLogic.vehicles()[only]["name"], VehicleLogic.seats_text(only, riders)]
 	var out := ""
 	var n := 0
 	for id: String in VehicleLogic.owned(gs):
 		n += 1
 		var way := "" if p.is_empty() else "%d min, " % TravelScript.minutes_for(p, gs, id)
-		out += "\n%s %s: %s%d kg%s" % ["[%d]" % n, VehicleLogic.vehicles()[id]["name"], way, int(gs.bag_capacity(id)), "  < jedziesz tym" if id == VehicleLogic.current_id(gs) else ""]
+		out += "\n%s %s: %s%d kg, %s%s" % ["[%d]" % n, VehicleLogic.vehicles()[id]["name"], way, int(gs.bag_capacity(id)), VehicleLogic.seats_text(id, riders), "  < jedziesz tym" if id == VehicleLogic.current_id(gs) else ""]
 	return out
 
 # 1, 2, 3 at the map: the n-th vehicle you own. In a room it is everybody's (net_state.gd), as in the garage.
@@ -172,8 +185,18 @@ func _take_vehicle(n: int) -> void:
 	var id: String = VehicleLogic.owned(gs)[n - 1]
 	if id == VehicleLogic.current_id(gs):
 		return
+	_seats_note = VehicleLogic.seats_note(id, _crew())
+	if _seats_note != "":
+		_left_note = _seats_note  # not taken: the crew would not fit (#1291)
+		_rewrite()
+		return
 	_left_note = VehicleLogic.select(gs, id)
 	gs.save_game()
+	_rewrite()
+
+func _on_room_changed() -> void:
+	if _left_note == _seats_note:
+		_left_note = ""  # it named the old number of riders
 	_rewrite()
 
 # A friend took a smaller vehicle and part of my bag went home: on the map, or as a note when I am elsewhere on the plots.
@@ -187,7 +210,7 @@ func _on_left_behind(text: String) -> void:
 		places.show_note(text, 4.0)
 
 func _rewrite() -> void:
-	if not _open or not _view.is_open():
+	if not _open or not is_inside_tree() or not _view.is_open():  # quitting in a room: it closes after the map has left the tree
 		return
 	_refresh_marks()  # another vehicle reaches other places
 	_show(_selected)

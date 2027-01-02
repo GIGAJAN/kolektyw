@@ -11,6 +11,7 @@ const SackItems := preload("res://scripts/bag_sack_items.gd")
 const ManholeArt := preload("res://scripts/manhole_art.gd")
 const ScrapCart := preload("res://scripts/scrap_cart.gd")
 const ThickCable := preload("res://scripts/thick_cable.gd")
+const ScrapUnscrew := preload("res://scripts/scrap_unscrew.gd")
 
 var item_id := ""
 var spot_id := ""
@@ -92,6 +93,7 @@ func _ready() -> void:
 	add_child(it)
 	it.used.connect(_on_used)
 	ThickCable.watch(it, item_id, dropped)  # no grinder: says so instead (#1211)
+	ScrapUnscrew.watch(it, item_id, dropped)  # a radiator or a rim in its place: E is held (#1287)
 	var loot := NetLoot.shared(self)
 	if loot != null:
 		loot.register(self)
