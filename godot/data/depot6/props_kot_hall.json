@@ -1,0 +1,16 @@
+{"_comment": "Written by tools/bake_depot_props.py, never by hand (#801). Layout of the .bin: see tools/bake_cellar_props.py.", "meshes": [
+  {"piece": "boiler_drum", "layer": "solid", "at": 0, "vertices": 943, "corners": 2502},
+  {"piece": "boiler_drum", "layer": "glow", "at": 23210, "vertices": 167, "corners": 474},
+  {"piece": "boiler_drum", "layer": "bright", "at": 27444, "vertices": 776, "corners": 1164},
+  {"piece": "boiler_ring", "layer": "solid", "at": 42964, "vertices": 227, "corners": 612},
+  {"piece": "hoist_chains", "layer": "solid", "at": 48590, "vertices": 302, "corners": 864},
+  {"piece": "hoist_chains", "layer": "cut", "at": 56274, "vertices": 24, "corners": 36},
+  {"piece": "plate_rolls", "layer": "solid", "at": 56754, "vertices": 826, "corners": 2658},
+  {"piece": "rivet_hearth", "layer": "solid", "at": 78950, "vertices": 531, "corners": 1740},
+  {"piece": "kot_traces", "layer": "cut", "at": 93344, "vertices": 76, "corners": 114},
+  {"piece": "kot_traces", "layer": "solid", "at": 94864, "vertices": 75, "corners": 270},
+  {"piece": "locker_b", "layer": "solid", "at": 96994, "vertices": 224, "corners": 576},
+  {"piece": "locker_c", "layer": "solid", "at": 102434, "vertices": 204, "corners": 408},
+  {"piece": "kot_szatnia_walls", "layer": "cut", "at": 106922, "vertices": 24, "corners": 36},
+  {"piece": "kot_majster_walls", "layer": "cut", "at": 107402, "vertices": 24, "corners": 36}
+]}

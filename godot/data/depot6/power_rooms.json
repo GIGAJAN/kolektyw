@@ -1,5 +1,5 @@
 {
-  "_comment": "What stands in the rooms of the power buildings (#1276); scripts/depot6/depot6_power_rooms.gd puts it there, test/depot6_power_rooms_test.gd checks it. Metres: x east, y up, z north. One entry per room: id = the room in works.json, building = whose zone it is in, floor = height of the floor. items: piece of a baked set (set: tools/bake_depot_props.py), at = [x, z] of its origin, face = where its front looks (N, S, E, W), angle = degrees more, solids = boxes [x0, x1, y0, y1, z0, z1] on the map, flat = no collider wanted. keepFree = [x0, x1, z0, z1] on that floor where nothing may be solid. MOVERS = pieces that move, not listed in items: {room, set, piece, at, face, pivotY (m over the floor), kind: clock_hour | clock_minute | tremble, deg (a clock hand: where it was baked, clockwise from 12; tremble: how far it swings), gap (tremble: seconds between twitches)}. SOUNDS = loops made in code: kind tick | hum, at [x, y, z], volume, unit (m heard at full volume), max (m), within [x0, x1, y0, y1, z0, z1] = heard only with the player inside it. LIVE.near = metres from the player past which nothing moves.",
+  "_comment": "What stands in the rooms of the power buildings (#1276); scripts/depot6/depot6_power_rooms.gd puts it there, test/depot6_power_rooms_test.gd checks it. Metres: x east, y up, z north. One entry per room: id = the room in works.json, building = whose zone it is in, floor = height of the floor. items: piece of a baked set (set: tools/bake_depot_props.py), at = [x, z] of its origin, face = where its front looks (N, S, E, W), angle = degrees more, solids = boxes [x0, x1, y0, y1, z0, z1] on the map, flat = no collider wanted. keepFree = [x0, x1, z0, z1] on that floor where nothing may be solid. MOVERS = pieces that move, not listed in items: {room, set, piece, at, face, pivotY (m over the floor), kind: clock_hour | clock_minute | tremble, deg (a clock hand: where it was baked, clockwise from 12; tremble: how far it swings), gap (tremble: seconds between twitches)}. SOUNDS = loops made in code: kind tick | hum, at [x, y, z], volume, unit (m heard at full volume), max (m), within [x0, x1, y0, y1, z0, z1] = heard only with the player inside it. LIVE.near = metres from the player past which nothing moves. LAMPS = a bulb left burning (depot6_kot_lamp.gd): at = the bulb (bulb = its radius, dull = how much darker than its colour, near = drawn within m), spill = the one real light, where it leaves the drum (energy, range m, attenuation, fadeBegin/fadeLength m).",
   "LIVE": {"near": 20.0},
   "MOVERS": [
     {"room": "nas_sterownia", "set": "power_room", "piece": "clock_hour", "at": [-0.4, 93], "face": "N", "pivotY": 2.75, "kind": "clock_hour", "deg": 100, "gap": 0},
@@ -9,7 +9,29 @@
     {"kind": "tick", "at": [-0.4, 9.75, 93.1], "volume": 0.3, "unit": 3.0, "max": 24.0, "within": [-3.0, 3.5, 0.0, 10.5, 93.0, 100.0]},
     {"kind": "hum", "at": [2.6, 1.5, 92.4], "volume": 0.07, "unit": 2.0, "max": 8.0}
   ],
+  "LAMPS": [
+    {"at": [-8.28, 2.3, 83.6], "bulb": 0.032, "dull": 0.12, "near": 45.0, "spill": [-8.3, 1.8, 85.8], "colour": "TORCH_BULB", "energy": 1.5, "range": 3.0, "attenuation": 1.3, "fadeBegin": 25.0, "fadeLength": 8.0}
+  ],
   "ROOMS": [
+    {
+      "id": "kot_hala",
+      "building": "kotlarnia",
+      "floor": 0.1,
+      "keepFree": [[-10.5, -6.5, 97.5, 99.6], [-13.6, -11.8, 93.9, 95.6], [-7.75, -6.2, 93.2, 94.9], [-12.0, -10.6, 83.3, 84.9], [-7.3, -6.2, 91.9, 93.2], [-7.3, -6.2, 97.6, 98.8], [-7.3, -6.2, 94.8, 96.0], [-10.6, -9.7, 77.4, 78.6], [-9.9, -5.6, 87.5, 89.0]],
+      "items": [
+        {"piece": "boiler_drum", "set": "kot_hall", "at": [-8.3, 80.8], "face": "N", "solids": [[-9.6, -7.0, 0.1, 3.2, 80.8, 86.4]]},
+        {"piece": "boiler_ring", "set": "kot_hall", "at": [-9.6, 91.9], "face": "N", "angle": 8, "solids": [[-10.9, -8.3, 0.1, 1.3, 90.6, 93.2]]},
+        {"piece": "hoist_chains", "set": "kot_hall", "at": [-8.3, 93.5], "face": "N", "flat": true},
+        {"piece": "plate_rolls", "set": "kot_hall", "at": [-13.5, 91.4], "face": "E", "solids": [[-13.5, -12.3, 0.1, 1.6, 89.9, 92.9]]},
+        {"piece": "rivet_hearth", "set": "kot_hall", "at": [-10.65, 87.25], "face": "N", "solids": [[-11.0, -10.3, 0.1, 1.05, 86.9, 87.6]]},
+        {"piece": "press_big", "set": "machines", "at": [-3.4, 76.7], "face": "W", "solids": [[-6.3, -3.4, 0.1, 4.8, 76.7, 80.3]]},
+        {"piece": "sheetstack", "set": "machines", "at": [-3.4, 84.65], "face": "W", "solids": [[-4.4, -3.4, 0.1, 0.7, 84.7, 86.6]]},
+        {"piece": "workbench", "set": "annex", "at": [-3.4, 82.0], "face": "W", "solids": [[-3.94, -3.4, 0.1, 1.0, 81.17, 82.83]]},
+        {"piece": "sheetstack_b", "set": "machines", "at": [-13.6, 97.95], "face": "E", "solids": [[-13.6, -12.6, 0.1, 0.65, 96.0, 97.9]]},
+        {"piece": "shelf", "set": "annex", "at": [-13.6, 81.0], "face": "E", "solids": [[-13.59, -13.1, 0.1, 2.0, 79.99, 82.01]]},
+        {"piece": "kot_traces", "set": "kot_hall", "at": [-8.5, 88.0], "face": "N", "flat": true}
+      ]
+    },
     {
       "id": "nas_sterownia",
       "building": "nastElek",
@@ -32,9 +54,10 @@
       "keepFree": [[-6.04, -5.14, 92.05, 93.15]],
       "items": [
         {"piece": "locker", "set": "annex", "at": [-3.4, 91.76], "face": "W", "solids": [[-3.91, -3.42, 0.1, 2.03, 91.36, 92.16]]},
-        {"piece": "locker", "set": "annex", "at": [-3.4, 92.56], "face": "W", "solids": [[-3.91, -3.42, 0.1, 2.03, 92.16, 92.96]]},
-        {"piece": "locker", "set": "annex", "at": [-3.4, 93.36], "face": "W", "solids": [[-3.91, -3.42, 0.1, 2.03, 92.96, 93.76]]},
-        {"piece": "bench", "set": "annex", "at": [-5.04, 91.26], "face": "N", "solids": [[-5.7, -4.4, 0.1, 0.59, 91.28, 91.7]]}
+        {"piece": "locker_b", "set": "kot_hall", "at": [-3.4, 92.56], "face": "W", "solids": [[-3.91, -3.42, 0.1, 2.03, 92.16, 92.96]]},
+        {"piece": "locker_c", "set": "kot_hall", "at": [-3.4, 93.36], "face": "W", "solids": [[-3.91, -3.42, 0.1, 2.03, 92.96, 93.76]]},
+        {"piece": "bench", "set": "annex", "at": [-5.04, 91.26], "face": "N", "solids": [[-5.7, -4.4, 0.1, 0.59, 91.28, 91.7]]},
+        {"piece": "kot_szatnia_walls", "set": "kot_hall", "at": [-6.04, 91.26], "face": "N", "flat": true}
       ]
     },
     {
@@ -45,7 +68,8 @@
       "items": [
         {"piece": "den_table", "set": "annex", "at": [-3.4, 98.85], "face": "W", "solids": [[-4.15, -3.4, 0.1, 1.31, 98.2, 99.5]]},
         {"piece": "stool", "set": "annex", "at": [-4.48, 98.75], "face": "E", "angle": 12, "solids": [[-4.71, -4.25, 0.1, 0.55, 98.52, 98.98]]},
-        {"piece": "locker", "set": "annex", "at": [-4, 96.86], "face": "N", "solids": [[-4.4, -3.6, 0.1, 2.03, 96.88, 97.37]]}
+        {"piece": "locker_b", "set": "kot_hall", "at": [-4, 96.86], "face": "N", "solids": [[-4.4, -3.6, 0.1, 2.03, 96.88, 97.37]]},
+        {"piece": "kot_majster_walls", "set": "kot_hall", "at": [-6.04, 96.86], "face": "N", "flat": true}
       ]
     },
     {

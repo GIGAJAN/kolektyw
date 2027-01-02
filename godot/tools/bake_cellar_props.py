@@ -55,7 +55,8 @@ def save_png(img, path):
 
 
 LAYERS = {"solid": "", "cut": "transparency = 4\ncull_mode = 2\n",      # wire, rags, torn paper: see-through, both sides
-          "glow": "emission_enabled = true\nemission = Color(0.4, 0.4, 0.4, 1)\nemission_operator = 1\nemission_texture = ExtResource(\"1_t\")\n"}
+          "glow": "emission_enabled = true\nemission = Color(0.4, 0.4, 0.4, 1)\nemission_operator = 1\nemission_texture = ExtResource(\"1_t\")\n",
+          "bright": "emission_enabled = true\nemission = Color(1, 1, 1, 1)\nemission_operator = 1\nemission_texture = ExtResource(\"1_t\")\n"}       # a lamp seen through a hole (#1276)
 
 
 def write_materials(name, used, mats=MATS, res="res://materials/cellar", stem=None, note=None):
