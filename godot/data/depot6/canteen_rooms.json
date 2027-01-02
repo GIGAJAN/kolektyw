@@ -195,7 +195,7 @@
       "id": "laz_szatnia",
       "building": "laznia",
       "floor": 0.11,
-      "keepFree": [[20.85, 21.95, 76.46, 77.6], [19.9, 21.1, 78.95, 80.05]],
+      "keepFree": [[20.85, 21.95, 76.46, 77.6], [19.9, 21.1, 78.95, 80.05], [22.0, 22.94, 78.05, 79.15]],
       "walls": [
         {"axis": "z", "c": 19.9, "side": 1, "a": [76.46, 80.6], "style": "lamPhoto"},
         {"axis": "x", "c": 80.6, "side": -1, "a": [19.9, 22.94], "style": "lamPhotoB"},
@@ -206,9 +206,9 @@
       "ceilings": {"look": "canteen_ceiling", "y": 3.29, "rects": [[19.9, 22.94, 76.46, 80.6]]},
       "items": [
         {"piece": "locker_b", "set": "canteen_kitchen", "at": [22.94, 77.2], "face": "W", "solids": [[22.45, 22.94, 0.0, 1.93, 76.8, 77.6]]},
-        {"piece": "locker", "set": "annex", "at": [22.94, 78.0], "face": "W", "solids": [[22.45, 22.94, 0.0, 1.93, 77.6, 78.4]]},
-        {"piece": "locker_c", "set": "canteen_kitchen", "at": [22.94, 78.8], "face": "W", "solids": [[22.45, 22.94, 0.0, 1.93, 78.4, 79.2]]},
-        {"piece": "locker_d", "set": "canteen_kitchen", "at": [22.94, 79.6], "face": "W", "solids": [[22.45, 22.94, 0.0, 1.93, 79.2, 80.0]]},
+        {"piece": "locker", "set": "annex", "at": [20.8, 80.6], "face": "S", "solids": [[20.4, 21.2, 0.0, 1.93, 80.11, 80.6]]},
+        {"piece": "locker_c", "set": "canteen_kitchen", "at": [21.6, 80.6], "face": "S", "solids": [[21.2, 22.0, 0.0, 1.93, 80.11, 80.6]]},
+        {"piece": "locker_d", "set": "canteen_kitchen", "at": [22.4, 80.6], "face": "S", "solids": [[22.0, 22.8, 0.0, 1.93, 80.11, 80.6]]},
         {"piece": "bench", "set": "annex", "at": [19.92, 77.35], "face": "E", "solids": [[19.95, 20.4, 0.0, 0.5, 76.7, 78.0]]},
         {"piece": "washtub", "set": "canteen_kitchen", "at": [20.15, 77.0], "face": "E", "up": 0.465},
         {"piece": "hook_rail", "set": "canteen_kitchen", "at": [19.9, 77.35], "face": "E"}
