@@ -14,6 +14,7 @@
       {"id": "jump", "group": "Ruch", "label": "Skok / wspinanie", "desc": "Skok; przy krawędzi wciągasz się na górę.", "key": "Space"},
       {"id": "crouch_hold", "group": "Ruch", "label": "Kucanie (trzymaj)", "desc": "Kucasz, póki trzymasz. W biegu: wślizg.", "key": "Ctrl"},
       {"id": "crouch_toggle", "group": "Ruch", "label": "Kucanie (przełącz)", "desc": "Kucasz, aż naciśniesz znowu. W biegu: wślizg.", "key": "C"},
+      {"id": "prone", "group": "Ruch", "label": "Czołganie (przełącz)", "desc": "Czołgasz się, wolno i cicho. Wejdziesz pod wysokie auto. Jeszcze raz albo skok: wstajesz.", "key": "Z"},
       {"id": "lean", "group": "Ruch", "label": "Wychylanie", "desc": "Trzymaj z kierunkiem: wychyla głowę.", "key": "Alt"},
       {"id": "interact", "group": "Akcje", "label": "Użyj", "desc": "Drzwi, rzeczy, mapa, latarka z ziemi.", "key": "E"},
       {"id": "torch_toggle", "group": "Akcje", "label": "Latarka wł./wył.", "desc": "Zapala i gasi latarkę w ręce.", "key": "F"},
