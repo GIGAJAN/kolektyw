@@ -218,9 +218,9 @@ def glue(c, rgb):
 
 def curl(S, x, y, z, r):
     """One shaving: a strip of four faces rolled up."""
-    R, w, a0 = r.uniform(0.016, 0.034), r.uniform(0.018, 0.034), r.uniform(0, 6.3)
-    S.frame((x, y + R, z), (0, r.uniform(0, 360), 0))
-    ring = [(R * (1 - 0.09 * i) * np.cos(a0 + i * 1.25), R * (1 - 0.09 * i) * np.sin(a0 + i * 1.25)) for i in range(5)]
+    R, w, a0 = r.uniform(0.018, 0.042), r.uniform(0.008, 0.018), r.uniform(0, 6.3)
+    S.frame((x, y + R * 0.6, z), (0, r.uniform(0, 360), 0))
+    ring = [(R * (1 - 0.09 * i) * np.cos(a0 + i * 1.25), R * (1 - 0.09 * i) * 0.6 * np.sin(a0 + i * 1.25)) for i in range(5)]
     S.grid([[(a, b, -w) for a, b in ring], [(a, b, w) for a, b in ring]], "stuff", names="VARNISH_LIGHT STRAW WOOL WALLPAPER_LIGHT", layer="cut", dens=1.2, damp=0, dust=0, dirt=0)
     S.frame()
 
