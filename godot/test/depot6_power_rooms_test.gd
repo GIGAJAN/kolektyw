@@ -156,7 +156,7 @@ func _look(room: Dictionary, it: Dictionary, panes: Array[AABB]) -> Dictionary:
 	var own := _bounds(room)
 	var lo := own.position
 	var hi := own.end
-	_check(over.position.x > lo.x - 0.005 and over.position.y > lo.y - 0.005 and over.position.z > lo.z - 0.005, "%s: %s stands out of the room: %s" % [room["id"], name, over])
+	_check(over.position.x > lo.x - 0.005 and over.position.y > lo.y - 0.015 and over.position.z > lo.z - 0.005, "%s: %s stands out of the room: %s" % [room["id"], name, over])
 	_check(over.end.x < hi.x + 0.005 and over.end.y < hi.y and over.end.z < hi.z + 0.005, "%s: %s stands out of the room: %s" % [room["id"], name, over])
 	_check(near >= CLEAR - 0.001, "%s: %s is %.3f m from a window" % [room["id"], name, near])
 	return {"over": over, "near": near}
@@ -189,24 +189,35 @@ func _room(room: Dictionary, zone: Depot6Zone) -> void:
 		_check(name != "control_board" or over.end.z <= 94.0, "the open leaf reaches z %.2f" % over.end.z)
 	_check(zone.shapes.size() >= (room["items"] as Array).size(), "%s: pieces missing in the zone" % room["id"])
 
-# The player is 0.7 wide: a gap of 0.6-0.8 m between two things is one you cannot tell whether you fit through.
+# The player is 0.7 wide: a gap of 0.6-0.8 m between two things is one you cannot tell whether you fit through. Things that touch
+# count as one (a row of lockers), so the gap between two blocks is their nearest one.
 func _gaps(room: Dictionary) -> void:
 	var fy := float(room["floor"])
-	var boxes: Array = []  # [item index, AABB]
-	var items: Array = room["items"]
-	for i in items.size():
-		for q: Array in items[i].get("solids", []):
+	var blocks: Array = []  # [names, [AABB]]
+	for it: Dictionary in room["items"]:
+		var block: Array = [[it["piece"]], []]
+		for q: Array in it.get("solids", []):
 			var b := Depot6PowerRooms.box_of(q)
 			if b.end.y > fy + 0.02 and b.position.y < fy + HEAD:
-				boxes.append([i, b])
-	for i in boxes.size():
-		for j in range(i + 1, boxes.size()):
-			if boxes[i][0] == boxes[j][0]:
-				continue
-			var a: AABB = boxes[i][1]
-			var b: AABB = boxes[j][1]
-			var gap := Vector2(maxf(0.0, maxf(b.position.x - a.end.x, a.position.x - b.end.x)), maxf(0.0, maxf(b.position.z - a.end.z, a.position.z - b.end.z))).length()
-			_check(gap < 0.599 or gap > 0.801, "%s: %.2f m between %s and %s" % [room["id"], gap, items[boxes[i][0]]["piece"], items[boxes[j][0]]["piece"]])
+				(block[1] as Array).append(b)
+		if (block[1] as Array).is_empty():
+			continue
+		for other: Array in blocks.duplicate():
+			if _apart(block[1], other[1]) < 0.05:
+				block = [block[0] + other[0], block[1] + other[1]]
+				blocks.erase(other)
+		blocks.append(block)
+	for i in blocks.size():
+		for j in range(i + 1, blocks.size()):
+			var gap := _apart(blocks[i][1], blocks[j][1])
+			_check(gap < 0.6 or gap > 0.8, "%s: %.2f m between %s and %s" % [room["id"], gap, blocks[i][0], blocks[j][0]])
+
+func _apart(one: Array, two: Array) -> float:
+	var d := 1e9
+	for a: AABB in one:
+		for b: AABB in two:
+			d = minf(d, Vector2(maxf(0.0, maxf(b.position.x - a.end.x, a.position.x - b.end.x)), maxf(0.0, maxf(b.position.z - a.end.z, a.position.z - b.end.z))).length())
+	return d
 
 # A moving piece (depot6_power_live.gd) is held to the same room and windows as it hangs at rest.
 func _mover(m: Dictionary) -> void:

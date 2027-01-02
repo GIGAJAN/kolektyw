@@ -24,6 +24,72 @@
         {"piece": "control_room_traces", "set": "power_room", "at": [-3, 93], "face": "N", "flat": true},
         {"piece": "control_room_walls", "set": "power_room", "at": [-3, 93], "face": "N", "flat": true}
       ]
+    },
+    {
+      "id": "kot_szatnia",
+      "building": "kotlarnia",
+      "floor": 0.1,
+      "keepFree": [[-6.04, -5.14, 92.05, 93.15]],
+      "items": [
+        {"piece": "locker", "set": "annex", "at": [-3.4, 91.76], "face": "W", "solids": [[-3.91, -3.42, 0.1, 2.03, 91.36, 92.16]]},
+        {"piece": "locker", "set": "annex", "at": [-3.4, 92.56], "face": "W", "solids": [[-3.91, -3.42, 0.1, 2.03, 92.16, 92.96]]},
+        {"piece": "locker", "set": "annex", "at": [-3.4, 93.36], "face": "W", "solids": [[-3.91, -3.42, 0.1, 2.03, 92.96, 93.76]]},
+        {"piece": "bench", "set": "annex", "at": [-5.04, 91.26], "face": "N", "solids": [[-5.7, -4.4, 0.1, 0.59, 91.28, 91.7]]}
+      ]
+    },
+    {
+      "id": "kot_majster",
+      "building": "kotlarnia",
+      "floor": 0.1,
+      "keepFree": [[-6.04, -5.14, 97.65, 98.75]],
+      "items": [
+        {"piece": "den_table", "set": "annex", "at": [-3.4, 98.85], "face": "W", "solids": [[-4.15, -3.4, 0.1, 1.31, 98.2, 99.5]]},
+        {"piece": "stool", "set": "annex", "at": [-4.48, 98.75], "face": "E", "angle": 12, "solids": [[-4.71, -4.25, 0.1, 0.55, 98.52, 98.98]]},
+        {"piece": "locker", "set": "annex", "at": [-4, 96.86], "face": "N", "solids": [[-4.4, -3.6, 0.1, 2.03, 96.88, 97.37]]}
+      ]
+    },
+    {
+      "id": "ele_szatnia",
+      "building": "elektrownia",
+      "floor": 0.1,
+      "keepFree": [[-0.36, 0.54, 84.4, 85.5]],
+      "items": [
+        {"piece": "locker", "set": "annex", "at": [-1.45, 83.46], "face": "N", "solids": [[-1.85, -1.05, 0.1, 2.03, 83.48, 83.97]]},
+        {"piece": "locker", "set": "annex", "at": [-0.6, 83.46], "face": "N", "solids": [[-1, -0.2, 0.1, 2.03, 83.48, 83.97]]},
+        {"piece": "bench", "set": "annex", "at": [-1.01, 86.44], "face": "S", "solids": [[-1.65, -0.35, 0.1, 0.59, 86, 86.42]]}
+      ]
+    },
+    {
+      "id": "ele_biuro",
+      "building": "elektrownia",
+      "floor": 0.1,
+      "keepFree": [[5.05, 6.15, 89.36, 90.26]],
+      "items": [
+        {"piece": "shelf", "set": "annex", "at": [4.46, 91.4], "face": "E", "solids": [[4.47, 4.94, 0.1, 2, 90.39, 92.41]]},
+        {"piece": "den_table", "set": "annex", "at": [5.9, 92.6], "face": "S", "solids": [[5.25, 6.55, 0.1, 1.31, 91.85, 92.6]]},
+        {"piece": "stool", "set": "annex", "at": [5.65, 91.5], "face": "N", "angle": -14, "solids": [[5.42, 5.88, 0.1, 0.55, 91.27, 91.73]]}
+      ]
+    },
+    {
+      "id": "nas_szatnia",
+      "building": "nastElek",
+      "floor": 0.1,
+      "keepFree": [[1.26, 2.16, 97.05, 98.15]],
+      "items": [
+        {"piece": "locker", "set": "annex", "at": [2.1, 96.46], "face": "N", "solids": [[1.7, 2.5, 0.1, 2.03, 96.48, 96.97]]},
+        {"piece": "bench", "set": "annex", "at": [3.1, 98.19], "face": "W", "solids": [[2.66, 3.08, 0.1, 0.59, 97.53, 98.83]]}
+      ]
+    },
+    {
+      "id": "nas_biuro",
+      "building": "nastElek",
+      "floor": 3.5,
+      "keepFree": [[1.26, 2.16, 97.05, 98.15]],
+      "items": [
+        {"piece": "den_table", "set": "annex", "at": [2.05, 99.6], "face": "S", "solids": [[1.4, 2.7, 3.5, 4.71, 98.85, 99.6]]},
+        {"piece": "stool", "set": "annex", "at": [2.35, 98.47], "face": "N", "angle": 21, "solids": [[2.1, 2.6, 3.5, 3.95, 98.22, 98.72]]},
+        {"piece": "locker", "set": "annex", "at": [2.1, 96.46], "face": "N", "solids": [[1.7, 2.5, 3.5, 5.43, 96.48, 96.97]]}
+      ]
     }
   ]
 }
