@@ -1,6 +1,7 @@
 # The warehouse's courtyard wall (works building sklad2, #1272) is a baked shape with two lower wings standing against it ("cover" and "cover2" in
 # shells.json "skins"): behind the wings the whole wall is still drawn and no point of the shape pokes into them, everywhere else only the inner
-# strip; the walls round the corner make room for the shape over the wings' roofs only. No scene, just the data. Prints DEPOT6 MAGAZYN OK.
+# strip; the walls round the corner make room for the shape over the wings' roofs only. All ten outer walls have a shape each, every corner is filled
+# behind them, and the belt goes round every outer corner. No scene, just the data. Prints DEPOT6 MAGAZYN OK.
 extends SceneTree
 
 const GameData := preload("res://scripts/game_data.gd")
@@ -27,6 +28,8 @@ func _initialize() -> void:
 			var y := 0.125 + 0.25 * j
 			var at := boxes.filter(func(q: Array) -> bool: return q[0].x < a and q[0].y > a and q[2].x < y and q[2].y > y)
 			var wing := (a < 115.0 or a > 125.0) and y < 8.0
+			if a < 109.4 or a > 130.6:
+				continue   # the walls along x fill the corners, see _all_walls
 			n += 1
 			_check(at.size() == 1, "%d boxes at %.2f, %.2f" % [at.size(), a, y])
 			if at.size() == 1:
@@ -34,7 +37,7 @@ func _initialize() -> void:
 	for q: Array in [["S", 109.0, -96.0], ["N", 131.0, -96.0]]:
 		var w: Dictionary = wall.call(q[0], q[1], q[2])
 		for m: Array in Depot6Works._seen(b, w, cfg):
-			_check(is_equal_approx(m[0].y, -78.0 if m[2].y <= 8.0 else -78.0 - float(Depot6Works.data()["wallT"])), "%s: ends at %.2f at %s m" % [q[0], m[0].y, m[2]])
+			_check(is_equal_approx(m[0].y, -78.0 if m[2].y <= 8.0 else -78.0 - depth), "%s: ends at %.2f at %s m" % [q[0], m[0].y, m[2]])
 	for q: Array in [["S", 109.0], ["N", 115.0], ["S", 125.0], ["N", 131.0]]:
 		for m: Array in Depot6Works._seen(b, wall.call(q[0], q[1], -78.0), cfg):
 			_check(is_equal_approx(m[0].x, -78.0), "the wing's %s wall on %.0f leaves a gap at the warehouse" % q)
@@ -44,6 +47,7 @@ func _initialize() -> void:
 		var z := 120.0 - v.x
 		inside += int((z < 114.99 or z > 125.01) and v.y + 6.0 < 7.99)
 	_check(pts.size() > 1000 and inside == 0, "%d of %d points of the shape are inside a wing" % [inside, pts.size()])
+	_all_walls(b, cfg, depth)
 	print("sklad2: %d spots of the wall, %d points of the shape" % [n, pts.size()])
 	for f in _fails.slice(0, 12):
 		print("DEPOT6 MAGAZYN FAIL: %s" % f)
@@ -51,8 +55,50 @@ func _initialize() -> void:
 		print("DEPOT6 MAGAZYN OK")
 	quit(0 if _fails.is_empty() else 1)
 
-func _points() -> PackedVector3Array:
+func _all_walls(b: Dictionary, cfg: Dictionary, depth: float) -> void:
+	var tris := 0
+	for w: Dictionary in b["walls"]:
+		var what := "%s %s %s" % [w["side"], w["c"], w["a"]]
+		var own := Depot6Skins.pieces(Depot6Skins.of("sklad2", cfg)).filter(func(p: Dictionary) -> bool:
+			return (p["only"] as Array).any(func(q: Array) -> bool: return Depot6Skins._is(q, w["side"], w["c"], Depot6Works._mid(w))))
+		_check(own.size() == 1, "%s: %d shapes, want 1" % [what, own.size()])
+		if own.size() != 1:
+			continue
+		for l: Dictionary in Depot6Shapes._load(String(own[0]["set"]))["wall"]:
+			tris += (l["idx"] as PackedInt32Array).size() / 3
+		if w["side"] == "E" and is_equal_approx(w["c"], -78.0):
+			continue   # the courtyard wall has no belt
+		var half := (float(w["a"][1]) - float(w["a"][0])) / 2.0
+		var over := 0.1 if w["side"] in ["E", "W"] else 0.0   # round a corner the walls along z go on over the end of those along x
+		var ends := Vector2(INF, -INF)
+		for v: Vector3 in _points(String(own[0]["set"])):
+			if absf(v.y + float(own[0]["at"][1]) - 4.92) < 0.02 and v.z > 0.08:
+				ends = Vector2(minf(ends.x, v.x), maxf(ends.y, v.x))
+		_check(absf(ends.x + half + over) < 0.01 and absf(ends.y - half - over) < 0.01, "%s: the belt runs from %.2f to %.2f, want +-%.2f" % [what, ends.x, ends.y, half + over])
+	# behind the shapes: the inner half of the wall right round every outer corner, no slit to look through, and nothing in the shapes' own half
+	for q: Array in [[-96, 109, 1, 1, 12], [-96, 131, 1, -1, 12], [-78, 109, -1, 1, 12], [-78, 131, -1, -1, 12], [-65, 109, -1, 1, 8], [-65, 115, -1, -1, 8], [-65, 125, -1, 1, 8], [-65, 131, -1, -1, 8]]:
+		for y: float in ([1.0, 6.0, 7.5] if int(q[4]) < 12 or is_equal_approx(q[0], -96.0) else []) + ([8.5, 11.5] if int(q[4]) == 12 else []):
+			for i in 10:
+				for j in 10:
+					var dx := 0.02 + 0.04 * i
+					var dz := 0.02 + 0.04 * j
+					var at := Vector2(float(q[0]) + dx * float(q[2]), float(q[1]) + dz * float(q[3]))
+					var n := _boxes_at(b, cfg, at, y)
+					var want := 0 if minf(dx, dz) < depth else 1
+					_check(n == want, "corner %s: %d boxes at %s, %.1f m up, want %d" % [q.slice(0, 2), n, at, y, want])
+	print("sklad2: %d triangles in the ten walls" % tris)
+
+# How many drawn boxes of the outer walls hold this spot (x, z)?
+func _boxes_at(b: Dictionary, cfg: Dictionary, at: Vector2, y: float) -> int:
+	var n := 0
+	for w: Dictionary in b["walls"]:
+		var p := at if Depot6Works.axis_of(w) == "x" else Vector2(at.y, at.x)
+		for m: Array in Depot6Works._seen(b, w, cfg):
+			n += int(p.x > m[0].x and p.x < m[0].y and p.y > m[1].x and p.y < m[1].y and y > m[2].x and y < m[2].y)
+	return n
+
+func _points(set_name := "works_sklad2_e") -> PackedVector3Array:
 	var out := PackedVector3Array()
-	for l: Dictionary in Depot6Shapes._load("works_sklad2_e")["wall"]:
+	for l: Dictionary in Depot6Shapes._load(set_name)["wall"]:
 		out.append_array(l["pos"])
 	return out

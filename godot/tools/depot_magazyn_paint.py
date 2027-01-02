@@ -80,18 +80,18 @@ def letters(c, rgb, box, words, brick, joint):
     return mix(rgb, paint, ink * keep * np.where(joint, 0.6, 1.0) * (1 - 0.3 * np.clip(F.smoke(c), 0, 1)))
 
 
-def redden(c, rgb, much=0.74):
+def redden(c, rgb, much=0.64):
     """The harder brick of the frames: dark, each its own red, then the smoke that lies on the whole wall, and more where water drips."""
     px, py = F.texels(c)
     own = kit._hash(np.floor(px / 7), np.floor(py / F.COURSE), px * 0, 1221)
-    rgb = mix(rgb, ramp(own + 0.3 * (c.fine - 0.5), ["BRICK_SOOT", "BRICK_DARK", "BRICK_DARK", "BRICK"]), np.full(c.u.shape, much))
+    rgb = mix(rgb, ramp(own + 0.3 * (c.fine - 0.5), ["BRICK_SOOT", "BRICK_SOOT", "BRICK_DARK", "BRICK"]), np.full(c.u.shape, much))
     rgb = coat(c, rgb, much=0.8)
     soot = c.n((0.55, 0.9, 0.55), 1222, 3) + 0.4 * (c.n((0.07, 0.8, 0.07), 1223, 2) - 0.5) + 0.12 * (c.fine - 0.5)
     rgb = mix(rgb, "BRICK_SOOT", (soot > 0.54) * 0.30)
     rgb = mix(rgb, "SOOT", (soot > 0.65) * 0.28 + (soot > 0.76) * 0.24)
     chip = (c.edge < 0.022) * (c.n(0.06, 1224, 2) > 0.58)
     rgb = mix(rgb, ramp(c.fine, ["BRICK_LIGHT", "MORTAR_GREY"]), chip * 0.45)
-    return mix(rgb, "COAL", (c.n((0.09, 0.05, 0.09), 1225, 2) > 0.80) * 0.5)
+    return mix(rgb, "COAL", (c.n((0.09, 0.05, 0.09), 1225, 2) > 0.80) * 0.5) * 0.92
 
 
 def arch(c, win, **_):
@@ -117,7 +117,7 @@ def beam(c, win, **_):
 
 def course(c, **_):
     own_noise(c)
-    rgb = redden(c, F.trim(c), 0.70)
+    rgb = redden(c, F.trim(c), 0.64)
     rgb = mix(rgb, "RUST", (c.n((0.05, 0.9, 0.05), 1231, 2) > 0.74) * 0.40)
     if c.N[..., 1].mean() > 0.7:
         return mix(rgb, ramp(c.fine, ["MOSS", "TAR"]), (c.n(0.13, 1232, 3) > 0.50) * 0.7)

@@ -70,16 +70,21 @@ class Magazyn(Works):
         """Red brick down both sides of an opening. lost = the chance that a few bricks of a leg are gone: behind them the plain wall shows."""
         r = self.r
         for k, (a, b) in enumerate(((w.u0 - LEG, w.u0), (w.u1, w.u1 + LEG))):
-            runs = [(y0, w.y1)]
-            if w.y1 - y0 > 0.7 and r.random() < lost:
+            beside = [g.y1 for g in self.gates if g is not w and g.u0 - LEG < b - 0.01 and g.u1 + LEG > a + 0.01 and g.y0 < w.y1 and g.y1 > y0]
+            lo = max([y0] + beside)                                # a door close by: its leg serves both
+            runs = [(lo, w.y1)]
+            if w.y1 - lo > 0.7 and r.random() < lost:
                 n = COURSE * int(r.integers(1, 4))
-                y = course(r.uniform(y0 + 0.2, w.y1 - 0.25 - n))
-                runs = [(y0, y), (y + n, w.y1)]
+                y = course(r.uniform(lo + 0.2, w.y1 - 0.25 - n))
+                runs = [(lo, y), (y + n, w.y1)]
             for i, (p, q) in enumerate(runs):
                 self.bar((a, p, 0.0), (b, q, DEPTH), "mag_leg", "k" + (top if i + 1 == len(runs) else "") + ("b" if i == 0 and p < 0.5 else ""))
-            self.solid((a, y0, 0.0), (b, w.y1, DEPTH - 0.01))
+            self.solid((a, lo, 0.0), (b, w.y1, DEPTH - 0.01))
 
     def window(self, w):
+        for g in self.gates:                                       # the sill runs up against a door's leg, not into the door
+            if g.y0 < w.y0 < g.y1:
+                w.ends = [(max(a, g.u1 + LEG - 0.02 - w.u0) if g.u1 < w.u0 else a, min(b, g.u0 - LEG + 0.02 - w.u0) if g.u0 > w.u1 else b) for a, b in w.ends]
         Works.window(self, w)
         self.legs(w, w.y0 - 0.03, 0.35)                            # down into the sloping sill
 
