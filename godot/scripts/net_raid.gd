@@ -11,6 +11,8 @@
 #      disappears for the others: place id "waiting").
 #   3. The host tracks who is done (a player who disconnects counts as done). When all are done everybody goes to the
 #      cellar together, and each sees his own pending note there.
+#      The way home takes as long as the way out (#1304): the host works it out at departure (the vehicle may be changed
+#      at home meanwhile) and moves the clock once, when nobody is left inside.
 # The same vote also asks the room to sleep (#1038, kind "sleep", net_sleep.gd says what happens then).
 # Offline (Net.online false) none of this runs and the game is exactly as before.
 # Messages go guest -> host -> everybody, never guest to guest. Tests replace trip_fn / home_fn so no scene is loaded.
@@ -19,9 +21,11 @@ extends Node
 
 const GameData := preload("res://scripts/game_data.gd")
 const Travel := preload("res://scripts/travel.gd")
+const WorldClock := preload("res://scripts/world_clock.gd")
 const Entries := preload("res://scripts/depot6/depot6_entries.gd")
 const ChalkWait := preload("res://scripts/chalk_wait.gd")
 const VoteLine := preload("res://scripts/vote_line.gd")
+const VehicleLogic := preload("res://scripts/vehicle_logic.gd")
 const VOTE_LAYER := 47   # over the HUD, under the menu (50)
 const WAIT_LAYER := 49   # the wall fills the screen, still under the menu so Esc works
 
@@ -32,6 +36,7 @@ var trip_fn: Callable      # (place: Dictionary) -> start the trip; default: tra
 var home_fn: Callable      # () -> everybody back to the cellar; default: Places.go_home()
 
 var raid_place := ""       # the joint raid I am part of ("" = none)
+var way_home := -1         # its drive home in game minutes, the host's number from departure (#1304)
 var raid_states := {}      # id -> "inside" | "clean" | "time" | "caught" | "gone" (copy of the host's list)
 var waiting := false       # on the waiting screen: out of the raid, in no place
 var vote_open := false     # a vote is running
@@ -76,6 +81,11 @@ static func is_raid_place(place_id: String) -> bool:
 static func place_name(place_id: String) -> String:
 	return String(place_info(place_id).get("name", place_id))
 
+## Game minutes from a raid place back home: what the way out takes with the vehicle in use (#1304). -1 = no such place.
+static func home_minutes(place_id: String, gs: Node) -> int:
+	var place := place_info(place_id)
+	return -1 if place.is_empty() else Travel.minutes_for(place, gs)
+
 func _name_of(id: int) -> String:
 	return String(_net.players[id]["name"]) if _net.players.has(id) else "?"
 
@@ -118,6 +128,10 @@ func start_vote(kind: String, id: int, what: String, more := {}) -> void:
 	if not _raid.is_empty():
 		_tell(id, "raidBusy")
 		return
+	var full := _seats_block() if kind == "raid" else ""
+	if full != "":
+		_tell(id, "raidSeats", full)
+		return
 	_vote = {"kind": kind, "place": what, "proposer": id, "yes": [id], "left": timeout}
 	_vote.merge(more)
 	_vote_start.rpc(what, id, timeout, kind)
@@ -132,6 +146,10 @@ func cancel_vote(key: String, arg := "", said_no := 0) -> void:
 		arg = ""
 	_vote = {}
 	_vote_end.rpc(key, arg, said_no)
+
+# The host has the last word on seats (#1291): why the room's vehicle can't take everybody, "" = it can.
+func _seats_block() -> String:
+	return VehicleLogic.seats_block(VehicleLogic.current_id(_net.state_sync.gs), _net.players.size())
 
 # A one-line answer to one player (the host shows his own at once).
 func _tell(id: int, key: String, arg := "") -> void:
@@ -205,6 +223,11 @@ func _check_vote() -> void:
 	for id in _net.players:
 		if not (_vote["yes"] as Array).has(id):
 			return
+	if String(_vote["kind"]) == "raid":
+		var full := _seats_block()   # the vehicle may have changed, or somebody joined, since the vote began (#1291)
+		if full != "":
+			cancel_vote("raidSeats", full)
+			return
 	var passed := _vote
 	var place: String = _vote["place"]
 	_vote = {}
@@ -218,11 +241,12 @@ func _check_vote() -> void:
 	var gs: Node = _net.state_sync.gs
 	gs.state["lootDay"] = int(gs.state["day"])   # one roll day for the whole room, even if it turns midnight on the way (#1101)
 	var entry := Entries.pick() if place == "depot" else ""   # one start for the whole room, drawn by the host (#1157)
-	_go.rpc(place, states, int(gs.state["lootDay"]), entry)
+	_go.rpc(place, states, int(gs.state["lootDay"]), entry, home_minutes(place, gs))
 
 @rpc("authority", "call_local", "reliable")
-func _go(place_id: String, states: Dictionary, loot_day: int, entry: String) -> void:
+func _go(place_id: String, states: Dictionary, loot_day: int, entry: String, minutes: int) -> void:
 	_close_vote()
+	way_home = minutes
 	Entries.next = entry
 	_net.state_sync.gs.state["lootDay"] = loot_day
 	raid_place = place_id
@@ -312,6 +336,7 @@ func finish(outcome: String, remaining: float) -> bool:
 			_enter_waiting(remaining)
 			return true
 	raid_place = ""   # everybody else is done: straight home, no waiting screen
+	_show_way_home()
 	return false
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -339,7 +364,22 @@ func _check_raid_done() -> void:
 			return
 	get_tree().call_group("scrap_cart", "raid_done", _raid["states"])  # a cart the host left behind pays out now (#852)
 	_raid = {}
+	_pay_way_home()
 	_all_home.rpc()
+
+# Host only, once per joint raid: everybody's drive home goes on the one clock, and the new hour goes out at once.
+func _pay_way_home() -> void:
+	var gs: Node = _net.state_sync.gs
+	WorldClock.advance(gs, way_home)
+	_net.state_sync._t_clock = _net.state_sync.clock_every
+	if gs.owns_file or not gs.has_save():
+		gs.save_game()   # at once, as a solo drive home: quitting during the fade is no shortcut
+
+# The number for the loading screen home (places.gd).
+func _show_way_home() -> void:
+	var places := get_node_or_null("/root/Places") if is_inside_tree() else null   # the game is closing: no screen
+	if places != null:
+		places.way_home = way_home
 
 @rpc("authority", "call_local", "reliable")
 func _all_home() -> void:
@@ -348,10 +388,16 @@ func _all_home() -> void:
 	raid_states = {}
 	_hide_wait()
 	if was_waiting:
+		_show_way_home()
 		home_fn.call()
 
 func _reset() -> void:
 	var was_waiting := waiting
+	# The host closing the room from the wall drives home too (only a host has `_raid`). A guest whose host left does
+	# not: he gets his own game and clock back. A host still inside pays when he leaves, as alone.
+	if was_waiting and not _raid.is_empty():
+		_pay_way_home()
+		_show_way_home()
 	_vote = {}
 	_raid = {}
 	raid_place = ""

@@ -56,10 +56,10 @@ _canopyLamp@9 "overrules the l…" · canopyLamp@10 D3 · _canopyGlow@11 "the la
 ## box_wagon.json (11 lines)
 _comment@2 "The covered goo…" · bogieAt@3 4.3 · bufferFace@4 7 · hatch@5 L3 · variants@6 L3
 
-## boxes.json (102 lines)
-depot@1 L21 · BOXES@24 L6 · size@32 L3 · tools@33 D6 · snapRadius@41 0.8 · openHoldSeconds@42 1.2 · pullSeconds@43 1.5 · pullOutM@44 0.1
-doorSeconds@45 0.4 · doorAngle@46 -165 · drawRangeM@47 60 · openVolume@48 0.4 · openNoise@49 D2 · pullNoise@50 D2 · wallDropM@51 0.8 · power@52 D25
-walk@79 D3 · pose@80 D5 · arc@81 0 · torch@82 D8 · caption@83 D2 · words@84 D15
+## boxes.json (105 lines)
+depot@1 L21 · BOXES@24 L6 · size@32 L3 · tools@33 D7 · snapRadius@42 0.8 · openHoldSeconds@43 1.2 · pullSeconds@44 1.5 · pullOutM@45 0.1
+doorSeconds@46 0.4 · doorAngle@47 -165 · drawRangeM@48 60 · openVolume@49 0.4 · openNoise@50 D2 · pullNoise@51 D2 · wallDropM@52 0.8 · power@53 D25
+walk@80 D3 · pose@81 D5 · arc@82 0 · torch@83 D8 · caption@84 D2 · words@85 D17
 
 ## buildings.json (860 lines)
 BACK@1 D0 · BRIDGE@2 D2 · CHIMNEYS@31 L2 · ITEMS@43 L61 · ROOMS@824 L7 · TANKS@833 L3 · _parts@850 L7

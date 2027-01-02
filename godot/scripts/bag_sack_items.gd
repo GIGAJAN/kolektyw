@@ -6,7 +6,7 @@ extends RefCounted
 
 const Art := preload("res://scripts/bag_sack_art.gd")
 
-const COATED := ["hacksaw", "jack", "angle_grinder", "screwdriver", "pliers", "insulated_gloves", "crowbar", "battery_plates", "power_cable_copper", "power_cable_aluminium"]
+const COATED := ["hacksaw", "jack", "angle_grinder", "screwdriver", "pliers", "insulated_gloves", "crowbar", "wrench", "voltage_tester", "battery_plates", "power_cable_copper", "power_cable_aluminium"]
 
 static var _meshes := {}
 static var _mat: StandardMaterial3D
@@ -663,6 +663,81 @@ func _bar(rings: Array, y: float, apart: float) -> void:
 		_tint = Palette.SILICATE
 		for k in [1, 2, 3, 4]:
 			_tri([at[e][0], at[e][k], at[e][k + 1]], [Vector3(out.x, 0, out.y), Vector3(out.x, 0, out.y), Vector3(out.x, 0, out.y)], [_uv(steel, 0.1, 0.2), _uv(steel, 0.11, 0.2), _uv(steel, 0.11, 0.6)])
+
+# The adjustable wrench (#1287): a rusty handle with a hole at +x; at -x the head, turned aside, with the jaw open: the far
+# jaw is one piece with the head, the near one slides along it when the knurled worm wheel in its window is turned. No name on it.
+func _i_wrench() -> void:
+	const Y := 0.0035   # the worm wheel stands out of the plate on both sides
+	const RUSTY := Rect2(0.16, 0.56, 0.66, 0.42)   # the rail's rust without its mark and holes
+	_slab("rail_side", PackedVector2Array([Vector2(-0.078, -0.015), Vector2(-0.05, -0.0115), Vector2(0.03, -0.0095), Vector2(0.095, -0.0115), Vector2(0.1135, -0.0115),
+		Vector2(0.1135, 0.011), Vector2(0.095, 0.0115), Vector2(0.03, 0.01), Vector2(-0.05, 0.012), Vector2(-0.078, 0.017)]), Y + 0.001, Y + 0.012, Basis.IDENTITY, Vector3.ZERO, 0.002, Color.TRANSPARENT, RUSTY)
+	_tint = Palette.SILICATE_DARK
+	for s: float in [-1.0, 1.0]:   # the long hollow pressed into both sides, full of old dirt
+		_flat("rail_side", Vector3(0.026, Y + 0.0065 + s * 0.0058, 0.0002), Vector3(0.064, 0, 0.0004), Vector3(0, 0, 0.0048), Vector3.UP * s, Rect2(0.2, 0.6, 0.6, 0.16))
+	_tint = Color.WHITE
+	var ring := PackedVector2Array()   # the eye at the end: a ring cut open by a hair, so the hole is a real one
+	for i in 11:
+		ring.append(Vector2(0.122, 0) + Vector2.from_angle(lerpf(0.001, TAU - 0.001, i / 10.0)) * 0.0142)
+	for i in 9:
+		ring.append(Vector2(0.1225, 0) + Vector2.from_angle(lerpf(TAU - 0.002, 0.002, i / 8.0)) * 0.0072)
+	_slab("rail_side", ring, Y + 0.0005, Y + 0.0125, Basis.IDENTITY, Vector3.ZERO, 0.0, Color.TRANSPARENT, Rect2(0.66, 0.66, 0.14, 0.3))
+	var turn := Basis(Vector3.UP, -0.36)
+	var o := Vector3(-0.083, Y, 0.0)
+	_tint = Palette.SILICATE
+	_slab("wire_lead", PackedVector2Array([Vector2(-0.061, -0.012), Vector2(-0.062, -0.019), Vector2(-0.05, -0.031), Vector2(-0.03, -0.037), Vector2(-0.008, -0.032), Vector2(0.012, -0.018), Vector2(0.018, 0.002),
+		Vector2(0.014, 0.018), Vector2(0.004, 0.031), Vector2(-0.01, 0.035), Vector2(-0.025, 0.033), Vector2(-0.025, -0.012)]), 0.0, 0.013, turn, o, 0.0018, Color.TRANSPARENT, Rect2(0.03, 0.0, 0.17, 1.0))
+	_slab("wire_lead", PackedVector2Array([Vector2(-0.059, 0.012), Vector2(-0.019, 0.012), Vector2(-0.019, 0.04), Vector2(-0.033, 0.0395), Vector2(-0.05, 0.029), Vector2(-0.06, 0.018)]), 0.0015, 0.0155, turn, o, 0.0018, Color.TRANSPARENT, Rect2(0.5, 0.0, 0.14, 1.0))   # the sliding jaw
+	_tint = Palette.SILICATE_LIGHT
+	for s: float in [-1.0, 1.0]:   # both gripping faces are rubbed bright
+		_flat("silver", o + turn * Vector3(-0.0435, 0.0068, s * 0.0118), turn * Vector3(0.0165, 0, 0), Vector3(0, 0.0045, 0), turn * Vector3(0, 0, -s))
+	_tint = Palette.NEAR_BLACK
+	for s: float in [-1.0, 1.0]:   # the window the wheel sits in
+		_flat("silver", o + turn * Vector3(-0.0065, 0.0065 + s * 0.0069, 0.011), turn * Vector3(0.0112, 0, 0), turn * Vector3(0, 0, 0.0138), Vector3.UP * s)
+	var along := turn * Basis(Vector3.RIGHT, PI * 0.5)
+	var on := o + turn * Vector3(-0.0065, 0.0065, -0.0005)
+	for i in 4:   # the wheel: four knurled ridges rubbed by thumbs, black grease in the grooves between them
+		var z := 0.0062 * i
+		_tint = Palette.SILICATE_LIGHT
+		_lathe("silver", [Vector2(0.008, z), Vector2(0.0098, z + 0.0008), Vector2(0.0098, z + 0.0032), Vector2(0.008, z + 0.004)], 8, on, along)
+		if i < 3:
+			_tint = Palette.SILICATE_DARK
+			_lathe("wire_power", [Vector2(0.008, z + 0.004), Vector2(0.008, z + 0.0062)], 8, on, along)
+	_tint = Color.WHITE
+
+# The voltage tester (#1288): a screwdriver-shaped pen, its tip at -x (the red screwdriver points the other way). A fat barrel of
+# cream plastic gone yellow, a wide black window with the neon bulb in it, brown bakelite at both ends, a steel cap to touch with a
+# finger and a pocket clip. Pale and dark in big pieces, so it is still a tester from across the kiosk. The bulb is dead grey:
+# nothing here touches current. No name on it.
+func _i_voltage_tester() -> void:
+	const Y := 0.0155
+	var o := Vector3(0, Y, 0)
+	var lie := Basis(Vector3.BACK, PI * 0.5)   # heights of the profiles run from the cap (-) to the tip (+)
+	_tint = Palette.SILICATE_LIGHT
+	_lathe("silver", [Vector2(0.0, -0.081), Vector2(0.0075, -0.0805), Vector2(0.0095, -0.078), Vector2(0.0095, -0.0705)], 8, o, lie)   # the contact cap
+	_tint = Palette.VARNISH
+	_lathe("spoon", [Vector2(0.0095, -0.0715), Vector2(0.0135, -0.069), Vector2(0.014, -0.058)], 8, o, lie)
+	_tint = Palette.PAPER   # yellowest and dirtiest where the fingers hold it
+	_lathe("wire_coax", [Vector2(0.0135, -0.058), Vector2(0.0138, -0.044)], 8, o, lie)
+	_tint = Palette.COAX_CREAM
+	_lathe("wire_coax", [Vector2(0.0138, -0.044), Vector2(0.0132, 0.008)], 8, o, lie)
+	_tint = Palette.PAPER
+	_lathe("wire_coax", [Vector2(0.0132, 0.008), Vector2(0.0128, 0.016)], 8, o, lie)
+	_tint = Palette.VARNISH
+	_lathe("spoon", [Vector2(0.0128, 0.016), Vector2(0.0155, 0.02), Vector2(0.0155, 0.026), Vector2(0.006, 0.0365)], 8, o, lie)   # the rim keeps the finger off the steel
+	_tint = Color.WHITE
+	_tube("wire_power", PackedVector3Array([o + Vector3(-0.035, 0, 0), o + Vector3(-0.062, 0, 0.0005)]), 0.0052, 6, "wire_power")   # insulation down the shaft
+	_tint = Palette.WHITEWASH_LIGHT
+	_slab("silver", PackedVector2Array([Vector2(-0.06, -0.0036), Vector2(-0.069, -0.0036), Vector2(-0.074, -0.0062), Vector2(-0.0865, -0.0054), Vector2(-0.0855, 0.005), Vector2(-0.074, 0.0066), Vector2(-0.069, 0.0036), Vector2(-0.06, 0.0036)]), Y - 0.0013, Y + 0.0013)   # thin flat tip, a corner gone
+	_tint = Palette.SOOT
+	_box("silver", "silver", Vector3(0.008, Y + 0.0122, 0), Vector3(0.036, 0.0022, 0.0118))   # the window
+	_tint = Palette.GLASS_BLOCK
+	_box("silver", "silver", Vector3(0.008, Y + 0.0134, 0.0002), Vector3(0.023, 0.0018, 0.0056))   # the bulb
+	_tint = Palette.SOOT
+	_flat("silver", Vector3(0.006, Y + 0.0145, 0.0002), Vector3(0.007, 0, 0), Vector3(0, 0, 0.0008), Vector3.UP)   # its wires
+	_tint = Palette.SILICATE_LIGHT
+	_box("silver", "silver", Vector3(0.0545, Y + 0.0166, 0.001), Vector3(0.037, 0.0013, 0.0062), Basis(Vector3.UP, 0.05) * Basis(Vector3.BACK, 0.04))   # the pocket clip, bent a little
+	_box("silver", "silver", Vector3(0.0715, Y + 0.013, 0), Vector3(0.0035, 0.0095, 0.0066))
+	_tint = Color.WHITE
 
 # What stays on the car: a stub of the exhaust with a torn lip, running from z 0 towards -z (catalytic_car.gd; not an item).
 func _i_cat_stub() -> void:
