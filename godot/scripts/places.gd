@@ -26,6 +26,9 @@ var current := "plots"
 var fading := false
 var autostart := true  # go to the saved place on launch
 var pending_note := ""  # shown once the next place has faded in ("Przywiozłeś: ...", see raid_run.gd)
+# Minutes of the drive home from a raid (#1304), for the loading screen of the next go() home; -1 = none. Whoever ends
+# the raid sets it and has already moved the clock (raid_run.gd, net_raid.gd): here it is only shown, once.
+var way_home := -1
 
 var loading: LoadingScreen  # the picture between places (#1172)
 var _layer: CanvasLayer
@@ -59,7 +62,9 @@ func _ready() -> void:
 	loading = LoadingScreen.new()
 	add_child(loading)
 	samples = (GameData.load_data("samples").get("samples", []) as Array).duplicate(true)
-	get_node("/root/GameState").state_replaced.connect(func() -> void: _before_visit = {})  # new game / load: nothing to put back
+	get_node("/root/GameState").state_replaced.connect(func() -> void:  # new game / load
+		_before_visit = {}  # nothing to put back
+		way_home = -1)  # a drive of the old game, maybe still behind the door's hand push (#1304)
 	_start()
 
 # Debug builds only: F8 goes to the PS1 texture gallery and back to the cellar (docs/PS1_TEXTURES.md).
@@ -160,6 +165,8 @@ func go(id: String, spawn: String = "", fade := true) -> void:
 	await _leave_loading()
 	if fading or entry.is_empty():
 		return
+	var trip := way_home if id == home_id else -1
+	way_home = -1
 	var sample := not PLACES.has(id)
 	var clock := get_node("/root/WorldClock")
 	if sample:
@@ -171,7 +178,7 @@ func go(id: String, spawn: String = "", fade := true) -> void:
 	var tree := get_tree()
 	var path := str(entry["scene"])
 	var screen := fade and loading.wants(path.get_file().get_basename())  # launch (fade off) has the title menu over it
-	var packed: PackedScene = await loading.open(path) if screen else load(path) as PackedScene
+	var packed: PackedScene = await loading.open(path, trip) if screen else load(path) as PackedScene
 	var old := tree.current_scene
 	if old != null:
 		tree.root.remove_child(old)
@@ -218,6 +225,7 @@ func go_home() -> void:
 # items, raids and net_loot use: the travel place's, which for some places is not the scene name.
 const TRAVEL_IDS := {"depot6": "depot", "pgr": "kolkhoz"}
 func arrived(scene_name: String) -> void:
+	way_home = -1  # a way home never shown must not appear after a later trip
 	current = TRAVEL_IDS.get(scene_name, scene_name)
 
 # The second half of a map trip (travel.gd, after arrived()): its owner dies with the old scene, so it happens here.
