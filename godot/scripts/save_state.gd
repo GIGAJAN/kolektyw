@@ -15,6 +15,7 @@ var owns_file := false  # state came from, or went to, the file: a fresh unloade
 var net_guest := false  # a guest in a room (#567): the cellar is the host's, nothing of mine is written to disk
 var on_commit: Callable  # multiplayer hook (net_state.gd): called by save_game() so shared changes go to the room
 var ask_host_take: Callable  # multiplayer hook (net_state.gd): a guest's take from the stash is a request to the host
+var put_aside: Callable  # multiplayer hook (net_state.gd): a guest's own surplus goes to HIS home (#1303); true = it is there
 var when_agreed: Callable  # multiplayer hook (net_state.gd): tells when the host has accepted what a guest just sent
 var save_path := SAVE_PATH  # several players in one test process each have their own file
 

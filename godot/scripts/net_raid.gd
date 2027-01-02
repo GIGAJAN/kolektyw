@@ -232,6 +232,7 @@ func _check_vote() -> void:
 	var gs: Node = _net.state_sync.gs
 	gs.state["lootDay"] = int(gs.state["day"])   # one roll day for the whole room, even if it turns midnight on the way (#1101)
 	var entry := Entries.pick() if place == "depot" else ""   # one start for the whole room, drawn by the host (#1157)
+	_net.state_sync.send_off()   # bags cut to the vehicle we leave with, before anybody is on a raid (#1303)
 	_go.rpc(place, states, int(gs.state["lootDay"]), entry)
 
 @rpc("authority", "call_local", "reliable")
@@ -360,6 +361,7 @@ func _all_home() -> void:
 	var was_waiting := waiting
 	raid_place = ""
 	raid_states = {}
+	_net.state_sync.fit_to_room(was_waiting)   # a smaller vehicle was picked while we were out (#1303)
 	_hide_wait()
 	if was_waiting:
 		home_fn.call()

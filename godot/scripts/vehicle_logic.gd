@@ -110,19 +110,35 @@ static func select(gs: Node, id: String) -> String:
 	gs.state["vehicle"] = id
 	return fit_bag(gs)
 
-# Getting in with a bag heavier than the vehicle carries: the last pieces picked up stay behind (go back to the cellar
-# shelves, as the garage is at home). Returns "Nie zmieści się: ..." or "".
-static func fit_bag(gs: Node) -> String:
-	var left: Array = []
-	while gs.bag_weight() > gs.bag_capacity() + 1e-9 and not (gs.state["bag"] as Array).is_empty():
-		var id: String = gs.bag_remove_at((gs.state["bag"] as Array).size() - 1)
-		gs.add_item(id)
-		left.append(id)
-	if left.is_empty():
-		return ""
+# Getting in with a bag heavier than the vehicle carries (`vehicle_id`: that one, not the one in use): the last pieces
+# picked up stay behind (go back to the cellar shelves, as the garage is at home). A guest's own pieces go to HIS home
+# instead (#1303). Returns "Nie zmieści się: ..." or "".
+static func fit_bag(gs: Node, vehicle_id := "") -> String:
+	var shelved: Array = []
+	var own: Array = []
+	var limit: float = gs.bag_capacity(vehicle_id)
+	while gs.bag_weight() > limit + 1e-9 and not (gs.state["bag"] as Array).is_empty():
+		var last: int = (gs.state["bag"] as Array).size() - 1
+		var id := String(gs.state["bag"][last])
+		# Asked BEFORE the piece leaves the bag: removing it writes the guest's file, and that one write must hold both.
+		var mine: bool = gs.net_guest and gs.put_aside.is_valid() and gs.put_aside.call(id)
+		gs.bag_remove_at(last)
+		if mine:
+			own.append(id)
+		else:
+			gs.add_item(id)
+			shelved.append(id)
+	var said: Array = []
+	if not own.is_empty():
+		said.append(_left_text(own, "czeka u ciebie w domu"))
+	if not shelved.is_empty():
+		said.append(_left_text(shelved, "zostaje w domu"))
+	return " ".join(said)
+
+static func _left_text(left: Array, where: String) -> String:
 	var items: Dictionary = GameData.load_data("items")["ITEMS"]
 	var names: Array = []
 	for id in left:
 		names.append(String(items[id]["name"]).to_lower())
 	var more := names.size() - 3  # the caption has room for a few
-	return "Nie zmieści się: %s%s (zostaje w domu)." % [", ".join(names.slice(0, 3)), "" if more <= 0 else " i %d więcej" % more]
+	return "Nie zmieści się: %s%s (%s)." % [", ".join(names.slice(0, 3)), "" if more <= 0 else " i %d więcej" % more, where]
