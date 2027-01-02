@@ -33,10 +33,11 @@ const Knockout := preload("res://scripts/knockout.gd")
 const PickupSpawner := preload("res://scripts/pickup_spawner.gd")
 const ScrapCart := preload("res://scripts/scrap_cart.gd")
 const PlacesScript := preload("res://scripts/places.gd")  # home_id
+const NIGHT_FRAME := preload("res://shaders/night_frame.gdshader")
 var _gs: Node
 var dawn_deadline := -1.0   # abs game minutes (night_gate.gd) when this night-only raid must be over; -1 = none
 var _dawn_warned := false
-var _edge: TextureRect      # dark vignette at the screen edges, lightens with the dawn (#431)
+var _edge: ColorRect        # dark vignette at the screen edges, lightens with the dawn (#431)
 var _edge_timer := 0.0
 
 # ---- numbers and rules (static, so the test can use them without a scene) ----
@@ -75,19 +76,19 @@ static var as_player := false  # only the quit test: a script that plays the par
 static func tool_run() -> bool:
 	return not as_player and Engine.get_main_loop().get_script() != null
 
-# The save remembers that a raid is on ("" = none), so closing the game is not a free way out (#1207). Not for a guest:
-# his unfinished haul is gone anyway (#1038), and what he wrote here would be sent into the host's save.
+# The save remembers that a raid is on ("" = none), so closing the game is not a free way out (#1207). Each player has
+# his own mark (#1266): a guest's save_game() writes HIS file through keep_own (net_state.gd), never the host's.
 # A tool run marks nothing, so no later save of it can carry the mark into the player's file.
 # Saved at once (a killed game gets no chance to later), but never over a save that was not loaded: a sample started
 # from the editor has a fresh state.
 static func mark_raid(gs: Node, place: String) -> void:
-	if gs.net_guest or (place != "" and tool_run()):
+	if place != "" and tool_run():
 		return
 	gs.state["raidOn"] = place
-	if gs.owns_file or not gs.has_save():
+	if gs.net_guest or gs.owns_file or not gs.has_save():
 		gs.save_game()
 
-# At launch (places.gd), or on joining a friend (net_state.gd): a raid still marked means it was walked out of. It costs
+# At launch (places.gd), on joining a friend or on leaving his room (net_state.gd): a raid still marked means it was walked out of. It costs
 # what the dawn costs (share of the bag, the cart's load), once. Returns the note to show, "" when there was no raid.
 static func settle_quit(gs: Node) -> String:
 	var place := String(gs.state["raidOn"])
@@ -352,25 +353,17 @@ func _build_vehicle() -> void:
 	shape.position.y = sz.y * 0.5
 	body.add_child(shape)
 
-# Radial vignette: clear in the middle, dark at the edges. Alpha follows the night (see _update_edge).
+# Radial vignette: clear in the middle, dark at the edges. It multiplies the picture, so it can only darken it (#1215).
+# Its strength follows the night (see _update_edge).
 func _build_edge() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 1  # under the HUD (layer 2)
 	add_child(layer)
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
-	g.colors = PackedColorArray([Color(PaletteScript.FOG_DEPOT, 0.0), Color(PaletteScript.FOG_DEPOT, 0.0), PaletteScript.FOG_DEPOT])
-	var tex := GradientTexture2D.new()
-	tex.gradient = g
-	tex.fill = GradientTexture2D.FILL_RADIAL
-	tex.fill_from = Vector2(0.5, 0.5)
-	tex.fill_to = Vector2(1.0, 0.5)
-	tex.width = 128
-	tex.height = 128
-	_edge = TextureRect.new()
-	_edge.texture = tex
-	_edge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_edge.stretch_mode = TextureRect.STRETCH_SCALE
+	var mat := ShaderMaterial.new()
+	mat.shader = NIGHT_FRAME
+	mat.set_shader_parameter("edge_color", PaletteScript.NEAR_BLACK)
+	_edge = ColorRect.new()
+	_edge.material = mat
 	_edge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_edge.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(_edge)
@@ -379,4 +372,4 @@ func _update_edge() -> void:
 	if _edge == null:
 		return
 	var dl := NightGate.daylight(int(_gs.state["day"]), float(_gs.state["minutes"]))
-	_edge.modulate.a = (1.0 - dl) * float(GameData.load_data("raid")["RAID"]["nightEdge"])
+	(_edge.material as ShaderMaterial).set_shader_parameter("strength", (1.0 - dl) * float(GameData.load_data("raid")["RAID"]["nightEdge"]))

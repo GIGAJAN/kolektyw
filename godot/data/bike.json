@@ -149,7 +149,7 @@
     }
   },
   "TOW": {
-    "_comment": "The scrap cart hitched behind the bike (#1179, scripts/bike_tow.gd). The cart's handle hangs on the hook, so the drawbar is as long as the cart's handle is from its axle (1.1 m, scrap_cart.gd HANDLE_Z). Test: test/bike_cart_test.gd.",
+    "_comment": "The scrap cart hitched behind the bike (#1179, scripts/bike_tow.gd). The cart's handle hangs on the hook, so the drawbar is as long as the cart's handle is from its axle (scripts/cart_dims.gd HANDLE_Z). Test: test/bike_cart_test.gd.",
     "hitchBackM": 0.8,
     "_hitchBackM": "The hook: metres behind the middle of the bike, on its line. The rear tyre ends at 0.755 and the mudguard's reflector at about 0.79, so this is just behind them.",
     "maxHitchAngleDeg": 70,
@@ -177,8 +177,6 @@
     "_dragSpeed": "m/s: backing up with the drawbar folded to its limit, the cart is pushed round sideways at the limit and the pair goes no faster than this (reverseSpeed is 0.8). Also while getting free.",
     "wideOffM": 0.5,
     "_wideOffM": "Metres the cart must roll without a swing before the wider search (wideAfterTicks) is switched off again.",
-    "stuckReachM": 3.0,
-    "_stuckReachM": "Unhitching is refused (text.stuckOff) where the cart stands up on something the hands cannot roll it off: no way out of 16 on which the ground runs on this many metres without a step above the hands' own (cart.json maxStepM). Longer than a pallet (2.5).",
     "limitBackDeg": 0.5,
     "_limitBackDeg": "Dragged round at the fold limit (backing up, or while getting free), the drawbar is held this far inside the limit.",
     "pairM": 3.0,
@@ -199,8 +197,7 @@
       "hitch": "Podczep wózek",
       "unhitch": "Odczep wózek",
       "noRoom": "Za rowerem nie ma miejsca na wózek.",
-      "noRoomOff": "Nie ma jak odczepić: za wózkiem ciasno.",
-      "stuckOff": "Tu wózek utknie. Zjedź niżej."
+      "noRoomOff": "Nie ma jak odczepić: za wózkiem ciasno."
     }
   },
   "LAMP": {
@@ -280,7 +277,19 @@
     "cartCorrectM": 0.4,
     "_cartCorrectM": "A cart towed by a friend is drawn from the bike seen (scripts/bike_tow_remote.gd). When its drawbar and the one the friend's game reports put the axle this many metres apart (it rounded a wall differently) ...",
     "cartCorrectS": 0.5,
-    "_cartCorrectS": "... for longer than these seconds, the drawn cart is eased over to the reported one."
+    "_cartCorrectS": "... for longer than these seconds, the drawn cart is eased over to the reported one.",
+    "cartAgreedM": 0.05,
+    "_cartAgreedM": "... until the two axles are this close again (metres).",
+    "cartStillAfterS": 0.2,
+    "_cartStillAfterS": "Seconds the friend's bike has stood still before the drawn cart closes up onto the reported one.",
+    "unhitchSpareM": 1.0,
+    "_unhitchSpareM": "The host lets a friend take the cart off the hook if it then stands at most TOW unhitchBackM plus this (metres) from where the host has it.",
+    "hitchSpareM": 0.5,
+    "_hitchSpareM": "The host lets a friend hook the cart on if its handle, as the host has it, is within TOW hitchReachM plus this (metres) of the hook or the middle of the bike.",
+    "hitchedGapM": 0.5,
+    "_hitchedGapM": "... and the handle, where the friend's game puts the cart afterwards, is at most this far (metres) from the hook.",
+    "riderLostM": 2.0,
+    "_riderLostM": "The rider's line is gone: the cart is stood behind the bike as the host sees it only if that is nearer than this (metres) to where the cart was last heard of, else it rolls back from where it is."
   },
   "WHEELS": {
     "_comment": "What turns on the bike you ride (#1178, scripts/bike_front.gd, wheel_spin.gd). The wheels turn by the ground that passes under them over their radius (0.255 m, from the model). Test: test/wheel_spin_test.gd.",

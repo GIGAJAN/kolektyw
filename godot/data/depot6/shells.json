@@ -154,6 +154,17 @@
    {"set": "roofs_sklad2", "piece": "shaft_w", "only": [["W", -88]], "at": [-88, 14, 125], "out": "W"},
    {"set": "roofs_sklad2", "piece": "shaft_s", "only": [["S", 123]], "at": [-86, 14, 123], "out": "S"},
    {"set": "roofs_sklad2", "piece": "shaft_n", "only": [["N", 127]], "at": [-86, 14, 127], "out": "N"}
+  ]},
+  "stolowka": {"depth": 0.2, "pieces": [
+   {"set": "works_stolowka_w", "piece": "wall", "only": [["W", 17.5]], "at": [17.5, 2, 62], "out": "W"},
+   {"set": "works_stolowka_e", "piece": "wall", "only": [["E", 25.5]], "at": [25.5, 2, 62], "out": "E"},
+   {"set": "works_stolowka_s", "piece": "wall", "only": [["S", 51]], "at": [21.5, 2, 51], "out": "S"},
+   {"set": "works_stolowka_n", "piece": "wall", "only": [["N", 73]], "at": [21.5, 2, 73], "out": "N", "cover": [19.5, 25.5, 0, 3.3]}
+  ]},
+  "laznia": {"depth": 0.2, "pieces": [
+   {"set": "works_laznia_w", "piece": "wall", "only": [["W", 19.5]], "at": [19.5, 2, 77], "out": "W"},
+   {"set": "works_laznia_e", "piece": "wall", "only": [["E", 25.5]], "at": [25.5, 2, 77], "out": "E"},
+   {"set": "works_laznia_n", "piece": "wall", "only": [["N", 81]], "at": [22.5, 2, 81], "out": "N"}
   ]}
  },
  "facade": {

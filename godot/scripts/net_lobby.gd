@@ -13,6 +13,7 @@ var _net: Node
 var _stair: Control        # the stairwell our signals are connected to
 var _name_text := ""
 var _addr_text := ""
+var _warned := false       # a guest picked "leave" once in the middle of a raid: the next pick leaves (#1266)
 
 func _init(menu: Node, net: Node = null) -> void:  # a test may bring its own net
 	_menu = menu
@@ -34,6 +35,7 @@ func _on_net_changed() -> void:
 func open() -> void:
 	var fresh: bool = _menu._to_cabinet(false)
 	_stair = _menu._stair
+	_warned = false
 	if not _stair.screen.changed.is_connected(_on_typed):
 		_stair.screen.changed.connect(_on_typed)
 		_stair.screen.focus_changed.connect(_refresh.unbind(1))
@@ -44,11 +46,36 @@ func act(id: String) -> bool:
 	match id:
 		"host": _net.host(_name_text)
 		"join": _net.join(_addr_text, _name_text)
-		"leave": _net.leave()
+		"leave": _leave()
 		"copy": _copy()
 		"start": _start()
 		_: return false
 	return true
+
+# Mid-raid leaving costs a guest a share of the bag: say it first, leave on the second pick.
+func _leave() -> void:
+	if not _warned and _costs():
+		_warned = true
+		var tree: SceneTree = _menu.get_tree()
+		if not tree.process_frame.is_connected(_watch_warning):
+			tree.process_frame.connect(_watch_warning)
+		_write(false)
+		return
+	_warned = false
+	_net.leave()
+
+# The warning goes when there is nothing to lose any more (the raid ended, or the line died).
+func _watch_warning() -> void:
+	if _warned and _costs():
+		return
+	_menu.get_tree().process_frame.disconnect(_watch_warning)
+	if _warned:
+		_warned = false
+		_on_net_changed()
+
+func _costs() -> bool:  # the made-up net of the pictures and tests (tools/fake_net.gd) has no room state
+	var sync: Variant = _net.get("state_sync")
+	return sync != null and sync.leaving_costs()
 
 func _copy() -> void:
 	DisplayServer.clipboard_set(_net.best_address())
@@ -69,7 +96,7 @@ func _write(instant: bool) -> void:
 	var t := func(key: String) -> String: return _net.text(key)
 	var back: String = _menu._cfg["buttons"]["back"]
 	_stair.open_mail(_room(), {"name": t.call("nameLabel"), "addr": t.call("friendAddress"), "host": t.call("host"), "join": t.call("join"),
-		"leave": t.call("leave"), "copy": t.call("copy"), "start": t.call("start"), "back": back}, instant)
+		"leave": t.call("leaveAnyway" if _warned and _costs() else "leave"), "copy": t.call("copy"), "start": t.call("start"), "back": back}, instant)
 	_refresh()
 
 func _room() -> Dictionary:
@@ -89,6 +116,11 @@ func _room() -> Dictionary:
 		r["action"] = {"id": "leave", "text": _net.text("leave")}
 		r["head"] = _net.text("friendAddress")
 		r["line"] = {"text": _tail(_net.last_address)}
+		if _warned and _costs():
+			r["action"]["text"] = _net.text("leaveAnyway")
+			r["says"] = _net.text("leaveWarn")
+			r["status"] = r["says"]
+			r["bad"] = true
 	else:
 		r["names"] = {0: _name_text}
 		if not joining:  # while it is knocking on the other side there is nothing to do but wait

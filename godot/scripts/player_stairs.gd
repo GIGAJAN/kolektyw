@@ -19,6 +19,7 @@ const SIDE_ANGLES := [45.0, -45.0, 90.0, -90.0, 135.0, -135.0]  # beside the wal
 const EDGE_JUMP := 0.03      # a rise this big within a few millimetres is a step edge (a ramp is not)
 const CLEARANCE := 0.005     # the feet ride this much above what the edges ask, so the capsule does not scrape them
 const FREE_LIFT := 0.02      # m: how far unstick() raises the body off the floor to feel what really blocks it
+const SUNK := 0.003          # m: feet deeper than this in the floor are put back on it (less is ordinary contact)
 const LIFT_FROM := 0.008     # less lift than this is plain ground: ordinary physics
 const DEFAULT_SLOPE := 0.65  # of the line over a single edge (kerb, first and last step)
 const MIN_SLOPE := 0.45
@@ -245,6 +246,23 @@ func unstick(body: CharacterBody3D, from: Vector3, motion: Vector3) -> void:
 		motion.y = maxf(motion.y, 0.0)  # a ramp may lift us, nothing pushes us into the floor
 	body.move_and_collide(Vector3.DOWN * FREE_LIFT)
 	body.apply_floor_snap()
+	out_of_floor(body, from.y)
+
+# Godot's floor snap (inside move_and_slide and apply_floor_snap) can miss the floor while the capsule is pressed a little into
+# a wall: for one tick the feet end up to 0.2 m under the floor, and the camera blinks (#1248). Solid ground in the middle of
+# the body, above the feet, is always that: put the feet back on it.
+func out_of_floor(body: CharacterBody3D, y_before: float) -> void:
+	if not body.is_on_floor():
+		return  # in the air nothing snaps
+	var pos := body.global_position
+	var q := PhysicsRayQueryParameters3D.create(
+		Vector3(pos.x, maxf(pos.y, y_before) + _radius, pos.z), pos, WORLD_MASK, [body.get_rid()])
+	var r := body.get_world_3d().direct_space_state.intersect_ray(q)
+	if r.is_empty() or (r["normal"] as Vector3).y < _min_tread_y:
+		return
+	var ground: float = (r["position"] as Vector3).y
+	if ground - pos.y > SUNK:
+		body.global_position.y = ground
 
 # After move_and_slide, when we were walking on flat ground and are now in the air: the capsule's round bottom slides off
 # a step edge and would fall (and Godot's floor snap fails on that edge's steep normal). If flat ground lies within one
@@ -262,6 +280,7 @@ func snap_down(body: CharacterBody3D, y_before: float) -> bool:
 	body.global_position.y = ground + 0.002
 	body.velocity.y = 0.0
 	body.apply_floor_snap()  # settle the last millimetres so is_on_floor() is true again
+	out_of_floor(body, ground)
 	cam_offset = clampf(cam_offset - (body.global_position.y - y_before), -CAM_MAX, CAM_MAX)
 	return true
 

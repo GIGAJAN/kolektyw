@@ -105,7 +105,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if online:
-		leave()
+		leave("quit")   # the game is closing (the title menu's quit sends no close request), not "leave the room"
 
 func _process(delta: float) -> void:
 	if _joining > 0.0:

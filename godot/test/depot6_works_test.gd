@@ -432,6 +432,9 @@ func _roofs() -> void:
 			continue
 		if b["id"] == "sklad2":   # three flat roofs and a shaft (#1272): depot6_magazyn_test.gd
 			continue
+		if b["id"] in ["stolowka", "laznia"]:
+			_tarred_roof(b, look)
+			continue
 		var r: Dictionary = b["roofs"][0]
 		var q: Array = r["rect"]
 		var wall: Array = b["rect"]
@@ -464,6 +467,40 @@ func _roofs() -> void:
 		_check(_hard(mid + Vector3.UP * (t - 0.02)) and not _hard(mid + Vector3.UP * (t + 0.03)) and not _hard(mid + Vector3.DOWN * 0.03), "%s: the roof's collider is another one" % b["id"])
 		var edge := Vector2(q[0], -1.0) if free[0] else Vector2(q[1], 1.0)
 		_check(_hard(Vector3(edge.x - 0.02 * edge.y, y + 0.1, mid.z)) and not _hard(Vector3(edge.x + 0.03 * edge.y, y + 0.1, mid.z)), "%s: the roof's collider ends elsewhere" % b["id"])
+
+# The canteen's and the baths' roofs (#1274): tar paper that ends under the tin of the walls' shapes, over the plain ceiling. The baths' plain
+# roof begins 0.3 m from the canteen's wall: there the shape is the roof and the ceiling, without a gap.
+func _tarred_roof(b: Dictionary, look: Dictionary) -> void:
+	var r: Dictionary = b["roofs"][0]
+	var q: Array = r["rect"]
+	var wall: Array = b["rect"]
+	var y := float(r["y"])
+	var t := float(Depot6Works.data()["roofT"])
+	var box := AABB()
+	var inside := 0
+	var pts := _points("roofs_%s" % b["id"])
+	_check(not pts.is_empty(), "%s has no baked roof" % b["id"])
+	for p in pts:
+		box = AABB(p, Vector3.ZERO) if box.size == Vector3.ZERO and box.position == Vector3.ZERO else box.expand(p)
+		inside += int(p.z > float(q[2]) + 0.1 and p.y < y + float(look["inner"]))
+	var high: float = look["stack"]["top"] if look.has("stack") else y + t + 0.85
+	print("%s roof: x %.2f..%.2f, y %.2f..%.2f, z %.2f..%.2f" % [b["id"], box.position.x, box.end.x, box.position.y, box.end.y, box.position.z, box.end.z])
+	_check(inside == 0, "%s: %d points of the roof come through the ceiling" % [b["id"], inside])
+	_check(box.end.y < high + 0.01, "%s: the roof reaches up to %.2f m" % [b["id"], box.end.y])
+	_check(box.position.x > q[0] and box.end.x < q[1] and box.position.z > minf(q[2], float(wall[2]) - 0.01) and box.end.z < q[3], "%s: the roof stands out over its edge" % b["id"])
+	if look.has("higher"):
+		var tris := _points("roofs_%s" % b["id"], true)
+		for x: float in [wall[0] + 0.5, (wall[0] + wall[1]) / 2.0 + 0.1, wall[1] - 0.5]:
+			for z: float in [wall[2] + 0.02, wall[2] + 0.2, float(q[2]) + Depot6WorksRoofs.INSET]:
+				var at := {}   # the heights at which a plumb line meets the shape
+				for i in range(0, tris.size(), 3):
+					var hit = Geometry3D.segment_intersects_triangle(Vector3(x, y - 1.0, z), Vector3(x, y + 1.0, z), tris[i], tris[i + 1], tris[i + 2])
+					if hit != null:
+						at["ceiling" if absf(hit.y - y) < 0.01 else "roof"] = true
+				_check(at.size() == 2, "%s: only %s over x %.1f, z %.2f" % [b["id"], at.keys(), x, z])
+	var mid := Vector3((q[0] + q[1]) / 2.0, y, (q[2] + q[3]) / 2.0)
+	_check(_hard(mid + Vector3.UP * (t - 0.02)) and not _hard(mid + Vector3.UP * (t + 0.03)) and not _hard(mid + Vector3.DOWN * 0.03), "%s: the roof's collider is another one" % b["id"])
+	_check(_hard(Vector3(q[0] + 0.02, y + 0.1, mid.z)) and not _hard(Vector3(q[0] - 0.03, y + 0.1, mid.z)), "%s: the roof's collider ends elsewhere" % b["id"])
 
 # The bogie hall's gates (#1177): the leaves are baked shapes, their colliders the plain boards they were (written out here as they stood
 # before: a change of them must be meant), and no shape leaves its board by more than the limits.

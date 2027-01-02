@@ -36,7 +36,7 @@ func _initialize() -> void:
 			depot = p
 	if depot.is_empty():
 		return _fail("no depot in travel_places")
-	var trip := Travel.minutes_for(depot)
+	var trip := Travel.minutes_for(depot, gs)
 	gs.state["minutes"] = 100.0
 	wc.add_minutes(trip)
 	if absf(float(gs.state["minutes"]) - (100.0 + trip)) > 0.01:
