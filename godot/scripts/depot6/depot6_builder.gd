@@ -269,6 +269,7 @@ func _build() -> void:
 	doors.append_array(Depot6Works.outer_doors())
 	works = Depot6Works.build(func(id: String) -> Depot6Zone: return zone_cache[id], cfg)
 	Depot6Works.add_locked(self, works)
+	Depot6CanteenRooms.build(func(id: String) -> Depot6Zone: return zone_cache[id])  # #1280
 	_lap("works buildings")
 	var roof_ladders := Depot6RoofWalk.ladders(self, group_roofs, cfg)  # over the hall roof, tooth by tooth
 	_lap("roof ladders")

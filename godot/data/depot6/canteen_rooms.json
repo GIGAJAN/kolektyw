@@ -1,0 +1,44 @@
+{
+  "_comment": "The dining hall of the works canteen (#1280); scripts/depot6/depot6_canteen_rooms.gd builds it, test/depot6_canteen_rooms_test.gd checks it. Metres: x east, y up, z north. ROOMS: building = whose zone it is in, floor = top of the floor the things stand on. walls: photo paint on the wall faces; axis = the wall runs along x or z, c = its face, side = where it looks (+1 = towards +), a = from, to; style = one of strip.json styles; the holes of windows and doors are read from works.json. floors / ceilings: [x0, x1, z0, z1], look = strip.json skin. items: piece of a baked set (tools/bake_depot_props.py) or a group from GROUPS, at = [x, z] of its origin, face = where its front looks (N, S, E, W), angle = degrees more, up = metres over the floor, solids = boxes [x0, x1, y0, y1, z0, z1] on the map. GROUPS: at, angle, up of each piece from the group's middle with the group looking N; its solids are turned with it. keepFree = [x0, x1, z0, z1] where nothing may be solid. Another table = one more line in items.",
+  "GROUPS": {
+    "table_four": {
+      "pieces": [
+        {"piece": "table_a", "at": [0, 0]},
+        {"piece": "table_things", "at": [0.05, 0.02], "angle": 20, "up": 0.76},
+        {"piece": "chair_a", "at": [-0.28, 0.58], "face": "S", "angle": 6},
+        {"piece": "chair_b", "at": [0.27, 0.63], "face": "S", "angle": -11},
+        {"piece": "chair_a", "at": [-0.25, -0.62], "face": "N", "angle": -13},
+        {"piece": "chair_a", "at": [0.30, -0.57], "face": "N", "angle": 4}
+      ],
+      "solids": [[-0.6, 0.6, 0.0, 0.8, -0.9, 0.9]]
+    }
+  },
+  "ROOMS": [
+    {
+      "id": "sto_sala",
+      "building": "stolowka",
+      "floor": 0.11,
+      "keepFree": [[17.9, 19.3, 60.45, 61.85], [23.7, 25.1, 51.9, 53.3]],
+      "walls": [
+        {"axis": "z", "c": 17.9, "side": 1, "a": [51.4, 67.94], "style": "lamPhoto"},
+        {"axis": "z", "c": 25.1, "side": -1, "a": [51.4, 65.34], "style": "lamPhoto"},
+        {"axis": "x", "c": 51.4, "side": 1, "a": [17.9, 25.1], "style": "lamPhotoB"},
+        {"axis": "x", "c": 67.94, "side": -1, "a": [17.9, 22.74], "style": "lamPhotoB"},
+        {"axis": "x", "c": 65.34, "side": -1, "a": [22.74, 25.1], "style": "lamPhotoB"},
+        {"axis": "z", "c": 22.74, "side": -1, "a": [65.34, 67.94], "style": "lamPhoto"}
+      ],
+      "floors": {"look": "canteen_lino", "rects": [[17.9, 25.1, 51.4, 65.34], [17.9, 22.74, 65.34, 67.94]]},
+      "ceilings": {"look": "canteen_ceiling", "y": 4.19, "rects": [[17.9, 25.1, 51.4, 65.34], [17.9, 22.74, 65.34, 67.94]]},
+      "items": [
+        {"piece": "panel_west", "at": [17.9, 57.4], "face": "E"},
+        {"piece": "panel_south", "at": [17.9, 51.4], "face": "N"},
+        {"piece": "radiator", "at": [17.9, 53.0], "face": "E"},
+        {"piece": "radiator", "at": [17.9, 55.85], "face": "E"},
+        {"piece": "curtain_a", "at": [17.9, 53.0], "face": "E"},
+        {"piece": "curtain_b", "at": [17.9, 55.85], "face": "E"},
+        {"group": "table_four", "at": [19.4, 54.8], "face": "N"},
+        {"piece": "palm", "at": [18.3, 51.85], "face": "N", "solids": [[18.05, 18.55, 0.0, 0.8, 51.6, 52.1]]}
+      ]
+    }
+  ]
+}
