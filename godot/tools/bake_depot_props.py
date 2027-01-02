@@ -37,6 +37,7 @@ import depot_foundry_windows                                      # noqa: E402
 import depot_works_shapes                                         # noqa: E402
 import depot_works_roofs_shapes                                   # noqa: E402
 import depot_works_gates_shapes                                   # noqa: E402
+import depot_magazyn_roofs_shapes                                 # noqa: E402
 import depot_magazyn_yard_shapes                                  # noqa: E402
 import depot_stops_shapes                                         # noqa: E402
 import depot_machines_shapes                                      # noqa: E402
@@ -74,7 +75,8 @@ SETS = {"cars": (depot_cars_shapes.cars, 1024, 1.1), "canteen": (depot_canteen_s
         "works_gates": (depot_works_gates_shapes.gates, 1024, 1.0), "magazyn_yard": (depot_magazyn_yard_shapes.yard, 1024, 1.0),
         "roofs_chimney": (depot_works_roofs_shapes.chimney, 2048, 1.0), "roofs_kotlarnia": (depot_works_roofs_shapes.kotlarnia, 1024, 1.0),
         "roofs_elektrownia": (depot_works_roofs_shapes.elektrownia, 1024, 1.0), "roofs_nastElek": (depot_works_roofs_shapes.nastElek, 1024, 1.0),
-        "roofs_halaWoz": (depot_works_roofs_shapes.halaWoz, 2048, 1.0)}
+        "roofs_halaWoz": (depot_works_roofs_shapes.halaWoz, 2048, 1.0),
+        "roofs_sklad2": (depot_magazyn_roofs_shapes.sklad2, 1024, 1.0)}
 # The walls of the works buildings (#1175) are made from data: works_<building>_<side>. Any wall can be baked; those in works_looks.json are in the game.
 WORKS = [depot_works_shapes.set_name(*q) for q in depot_works_shapes.listed()]
 

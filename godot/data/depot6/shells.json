@@ -149,7 +149,11 @@
    {"set": "works_sklad2_s125", "piece": "wall", "only": [["S", 125]], "at": [-71.5, 4, 125], "out": "S"},
    {"set": "works_sklad2_e-65-at112", "piece": "wall", "only": [["E", -65, 109, 115]], "at": [-65, 4, 112], "out": "E"},
    {"set": "works_sklad2_e-65-at128", "piece": "wall", "only": [["E", -65, 125, 131]], "at": [-65, 4, 128], "out": "E"},
-   {"set": "works_sklad2_e", "piece": "wall", "only": [["E", -78]], "at": [-78, 6, 120], "out": "E", "cover": [109, 115, 0, 8], "cover2": [125, 131, 0, 8]}
+   {"set": "works_sklad2_e", "piece": "wall", "only": [["E", -78]], "at": [-78, 6, 120], "out": "E", "cover": [109, 115, 0, 8], "cover2": [125, 131, 0, 8]},
+   {"set": "roofs_sklad2", "piece": "shaft_e", "only": [["E", -84]], "at": [-84, 14, 125], "out": "E"},
+   {"set": "roofs_sklad2", "piece": "shaft_w", "only": [["W", -88]], "at": [-88, 14, 125], "out": "W"},
+   {"set": "roofs_sklad2", "piece": "shaft_s", "only": [["S", 123]], "at": [-86, 14, 123], "out": "S"},
+   {"set": "roofs_sklad2", "piece": "shaft_n", "only": [["N", 127]], "at": [-86, 14, 127], "out": "N"}
   ]}
  },
  "facade": {

@@ -827,4 +827,5 @@ def windows():
         for k in paint.F.BORROWED:
             kit.PAL.pop(k, None)
         out.append((b, w))
-    return out
+    from depot_magazyn_roofs_shapes import windows as shaft        # the warehouse's lift shaft (#1272)
+    return out + [("sklad2", shaft())]
