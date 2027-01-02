@@ -3,7 +3,7 @@
 The wall: pale dirty plaster, in places its limewash flaked off the render; red photo brick (the neighbours' own, depot_foundry_paint.lay)
 where it fell. All of it laid out over the whole wall by place: water under the eave, damp, salt, mud and moss from the ground, lorry smoke
 over the gates, black where shoulders and mirrors rub beside them. Cast piers and beams: the bogie hall's concrete.
-The gates: chalky grey-green paint or red lead over rust. Hard steps, no blends. Colours: palette names only.
+The gates: chalky grey-green paint or browned red lead over dull brown rust. Hard steps, no blends. Colours: palette names only.
 """
 import numpy as np
 import cellar_props_kit as kit
@@ -77,6 +77,8 @@ def wall(c, box, caps=(), **_):
         side = np.minimum(u - a, b - u)
         smoke = np.maximum(smoke, ss(-0.3, 0.7, side) * ss(1.25, 0.25, y - top) * (y > top))
         rub = np.maximum(rub, ss(0.42, 0.05, np.maximum(a - u, u - b)) * ((u < a) | (u > b)) * ss(2.7, 1.5, y) * ss(0.2, 0.6, y))
+    for a, b, _ in at.doors:
+        rub = np.maximum(rub, 0.8 * ss(0.30, 0.05, np.maximum(a - u, u - b)) * ((u < a) | (u > b)) * ss(1.8, 1.2, y) * ss(0.5, 0.9, y))
     smoke = 0.65 * smoke + 0.9 * (c.n((0.45, 0.9, 9), 941, 3) - 0.5)
     rgb = mix(rgb, "SOOT", (smoke > 0.50) * 0.20 + (smoke > 0.72) * 0.22)
     rub = 0.7 * rub + 0.9 * (c.n((0.30, 0.22, 9), 942, 3) - 0.5)
@@ -110,7 +112,7 @@ def ground(c, rgb, y, lost=0.0):
 def numbers(c, rgb, at, box, bare):
     """Brushed on by hand in the red they painted the gates with, gone wherever the limewash under it went."""
     for i, (n, u, top, size, brush) in enumerate(at.numbers):
-        xs = [a for ln in kit.LETTERS[n] for a, _ in ln]
+        xs = [a for ln in kit.LETTERS[n] for a, _ in ln] if len(n) == 1 else [0.0, works.length(n)]
         ink = c.text(n, u - (min(xs) + max(xs)) / 2 * size - box[0], box[3] - top, size, brush, seed=40 + i, wob=0.02)
         hold = 0.6 * c.n(0.20, 971, 3) + 0.4 * c.n((0.04, 0.30, 0.04), 972, 2)
         rgb = mix(rgb, ramp(0.25 + 0.5 * c.n(0.14, 973, 2) + 0.2 * (c.fine - 0.5), ["BRICK_SOOT", "OXIDE_RED", "BRICK_DARK"]), (ink > 0.5) * ~bare * ((hold < 0.66) * 0.90 + (hold >= 0.66) * 0.45))
@@ -162,13 +164,22 @@ def garage(c, tag, **o):
 # ---------------------------------------------------------------- the folding gates
 
 COATS = {"green": ["CONCRETE_DARK", "PAINT_GREEN_FADED", "TILE_GREEN_GREY", "PAINT_GREEN_FADED", "WHITEWASH_DARK"],
-         "red": ["BRICK_SOOT", "BRICK_SOOT", "OXIDE_RED", "RUST", "OXIDE_RED", "BRICK_DARK"]}
+         "red": ["SOOT", "MUD", "BRICK_SOOT", "CINDER", "RUST", "CINDER"]}
+
+
+def rusty(c, n, deep=0.0):
+    """Dull brown, as on the old boiler in the yard, never red or orange: clouds from scale black to earth, long drips, a little ochre."""
+    t = 0.50 - deep + 1.05 * (n((0.45, 0.8, 1), 21, 3) - 0.5) + 0.40 * (n((0.05, 0.55, 1), 22, 2) - 0.5) + 0.28 * (n((0.05, 0.06, 1), 23, 2) - 0.5) + 0.20 * (c.fine - 0.5)
+    rgb = ramp(t, ["COAL", "SOOT", "MUD", "RUST", "CINDER", "RUST"])
+    scale = n((0.16, 0.30, 1), 24, 3)
+    rgb = mix(rgb, "SOOT", (scale > 0.63) * 0.62)
+    return mix(rgb, "VARNISH", ((scale < 0.27) & (c.fine > 0.3)) * 0.35)
 
 
 def sheet(c, s, side, frame):
     look, x, y, out = s.look, c.P[..., 0], c.P[..., 1], side > 0
     n = lambda cell, seed, octaves=2: s.n(c.P, cell, seed, octaves, side)
-    rust = G.rusty(c, n, 0.10 if frame else -0.03)
+    rust = rusty(c, n, 0.10 if frame else -0.03)
     t = 0.42 + 0.25 * look["fade"] * out + 0.70 * (n((0.5, 1.1, 1), 31, 3) - 0.5) + 0.35 * (n((0.05, 1.0, 1), 32, 2) - 0.5) + 0.14 * (c.fine - 0.5)
     skin = ramp(t, COATS[look["coat"]])
     grime = n((0.08, 1.3, 1), 33, 3) + 0.25 * (n((0.7, 0.6, 1), 34, 2) - 0.5)
@@ -180,8 +191,8 @@ def sheet(c, s, side, frame):
     upright = np.abs(c.N[..., 1]).mean() < 0.5
     if upright and c.h > 0.3:
         run = running(bare, 0.34 * c.dens * kit.SS, 0.93 + 0.07 * n((0.022, 9, 1), 36, 1)) * (n((0.03, 1.2, 1), 37, 2) > 0.44) + 0.12 * (c.fine - 0.5)
-        skin = mix(skin, ramp(c.fine, ["RUST", "OXIDE_RED"]), (run > 0.22) * 0.42 + (run > 0.55) * 0.30)
-    skin = mix(skin, ramp(c.fine, ["BRICK_DARK", "OXIDE_RED"] if look["coat"] == "green" else ["BRICK_SOOT", "RUST"]), primer * 0.85)
+        skin = mix(skin, ramp(c.fine, ["SOOT", "RUST"]), (run > 0.22) * 0.42 + (run > 0.55) * 0.30)
+    skin = mix(skin, ramp(c.fine, ["BRICK_SOOT", "RUST"]), primer * 0.85)
     rgb = mix(rust, skin, 1 - bare)
     if upright and c.h > 0.1:                                      # the torn edge of the paint
         rgb = mix(rgb, "SOOT", np.clip(bare - np.roll(bare, 2, 0), 0, 1) * 0.60)
@@ -191,7 +202,7 @@ def sheet(c, s, side, frame):
     for i, (sy, long, _) in enumerate(look["straps"] if out else ()):
         d = sy - 0.04 - y
         under = (np.abs(x) > s.half - long) & (x * s.hinge > 0) & (d > 0) & (d < 0.06 + 1.3 * np.clip(n((0.05, 9, 1), 51 + i, 2) - 0.45, 0, 1))
-        rgb = mix(rgb, ramp(c.fine, ["RUST", "OXIDE_RED"]), under * 0.65)
+        rgb = mix(rgb, ramp(c.fine, ["SOOT", "RUST"]), under * 0.65)
     d = s.rail - 0.035 - y                                         # water stands on the middle rail and runs over it
     rgb = mix(rgb, ramp(c.fine, ["RUST", "SOOT"]), ((d > 0) & (d < 0.9 * np.clip(n((0.06, 9, 1), 61, 2) - 0.42, 0, 1))) * 0.55)
     hx, hy = s.hand
@@ -213,4 +224,4 @@ def gates(c, tag, spot, **o):
         return sheet(c, spot, side, tag == "frame")
     if tag == "seam":
         return ramp(c.fine * 0.5, ["COAL", "TAR"])
-    return G.gates(c, tag, spot, **o)
+    return mix(G.gates(c, tag, spot, **o), ramp(c.fine, ["SOOT", "CINDER"]), np.full(c.u.shape, 0.5))       # the small iron: no orange either

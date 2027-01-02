@@ -140,7 +140,10 @@
    {"set": "works_halaWoz_n60", "piece": "wall", "only": [["N", 60]], "at": [0, 2, 60], "out": "N"}
   ]},
   "garCiez": {"depth": 0.2, "pieces": [
-   {"set": "works_garCiez_w", "piece": "wall", "only": [["W", 17.5]], "at": [17.5, 3, 101.5], "out": "W"}
+   {"set": "works_garCiez_w", "piece": "wall", "only": [["W", 17.5]], "at": [17.5, 3, 101.5], "out": "W"},
+   {"set": "works_garCiez_s", "piece": "wall", "only": [["S", 90]], "at": [21.5, 3, 90], "out": "S"},
+   {"set": "works_garCiez_e", "piece": "wall", "only": [["E", 25.5]], "at": [25.5, 3, 101.5], "out": "E"},
+   {"set": "works_garCiez_n", "piece": "wall", "only": [["N", 113]], "at": [18.5, 3, 113], "out": "N", "cover": [19.5, 25.5, 0, 5.5]}
   ]}
  },
  "facade": {

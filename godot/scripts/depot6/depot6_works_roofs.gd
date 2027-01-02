@@ -11,7 +11,7 @@ const INSET := 0.05  # the plain slab ends this far inside the baked cornice; wh
 
 # How the outside of this building (or "chimney") looks as baked shapes; {} = none, the plain blocks stay.
 static func look(what: String) -> Dictionary:
-	return GameData.load_data("depot6/works_roofs").get(what, {})
+	return GameData.load_data("depot6/works_roofs").get(what, GameData.load_data("depot6/works_garage")["roofs"].get(what, {}))  # the truck garages' roof (#1273)
 
 static func _shapes(z: Depot6Zone, of: Dictionary) -> void:
 	for s: Array in of["shapes"]:
