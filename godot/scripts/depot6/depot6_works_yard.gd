@@ -3,15 +3,13 @@
 class_name Depot6WorksYard
 extends RefCounted
 
-const SEG := 14
-
 static func build(z: Depot6Zone) -> Dictionary:
 	var d := Depot6Works.data()
 	var l: Dictionary = d["LORRIES"]
 	for i in (l["x"] as Array).size():
 		_lorry(z, float(l["x"][i]), float(l["z0"]), String(l["colors"][i]), d["LORRY"])
 	_boiler(z, d["BOILER"])
-	return {"lorries": (l["x"] as Array).size(), "slabs": _path(z, d["YARD_PATH"])}
+	return {"lorries": (l["x"] as Array).size(), "slabs": path(d["YARD_PATH"])}
 
 # A lorry standing with its front at z0, facing south (the road).
 static func _lorry(z: Depot6Zone, x: float, z0: float, colour: String, d: Dictionary) -> void:
@@ -63,8 +61,8 @@ static func _boiler(z: Depot6Zone, b: Dictionary) -> void:
 static func _half(dy: float, r: float) -> float:
 	return sqrt(maxf(0.0, r * r - dy * dy))
 
-# Concrete slabs along a bent line, each a little off; returns their centres.
-static func _path(z: Depot6Zone, d: Dictionary) -> Array:
+# Concrete slabs along a bent line, each a little off: [{at, yaw}]. Only where they lie; how they look is Depot6OvergrownYard's (#1275).
+static func path(d: Dictionary) -> Array:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(d["seed"])
 	var out := []
@@ -76,8 +74,8 @@ static func _path(z: Depot6Zone, d: Dictionary) -> Array:
 			while left < a.distance_to(b):
 				var p := a + (b - a).normalized() * left
 				var yaw := rng.randf_range(-0.14, 0.14) + (PI / 2.0 if line == d["branch"] else 0.0)
-				z.turned_box(p.x, p.y, float(d["size"][0]) / 2.0, float(d["size"][1]) / 2.0, 0.0, float(d["top"]) - rng.randf_range(0.0, 0.012), yaw, "concrete", false)
-				out.append(p)
+				rng.randf()  # the height of the plain boxes that lay here: the turns after it stay the same
+				out.append({"at": p, "yaw": yaw})
 				left += float(d["step"])
 			left -= a.distance_to(b)
 	return out

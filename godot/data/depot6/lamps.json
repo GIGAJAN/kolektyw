@@ -47,7 +47,7 @@
     {"id": "halaLok", "part": 0, "side": "W", "at": 68, "y": 5.5, "wake": 3},
     {"id": "halaLok", "part": 0, "side": "E", "at": 64, "y": 5.5, "wake": 2},
     {"id": "warsztaty", "part": 0, "side": "W", "at": 85, "y": 5.5},
-    {"id": "kotlarnia", "part": 0, "side": "W", "at": 96, "y": 2.9},
+    {"id": "kotlarnia", "part": 0, "side": "W", "at": 96, "y": 2.9, "light": {"energy": 2.2, "range": 6.0, "angle": 48.0, "tilt": 26.0}},
     {"id": "kotlarnia", "part": 0, "side": "N", "at": -8.5, "y": 10.0, "light": {"energy": 2.6, "range": 7.0, "angle": 72.0, "tilt": 38.0}},
     {"id": "garCiez", "part": 0, "side": "W", "at": 102.95, "y": 4.6},
     {"id": "laznia", "part": 0, "side": "W", "at": 76.25, "y": 2.7},
