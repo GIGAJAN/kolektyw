@@ -31,7 +31,7 @@ def horn(c, inside=False, **_):
 
 
 roofs.paint.TAGS.update(mast_steel=steel, mast_horn=horn)
-LENGTHS = ((0.0, 0.056), (3.2, 0.056), (3.2, 0.042), (6.3, 0.042), (6.3, 0.026))      # height over the roof, radius; the last tube goes up to the top
+LENGTHS = ((0.0, 0.056), (3.2, 0.056), (3.2, 0.042), (6.3, 0.042), (6.3, 0.032))      # height over the roof, radius; the last tube goes up to the top
 FLARE = ((0.0, 0.05), (0.35, 0.075), (0.65, 0.125), (0.86, 0.19), (1.0, 0.25))      # along a horn, its radius
 SIDES = 10
 
@@ -61,13 +61,13 @@ class Mast(garage.Roof):
             a, e = np.radians(tilt), np.radians(turn)
             way, mid = A(np.cos(a) * np.cos(e), np.sin(a), np.cos(a) * np.sin(e)), p(x, top - down, z + 0.03)
             bent = UP * r.uniform(-0.09, 0.03)                                          # one end has met a crow or the ice
-            self.tube([mid - way * half * r.uniform(0.92, 1.0), mid + way * half * 0.55, mid + way * half + bent], 0.013, 4, "mast_steel")
+            self.tube([mid - way * half * r.uniform(0.92, 1.0), mid + way * half * 0.55, mid + way * half + bent], 0.019, 4, "mast_steel")
             self.turned(mid - A(0, 0, 0.02), way, UP, A(0, 0, 1), (0.05, 0.035, 0.03), "mast_steel")
         for gx, gz in d["guys"]:
             a, b = p(x, d["guy_at"], z), p(gx, y0 + 0.06, gz)
             at = lambda k, sag=0.10: a + (b - a) * k - UP * sag * 4 * k * (1 - k)
             a = a + unit((b - a) * A(1, 0, 1)) * 0.06
-            self.tube([at(k) for k in (0, 0.33, 0.67, 1)], 0.010, 3, "mast_steel", dens=24, caps=False)
+            self.tube([at(k) for k in (0, 0.33, 0.67, 1)], 0.014, 3, "mast_steel", dens=24, caps=False)
             self.tube([at(0.955), at(0.985)], 0.022, 4, "mast_steel")                    # its turnbuckle
             self.foot(gx, gz, 0.07)
         hs = np.linspace(y0 + 0.05, top - 0.8, 9)
