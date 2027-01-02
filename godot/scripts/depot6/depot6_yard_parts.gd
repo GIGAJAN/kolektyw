@@ -115,5 +115,5 @@ static func _stove(zone: Depot6Zone, p: Dictionary, hl: float, hd: float, fl: fl
 	_b(zone, p, -hl, hl, -hd, hd, fl, fl + 0.8, STEEL)
 	_b(zone, p, -hl - 0.02, hl + 0.02, -hd - 0.02, hd + 0.02, fl + 0.8, fl + 0.84, "RUST")
 	_b(zone, p, hl - 0.02, hl + 0.01, -0.12, 0.12, fl + 0.25, fl + 0.55, "RUST")  # the fire door
-	Depot6HallParts.cyl(zone, float(p["x"]), float(p["z"]), fl + 0.84, fl + 3.2, 0.06, "RUST", 6)
+	Depot6HallParts.cyl(zone, float(p["x"]), float(p["z"]), fl + 0.84, fl + float(p.get("pipe", 3.2)), 0.06, "RUST", 6)
 	Depot6HallParts.solid(zone, p, -hl, hl, -hd, hd, fl, fl + 0.84)

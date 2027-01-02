@@ -21,6 +21,8 @@ static func build(zone_of: Callable) -> Dictionary:
 			for q: Array in it.get("solids", []):
 				zone.collider(float(q[0]), float(q[1]), float(q[2]), float(q[3]), float(q[4]), float(q[5]))
 				out["solids"].append(box_of(q))
+		if room.has("props"):
+			out["solids"].append_array(Depot6StoreProps.build(zone, room))
 	# the painted moonlight: no lamp, so the player's visibility (Depot6MoonPatches.at) stays as it was. Set after the pieces: their set
 	# keeps the material loaded
 	var k := float(GameData.load_data("depot6/store_inside")["MOON"])

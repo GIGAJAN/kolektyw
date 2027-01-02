@@ -2,7 +2,9 @@
 #   godot --headless --path godot -s res://test/depot6_store_inside_test.gd
 # Checks by the baked meshes, not only by the data: every piece is placed and stands inside its room, from its floor up; every solid is inside
 # the room and on its floor and covers its piece; the keepFree ways have no collider, in the data and in the built zone; round every loot spot of
-# that floor (loot_roll.json, loot.json) 0.6 m stay free; no gap of 0.6-0.8 m between two things (the player is 0.7 wide); the painted walls
+# that floor (loot_roll.json, loot.json) 0.6 m stay free; in the rooms furnished with "props" a flood fill with the player's radius
+# reaches every doorway and loot spot, nothing stands over a stair hole, the hall's aisles are 1.2 m or shut, the route 1.5 m and no
+# straight view crosses the ground floor; the creak of the pattern shop sounds and stays quiet; no gap of 0.6-0.8 m between two things (the player is 0.7 wide); the painted walls
 # leave the window openings open; the ceiling covers the room but the lift shaft; no moon patch lights anybody in there. Prints "DEPOT6 STORE INSIDE OK" (exit 0) or "DEPOT6 STORE INSIDE FAIL: <reason>" (exit 1).
 extends SceneTree
 
@@ -12,6 +14,20 @@ const SLACK := 0.12    # m a sleeve, a flange or a vise handle may reach out of 
 const Depot6MoonPatches := preload("res://scripts/depot6/depot6_moon_patches.gd")
 const WALLS := "pattern_shop_walls"
 const CEILING := "pattern_shop_ceiling"
+const BODY := 0.35     # the player's radius
+const CELL := 0.1
+const AISLE := 1.2
+const ROUTE := 1.5
+# just inside every doorway of a furnished room
+const DOORS := {
+	"mag_hala": [Vector2(-78.8, 122.8), Vector2(-92.4, 125.4), Vector2(-88.5, 125.0)],
+	"mag_hala1": [Vector2(-78.8, 118.5), Vector2(-78.8, 112.0), Vector2(-78.8, 128.0), Vector2(-92.4, 125.4), Vector2(-88.5, 125.0)],
+	"mag_zejscie": [Vector2(-69.6, 114.2), Vector2(-77.2, 112.0)],
+	"mag_waga": [Vector2(-67.8, 125.8), Vector2(-69.4, 129.4)],
+	"mag_szatnia": [Vector2(-70.4, 129.4), Vector2(-74.4, 129.4)],
+	"mag_biuro": [Vector2(-77.5, 112.0), Vector2(-72.2, 112.0)],
+	"mag_lakiernia": [Vector2(-77.5, 128.0), Vector2(-72.2, 128.0)],
+}
 var _fails: Array[String] = []
 
 func _initialize() -> void:
@@ -28,9 +44,14 @@ func _run() -> void:
 	var wanted := 0
 	for room: Dictionary in Depot6StoreInside.rooms():
 		wanted += (room["items"] as Array).size()
-		_room(room)
-		_gaps(room)
+		if room.has("props"):
+			_furnished(room, Depot6StoreProps.build(Depot6Zone.new("probe", cfg, 0.0), room))
+		else:
+			_room(room)
+			_gaps(room)
 	_check(wanted > 0 and (got["pieces"] as Array).size() == wanted, "%d pieces placed, %d wanted" % [(got["pieces"] as Array).size(), wanted])
+	_check(Depot6StoreInside.rooms().filter(func(q: Dictionary) -> bool: return q.has("props")).size() == DOORS.size(), "not every furnished room has its doorways listed")
+	await _creak()
 	var built := 0
 	for id: String in zones:
 		_check((zones[id] as Depot6Zone).shapes.size() >= wanted, "pieces missing in the zone")
@@ -132,6 +153,173 @@ func _room(room: Dictionary) -> void:
 				var near := p.clamp(s.position, s.end)
 				_check(Vector2(near.x - p.x, near.z - p.z).length() >= REACH, "%s leaves only %.2f m at the loot spot %s" % [name, Vector2(near.x - p.x, near.z - p.z).length(), p])
 		_check(all.grow(SLACK).encloses(bulk), "%s does not fit its box: %s .. %s, box %s .. %s" % [name, bulk.position, bulk.end, all.position, all.end])
+
+# Partitions of the building that cross this floor, as plan rectangles with their openings cut out.
+func _walls(room: Dictionary) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var fl := float(room["floor"])
+	for q: Dictionary in _building(room)["parts"]:
+		if float(q["y"][0]) > fl + 0.1 or float(q["y"][1]) < fl + 1.0:
+			continue
+		var spans: Array = [[float(q["a"][0]), float(q["a"][1])]]
+		for o: Dictionary in q.get("openings", []):
+			if absf(float(o["y"]) - fl) > 0.1:
+				continue
+			var lo := float(o["at"]) - float(o["w"]) / 2.0
+			var hi := float(o["at"]) + float(o["w"]) / 2.0
+			var cut: Array = []
+			for sp: Array in spans:
+				if lo > sp[0]:
+					cut.append([sp[0], minf(sp[1], lo)])
+				if hi < sp[1]:
+					cut.append([maxf(sp[0], hi), sp[1]])
+			spans = cut
+		var t := float(q.get("t", 0.12))
+		for sp: Array in spans:
+			out.append(Rect2(float(q["c"]) - t / 2.0, sp[0], t, sp[1] - sp[0]) if q["axis"] == "z" else Rect2(sp[0], float(q["c"]) - t / 2.0, sp[1] - sp[0], t))
+	return out
+
+func _holes(room: Dictionary) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for f: Dictionary in _building(room)["floors"]:
+		if is_equal_approx(float(f["y"]), float(room["floor"])):
+			for h: Array in f.get("holes", []):
+				out.append(Rect2(h[0], h[2], h[1] - h[0], h[3] - h[2]))
+	if room["id"] == "mag_zejscie":  # the way down to the tunnel
+		for h: Dictionary in GameData.load_data("depot6/works_tunnel")["stairs"]:
+			if h["id"] == "zejMag":
+				var r: Array = h["rect"]
+				out.append(Rect2(r[0], r[2], r[1] - r[0], r[3] - r[2]))
+	return out
+
+func _dist(p: Vector2, r: Rect2) -> float:
+	return p.distance_to(p.clamp(r.position, r.end))
+
+func _furnished(room: Dictionary, solids: Array[AABB]) -> void:
+	var own := _bounds(room)
+	var id := String(room["id"])
+	var floor_rect := Rect2(own.position.x, own.position.z, own.size.x, own.size.z)
+	var holes := _holes(room)
+	var walls := _walls(room)
+	var boxes: Array[Rect2] = []
+	var high: Array[Rect2] = []  # what hides a standing man
+	_check(solids.size() >= 3, "%s: only %d solids" % [id, solids.size()])
+	for s: AABB in solids:
+		var r := Rect2(s.position.x, s.position.z, s.size.x, s.size.z)
+		boxes.append(r)
+		if s.end.y - own.position.y >= 1.7:
+			high.append(r)
+		_check(own.grow(0.02).encloses(s), "%s: a solid out of the room: %s" % [id, s])
+		_check(absf(s.position.y - own.position.y) < 0.001, "%s: a solid off the floor: %s" % [id, s])
+		_free(room, s, "a solid")
+		for h in holes:
+			_check(not r.intersects(h.grow(-0.001)), "%s: %s stands over the hole %s" % [id, r, h])
+	var spots := _spots(own)
+	for p in spots:
+		var flat := Vector2(p.x, p.z)
+		for r in boxes:
+			_check(_dist(flat, r) >= REACH, "%s: %.2f m free at the loot spot %s" % [id, _dist(flat, r), p])
+	# flood fill from the first doorway
+	var blocked: Array[Rect2] = boxes + walls + holes
+	var nx := int(floor_rect.size.x / CELL)
+	var nz := int(floor_rect.size.y / CELL)
+	var free := PackedByteArray()
+	free.resize(nx * nz)
+	var inner := floor_rect.grow(-BODY)
+	for i in nx:
+		for j in nz:
+			var p := floor_rect.position + Vector2(i + 0.5, j + 0.5) * CELL
+			var ok := inner.has_point(p)
+			for r in blocked:
+				ok = ok and (not r.grow(BODY).has_point(p) or _dist(p, r) >= BODY)
+			free[i * nz + j] = 1 if ok else 0
+	var start: Vector2 = DOORS[id][0]
+	var seen: Array[Vector2i] = [Vector2i((start - floor_rect.position) / CELL)]
+	_check(free[seen[0].x * nz + seen[0].y] == 1, "%s: no room to stand at the first doorway" % id)
+	var been := {seen[0]: true}
+	var k := 0
+	while k < seen.size():
+		for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+			var c := seen[k] + step
+			if c.x >= 0 and c.x < nx and c.y >= 0 and c.y < nz and not been.has(c) and free[c.x * nz + c.y] == 1:
+				been[c] = true
+				seen.append(c)
+		k += 1
+	var targets: Array = (DOORS[id] as Array).duplicate()
+	for p in spots:
+		targets.append(Vector2(p.x, p.z))
+	for t: Vector2 in targets:
+		var near := INF
+		for c in seen:
+			near = minf(near, t.distance_to(floor_rect.position + (Vector2(c) + Vector2(0.5, 0.5)) * CELL))
+		_check(near < 0.5, "%s: %s cannot be reached (%.2f m short)" % [id, t, near])
+	print("%s: %d solids, %d loot spots, %.0f m2 walkable" % [id, boxes.size(), spots.size(), seen.size() * CELL * CELL])
+	if id.begins_with("mag_hala"):
+		_aisles(id, floor_rect, boxes, walls)
+	if room.has("route"):
+		var way: Array = room["route"]
+		var tight := INF
+		for i in way.size() - 1:
+			var a := Vector2(way[i][0], way[i][1])
+			var b := Vector2(way[i + 1][0], way[i + 1][1])
+			for n in 41:
+				var p := a.lerp(b, n / 40.0)
+				for r: Rect2 in boxes + walls:
+					tight = minf(tight, _dist(p, r))
+		# the two ends are in doorways, narrower than the aisle: measured without their jambs
+		print("route: %.2f m wide" % (tight * 2.0))
+		_check(tight * 2.0 >= ROUTE - 0.001, "%s: the route is only %.2f m wide" % [id, tight * 2.0])
+		_views(id, floor_rect, high + walls)
+
+# Between any two things (and a wall) either nobody gets through or it is a real aisle.
+func _aisles(id: String, floor_rect: Rect2, boxes: Array[Rect2], walls: Array[Rect2]) -> void:
+	var sides: Array[Rect2] = [Rect2(floor_rect.position - Vector2(1, 1), Vector2(1, floor_rect.size.y + 2)), Rect2(floor_rect.position - Vector2(1, 1), Vector2(floor_rect.size.x + 2, 1)),
+		Rect2(Vector2(floor_rect.end.x, floor_rect.position.y), Vector2(1, floor_rect.size.y)), Rect2(Vector2(floor_rect.position.x, floor_rect.end.y), Vector2(floor_rect.size.x, 1))]
+	var all: Array[Rect2] = boxes + walls + sides
+	for i in boxes.size():
+		for j in range(i + 1, all.size()):
+			var a := boxes[i]
+			var b := all[j]
+			var gap := Vector2(maxf(0.0, maxf(b.position.x - a.end.x, a.position.x - b.end.x)), maxf(0.0, maxf(b.position.y - a.end.y, a.position.y - b.end.y))).length()
+			_check(gap < 0.601 or gap >= AISLE - 0.001, "%s: a %.2f m squeeze between %s and %s" % [id, gap, a, b])
+
+# No straight view across the hall, either way, nor from the ajar gate to the stair door.
+func _views(id: String, floor_rect: Rect2, high: Array[Rect2]) -> void:
+	var lines: Array = [[Vector2(-78.4, 122.8), Vector2(-92.9, 125.4)]]
+	var x := floor_rect.position.x + 0.25
+	while x < floor_rect.end.x - 0.2:
+		lines.append([Vector2(x, floor_rect.position.y), Vector2(x, floor_rect.end.y)])
+		x += 0.25
+	var z := floor_rect.position.y + 0.25
+	while z < floor_rect.end.y - 0.2:
+		lines.append([Vector2(floor_rect.position.x, z), Vector2(floor_rect.end.x, z)])
+		z += 0.25
+	var open: Array = []
+	for l: Array in lines:
+		var hit := false
+		for n in 301:
+			var p: Vector2 = (l[0] as Vector2).lerp(l[1], n / 300.0)
+			hit = hit or high.any(func(r: Rect2) -> bool: return r.has_point(p))
+		if not hit:
+			open.append(l)
+	_check(open.is_empty(), "%s: %d straight views across, e.g. %s" % [id, open.size(), open.slice(0, 4)])
+
+func _creak() -> void:
+	var c := Depot6StoreCreak.cfg()
+	var node := Depot6StoreCreak.new()
+	root.add_child(node)
+	var wav := node.stream as AudioStreamWAV
+	var peak := 0
+	for i in wav.data.size() / 2:
+		peak = maxi(peak, absi(wav.data.decode_s16(i * 2)))
+	print("creak: %.2f s, peak %.2f, %.0f dB, reach %.0f m" % [wav.get_length(), peak / 32767.0, node.volume_db, node.max_distance])
+	_check(wav.get_length() > 0.3 and wav.get_length() < 1.5 and peak > 1000, "the creak is empty or long")
+	_check(peak / 32767.0 <= 0.5 and node.volume_db <= -10.0 and node.max_db <= -10.0 and node.max_distance <= 18.0, "the creak is loud")
+	_check(float(c["wait"][0]) >= 20.0, "the creak comes too often")
+	node._process(float(c["wait"][1]) + 1.0)
+	await process_frame
+	_check(node.playing, "the creak does not start")
+	node.queue_free()
 
 # The ceiling covers the whole room but the lift shaft, over everybody's head; and nobody in the room is lit by the painted moonlight.
 func _ceiling(own: AABB, pos: PackedVector3Array, idx: PackedInt32Array) -> void:

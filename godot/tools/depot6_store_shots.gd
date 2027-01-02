@@ -12,8 +12,10 @@ const VIEWS := {
 	"rack": [Vector3(-92.6, 10.25, 116.6), 62.0, -12.0],
 	"stairs": [Vector3(-92.2, 10.25, 125.0), -8.0, -3.0],
 	"gear": [Vector3(-92.3, 10.25, 112.4), 32.0, -18.0],
+	"hall": [Vector3(-79.3, 2.9, 110.6), 62.0, -8.0],
+	"floor1": [Vector3(-79.3, 6.6, 110.6), 55.0, -10.0],
 }
-const PERF := ["people", "stairs"]
+const PERF := ["people", "stairs", "hall"]
 const LENS := Vector3(0.12, -0.165, 0.0)  # where the hand holds the torch, from the eye
 
 var _scene: Node3D

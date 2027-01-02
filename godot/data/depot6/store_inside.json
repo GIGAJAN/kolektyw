@@ -1,6 +1,7 @@
 {
-  "_comment": "What stands in the rooms of the warehouse sklad2 (#1278); scripts/depot6/depot6_store_inside.gd puts it there, test/depot6_store_inside_test.gd checks it. Metres: x east, y up, z north. One entry per room: id = the room in works.json, building = whose zone it is in, floor = height of the floor. items: piece of a baked set (set: tools/bake_depot_props.py), at = [x, z] of its origin, face = where its front looks (Depot6AnnexProps.FACES: N = z+), angle = degrees more, solids = boxes [x0, x1, y0, y1, z0, z1] on the map, flat = no collider wanted, hung = not standing on the floor (ceiling, light in the windows). MOON = how bright the painted moonlight is (pattern_shop_moon, colour DAYLIGHT_COLD; look only, it lights nobody). keepFree = [x0, x1, z0, z1] on that floor where nothing may be solid. The pattern_* that stand in front of the south windows look like people in the dark on purpose: each has its own window seen from the stairs and the middle of the room, never in one row.",
+  "_comment": "What stands in the rooms of the warehouse sklad2 (#1278); scripts/depot6/depot6_store_inside.gd puts it there, test/depot6_store_inside_test.gd checks it. Metres: x east, y up, z north. One entry per room: id = the room in works.json, building = whose zone it is in, floor = height of the floor. items: piece of a baked set (set: tools/bake_depot_props.py), at = [x, z] of its origin, face = where its front looks (Depot6AnnexProps.FACES: N = z+), angle = degrees more, solids = boxes [x0, x1, y0, y1, z0, z1] on the map, flat = no collider wanted, hung = not standing on the floor (ceiling, light in the windows). MOON = how bright the painted moonlight is (pattern_shop_moon, colour DAYLIGHT_COLD; look only, it lights nobody). keepFree = [x0, x1, z0, z1] on that floor where nothing may be solid. The pattern_* that stand in front of the south windows look like people in the dark on purpose: each has its own window seen from the stairs and the middle of the room, never in one row. props = furniture of the existing prop kinds (interiors.json format, x z = the middle; lockers, lbench, kartoteka take face; counter l, d), built by depot6_store_props.gd; route = corners of the way from the ajar gate to the stair door, kept 1.5 m wide. CREAK = the pattern shop's now-and-then creak (depot6_store_creak.gd): place, seconds between (random), volume, reach, loudest sample.",
   "MOON": 0.046,
+  "CREAK": {"pos": [-89.5, 9.6, 111.5], "wait": [25, 70], "db": -14, "reach": 16, "peak": 0.45},
   "ROOMS": [
     {
       "id": "mag_modelarnia",
@@ -20,6 +21,138 @@
         {"piece": "pattern_shop_floor", "set": "store_inside", "at": [-95.6, 109.4], "face": "N", "flat": true},
         {"piece": "pattern_shop_ceiling", "set": "store_inside", "at": [-87, 120], "face": "N", "flat": true, "hung": true},
         {"piece": "pattern_shop_moon", "set": "store_inside", "at": [-87, 120], "face": "N", "flat": true, "hung": true}
+      ]
+    },
+    {
+      "id": "mag_hala",
+      "building": "sklad2",
+      "floor": 1.2,
+      "keepFree": [[-79.5, -78.4, 121.5, 124.1], [-79.5, -78.4, 117.35, 119.65], [-89.4, -88.0, 124.2, 125.8], [-92.8, -91.4, 124.75, 126.05]],
+      "route": [[-78.75, 122.8], [-79.6, 123.2], [-80.7, 124.4], [-83.17, 124.4], [-83.17, 121.9], [-91.6, 121.9], [-91.9, 125.4], [-92.45, 125.4]],
+      "items": [],
+      "props": [
+        {"k": "rack", "x": -94.25, "z": 112.2},
+        {"k": "rack", "x": -91.6, "z": 112.2},
+        {"k": "rack", "x": -87.4, "z": 112.2},
+        {"k": "rack", "x": -84.7, "z": 112.2},
+        {"k": "rack", "x": -79.75, "z": 112.2},
+        {"k": "rack", "x": -92.1, "z": 114.9},
+        {"k": "rack", "x": -89.4, "z": 114.9},
+        {"k": "rack", "x": -83.95, "z": 114.9},
+        {"k": "rack", "x": -81.25, "z": 114.9},
+        {"k": "rack", "x": -94.25, "z": 117.7},
+        {"k": "rack", "x": -90.0, "z": 117.7},
+        {"k": "rack", "x": -87.3, "z": 117.7},
+        {"k": "rack", "x": -84.6, "z": 117.7},
+        {"k": "rack", "x": -92.1, "z": 120.4},
+        {"k": "rack", "x": -87.55, "z": 120.4},
+        {"k": "rack", "x": -84.9, "z": 120.4},
+        {"k": "rack", "x": -80.95, "z": 120.4},
+        {"k": "rack", "x": -85.0, "z": 110.75, "ax": "z"},
+        {"k": "rack", "x": -88.3, "z": 113.55, "ax": "z"},
+        {"k": "rack", "x": -83.05, "z": 116.3, "ax": "z"},
+        {"k": "rack", "x": -87.0, "z": 119.05, "ax": "z"},
+        {"k": "rack", "x": -81.9, "z": 122.2, "ax": "z"},
+        {"k": "rack", "x": -90.2, "z": 126.6, "ax": "z"},
+        {"k": "rack", "x": -88.9, "z": 128.7},
+        {"k": "rack", "x": -84.85, "z": 128.7},
+        {"k": "rack", "x": -89.25, "z": 129.25, "ax": "z"},
+        {"k": "counter", "x": -80.5, "z": 126.4, "ax": "z", "l": 2.4, "d": 0.6},
+        {"k": "crate", "x": -95.2, "z": 119.0, "h": 2.1, "ax": "z"},
+        {"k": "sack", "x": -95.1, "z": 123.8, "ax": "z"},
+        {"k": "pallettruck", "x": -78.7, "z": 126.3, "ax": "z"},
+        {"k": "crate", "x": -79.3, "z": 130.2, "l": 1.8, "h": 2.1},
+        {"k": "sack", "x": -85.5, "z": 130.0}
+      ]
+    },
+    {
+      "id": "mag_hala1",
+      "building": "sklad2",
+      "floor": 4.9,
+      "keepFree": [[-79.6, -78.4, 117.35, 119.65], [-79.5, -78.4, 111.45, 112.55], [-79.5, -78.4, 127.45, 128.55], [-89.4, -88.0, 124.2, 125.8], [-92.8, -91.4, 124.75, 126.05]],
+      "items": [],
+      "props": [
+        {"k": "rack", "x": -91.9, "z": 112.3},
+        {"k": "rack", "x": -83.0, "z": 112.2},
+        {"k": "rack", "x": -88.5, "z": 115.6},
+        {"k": "rack", "x": -81.8, "z": 115.9},
+        {"k": "rack", "x": -91.5, "z": 120.4},
+        {"k": "rack", "x": -84.9, "z": 120.2},
+        {"k": "rack", "x": -90.2, "z": 127.6, "ax": "z"},
+        {"k": "rack", "x": -82.2, "z": 127.6, "ax": "z"},
+        {"k": "crate", "x": -95.2, "z": 116.0, "h": 1.4, "ax": "z"},
+        {"k": "crate", "x": -87.0, "z": 120.3, "h": 0.7},
+        {"k": "crate", "x": -95.1, "z": 123.6, "h": 0.7, "ax": "z"},
+        {"k": "crate", "x": -86.4, "z": 129.9, "h": 1.4},
+        {"k": "crate", "x": -85.4, "z": 129.95, "h": 0.7},
+        {"k": "cart", "x": -86.0, "z": 117.9},
+        {"k": "sack", "x": -81.75, "z": 120.2},
+        {"k": "crate", "x": -84.8, "z": 109.9, "h": 0.7}
+      ]
+    },
+    {
+      "id": "mag_zejscie",
+      "building": "sklad2",
+      "floor": 0.0,
+      "keepFree": [[-78.0, -76.6, 111.3, 114.6], [-78.0, -68.9, 112.75, 114.6], [-70.2, -69.0, 111.3, 114.6], [-76.6, -72.2, 111.3, 112.7]],
+      "items": [],
+      "props": [
+        {"k": "crate", "x": -75.6, "z": 109.8, "h": 1.4},
+        {"k": "crate", "x": -74.65, "z": 109.8, "h": 0.7},
+        {"k": "sack", "x": -71.6, "z": 109.85},
+        {"k": "crate", "x": -69.35, "z": 110.1, "h": 1.4, "ax": "z"}
+      ]
+    },
+    {
+      "id": "mag_waga",
+      "building": "sklad2",
+      "floor": 0.0,
+      "keepFree": [[-68.4, -67.2, 125.4, 126.7], [-69.8, -68.7, 128.8, 130.0]],
+      "items": [],
+      "props": [
+        {"k": "desk", "x": -66.2, "z": 125.8},
+        {"k": "chair", "x": -66.2, "z": 126.6, "ax": "z"},
+        {"k": "stove", "x": -65.75, "z": 127.6, "pipe": 4.7},
+        {"k": "crate", "x": -67.9, "z": 130.15, "h": 1.4}
+      ]
+    },
+    {
+      "id": "mag_szatnia",
+      "building": "sklad2",
+      "floor": 0.0,
+      "keepFree": [[-74.8, -73.8, 128.8, 130.0], [-71.0, -70.0, 128.8, 130.0]],
+      "items": [],
+      "props": [
+        {"k": "locker", "x": -72.8, "z": 130.35, "face": "S"},
+        {"k": "locker", "x": -72.9, "z": 125.65, "face": "N"},
+        {"k": "lbench", "x": -72.6, "z": 128.0, "face": "N"}
+      ]
+    },
+    {
+      "id": "mag_biuro",
+      "building": "sklad2",
+      "floor": 4.9,
+      "keepFree": [[-78.0, -76.9, 111.45, 112.55], [-72.7, -71.7, 111.45, 112.55]],
+      "items": [],
+      "props": [
+        {"k": "desk", "x": -74.5, "z": 109.8},
+        {"k": "chair", "x": -74.5, "z": 110.6, "ax": "z"},
+        {"k": "shelf", "x": -76.1, "z": 114.3},
+        {"k": "kartoteka", "x": -73.9, "z": 114.3, "face": "S"}
+      ]
+    },
+    {
+      "id": "mag_lakiernia",
+      "building": "sklad2",
+      "floor": 4.9,
+      "keepFree": [[-78.0, -76.9, 127.45, 128.55], [-72.7, -71.7, 127.45, 128.55]],
+      "items": [],
+      "props": [
+        {"k": "bench", "x": -74.3, "z": 130.2},
+        {"k": "shelf", "x": -75.4, "z": 125.7},
+        {"k": "drum", "x": -72.1, "z": 129.9},
+        {"k": "drum", "x": -72.75, "z": 130.1},
+        {"k": "drum", "x": -72.1, "z": 129.2}
       ]
     }
   ]
