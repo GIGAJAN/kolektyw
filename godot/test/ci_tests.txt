@@ -336,3 +336,4 @@ res://test/raid_after_sleep_test.gd --fixed-fps 60 | RAID AFTER SLEEP OK | all
 res://test/wall_slide_test.gd --fixed-fps 60 | WALL SLIDE OK | all
 res://test/wall_rub_test.gd --fixed-fps 60 | WALL RUB OK | all
 res://test/narrow_ledge_test.gd --fixed-fps 60 | NARROW LEDGE OK | all
+res://test/signal_box_stairs_test.gd --fixed-fps 60 | SIGNAL BOX STAIRS OK | all

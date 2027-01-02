@@ -13,10 +13,12 @@ const FLOOR = sb.h;                       // upper floor level, 3.2 m
 const DOOR = [-87.6, -86.2];              // the door, on the north wall (facing the tracks)
 const T = G.wall, UT = 0.2;               // lower and upper wall thickness
 const SX = [sb.x0 + T, sb.x0 + T + 1.1];  // the stair's channel along the west wall
-const STAIR_TOP_Z = sb.z1 - T - 1.0;      // the stair's low end: a metre from the north wall, so you can walk straight onto it (a step is 0.31 m deep, you are 0.7 m wide)
+const STAIR_TOP_Z = sb.z1 - T - 1.0;      // the stair's low end: a metre from the north wall, so you can walk straight onto it (a step is 0.34 m deep, you are 0.7 m wide)
 const stepZ = (k) => STAIR_TOP_Z - k * G.stairRun; // far edge of step k (k = 0 is the low end)
 const WIN_N = [[-89.2, -88.2], [-85.6, -84.6]], WIN_W = [[-13.0, -12.2], [-11.2, -10.2]];  // small windows (racks stand on the other walls)
-const STEPS = 10;                         // the last step is the landing, flush with the upper floor
+const STEPS = G.stairSteps;               // the last step is the landing, flush with the upper floor
+const RISE = FLOOR / STEPS;               // 0.29 m. With stairRun it was measured: steeper than 0.85 in all (it was 0.32 up, 0.31 deep) the player's wide body stalls going up and drops at the foot going down (#1310)
+const HOLE_X = SX[1] + G.stairGap;        // the hole in the upper floor is wider than the steps by more than half your width (0.35 m), or your head hits its edge when you climb along the open side (#1310)
 
 // A glazed wall: panes between thin mullions, some panes missing. axis 'x': runs along x.
 function glazed(zone, axis, a0, a1, b0, b1, missing = []) {
@@ -63,15 +65,15 @@ export function signalShell(zone) {
   // the floor slab of the upper room, with the stair opening along the west wall; the stair itself: solid steps
   const zEnd = stepZ(STEPS);                                                              // the stair runs south from STAIR_TOP_Z to zEnd
   zone.box(sb.x0, sb.x1, G.ceil, FLOOR, sb.z0, zEnd, C.darkConcrete, true, false);        // upper floor, south part (the landing joins it)
-  zone.box(SX[1], sb.x1, G.ceil, FLOOR, zEnd, sb.z1, C.darkConcrete, true, false);        // east part
-  zone.box(sb.x0, SX[1], G.ceil, FLOOR, STAIR_TOP_Z, sb.z1, C.darkConcrete, true, false); // north-west part, over the foot of the stair
+  zone.box(HOLE_X, sb.x1, G.ceil, FLOOR, zEnd, sb.z1, C.darkConcrete, true, false);        // east part
+  zone.box(sb.x0, HOLE_X, G.ceil, FLOOR, STAIR_TOP_Z, sb.z1, C.darkConcrete, true, false); // north-west part, over the foot of the stair
   zone.box(sb.x0, SX[0], G.ceil, FLOOR, zEnd, STAIR_TOP_Z, C.darkConcrete, false, false); // over the west wall (the wall's own collider holds it)
-  for (let k = 1; k <= STEPS; k++) zone.box(SX[0], SX[1], 0, k * G.stairRise, stepZ(k), stepZ(k - 1), k % 2 ? C.steel : C.rust, true, false);
+  for (let k = 1; k <= STEPS; k++) zone.box(SX[0], SX[1], 0, k * RISE, stepZ(k), stepZ(k - 1), k % 2 ? C.steel : C.rust, true, false);
   // rails along the open edges of the stair hole (east side and north end), so you don't drop into it from above
-  zone.box(SX[1] - 0.05, SX[1], FLOOR, FLOOR + 1.0, stepZ(STEPS - 1), STAIR_TOP_Z, C.steel, false, false);   // (it starts one step before the landing, so you can walk off the landing eastwards)
-  zone.wall(SX[1] - 0.05, SX[1], FLOOR, FLOOR + 1.0, stepZ(STEPS - 1), STAIR_TOP_Z);
-  zone.box(SX[0], SX[1], FLOOR, FLOOR + 1.0, STAIR_TOP_Z, STAIR_TOP_Z + 0.05, C.steel, false, false);
-  zone.wall(SX[0], SX[1], FLOOR, FLOOR + 1.0, STAIR_TOP_Z, STAIR_TOP_Z + 0.05);
+  zone.box(HOLE_X - 0.05, HOLE_X, FLOOR, FLOOR + 1.0, stepZ(STEPS - 1), STAIR_TOP_Z, C.steel, false, false);   // (it starts one step before the landing, so you can walk off the landing eastwards)
+  zone.wall(HOLE_X - 0.05, HOLE_X, FLOOR, FLOOR + 1.0, stepZ(STEPS - 1), STAIR_TOP_Z);
+  zone.box(SX[0], HOLE_X, FLOOR, FLOOR + 1.0, STAIR_TOP_Z, STAIR_TOP_Z + 0.05, C.steel, false, false);
+  zone.wall(SX[0], HOLE_X, FLOOR, FLOOR + 1.0, STAIR_TOP_Z, STAIR_TOP_Z + 0.05);
   // upper room: three glazed sides, a plank south wall; one solid collider per side
   const uy0 = G.ceil, uy1 = G.roof;
   zone.wall(sb.x0, sb.x1, uy0, uy1, sb.z1 - UT, sb.z1);
