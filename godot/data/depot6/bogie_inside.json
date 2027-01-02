@@ -72,6 +72,12 @@
     {"x": 4.85, "z": 49.75, "r": 0.34, "h": 0.12, "seed": 2},
     {"x": 5.75, "z": 47.6, "r": 0.5, "h": 0.2, "seed": 7}
   ],
+  "trusses": {
+    "_comment": "The steel roof trusses (scripts/depot6/depot6_bogie_trusses.gd), no colliders. z = where each stands, x = between the inner faces of the walls, y = under side of the bottom chord (stays at 7.1 or higher: the crane and its walkway are below), gap = top chord to the roof, chord and flange = height and width of the chords, bar = width of the posts and diagonals, uneven = how far the bottom chord is off level (m). lost = [truss, panel] of a diagonal that is gone, bent = [truss, panel, how far off its middle is]",
+    "z": [31.3, 35.8, 40.6, 45.4, 49.2], "x": [-3.7, 8.2], "y": 7.12, "gap": 0.05, "panels": 10, "chord": 0.13, "flange": 0.2, "bar": 0.075, "uneven": 0.02, "seed": 1277,
+    "lost": [[1, 7], [3, 2]],
+    "bent": [[0, 3, 0.09], [2, 6, -0.12], [4, 7, 0.06]]
+  },
   "lamp": {
     "_comment": "The one lamp of the hall that still burns. wall = [x of the wall, y, z] where the pipe arm is bolted on (the pier between two windows), at = [x, y, z] of the bulb. light = a real SpotLight3D, so it also lights the player for the guards: energy, range m, angle deg, aim = the way it leans (x, z: to the lathe, a little to the rack and the second wheelset), tilt = degrees from straight down, fades in metres.",
     "wall": [8.2, 3.75, 50.2],

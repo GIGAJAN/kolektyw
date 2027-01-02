@@ -1,6 +1,6 @@
 # The inside of the bogie hall of depot 6 (#1277): pictures and frame cost. Needs a window, so always through quiet.py:
 #   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/depot6_bogie_shots.gd -- shots=<folder>/<prefix> [only=station,lathe] [bright=0.9] [torch=0]
-#   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/depot6_bogie_shots.gd      (cost from the two PERF views, torch on)
+#   python godot/tools/quiet.py --resolution 1280x720 -s res://tools/depot6_bogie_shots.gd      (cost from the two PERF views or only=..., torch on)
 # Without `shots` it prints draw calls, triangles and frame time; frames=N and measure=N set how long it waits and measures.
 extends SceneTree
 
@@ -18,6 +18,8 @@ const VIEWS := {
 	"press": [Vector3(2.4, 1.7, 38.6), -125.0, -10.0],
 	"changing": [Vector3(-0.5, 1.7, 57.0), 155.0, -18.0],
 	"store": [Vector3(0.4, 1.7, 57.0), -155.0, -18.0],
+	"ceiling": [Vector3(0.4, 1.7, 36.6), -160.0, 42.0],
+	"ceiling_far": [Vector3(-1.6, 1.7, 29.0), -157.0, 27.0],
 	"lamp": [Vector3(3.6, 1.7, 49.2), -120.0, 18.0],
 }
 const PERF := ["station", "from_gate"]
@@ -90,7 +92,8 @@ func _aim(v: Array) -> void:
 	_scene.call("update_cells")
 
 func _perf(settle: int, frames: int) -> void:
-	for id: String in PERF:
+	var only := _arg("only", "").split(",", false)
+	for id: String in (PERF if only.is_empty() else only):
 		_aim(VIEWS[id])
 		for i in settle:
 			await process_frame

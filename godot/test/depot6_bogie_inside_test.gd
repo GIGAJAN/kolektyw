@@ -54,6 +54,8 @@ func _run() -> void:
 		for o in placed:
 			_check(not o.grow(-0.01).intersects(solid), "two props stand in each other: %s, %s" % [o, solid])
 		placed.append(solid)
+	var trusses: Array = b.works["bogieInside"]["trusses"]
+	_check(trusses.size() == (d["trusses"]["z"] as Array).size() and trusses.all(func(t: AABB) -> bool: return t.position.y >= 7.1 and t.end.y < 8.9), "the roof trusses leave their place under the roof (7.1 to 8.9 m): %s" % [trusses])
 	_ways(b, loot.filter(HALL.has_point), ladders)
 	var stood := _shapes(b).filter(func(p: Dictionary) -> bool: return String(p["piece"]).begins_with("wheel") and HALL.has_point(Vector2(p["pos"].x, p["pos"].z)))
 	var wanted: Array = (d["props"] as Array).filter(func(p: Dictionary) -> bool: return String(p["k"]).contains("wheel"))

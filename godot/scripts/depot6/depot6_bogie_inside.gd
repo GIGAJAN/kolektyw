@@ -14,7 +14,7 @@ const STEEL := "STEEL_DARK"
 const RAIL := "prop:steel_dark"  # parts of data/obj_sheets.json: the plain rust paint is too red for rails and swarf
 const SWARF := ["prop:greasy", "prop:junk"]
 
-# Returns {boxes: [[centre, size], ...] of the props' colliders}.
+# Returns {boxes: [[centre, size], ...] of the props' colliders, trusses: [AABB, ...]}.
 static func build(zone: Depot6Zone, cfg: Dictionary) -> Dictionary:
 	var d := GameData.load_data("depot6/bogie_inside")
 	var inter := GameData.load_data("depot6/interiors")
@@ -46,8 +46,9 @@ static func build(zone: Depot6Zone, cfg: Dictionary) -> Dictionary:
 	_lockers(zone, d["lockers"], fl)
 	for h: Dictionary in d["hooks"]:
 		_hooks(zone, h, fl)
+	var trusses := Depot6BogieTrusses.build(zone, d["trusses"])
 	zone.merge.remap = {}
-	return {"boxes": zone.boxes.slice(first)}
+	return {"boxes": zone.boxes.slice(first), "trusses": trusses}
 
 # Two loose lengths of rail on sleepers, wooden wedges by the wheels. No collider: the wheelset on them has one.
 static func _rails(zone: Depot6Zone, r: Dictionary, fl: float, gauge: float) -> void:
