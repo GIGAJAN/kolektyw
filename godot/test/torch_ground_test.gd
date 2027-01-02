@@ -142,10 +142,12 @@ func _doorway() -> void:
 	_player.global_position = SPOTS["yard"]
 	await _look(0.0, 0.0)
 	await _frames(200)
-	_check(Depot6Trees.material().get_shader_parameter("pool").z > 0.95, "the plants do not know of the pool")
+	for m: ShaderMaterial in [Depot6Trees.material(), Depot6PondGrowth.material()]:
+		_check(m.get_shader_parameter("pool").z > 0.95, "the plants or the pond's reeds do not know of the pool")
 	_beam.visible = false
 	await _frames(2)
-	_check(Depot6Trees.material().get_shader_parameter("pool").z == 0.0, "the plants stay lit with the torch off")
+	for m: ShaderMaterial in [Depot6Trees.material(), Depot6PondGrowth.material()]:
+		_check(m.get_shader_parameter("pool").z == 0.0, "the plants or the pond's reeds stay lit with the torch off")
 	_beam.visible = true
 	await _frames(3)
 

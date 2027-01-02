@@ -20,6 +20,7 @@ const BIRCH := 1
 const LOCUST := 2
 
 static var _mat: ShaderMaterial
+static var _twins: Array[ShaderMaterial] = []   # twin()
 
 # One mesh being built: flat-shaded limbs with bark (UV = metres round and along) and see-through cards (UV = place in the picture).
 class Batch:
@@ -95,9 +96,16 @@ static func material() -> ShaderMaterial:
 
 ## Where the torch's pool lies on the ground and how much of it is there (#1216, scripts/torch_ground.gd): the growth in it is lit on both sides.
 static func pool(at: Vector3, share: float, look: Vector2) -> void:
-	if _mat != null:
-		_mat.set_shader_parameter("pool", Vector3(at.x, at.z, share))
-		_mat.set_shader_parameter("pool_look", look)
+	for m: ShaderMaterial in ([_mat] if _mat != null else []) + _twins:
+		m.set_shader_parameter("pool", Vector3(at.x, at.z, share))
+		m.set_shader_parameter("pool_look", look)
+
+## The same material with other pictures on its cards (the pond's reeds). Made here, so that the torch's pool reaches it too.
+static func twin(pictures: Texture2D) -> ShaderMaterial:
+	var m := material().duplicate() as ShaderMaterial
+	m.set_shader_parameter("cards", pictures)
+	_twins.append(m)
+	return m
 
 # A tapered cylinder from a to b (radius r0 at a, r1 at b); trunks get 5 rings. mode = whose bark.
 static func _limb(b: Batch, a: Vector3, to: Vector3, r0: float, r1: float, mode: int, seg: int, salt := 0.0) -> void:

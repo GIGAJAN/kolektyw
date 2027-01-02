@@ -19,6 +19,7 @@ const CAMERAS := {
 	"wall41": [-60, 0.05, 19.5, 180, 0, true, 4.1], "wall52": [-60, 0.05, 19.5, 180, 0, true, 5.2],
 	"door": [-64.25, 0.0, 146.5, -110, 0, true],      # by a doorway, turned to its jamb: no pool may lie outside
 	"hall_floor": [-53.02, 0.05, 86.85, 15, 0, true],
+	"pond": [29.5, 0.3, -17.5, 270, 0, true],            # reeds seen from behind
 }
 const CELLAR := {"cellar": [5.5, 0.05, 5.2, 90, 0, true], "cellar_door": [7.9, 1.4, 5.2, 90, 0, true], "cellar_room": [2.5, 0.05, 0, 90, 0, true]}   # with place=cellar
 
