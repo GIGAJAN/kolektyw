@@ -163,7 +163,7 @@ func _beyond(signs: Node3D) -> void:
 # 24 colours with mipmaps, lit by the scene; from afar the stars of its lamps are bigger than close by.
 func _car(signs: Node3D) -> void:
 	var site := Data.load_data("plots/site")
-	var loop := WoodWall.loop(site["edge"]["line"], float(site["woodWall"]["inside"]))
+	var loop := WoodWall.loop(site["edge"], float(site["woodWall"]["inside"]))
 	var body := signs.car.get_node("Body") as MeshInstance3D
 	var least := INF
 	for v in body.mesh.get_faces():
@@ -231,7 +231,7 @@ func _car_in_the_dark(signs: Node3D) -> void:
 # The gate stands open: everybody (and the whole of each torch's walk) is beyond the wall you cannot pass (#1189).
 func _out_of_reach() -> void:
 	var site := Data.load_data("plots/site")
-	var loop := WoodWall.loop(site["edge"]["line"], float(site["woodWall"]["inside"]))
+	var loop := WoodWall.loop(site["edge"], float(site["woodWall"]["inside"]))
 	var places: Array = []
 	for t: Dictionary in _cfg["torches"]:
 		for i in 101:

@@ -77,9 +77,9 @@ def pane(c, x, y, z, **_):
     def cabin(rgb):
         if not front:
             return mix(rgb, "CINDER", (np.abs(z - 1.47 - 0.25 * (y - 0.9)) < 0.09) * (y < 1.03) * 0.4)
-        # They are only shapes: the pane behind them is a little paler (the light of the sky through the rear window), a man is one black outline of cap, ears,
+        # They are only shapes: the pane behind them is paler (the dull light of the sky through the rear window), a man is one black outline of cap, ears,
         # neck and collar, and of his face there is a dull edge on one cheek.
-        rgb = mix(rgb, ramp(0.5 + 0.3 * (c.fine - 0.5), ["GUARD_BOOTS", "CINDER"]), ss(0.88, 0.98, y) * 0.55)
+        rgb = mix(rgb, ramp(0.5 + 0.3 * (c.fine - 0.5), ["CINDER", "MORTAR_DARK"]), ss(0.88, 0.98, y) * 0.9)
         for px, tall, look in ((0.50, 0.0, 1), (1.12, 0.022, -1)):
             q, h = x - px, y - tall
             a = np.abs(q)

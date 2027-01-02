@@ -294,8 +294,11 @@ func unstick(body: CharacterBody3D, from: Vector3, motion: Vector3) -> void:
 	if motion.length() < 0.005 or moved.length() > motion.length() * 0.05 or body.get_slide_collision_count() == 0:
 		return
 	for i in body.get_slide_collision_count():
-		if body.get_slide_collision(i).get_normal().y < _min_tread_y:
-			return  # a real wall was felt: standing still is right
+		var n := body.get_slide_collision(i).get_normal()
+		# A real wall was felt: standing still is right, unless you walk along it more than into it. At the corner of a wall the
+		# false contact with the floor stops you just the same (the lean-to on the allotments, #1189).
+		if n.y < _min_tread_y and motion.slide(Vector3(n.x, 0.0, n.z).normalized()).length() < motion.length() * 0.5:
+			return
 	# Headroom is asked from the raised place: a sweep up from here is blocked by the same false contact.
 	if body.test_move(body.global_transform.translated(Vector3.UP * FREE_LIFT), Vector3.UP * 0.001):
 		return

@@ -96,7 +96,8 @@ func _inside(p: Vector3) -> float:
 	var d := INF
 	for i in _loop.size():
 		d = minf(d, q.distance_to(Geometry2D.get_closest_point_to_segment(q, _loop[i], _loop[(i + 1) % _loop.size()])))
-	return d if Geometry2D.is_point_in_polygon(q, _loop) else -d
+	# asked twice: Godot's point-in-polygon can be wrong when its ray passes exactly through a corner of the loop
+	return d if Geometry2D.is_point_in_polygon(q, _loop) or Geometry2D.is_point_in_polygon(q + Vector2(0.0013, 0.0007), _loop) else -d
 
 func _tick() -> void:
 	var from := _player.global_position
@@ -134,6 +135,8 @@ func _follow(pts: Array, back := false, limit := 40.0) -> bool:
 		var to: Vector2 = pts[i]
 		var t := int(limit * HZ)
 		while _flat(_player.global_position).distance_to(to) > (REACHED if i < pts.size() - 1 else 0.8):
+			if i < pts.size() - 1 and _flat(_player.global_position).distance_to(pts[i + 1]) < to.distance_to(pts[i + 1]):
+				break  # gone by beside it: nobody rides back for a point of the road
 			var e := _off(to, back)
 			# Pushed back, the bar works the other way round.
 			await _drive(-e * 2.0 if back else e * 2.0, -1.0 if back else (PACE if absf(e) < 0.6 else SLOW))
@@ -210,10 +213,36 @@ func _there_and_back(who: String, side: float) -> void:
 			turn_at.x, turn_at.z, _player.global_position.x, _player.global_position.z, float(_worst) / HZ, _near, _where.x, _where.z])
 	print("PLOTS ROAD: %s: turning round took %.1f x %.1f m of ground (rider), the widest free circle at the road's end is %.1f m across" % [who, swept.size.x, swept.size.y, _room(turn_at)])
 
+func _way() -> Array:
+	return (_cfg["edge"]["more"]["path"] as Array).map(func(p: Array) -> Vector2: return Vector2(p[0], p[1]))
+
+# The road that runs on into the wood (edge.more), the whole of it once: from the yard with the cart down to the fork, round, and home again.
+# Turning round in its wide places and the ways on from the fork: test/plots_fork_test.gd.
+func _to_the_fork() -> void:
+	if not await _hitched():
+		return
+	_reset_ride()
+	var way := _way()
+	var ticks := Engine.get_physics_frames()
+	var ok := await _follow([_road()[0], _road()[1], _road()[2]] + way, false, 60.0)
+	var took := float(Engine.get_physics_frames() - ticks) / HZ
+	_check(ok, "never reached the fork, at %s" % _player.global_position)
+	_check(_near > 1.5, "only %.2f m from the trees' wall while riding down the middle, at %s" % [_near, _where])
+	var mid := _near
+	ok = await _turn_round(1.0, way[-4])
+	_check(ok, "could not turn round at the fork, at %s" % _player.global_position)
+	way.reverse()
+	ok = await _follow(way.slice(3) + [_road()[2], _road()[1], _road()[0], Vector2(2.0, 19.0)], false, 60.0)
+	_check(ok and _worst < HZ, "did not get home from the fork, at %s, stood %.1f s" % [_player.global_position, float(_worst) / HZ])
+	_check(_near > 0.0, "beyond the wall at %s" % _where)
+	_check(_player.global_position.z < float(_cfg["fence"]["half"][1]), "not inside the fence at the end: %s" % _player.global_position)
+	_check(_cart.global_position.distance_to(_player.global_position) < 4.0, "the cart did not come home from the fork")
+	print("PLOTS ROAD: to the fork with the cart in %.1f s at %.0f m/s, %.2f m from the wall on the way, longest stand %.2f s, and home" % [took, PACE, mid, float(_worst) / HZ])
+
 func _run() -> void:
 	root.get_node("Places").set("autostart", false)
 	_cfg = GameData.load_data("plots/site")
-	_loop = WoodWall.loop(_cfg["edge"]["line"], float(_cfg["woodWall"]["inside"]))
+	_loop = WoodWall.loop(_cfg["edge"], float(_cfg["woodWall"]["inside"]))
 	_gate()
 
 	for side: float in [-1.0, 1.0]:
@@ -228,9 +257,12 @@ func _run() -> void:
 			_reset_ride()
 			await _straight_out("with the cart, turning " + way)
 			await _there_and_back("with the cart, turning " + way, side)
+	await _to_the_fork()
 	await _hut_door()
 
 	_wood_off_road()
+	_wood_off_new_road()
+	_birches()
 	await _walls()
 	_keys_up()
 	DirAccess.remove_absolute("user://save.json")
@@ -327,6 +359,61 @@ func _wood_off_road() -> void:
 					near = minf(near, c[0].distance_to(c[1]))
 		_check(faces.size() > 3000 and near >= 2.6, "a card of the wood (%s) %.2f m from the road line" % [kind, near])
 		print("PLOTS ROAD: wood, %s: %d triangles, the nearest card %.2f m from the road line" % [kind, faces.size() / 3, near])
+
+# The same for the road inside the wood: no card of either wood comes nearer its middle than 2.8 m or hangs more than 0.35 m over the line where you
+# stop, and by night and by day trees stand on both sides of it all the way.
+func _wood_off_new_road() -> void:
+	var more: Dictionary = _cfg["edge"]["more"]
+	var way := (more["path"] as Array).map(func(p: Array) -> Vector2: return Vector2(p[0], p[1]))
+	for title: String in ["Wood", "WoodMore"]:
+		for kind: String in ["night_mesh", "day_mesh"]:
+			var faces := PackedVector3Array()
+			for part in _scene.get_node("DarkEdge").get_children():  # WoodMore, WoodMore2...: one wood in pieces along the road
+				if String(part.name).rstrip("0123456789") == title:
+					faces.append_array((part.get_meta(kind) as Mesh).get_faces())
+			var near := INF
+			var over := 0.0
+			var sides := {}
+			for i in range(0, faces.size(), 3):
+				for k in 3:
+					var a := _flat(faces[i + k])
+					var b := _flat(faces[i + (k + 1) % 3])
+					for r in way.size() - 1:
+						var c := Geometry2D.get_closest_points_between_segments(a, b, way[r], way[r + 1])
+						var d := c[0].distance_to(c[1])
+						near = minf(near, d)
+						if d < 7.0:
+							sides[Vector2i(r, int(signf((way[r + 1] - way[r]).cross(c[0] - c[1]))))] = true
+					var mid := (a + b) * 0.5
+					# asked twice: Godot's point-in-polygon can be wrong when its ray passes exactly through a corner of the loop
+					if k < 2 and Geometry2D.is_point_in_polygon(mid, _loop) and Geometry2D.is_point_in_polygon(mid + Vector2(0.0013, 0.0007), _loop):
+						over = maxf(over, _inside(Vector3(mid.x, 0, mid.y)))
+			_check(near >= 2.8 and over <= 0.35, "a card of %s (%s) %.2f m from the middle of the new road, %.2f m over the wall" % [title, kind, near, over])
+			print("PLOTS ROAD: new road, %s %s: %d triangles, the nearest card %.2f m from its middle, furthest over the wall %.2f m" % [title, kind, faces.size() / 3, near, over])
+			if title == "WoodMore":
+				for r in range(4, way.size() - 3):  # before that it is the clearing, after it the lay-by
+					_check(sides.has(Vector2i(r, 1)) and sides.has(Vector2i(r, -1)), "%s: nothing grows beside the new road at %s" % [kind, way[r]])
+
+# Every thin birch along the new road stands on the ground and free of the thick trunks; grown out of a trunk, its foot hung in the air.
+func _birches() -> void:
+	var wood := _scene.get_node("DarkEdge/WoodMore") as MeshInstance3D
+	for kind: String in ["night_mesh", "day_mesh"]:
+		var mesh := wood.get_meta(kind) as Mesh
+		var low := {}  # where the wood touches the ground, by half metre
+		for part in _scene.get_node("DarkEdge").get_children():
+			if String(part.name).begins_with("WoodMore"):
+				for v in (part.get_meta(kind) as Mesh).get_faces():
+					if v.y < 0.0:
+						low[Vector2i(roundi(v.x * 4.0), roundi(v.z * 4.0))] = true
+		var close := INF
+		var birches: Array = mesh.get_meta("birches")
+		for at: Vector2 in birches:
+			var c := Vector2i(roundi(at.x * 4.0), roundi(at.y * 4.0))
+			_check([0, 1, -1].any(func(x: int) -> bool: return [0, 1, -1].any(func(y: int) -> bool: return low.has(c + Vector2i(x, y)))), "the birch at %s (%s) does not reach the ground" % [at, kind])
+			for t: Vector3 in mesh.get_meta("trunks"):
+				close = minf(close, at.distance_to(Vector2(t.x, t.y)) - t.z)
+		_check(birches.size() > 20 and close > 0.1, "%d birches along the new road (%s), one %.2f m from the bark of a thick trunk" % [birches.size(), kind, close])
+		print("PLOTS ROAD: %d birches along the new road (%s), the nearest to a thick trunk %.2f m from its bark" % [birches.size(), kind, close])
 
 # Both leaves swung out to the south, room enough between them.
 func _gate() -> void:

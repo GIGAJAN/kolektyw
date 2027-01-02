@@ -7,6 +7,7 @@ extends SceneTree
 const OUT := "res://places/plots/site_look.scn"
 const DIR := "res://data/plots/"
 const MATS := "res://materials/plots/"
+const WoodLine := preload("res://scripts/outdoor/wood_line.gd")
 
 var _cfg: Dictionary
 var _root: Node3D
@@ -109,6 +110,10 @@ func _add(title: String, key: String, at: Transform3D, tint: float, sway: bool) 
 	var src: Array = _load_set(title)[key]
 	var mat := title + ("_cut" if key.get_slice("/", 1) == "cut" else "")
 	var quarter := Vector2i(int(at.origin.x > 0.0), int(at.origin.z > 0.0))
+	if at.origin.z > 50.0:  # along the road inside the wood (#1189) piece by piece, as its trees: not drawn while it lies behind you
+		quarter = Vector2i(0, 2)
+		for z: float in _cfg["edge"]["more"]["wood"]["parts"]:
+			quarter.y += int(at.origin.z > z)
 	var id := "%s|%d%d" % [mat, quarter.x, quarter.y]
 	if not _parts.has(id):
 		_parts[id] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
@@ -175,7 +180,7 @@ func _material(title: String) -> Material:
 	if title.begins_with("site_ground") or title.begins_with("site_strip") or title.begins_with("site_skirt"):
 		mat = (load(MATS + "ground.tres") as ShaderMaterial).duplicate()
 		(mat as ShaderMaterial).set_shader_parameter("tex", load(MATS + title + ".png"))
-	elif title == "site_puddles":
+	elif title.begins_with("site_puddles"):
 		mat = ShaderMaterial.new()
 		(mat as ShaderMaterial).shader = load("res://shaders/plots_puddle.gdshader")
 		(mat as ShaderMaterial).set_shader_parameter("tex", load(MATS + title + ".png"))
@@ -206,6 +211,8 @@ func _node(title: String, arrays: Array, mat: Material, shadow: bool, at := Vect
 	mi.position = at
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if not ["Skirt", "Strip", "FarG", "Under"].any(func(s: String) -> bool: return title.begins_with(s)):  # the coarse ground stays under what is not drawn
+		mi.visibility_range_end = WoodLine.seen_to(_cfg["edge"]["more"]["wood"], mi.transform * mi.get_aabb())
 	_root.add_child(mi)
 	mi.owner = _root
 
@@ -252,7 +259,7 @@ func _skirt() -> void:
 	# Beyond the pictures there is only the black floor of the wood: the outer strip of the picture, stretched. The whole picture stretched is as pale as the
 	# garden, and showed as a pale bar between the trees (#1189).
 	var floor_of_wood := Rect2(0.01, 0.01, 0.1, 0.1)
-	_ring("FarGround", near, far, func(p: Vector2) -> Vector2: return floor_of_wood.position + (p - far.position) / far.size * floor_of_wood.size)
+	_ring("FarGround", near, far, strips.values(), func(p: Vector2) -> Vector2: return floor_of_wood.position + (p - far.position) / far.size * floor_of_wood.size)
 	_underlay()
 
 # One flat sheet a little under all the ground: two meshes that share an edge can still leave a single pixel open between them, and the pale sky must not
@@ -260,6 +267,8 @@ func _skirt() -> void:
 func _underlay() -> void:
 	var g: Dictionary = _cfg["ground"]
 	var all := Rect2(g["skirt"][0], g["skirt"][1], g["skirt"][2], g["skirt"][2])
+	for b: Array in g["beyond"]:
+		all = all.merge(Rect2(b[0], b[1], b[2], b[3]))
 	_flat("Underlay", [all.position, Vector2(all.end.x, all.position.y), all.end, all.position, all.end, Vector2(all.position.x, all.end.y)],
 		func(p: Vector2) -> Vector2: return (p - all.position) / all.size, "site_skirt_00", -0.3)
 
@@ -286,13 +295,10 @@ func _round(part: Rect2, finer: Array) -> Array[Rect2]:
 		left = next
 	return left
 
-func _ring(title: String, inner: Rect2, outer: Rect2, uv_of: Callable) -> void:
-	var a := [inner.position, Vector2(inner.end.x, inner.position.y), inner.end, Vector2(inner.position.x, inner.end.y)]
-	var b := [outer.position, Vector2(outer.end.x, outer.position.y), outer.end, Vector2(outer.position.x, outer.end.y)]
+func _ring(title: String, inner: Rect2, outer: Rect2, finer: Array, uv_of: Callable) -> void:
 	var pts := []
-	for i in 4:
-		var j := (i + 1) % 4
-		pts.append_array([b[i], b[j], a[j], b[i], a[j], a[i]])
+	for r in _round(outer, [inner] + finer):
+		pts.append_array([r.position, Vector2(r.end.x, r.position.y), r.end, r.position, r.end, Vector2(r.position.x, r.end.y)])
 	_flat(title, pts, uv_of, "site_skirt_00", -0.012)
 
 func _flat(title: String, pts: Array, uv_of: Callable, mat: String, y: float) -> void:
@@ -310,14 +316,25 @@ func _flat(title: String, pts: Array, uv_of: Callable, mat: String, y: float) ->
 	arrays[Mesh.ARRAY_TEX_UV] = uv
 	_node(title, arrays, _material(mat), false)
 
+const PUDDLES := 16  # in one picture (tools/plots_site_ground.py)
+
 func _puddles() -> void:
-	var all: Array = _cfg["puddles"]
+	for first in range(0, (_cfg["puddles"] as Array).size(), PUDDLES):
+		var all: Array = (_cfg["puddles"] as Array).slice(first, first + PUDDLES)
+		var sheet := "" if first == 0 else str(first / PUDDLES + 1)
+		for far: bool in [false, true]:  # those in the wood are a mesh of their own: the title screen mirrors the node Puddles, and one of them showed there
+			if all.any(func(q: Dictionary) -> bool: return (float(q["at"][1]) > 50.0) == far):
+				_puddle_sheet(all, sheet, far)
+
+func _puddle_sheet(all: Array, sheet: String, far: bool) -> void:
 	var v := PackedVector3Array()
 	var n := PackedVector3Array()
 	var uv := PackedVector2Array()
 	var col := PackedColorArray()
 	const ROW := 4  # so many to a row and a column of the picture
 	for i in all.size():
+		if (float(all[i]["at"][1]) > 50.0) != far:
+			continue
 		var turn := deg_to_rad(float(all[i].get("ry", 0.0)))
 		var half := Vector2(all[i]["r"][0], all[i]["r"][1]) * 1.6
 		for c: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
@@ -332,4 +349,4 @@ func _puddles() -> void:
 	arrays[Mesh.ARRAY_NORMAL] = n
 	arrays[Mesh.ARRAY_TEX_UV] = uv
 	arrays[Mesh.ARRAY_COLOR] = col
-	_node("Puddles", arrays, _material("site_puddles"), false)
+	_node(("PuddlesRoad" if far else "Puddles") + sheet, arrays, _material("site_puddles" + sheet), false)
