@@ -26,7 +26,7 @@ static func build(zone_of: Callable) -> Dictionary:
 			Depot6OfficeSkin._flat(zone, r + [room["ceilings"]["y"]], Vector3.DOWN, "layer:" + String(room["ceilings"]["look"]))
 		for p: Dictionary in placed(room):
 			var vv: Vector2 = p["vv"]
-			Depot6Shapes.place(zone, SET, p["piece"], {"o": p["o"], "vv": vv, "fy": p["y"]})
+			Depot6Shapes.place(zone, p["set"], p["piece"], {"o": p["o"], "vv": vv, "fy": p["y"]})
 			info["pieces"].append(p)
 		for b: AABB in solids(room):
 			zone.collider(b.position.x, b.end.x, b.position.y, b.end.y, b.position.z, b.end.z)
@@ -41,11 +41,11 @@ static func placed(room: Dictionary) -> Array:
 		var o := Vector2(it["at"][0], it["at"][1])
 		var y := float(room["floor"]) + float(it.get("up", 0.0))
 		if not it.has("group"):
-			out.append({"piece": String(it["piece"]), "o": o, "vv": vv, "y": y})
+			out.append({"piece": String(it["piece"]), "set": String(it.get("set", SET)), "o": o, "vv": vv, "y": y})
 			continue
 		for q: Dictionary in data()["GROUPS"][it["group"]]["pieces"]:
 			var turn := Vector2.DOWN.angle_to(vv)  # Vector2.DOWN is +z: a group is drawn looking north
-			out.append({"piece": String(q["piece"]), "o": o + Vector2(q["at"][0], q["at"][1]).rotated(turn), "vv": _looks(q).rotated(turn), "y": y + float(q.get("up", 0.0))})
+			out.append({"piece": String(q["piece"]), "set": String(q.get("set", SET)), "o": o + Vector2(q["at"][0], q["at"][1]).rotated(turn), "vv": _looks(q).rotated(turn), "y": y + float(q.get("up", 0.0))})
 	return out
 
 static func solids(room: Dictionary) -> Array[AABB]:

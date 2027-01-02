@@ -30,31 +30,37 @@ def wall_behind(S):
     S.solids.append((A(0, 1.6, -0.10), np.eye(3), A(7, 2, 0.10), S.name))
 
 
-def panelling(name):
-    long, windows, gone, loose = PANELS[name]
+def panelling(name, spec=None, ends=(0, 0), aside=0):
+    """spec: a row like those in PANELS; a window may give its own height of the boards under it: (x0, x1, top). ends: 1 = the panelling
+    stops in the open there, beside a door. aside: its own number, so no two stretches of wall wear the same stains."""
+    long, windows, gone, loose = spec or PANELS[name]
+    lows = [w[2] if len(w) > 2 else SILL for w in windows]
+    windows = [w[:2] for w in windows]
 
     def f(S):
         S.piece(name)
         wall_behind(S)
-        r = np.random.default_rng(1280 + len(name))
+        r = np.random.default_rng(1280 + len(name) + aside)
         lean = r.normal(0, 0.018, int(long / B) + 2)
         edges = [0.0] + [e for w in windows for e in w] + [long]
         for i, (x0, x1) in enumerate(zip(edges, edges[1:])):
             low = i % 2 == 1
-            field(S, name, x0, x1, SILL if low else H, gone, loose, lean, windows)
+            sill, at0, at1 = lows[i // 2] if low else H, x0 > 0 or ends[0], x1 < long or ends[1]
+            field(S, name, x0, x1, sill, gone, loose, lean, windows, aside)
             if low:                                                # a thin lath closes the boards under the sill
-                S.box(((x0 + x1) / 2, SILL - 0.014, OUT + 0.007), (x1 - x0, 0.028, 0.014), "hall_rail", skip="-z-x+x", dens=1.5, solid=False, **CLEAN)
+                S.box(((x0 + x1) / 2, sill - 0.014, OUT + 0.007), (x1 - x0, 0.028, 0.014), "hall_rail", aside=aside, skip="-z-x+x", dens=1.5, solid=False, **CLEAN)
             else:
-                cap(S, x0, x1, x0 > 0, x1 < long)
-                for x in ([x0 + 0.02] if x0 > 0 else []) + ([x1 - 0.02] if x1 < long else []):       # the boards' edge beside a window
-                    S.box((x, (H + SILL) / 2 - 0.02, (OUT + 0.012) / 2), (0.040, H - SILL + 0.02, OUT + 0.012), "hall_rail", skip="-z+y", dens=1.5, solid=False, **CLEAN)
+                cap(S, x0, x1, bool(at0), bool(at1), aside)
+                feet = (lows[i // 2 - 1] if x0 > 0 else 0.02, lows[i // 2] if x1 < long else 0.02)
+                for x, y in ([(x0 + 0.02, feet[0])] if at0 else []) + ([(x1 - 0.02, feet[1])] if at1 else []):       # the boards' edge beside a window or a door
+                    S.box((x, (H + y) / 2 - 0.02, (OUT + 0.012) / 2), (0.040, H - y + 0.02, OUT + 0.012), "hall_rail", skip="-z+y", dens=1.5, solid=False, **CLEAN)
         skirt = [0.0, long] if gone is None else [0.0, (gone + 0.1) * B, long]
         for k, (a, b) in enumerate(zip(skirt, skirt[1:])):         # the skirting board is nailed over the boards' feet
-            S.box(((a + b) / 2, 0.036, 0.024), (b - a - 0.004 * k, 0.072, 0.048), "hall_rail", rot=(0, 0, 0.12 * k), skip="-z-y" + ("-x" if k == 0 else "") + ("" if b < long else "+x"), dens=1.4, solid=False, foot=True, **CLEAN)
+            S.box(((a + b) / 2, 0.036, 0.024), (b - a - 0.004 * k, 0.072, 0.048), "hall_rail", rot=(0, 0, 0.12 * k), skip="-z-y" + ("-x" if k == 0 and not ends[0] else "") + ("" if b < long or ends[1] else "+x"), dens=1.4, solid=False, foot=True, aside=aside, **CLEAN)
     return f
 
 
-def field(S, name, x0, x1, top, gone, loose, lean, windows):
+def field(S, name, x0, x1, top, gone, loose, lean, windows, aside=0):
     """Boards of one stretch: flat, with hard steps of light from board to board."""
     rows = [top, 0.95, 0.45, 0.0] if top > 1 else [top, 0.28, 0.0]
     cols, tilt = [], []
@@ -64,7 +70,7 @@ def field(S, name, x0, x1, top, gone, loose, lean, windows):
             bend = [off * (np.sin(np.pi * y / H) if j % 2 else (1 - y / H) ** 2) for y in rows]
             cols.append([(x, y, WALL if j == gone else OUT + d) for y, d in zip(rows, bend)])
             tilt.append(lean[j] * (2.2 if off else 1.0))
-    S.grid(np.array(cols).transpose(1, 0, 2), "hall_board", dens=1.6, width=B, gone=-1 if gone is None else gone, top=top, h=H, windows=windows, side=len(name), **CLEAN)
+    S.grid(np.array(cols).transpose(1, 0, 2), "hall_board", dens=1.6, width=B, gone=-1 if gone is None else gone, top=top, h=H, windows=windows, side=len(name) + aside, aside=aside, **CLEAN)
     nn = A(0, 0, 1) + A(1, 0, 0) * np.array(tilt)[:, None]
     S.charts[-1].nrm = np.broadcast_to(nn / np.linalg.norm(nn, axis=1)[:, None], S.charts[-1].pts.shape).copy()
     for a, b in zip(cols[1::2], cols[2::2]):                       # where a board stands off its neighbour: the edge one sees, and no slit behind it
@@ -73,12 +79,12 @@ def field(S, name, x0, x1, top, gone, loose, lean, windows):
                 S.quad(p, q, q1, p1, "stuff", names="COAL MUD WOOD_DARK", dens=1.0, hard="", **CLEAN)
 
 
-def cap(S, x0, x1, open0, open1):
+def cap(S, x0, x1, open0, open1, aside=0):
     """The rail: one moulded length over all the boards; it ends with a cut face beside a window."""
     xs = np.linspace(x0, x1, max(2, int((x1 - x0) / 0.8) + 1))
     prof = [(H + 0.018, 0.0), (H + 0.016, 0.052), (H + 0.004, 0.060), (H - 0.014, 0.050), (H - 0.020, 0.036), (H - 0.040, 0.034), (H - 0.042, OUT)]
     sag = lambda x: -0.004 * np.sin(x * 2.1)
-    S.grid([[(x, y + sag(x), z) for x in xs] for y, z in prof], "hall_rail", dens=2.0, cap=True, **CLEAN)
+    S.grid([[(x, y + sag(x), z) for x in xs] for y, z in prof], "hall_rail", dens=2.0, cap=True, aside=aside, **CLEAN)
     for x, s in ((x0, -1),) * open0 + ((x1, 1),) * open1:
         q = [(x, H + 0.017, 0.0), (x, H + 0.012, 0.056), (x, H - 0.040, 0.034), (x, H - 0.042, 0.0)]
         S.quad(*(q if s < 0 else [q[1], q[0], q[3], q[2]]), "hall_rail", dens=1.5, **CLEAN)
@@ -92,18 +98,18 @@ CURTAINS = {"curtain_a": [(-1.335, -0.86, 7, (), 0.72), (0.80, 1.335, 7, (2,), 0
             "curtain_b": [(-1.335, -0.72, 8, (4, 5, 6, 7, 8, 9), 0.70), (0.90, 1.335, 6, (), 0.73)]}
 
 
-def curtain(name):
+def curtain(name, sheets=None, k=None):
     def f(S):
         S.piece(name)
         wall_behind(S)
-        k = list(CURTAINS).index(name)
+        n = list(CURTAINS).index(name) if k is None else k
         S.tube([(-1.375, ROD, ROD_Z), (-0.2, ROD - 0.005, ROD_Z), (0.5, ROD - 0.006, ROD_Z), (1.375, ROD, ROD_Z)], 0.0115, 6, "hall_steel", tone="brass", dens=1.2, **STEEL)
         for s in (-1, 1):
             S.lathe((s * 1.362, ROD, ROD_Z), [(0.010, 0.0), (0.021, 0.006), (0.021, 0.018), (0.012, 0.024)], 7, "hall_steel", axis=(s, 0, 0), tone="brass", dens=1.5, **STEEL)
             S.box((s * HOLD, ROD + 0.005, 0.004), (0.036, 0.100, 0.008), "hall_steel", skip="-z", dens=2.0, screws=[(s * HOLD, ROD + 0.040), (s * HOLD, ROD - 0.032)], **STEEL)
             S.box((s * HOLD, ROD - 0.013, ROD_Z / 2), (0.016, 0.010, ROD_Z + 0.02), "hall_steel", skip="-z", dens=1.5, **STEEL)
-        for i, q in enumerate(CURTAINS[name]):
-            sheet(S, k * 2 + i, *q)
+        for i, q in enumerate(sheets or CURTAINS[name]):
+            sheet(S, n * 2 + i, *q)
     return f
 
 
@@ -219,11 +225,11 @@ def shell(S, g, t, mat, **o):
     S.grid([ring(g), ring(b)], mat, front=False, edge=True, **o)
 
 
-def chair(name):
-    k = 1 if name.endswith("b") else 0
+def chair(name, piece=None, k=None):
+    k = (1 if name.endswith("b") else 0) if k is None else k
 
     def f(S):
-        S.piece(name)
+        S.piece(piece or name)
         o = dict(solid=False, dens=1.5, **CLEAN)
         for s in (-1, 1):
             x = s * 0.185
@@ -234,16 +240,16 @@ def chair(name):
         p = dict(own=k, dirt=0.3, dust=0.2, damp=0, dens=2.0)
         rows = [(-0.185, 0.449, 0.185), (-0.06, 0.440, 0.205), (0.12, 0.444, 0.205), (0.195, 0.430, 0.170)]
         shell(S, [[(u * w, y - 0.010 * (1 - u * u), z) for u in (-1, -0.45, 0.45, 1)] for z, y, w in rows], 0.011, "hall_ply", **p)
-        hang = np.radians(-7 if k else 0.8)                        # of the second kind one screw of the back is lost
+        hang = np.radians((0.8, -7, -1.5, 1.2)[k])                        # of the second kind one screw of the back is lost
         back = []
         for y, dz, w in ((0.850, -0.226, 0.165), (0.825, -0.221, 0.200), (0.690, -0.190, 0.200), (0.655, -0.184, 0.170)):
             row = []
             for u in (-1, -0.45, 0.45, 1):
                 x, q = u * w + 0.18, y - 0.76
-                row.append((x * np.cos(hang) - q * np.sin(hang) - 0.18, 0.76 + x * np.sin(hang) + q * np.cos(hang) - (0.004 if k else 0), dz - 0.024 * (1 - u * u) + 0.020))
+                row.append((x * np.cos(hang) - q * np.sin(hang) - 0.18, 0.76 + x * np.sin(hang) + q * np.cos(hang) - (0.004 if k == 1 else 0), dz - 0.024 * (1 - u * u) + 0.020))
             back.append(row)
         shell(S, back, 0.010, "hall_ply", rest=True, **p)
-        S.solids.append((A(0, 0.44, 0), np.eye(3), A(0.19, 0.005, 0.18), S.name))
+        S.solids.append((S.at + S.B @ A(0, 0.44, 0), S.B, A(0.19, 0.005, 0.18), S.name))
     return f
 
 
@@ -256,11 +262,13 @@ FRONDS = [(36, 0.74, 0.36, 0.62, 0.30), (128, 0.60, 0.34, 0.60, 0.30), (110, 0.5
 BROKEN = 12                                                        # this one snapped in the middle and hangs straight down
 
 
-def palm(S):
-    S.piece("palm")
+def palm(S, name="palm", fronds=None, lean=(0.085, 0.065), behind=(-0.36, -0.45), tip=0.0):
+    """lean: how far the head hangs out. behind: the walls at its back (x, z), no leaf goes through them. tip: degrees the whole tub stands askew."""
+    S.piece(name)
+    S.frame((0, 0.2 * np.sin(np.radians(abs(tip))), 0), (tip, 0, 0))
     S.lathe((0, 0, 0), [(0.168, 0.0), (0.176, 0.012), (0.228, 0.318), (0.247, 0.322), (0.249, 0.372), (0.233, 0.376), (0.226, 0.377)], 12, "hall_pot", caps=False, dens=1.7, dirt=0.5, dust=0.3, damp=0.6)
     S.tube([(0, 0.350, 0), (0, 0.372, 0)], [0.229, 0.229], 12, "stuff", names="TAR MUD WOOD_DARK DIRT", dens=1.5, dirt=0.3, dust=0.6, damp=0, solid=False, decal=own.litter)
-    line = lambda y: (0.085 * ((y - 0.372) / 0.86) ** 1.5, y, 0.065 * ((y - 0.372) / 0.86) ** 1.3)        # it leans out into the room
+    line = lambda y: (lean[0] * ((y - 0.372) / 0.86) ** 1.5, y, lean[1] * ((y - 0.372) / 0.86) ** 1.3)        # it leans out into the room
     n = 11
     path, r = [], []
     for i in range(n):                                             # every ring opens upwards, as cut leaf stumps do
@@ -269,7 +277,7 @@ def palm(S):
         r += [0.046 * k, 0.064 * k]
     S.tube(path + [line(0.372 + own.RING * n + 0.03)], r + [0.040], 7, "hall_trunk", dens=1.8, dirt=0.3, dust=0.3, damp=0)
     head = A(*line(0.372 + own.RING * n))
-    for i, (deg, out, rise, drop, wide) in enumerate(FRONDS):
+    for i, (deg, out, rise, drop, wide) in enumerate(fronds or FRONDS):
         q = np.radians(deg)
         d, side = A(np.sin(q), 0, np.cos(q)), A(np.cos(q), 0, -np.sin(q))
         rows = []
@@ -280,8 +288,9 @@ def palm(S):
             w = wide / 2 * (0.25 + 0.75 * min(1, t * 4)) * (1 - 0.25 * t)
             twist = (0.35 if i % 2 else -0.28) * t
             p = [m - side * w + A(0, -w * (0.42 + twist), 0), m, m + side * w + A(0, -w * (0.42 - twist), 0)]
-            rows.append([(max(v[0], -0.36), v[1], max(v[2], -0.45)) for v in p])      # the walls behind it stop the leaves
+            rows.append([(max(v[0], behind[0]), v[1], max(v[2], behind[1])) for v in p])      # the walls behind it stop the leaves
         S.grid(rows, "hall_frond", layer="cut", dens=2.1, own=i, decal=own.leaflets, dirt=0, dust=0, damp=0)
+    S.frame()
 
 
 def hall(S):

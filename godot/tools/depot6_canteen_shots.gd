@@ -12,6 +12,10 @@ const VIEWS := {
 	"table": [Vector3(20.9, 1.6, 53.5), 130.0, -28.0],
 	"curtain": [Vector3(19.5, 1.7, 56.3), 88.0, 8.0],
 	"hall": [Vector3(21.5, 1.7, 65.5), 8.0, -6.0],
+	"sala": [Vector3(24.6, 1.7, 53.6), 158.0, -9.0],
+	"laid": [Vector3(20.5, 1.5, 58.0), 142.0, -30.0],
+	"hatch": [Vector3(20.3, 1.7, 65.0), 172.0, -2.0],
+	"east": [Vector3(18.7, 1.7, 60.9), -50.0, -10.0],
 	"yard": [Vector3(10.0, 1.7, 57.0), -90.0, 0.0],
 }
 const PERF := ["hall", "yard"]
@@ -40,6 +44,7 @@ func _run() -> void:
 	player.set_process_input(false)
 	player.set_physics_process(false)
 	var settle := int(_arg("frames", "8"))
+	RenderingServer.render_loop_enabled = _arg("shots", "") == ""  # pictures: nothing is drawn while the place loads (needs --fixed-fps 60)
 	for i in settle:
 		await process_frame
 	player.set_process(false)  # the hand would move the torch after every jump of the camera

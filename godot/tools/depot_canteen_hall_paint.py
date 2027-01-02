@@ -21,13 +21,23 @@ def grain(c, across, along, number, cell=0.006):
     return 0.6 * kit.n3(P, 1.0, 11, 2) + 0.4 * kit.n3(P * A(0.3, 0.5, 1), 1.0, 12, 2)
 
 
+def moved(c, aside):
+    """The same spot in another stretch of stains (they are laid out in space, and z is not used by these painters)."""
+    if not aside:
+        return c
+    q = copy.copy(c)
+    q.P = c.P + A(0, 0, 7.3 * aside)
+    return q
+
+
 # ================================================================ panelling
 
 LACQUER = "MUD WOOD_DARK WOOD_DARK WOOD_DARK WOOD WOOD".split()              # an office brown: one tone over the whole wall, the boards hardly differ
 TRIM = "NEAR_BLACK MUD MUD WOOD_DARK WOOD_DARK".split()
 
 
-def board(c, width=0.125, gone=-1, top=1.5, h=1.5, windows=(), side=0, **_):
+def board(c, width=0.125, gone=-1, top=1.5, h=1.5, windows=(), side=0, aside=0, **_):
+    c = moved(c, aside)
     x, y = c.P[..., 0], c.P[..., 1]
     j = np.floor(x / width + 1e-4)
     own = lambda s: kit._hash(j, np.zeros_like(j), np.zeros_like(j), side * 31 + s)
@@ -81,8 +91,9 @@ def board(c, width=0.125, gone=-1, top=1.5, h=1.5, windows=(), side=0, **_):
     return mix(rgb, "MUD", ss(0.35, 0.0, x + 0.15 * (big - 0.5)) * 0.35 if not windows else np.zeros(x.shape))
 
 
-def rail(c, cap=False, foot=False, **_):
+def rail(c, cap=False, foot=False, aside=0, **_):
     """Cap rail, skirting, laths: the same varnish, rubbed through where hands and mops go."""
+    c = moved(c, aside)
     x, y = c.P[..., 0], c.P[..., 1]
     up = c.ch.grain != "u" and c.h > c.w
     g = grain(c, c.u if up else c.v, c.v if up else c.u, c.seed % 50)
@@ -198,9 +209,15 @@ def ply(c, own=0, front=False, edge=False, rest=False, **_):
     rgb = ramp(0.62 + 0.45 * (g - 0.5) + 0.3 * (c.n(0.3, 73) - 0.5) + 0.10 * (c.fine - 0.5), "MUD WOOD_DARK WOOD_DARK WOOD WOOD DIRT".split())
     if front:
         d = np.hypot(c.u / c.w - 0.5, (c.v / c.h - 0.5) * 0.9)                                  # sat off in the middle, chipped at the rim
-        worn = 0.55 * mid + 0.25 * small + 0.34 * ss(0.50, 0.10, d) + 0.12 * ss(0.018, 0.0, np.minimum(np.minimum(c.u, c.w - c.u), np.minimum(c.v, c.h - c.v)))
+        worn = 0.55 * mid + 0.25 * small + (0.34, 0.34, 0.16, 0.22)[own] * ss(0.50, 0.10, d - (0, 0, 0.25, 0.1)[own] * (c.u / c.w - 0.4)) + 0.12 * ss(0.018, 0.0, np.minimum(np.minimum(c.u, c.w - c.u), np.minimum(c.v, c.h - c.v)))
         rgb = mix(rgb, "WALLPAPER_DARK", (worn > 0.60) * 0.40)
         rgb = np.where((worn > 0.67)[..., None], ramp(0.60 + 0.5 * (g - 0.5) + 0.3 * (small - 0.5), ["WOOD_DARK", "MORTAR_DARK", "DIRT", "SILICATE_DARK"]), rgb)
+        if own == 2:                                           # darker varnish, a name cut in with a nail
+            rgb = mix(rgb, "WOOD_DARK", 0.45)
+            if rest:
+                rgb = mix(rgb, "STRAW", c.text("ВИТЯ", c.w * 0.30, c.h * 0.42, 0.030, 0.006, 12, 0.10) * 0.75)
+        elif own == 3:                                         # one corner burnt by an iron stove, a pale ring
+            rgb = mix(rgb, "SOOT", ss(0.34, 0.12, np.hypot(c.u / c.w - 0.95, c.v / c.h - (0.1 if rest else 0.85)) + 0.3 * (mid - 0.5)) * 0.85)
         for u, v in ((0.12, 0.28), (0.88, 0.28), (0.12, 0.72), (0.88, 0.72)):
             lost = own == 1 and rest and u < 0.5
             q = np.hypot(c.u - u * c.w, c.v - v * c.h)
