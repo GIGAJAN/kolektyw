@@ -388,7 +388,7 @@ func _rags(trunk: Node3D, col: Color, rng: RandomNumberGenerator) -> void:
 
 # The colour of the inside of his coat: the same cloth, where no sun and no light gets.
 static func _inner(col: Color) -> Color:
-	return col.darkened(0.32)
+	return col.darkened(0.30)
 
 # What is seen under the skirt and through the gaps of its torn hem: one dark cloth, behind the hem all the way round and closed
 # underneath. It hangs on the coat, so it goes with the hem when he crouches, and nothing is seen past it. Low down it draws away
