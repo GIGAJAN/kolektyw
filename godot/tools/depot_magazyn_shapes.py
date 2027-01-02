@@ -2,7 +2,7 @@
 the data files and the bake are explained) with openings of its own: every small round-headed window framed in red brick down to a
 pale stone sill, every hatch and door framed the same with a beam of bricks on end, straight red courses under the flat roof.
 
-  python godot/tools/bake_depot_props.py - works_sklad2_e
+  python godot/tools/bake_depot_props.py - works_sklad2_e            (about 6 minutes a wall; several walls may be baked side by side)
 
 Two lower wings stand against the courtyard wall: besides the look "cover" there is "cover2", the same kind of rectangle. The game reads both from
 shells.json "skins" (scripts/depot6/depot6_magazyn.gd). Paint: depot_magazyn_paint.py.
@@ -25,12 +25,25 @@ class Magazyn(Works):
         return Works.part(self, TAGS.get(tag, tag), dens, **o)
 
     def wall(self):
+        self.at_home()
         if "cover2" in self.look:
             q = self.look["cover2"]
             self.cover.append((*self.span(*q[:2]), *map(float, q[2:])))
             self.cover.sort()
             self.skin = self.skin[:-1] + ', "cover2": %s}' % json.dumps(q)
         Works.wall(self)
+
+    def at_home(self):
+        """The wings are lower than the house and two of their walls run on in its plane. Smoke and stains are counted as if all were one wall."""
+        P, w = self.place, self.w
+        P.top = float(self.building["h"])
+        P.joins = [u for u, hid in ((0.0, self.butts[0]), (self.wide, self.butts[1])) if hid]
+        if (w["side"], w["c"]) == ("E", -78):                      # accepted by a person: stays as it is
+            return
+        line = sorted({(q["side"], q["c"]) for q in self.building["walls"]}).index((w["side"], w["c"]))
+        P.away = (300.0 + self.dir * self.start, 0.0, 47.0 * (line + 1))
+        if w["side"] == "S":                                       # its bricks count on from the house's
+            P.base = w["c"] - 156.0 - self.start
 
     def sole(self, foot):
         """The lower edge of the wall, left to right, over a lower house at either end."""
@@ -91,6 +104,30 @@ class Magazyn(Works):
         for u in (g0 - 0.06, g1 + 0.06):                           # the hinges bleed
             for h in (0.45, w.y1 - w.y0 - 0.5):
                 P.rust.append((u, w.y0 + h, r.uniform(0.4, 1.1), 0.045))
+
+    # -- what runs round the building
+    def round_ends(self, d):
+        """(from, to) of a course d out: round a corner the walls along z go on over the end of those along x."""
+        e = d if self.w["side"] in "EW" else 0.0
+        return -e, self.wide + e
+
+    def course(self, u0, u1, y0, y1, d, a, b, hidden=()):
+        """A wing's cornice ends in the open against the taller house in the same plane: that end is closed."""
+        Works.course(self, u0, u1, y0, y1, d, a, b, tuple(v for v, hid in ((a, self.butts[0]), (b, self.butts[1])) if v in hidden and not (hid and y1 > self.top - 1.0)))
+
+    def belt(self):
+        """Two courses round the whole building between the windows of the first and the second floor, each as far out as the cornice's lowest.
+        Whole from end to end; under it the damp runs down at its weak joints."""
+        r, (y0, y1), P = self.r, map(course, self.look["belt"]), self.place
+        mid = y0 + COURSE
+        for p, q, d in ((y0, mid, 0.05), (mid, y1, 0.10)):
+            a, b = self.round_ends(d)
+            self.course(a, b, p, q, d, a, b, hidden=() if b > self.wide else (a, b))
+            self.solid((a, p, 0.0), (b, q, d - 0.01))
+        u = r.uniform(0.4, 1.8)
+        while u < self.wide - 0.4:
+            P.runs.append((u, y0, r.uniform(0.8, 3.6), r.uniform(0.12, 0.24), r.uniform(0.6, 1.0)))
+            u += r.uniform(1.1, 3.4)
 
     def cracks(self, gates):
         """One crack, where the wall was cut for the hatches: from the lowest one's corner up towards the next window (the letters stay whole)."""

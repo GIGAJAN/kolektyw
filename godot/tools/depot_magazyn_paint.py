@@ -1,6 +1,6 @@
 """Paint for the outside of depot 6's warehouse with the pattern shop (works building `sklad2`, #1272; shapes: depot_magazyn_shapes.py).
 The wall is the works' own painter (depot_works_paint.py) gone darker: over-burnt bricks strewn through it, two coats of coal smoke. What frames
-the openings (arches, their legs, beams, cornice) is a better, redder brick that kept its colour; the sills are pale stone.
+the openings (arches, their legs, beams, cornice, belt) is a harder brick a shade redder than the wall, under the same smoke; the sills are pale stone.
 Registered under names of its own (mag_*), so no other building changes. Colours: palette names only.
 """
 import numpy as np
@@ -16,8 +16,31 @@ kit.LETTERS["\ue001"] = [[(.1, 0), (.1, 1.4)], [(.1, 1.4), (.9, 0)], [(.9, 0), (
 kit.LETTERS["\ue002"] = [[(.12, .98), (.28, 1.32), (.56, 1.32), (.70, .98), (.56, .66), (.28, .66), (.12, .98)], [(.1, .26), (.72, .26)]]
 
 
+def own_noise(c):
+    """The stains of this wall: two walls in one plane (the house and a wing) share theirs, so nothing breaks off at the joint; no others do.
+    The place gets "away" from depot_magazyn_shapes.py; the courtyard wall, accepted by a person, has none and keeps its own."""
+    away = getattr(c.o["place"], "away", None)
+    if away is not None:
+        kept, P = {}, c.P + np.array(away)
+
+        def noise(cell, seed=0, octaves=2):
+            key = (cell, seed, octaves)
+            if key not in kept:
+                kept[key] = kit.n3(P, cell, seed, octaves)
+            return kept[key]
+        c.n = noise
+
+
+def coat(c, rgb, under=0.0, much=1.0):
+    """The smoke of the foundry and the boiler works: over everything, in patches as large as a room, thinner where the rain washes it."""
+    s = c.n((2.8, 3.4, 2.8), 1205, 3) + 0.35 * (c.n((0.16, 2.4, 0.16), 1206, 3) - 0.5) + 0.35 * under + 0.10 * (c.fine - 0.5)
+    rgb = mix(rgb, "BRICK_SOOT", np.full(c.u.shape, 0.16 * much))
+    return mix(rgb, "SOOT", ((s > 0.40) * 0.20 + (s > 0.58) * 0.20 + (s > 0.74) * 0.18) * much)
+
+
 def wall(c, box, **o):
     at = c.o["place"]
+    own_noise(c)
     words, at.words = at.words, []                                 # the letters go on last, over this wall's own soot
     rgb = W.wall(c, box, **o)
     at.words = words
@@ -30,12 +53,12 @@ def wall(c, box, **o):
     crowd = c.n((1.5, 0.9, 1.5), 1203, 3)
     rgb = mix(rgb, "COAL", ((own < 0.05 + 0.50 * np.clip(crowd - 0.38, 0, 1)) & ~joint) * (0.34 + 0.24 * lot))
     rgb = mix(rgb, "BRICK", ((own > 0.955 - 0.05 * crowd) & ~joint) * 0.42)
-    # the smoke of the foundry and the boiler works: a coat over everything, thinner where the rain washes it, thick under the cornice
+    # the coat of smoke is thick under the cornice; where a wing meets the taller house in one plane that fades out, or it would end in a line
     y = c.P[..., 1]
     under = ss(2.6, 0.2, at.crown - y + 1.6 * (c.n((1.1, 0.8, 1.1), 1204, 3) - 0.5))
-    coat = c.n((2.8, 3.4, 2.8), 1205, 3) + 0.35 * (c.n((0.16, 2.4, 0.16), 1206, 3) - 0.5) + 0.35 * under + 0.10 * (c.fine - 0.5)
-    rgb = mix(rgb, "BRICK_SOOT", np.full(c.u.shape, 0.16))
-    rgb = mix(rgb, "SOOT", (coat > 0.40) * 0.20 + (coat > 0.58) * 0.20 + (coat > 0.74) * 0.18)
+    for u in getattr(at, "joins", []):
+        under = under * ss(0.1, 2.2, np.abs(c.P[..., 0] - u) + 0.5 * (c.n(0.5, 1207, 2) - 0.5))
+    rgb = coat(c, rgb, under)
     rgb = rgb * 0.89                                               # clearly darker than the boiler works beside it (#1175), the same bricks
     return letters(c, rgb, box, words, lot, joint)
 
@@ -57,11 +80,12 @@ def letters(c, rgb, box, words, brick, joint):
     return mix(rgb, paint, ink * keep * np.where(joint, 0.6, 1.0) * (1 - 0.3 * np.clip(F.smoke(c), 0, 1)))
 
 
-def redden(c, rgb, much=0.56):
-    """The better brick: each its own red, then the same smoke, but only in patches and where water drips."""
+def redden(c, rgb, much=0.74):
+    """The harder brick of the frames: dark, each its own red, then the smoke that lies on the whole wall, and more where water drips."""
     px, py = F.texels(c)
     own = kit._hash(np.floor(px / 7), np.floor(py / F.COURSE), px * 0, 1221)
-    rgb = mix(rgb, ramp(own + 0.3 * (c.fine - 0.5), ["BRICK_DARK", "BRICK", "BRICK_RED", "BRICK_RED"]), np.full(c.u.shape, much))
+    rgb = mix(rgb, ramp(own + 0.3 * (c.fine - 0.5), ["BRICK_SOOT", "BRICK_DARK", "BRICK_DARK", "BRICK"]), np.full(c.u.shape, much))
+    rgb = coat(c, rgb, much=0.8)
     soot = c.n((0.55, 0.9, 0.55), 1222, 3) + 0.4 * (c.n((0.07, 0.8, 0.07), 1223, 2) - 0.5) + 0.12 * (c.fine - 0.5)
     rgb = mix(rgb, "BRICK_SOOT", (soot > 0.54) * 0.30)
     rgb = mix(rgb, "SOOT", (soot > 0.65) * 0.28 + (soot > 0.76) * 0.24)
@@ -71,16 +95,19 @@ def redden(c, rgb, much=0.56):
 
 
 def arch(c, win, **_):
+    own_noise(c)
     return redden(c, F.on_end(c, c.P[..., 0] - win.cu, c.P[..., 1] - win.cy, win.r, 0.15))
 
 
 def leg(c, **_):
+    own_noise(c)
     dark, wet, pale, g = F.weather(c)
     return redden(c, F.lay(*F.texels(c), F.state(np.maximum(0.5 * dark, 0.3 * c.n(0.3, 331, 3)), wet, pale, g)))
 
 
 def beam(c, win, **_):
     """Bricks on end over a hatch; seen from above and below like any other brick."""
+    own_noise(c)
     if abs(c.N[..., 1].mean()) > 0.7:
         return redden(c, F.worn(c, 0.4)) * (0.72 if c.N[..., 1].mean() < 0 else 1.0)
     dark, wet, pale, g = F.weather(c)                              # = the foundry's soldier(), without its thick soot: the beam should show
@@ -89,7 +116,8 @@ def beam(c, win, **_):
 
 
 def course(c, **_):
-    rgb = redden(c, F.trim(c), 0.5)
+    own_noise(c)
+    rgb = redden(c, F.trim(c), 0.70)
     rgb = mix(rgb, "RUST", (c.n((0.05, 0.9, 0.05), 1231, 2) > 0.74) * 0.40)
     if c.N[..., 1].mean() > 0.7:
         return mix(rgb, ramp(c.fine, ["MOSS", "TAR"]), (c.n(0.13, 1232, 3) > 0.50) * 0.7)
@@ -98,6 +126,7 @@ def course(c, **_):
 
 def stone(c, **_):
     """A sill of pale stone: cut smooth once, black crust in its pores, chipped edges, green on top."""
+    own_noise(c)
     t = 0.50 + 0.55 * (c.n(0.30, 1241, 3) - 0.5) + 0.25 * (c.n(0.04, 1242, 2) - 0.5) + 0.16 * (c.fine - 0.5)
     rgb = ramp(t, ["CONCRETE_DARK", "SILICATE", "SILICATE_LIGHT", "CONCRETE_LIGHT"])
     rgb = mix(rgb, "MORTAR_DARK", (c.n((0.07, 0.35, 0.07), 1243, 3) > 0.55) * 0.55)
