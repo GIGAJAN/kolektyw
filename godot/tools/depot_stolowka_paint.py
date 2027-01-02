@@ -12,6 +12,15 @@ from depot_canteen_paint import along, bricks, foot, plaster, run, shape, spread
 from depot_works_paint import length
 
 
+def render(c, h, y, tone=0.0):
+    """The canteen's limewashed render; on the baths (dull > 0) it was never washed white again: bare grey cement in big maps."""
+    rgb, k = plaster(c, h, y, tone=tone - 0.16 * c.dull), c.dull
+    if k:
+        grey = ramp(0.5 + 0.8 * (c.n(0.9, 611, 3) - 0.5) + 0.3 * (c.n(0.12, 612, 2) - 0.5) + 0.15 * (c.fine - 0.5), ["CONCRETE_DARK", "SILICATE_DARK", "MORTAR_GREY", "FENCE_GREY"])
+        rgb = mix(rgb, grey, np.where(c.n((0.6, 0.45, 0.6), 613, 3) > 0.46, 0.9, 0.5) * k)
+    return rgb
+
+
 def sign(c, rgb, box, words):
     """The works painter did it with a flat brush and a ruler, once; sun and rain have thinned it ever since."""
     text, mid, top, size, width = words
@@ -33,7 +42,7 @@ def drips(c, rgb, y, top):
 
 def wall(c, box, caps=(), look=None, windows=(), **_):
     u, y, h = box[0] + c.u, box[3] - c.v, along(c)
-    rgb = plaster(c, h, y, tone=0.10)
+    rgb = render(c, h, y, tone=0.10)
     px = max(1, int(round(0.016 / c.px)))
     for poly in look["mended_at"]:                                 # newer cement, never limewashed, its edge smeared out with a trowel
         m = shape(c, box, poly)
@@ -74,7 +83,7 @@ def wall(c, box, caps=(), look=None, windows=(), **_):
     for k, w in enumerate(windows):                                # off the ends of the sill
         for x, n, wd in ((w.u0 - 0.05, 0.50 + 0.1 * (k % 3), 0.08), (w.u1 + 0.04, 0.58 - 0.1 * (k % 2), 0.10)):
             rgb = run(c, rgb, u, y, x, w.y0 - 0.06, n if w.y0 < 1 else 2.2 * n, wd, 0.9)
-    rgb = drips(c, rgb, y, 4.0)
+    rgb = drips(c, rgb, y, c.top - 0.2)
     for q in look["runs"]:
         rgb = run(c, rgb, u, y, *q)
     for u0, y0, n, wd in look["rust"]:
@@ -89,7 +98,7 @@ def wall(c, box, caps=(), look=None, windows=(), **_):
 def moulding(c, **_):
     """The rendered cornice under the roof: chipped along its edges down to the brick, black where the rain comes over."""
     h, y = along(c), c.P[..., 1]
-    rgb = plaster(c, h, y, tone=-0.06)
+    rgb = render(c, h, y, tone=-0.06)
     worn = c.n((0.20, 0.07, 0.20), 531, 3) + 0.10 * ss(0.03, 0.0, c.edge)
     rgb = np.where((worn > 0.66)[..., None], bricks(c, h, y, tone=-0.15)[0], rgb)
     rgb = mix(rgb, ramp(c.fine, ["TAR", "SOOT"]), ss(0.50, 0.64, c.n((0.55, 3.0, 0.55), 294, 3)) * 0.60)
@@ -127,7 +136,7 @@ def sill(c, win, **_):
 def surround(c, **_):
     """The flat band round the door: dirty to the height of hands and shoulders, its edges knocked off."""
     y = c.P[..., 1]
-    rgb = plaster(c, along(c), y, tone=-0.03)
+    rgb = render(c, along(c), y, tone=-0.03)
     chip = c.edge < 0.035 * c.n(0.10, 551, 2)
     rgb = np.where(chip[..., None], ramp(c.fine, ["MORTAR_DARK", "SILICATE_DARK", "MORTAR_GREY"]), rgb)
     rgb = mix(rgb, "TAR", np.exp(-((y - 1.1) / 0.40) ** 2) * (0.20 + 0.45 * c.n(0.1, 342)))
@@ -189,7 +198,7 @@ PAINTERS = dict(wall=wall, moulding=moulding, plinth=plinth, plinth_top=plinth, 
 def stolowka(c, tag="wall", place=None, **o):
     """From the wall's own frame (along, up, out) to the building's: x, z from its south-west corner."""
     c.P, c.N = place.on_map(c.P, True), place.on_map(c.N, False)
-    o["tag"], kept = tag, {}
+    o["tag"], kept, c.top, c.dull = tag, {}, place.top, place.dull
 
     def noise(cell, seed=0, octaves=2):                            # asked for again by every run and crack: kept, as in works()
         key = (cell, seed, octaves)
