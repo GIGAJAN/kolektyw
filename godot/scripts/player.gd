@@ -268,6 +268,8 @@ func _setup_flashlight() -> void:
 	_flashlight.spot_angle_attenuation = lerpf(3.0, 0.6, penumbra)  # soft edge for a big penumbra
 	_flashlight.spot_attenuation = float(GameData.load_data("flashlight")["TORCH_DECAY"])
 	_flashlight.shadow_enabled = false  # perf: no shadow by default
+	if Night.on():
+		_flashlight.add_child(TorchGround.new())  # the ground a few steps ahead (#1216)
 
 # First-person hands: scripts/fp_hand.gd builds our own low-poly hands from code (right hand holding the torch, left hand pushing
 # doors). How they are drawn: they sit on their own render layer and a second camera (56 degrees, inside a SubViewport that shares
@@ -276,6 +278,7 @@ func _setup_flashlight() -> void:
 # USE_PACK_ARMS: the CC0 "PSX First Person Arms" rig with our texture (fp_arms.gd, built for a wide lens: same 75 degrees as our camera).
 # false: our own built-from-code hands (fp_hand.gd, modelled for 56 degrees), kept as a fallback.
 const USE_PACK_ARMS := true
+const TorchGround := preload("res://scripts/torch_ground.gd")
 const FpHand := preload("res://scripts/fp_hand.gd")
 const FpArms := preload("res://scripts/fp_arms.gd")
 const HANDS_FOV := 75.0 if USE_PACK_ARMS else 56.1

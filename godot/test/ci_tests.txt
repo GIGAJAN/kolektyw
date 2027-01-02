@@ -316,6 +316,7 @@ res://test/crawl_under_car_test.gd --fixed-fps 60 | CRAWL UNDER CAR OK | all
 res://test/crawl_recheck_test.gd --fixed-fps 60 | CRAWL RECHECK OK | all
 res://test/catalytic_test.gd --fixed-fps 60 | CATALYTIC OK | all
 res://test/night_readability_test.gd --fixed-fps 60 | NIGHT READABILITY OK | all
+res://test/torch_ground_test.gd --fixed-fps 60 | TORCH GROUND OK | all
 res://test/carpark_watch_test.gd --fixed-fps 60 -- night | CARPARK WATCH OK | all
 res://test/carpark_watch_test.gd --fixed-fps 60 -- late | CARPARK WATCH OK | all
 res://test/carpark_caught_test.gd --fixed-fps 60 | CARPARK CAUGHT OK | all
