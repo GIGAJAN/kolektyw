@@ -11,6 +11,9 @@ const TOP := 3.2             # m: the upper floor
 const STARTS := 8
 const UP_TICKS := 130        # the slowest climb (45 degrees, walking) takes about 90
 const MAX_CAM_STEP := 0.06   # m, camera height change in one tick while climbing (as in stairs_test.gd)
+const TREMBLE := 0.004       # m in one tick: smaller moves of the camera do not show
+const MAX_TURNS := 4         # times the camera may turn between going up and going down during one climb
+const MAX_TURNS_STEEP := 14  # the same while pushing almost along the wall for 4 s (an endless tremble gave 40 and more)
 
 var _world: Node3D
 var _fails: Array[String] = []
@@ -40,7 +43,8 @@ func _new_world() -> void:
 	root.add_child(_world)
 	_box(Vector3(0, -0.5, 0), Vector3(400, 1, 400))
 
-# One player per start [position, yaw], all holding W (and Shift) for `ticks`. Per player: [highest feet, last position, biggest camera step].
+# One player per start [position, yaw], all holding W (and Shift) for `ticks`. Per player: [highest feet, last position, biggest
+# camera step, times the camera turned between up and down].
 func _walk(starts: Array, sprint: bool, ticks: int) -> Array:
 	var players: Array[CharacterBody3D] = []
 	for s: Array in starts:
@@ -54,8 +58,10 @@ func _walk(starts: Array, sprint: bool, ticks: int) -> Array:
 		await physics_frame
 	var out := []
 	var cam: Array[float] = []
+	var way: Array[float] = []
 	for p in players:
-		out.append([p.global_position.y, Vector3.ZERO, 0.0])
+		out.append([p.global_position.y, Vector3.ZERO, 0.0, 0])
+		way.append(0.0)
 		cam.append((p.get("_camera") as Camera3D).global_position.y)
 	if sprint:
 		Input.action_press("sprint")
@@ -66,6 +72,9 @@ func _walk(starts: Array, sprint: bool, ticks: int) -> Array:
 			var y := (players[i].get("_camera") as Camera3D).global_position.y
 			out[i][0] = maxf(out[i][0], players[i].global_position.y)
 			out[i][2] = maxf(out[i][2], absf(y - cam[i]))
+			if absf(y - cam[i]) > TREMBLE:
+				out[i][3] += 1 if way[i] * (y - cam[i]) < 0.0 else 0
+				way[i] = y - cam[i]
 			cam[i] = y
 	Input.action_release("move_forward")
 	Input.action_release("sprint")
@@ -83,19 +92,32 @@ func _signal_box() -> void:
 	var mid := Vector3(at[0], 0, at[1])  # the stairs climb to -z from mid.z + 1.6, between the wall (x - 2.6) and the open side (x - 1.5)
 	for sprint in [false, true]:
 		var gait := "sprint" if sprint else "walk"
-		for deg: float in [0.0, 30.0, 45.0]:
+		for deg: float in [0.0, 15.0, 30.0, 45.0, 50.0]:
 			var starts := []
 			for k in STARTS:  # further right the head meets the upper floor: the opening in it ends above the edge of the stairs
 				var x := -2.24 + 0.045 * k if deg == 0.0 else -2.2 + 0.07 * k
 				starts.append([mid + Vector3(x, 0.01, 2.02 + 0.013 * k), deg_to_rad(deg)])
 			var up := 0
 			var cam := 0.0
+			var turns := 0
 			for r: Array in await _walk(starts, sprint, UP_TICKS):
 				up += 1 if r[0] > TOP - 0.05 else 0
 				cam = maxf(cam, r[2])
-			print("signal box, %s, %d degrees into the wall: %d/%d on the upper floor, camera step %.1f cm" % [gait, deg, up, STARTS, cam * 100])
+				turns = maxi(turns, r[3])
+			print("signal box, %s, %d degrees into the wall: %d/%d on the upper floor, camera step %.1f cm, %d turns" % [gait, deg, up, STARTS, cam * 100, turns])
 			_check(up == STARTS, "%s, %d degrees: only %d of %d got up" % [gait, deg, up, STARTS])
 			_check(cam <= MAX_CAM_STEP, "%s, %d degrees: the camera jumps %.1f cm in one tick" % [gait, deg, cam * 100])
+			_check(turns <= MAX_TURNS, "%s, %d degrees: the camera trembles, %d turns" % [gait, deg, turns])
+		# Almost along the wall nobody has to get up, but the camera must not tremble on and on halfway.
+		var steep := []
+		for deg: float in [60.0, 65.0, 70.0]:
+			for k in STARTS:
+				steep.append([mid + Vector3(-2.2 + 0.13 * k, 0.01, 1.97 + 0.011 * k), deg_to_rad(deg)])
+		var worst := 0
+		for r: Array in await _walk(steep, sprint, 240):
+			worst = maxi(worst, r[3])
+		print("signal box, %s, 60-70 degrees into the wall: the camera turned at most %d times" % [gait, worst])
+		_check(worst <= MAX_TURNS_STEEP, "%s, 60-70 degrees: the camera trembles, %d turns" % [gait, worst])
 		var tops := []
 		for k in STARTS:
 			tops.append([mid + Vector3(-2.24 + 0.045 * k, TOP + 0.01, -1.9 - 0.02 * k), PI])

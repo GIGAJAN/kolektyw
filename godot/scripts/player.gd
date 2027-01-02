@@ -632,7 +632,7 @@ func _physics_process(delta: float) -> void:
 	# Stairs and kerbs: walk up onto a low step (the camera eases up), and down again (floor snap does the drop).
 	var snapped := false
 	_fall_speed = maxf(0.0, -velocity.y)
-	if start_floor and on_floor and velocity.y <= 0.01 and _stairs.walk(self, delta):
+	if start_floor and on_floor and velocity.y <= 0.01 and _stairs.walk(self, delta, wish):
 		_hover = 0.0  # over steps: walk() has moved the body along their edges
 	else:
 		_stairs.stop()
