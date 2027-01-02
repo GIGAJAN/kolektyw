@@ -110,31 +110,39 @@ func _feet_height(space: PhysicsDirectSpaceState3D, body: CharacterBody3D, at: V
 	if space.intersect_shape(_near, 1).is_empty():
 		return NAN
 	var feet := ground
+	var hold := ground  # by ledges too narrow to stand on: they keep the feet from sinking past them, but never lift them (#1302)
 	var slope := 0.0
 	var lines: Array = []
 	for d: Vector3 in [_dir, -_dir]:  # along the walking line: find the edges and how steep the flight is
 		var edges := _edges(space, skip, at, d, ground, REACH)
 		if edges.size() > 1:
 			var run: float = edges[1].x - edges[0].x
-			if run > PROBE * 0.5 and slope == 0.0:
+			if run > PROBE * 0.5 and slope == 0.0 and edges[0].z + edges[1].z == 0.0:
 				slope = clampf((edges[1].y - edges[0].y) / run, MIN_SLOPE, MAX_SLOPE)
 		lines.append(edges)
 	if slope > 0.0:
 		_slope = slope
 	var touch := _radius * _slope / sqrt(1.0 + _slope * _slope)  # where the round bottom is as steep as the line
-	for edges: Array[Vector2] in lines:
+	for edges: Array[Vector3] in lines:
 		for e in edges:
-			feet = maxf(feet, _held(e, touch))
+			if e.z > 0.0:
+				hold = maxf(hold, _held(e, touch))
+			else:
+				feet = maxf(feet, _held(e, touch))
 	for a: float in SIDE_ANGLES:
 		# Walking into a step at a slant: its slant rays draw the line too. Walking past something: only the round bottom.
 		var toward: bool = (absf(a) < 90.0 and not (lines[0] as Array).is_empty()) or (absf(a) > 90.0 and not (lines[1] as Array).is_empty())
 		for e in _edges(space, skip, at, _dir.rotated(Vector3.UP, deg_to_rad(a)), ground, REACH if toward else _radius):
-			feet = maxf(feet, _held(e, touch) if toward else e.y - _round(e.x) + CLEARANCE)
-	feet = minf(feet, ground + _step_height)
+			var h := _held(e, touch) if toward else e.y - _round(e.x) + CLEARANCE
+			if e.z > 0.0:
+				hold = maxf(hold, h)
+			else:
+				feet = maxf(feet, h)
+	feet = minf(maxf(feet, minf(hold, body.global_position.y)), ground + _step_height)
 	return feet if feet - ground > LIFT_FROM else NAN
 
-# The height an edge (distance, height) holds the feet at: round bottom up to `touch`, the straight line further out.
-func _held(e: Vector2, touch: float) -> float:
+# The height an edge (distance, height, narrow) holds the feet at: round bottom up to `touch`, the straight line further out.
+func _held(e: Vector3, touch: float) -> float:
 	return e.y - _round(minf(e.x, touch)) - _slope * maxf(0.0, e.x - touch) + CLEARANCE
 
 # How far below an edge `d` metres away the capsule's round bottom rests on it.
@@ -151,9 +159,9 @@ func _ground(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3, re
 		return NAN
 	return (r["position"] as Vector3).y
 
-# The step edges going up along `dir` from `at` that the player could stand on: Vector2(distance, height of the tread behind the edge).
-func _edges(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3, dir: Vector3, ground: float, reach: float) -> Array[Vector2]:
-	var out: Array[Vector2] = []
+# The step edges going up along `dir` from `at`: Vector3(distance, height of the tread behind the edge, 1 = too narrow to stand on).
+func _edges(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3, dir: Vector3, ground: float, reach: float) -> Array[Vector3]:
+	var out: Array[Vector3] = []
 	var h := ground
 	var from := 0.0
 	while from < reach - 0.001:
@@ -179,8 +187,7 @@ func _edges(space: PhysicsDirectSpaceState3D, skip: Array[RID], at: Vector3, dir
 					low = y
 			if high - low > EDGE_JUMP:
 				var tread := at + dir * (hi + 0.01)
-				if _fits(space, skip, Vector3(tread.x, high, tread.z)):
-					out.append(Vector2(hi, high))
+				out.append(Vector3(hi, high, 0.0 if _fits(space, skip, Vector3(tread.x, high, tread.z)) else 1.0))
 		h = top
 		from = to
 	return out

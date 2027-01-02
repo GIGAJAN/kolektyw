@@ -123,6 +123,39 @@ func _still_steps() -> void:
 		print("steps beside a wall, %d degrees into it: feet up to %.2f m" % [deg, got])
 		_check(got > 1.0, "steps beside a wall, %d degrees into it: feet only up to %.2f m" % [deg, got])
 
+# A roof valley of the halls: a slope running down to a kerb too narrow to stand on, with a wall behind it. The body is wedged between
+# the slope and the kerb; the kerb must go on holding it, or the camera trembles by several millimetres a tick.
+func _valley() -> void:
+	_new_world()
+	var slope := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	var s := BoxShape3D.new()
+	s.size = Vector3(80, 1, 8)
+	c.shape = s
+	slope.add_child(c)
+	slope.rotation.x = -deg_to_rad(22.0)  # it climbs away from the wall, towards +z
+	slope.position = Vector3(0, 1, 0) + slope.basis * Vector3(0, -0.5, 4)
+	_world.add_child(slope)
+	_box(Vector3(0, 0.64, -0.2), Vector3(80, 1.28, 0.4))      # the kerb, 0.28 m above the foot of the slope, 0.1 m in front of the wall
+	_box(Vector3(0, 1.5, -0.6), Vector3(80, 3, 1))
+	_spawn()
+	_player.global_position = Vector3(-20, 1.9, 2)
+	_player.velocity = Vector3.ZERO
+	_player.rotation.y = -deg_to_rad(45.0)
+	Input.action_press("move_forward")
+	var moved := 0.0
+	var last := 0.0
+	for i in 260:
+		await physics_frame
+		var y := _player.global_position.y
+		if i >= 100:
+			moved += absf(y - last)
+		last = y
+	Input.action_release("move_forward")
+	print("roof valley: the feet moved %.3f m up and down in %d ticks, ended at x %.1f" % [moved, 160, _player.global_position.x])
+	_check(moved < 0.03, "roof valley: the feet tremble, %.3f m in all" % moved)
+	_check(_player.global_position.x > -14.0, "roof valley: stuck at x %.1f" % _player.global_position.x)
+
 # The place it was seen in: the brick hut on its 0.25 m foundation, built from its own numbers. Only along its tall front wall: where
 # the foundation is bare or the wall is low, it really can be stepped on.
 func _hut() -> void:
@@ -149,6 +182,7 @@ func _run() -> void:
 	await _ledges()
 	await _footing()
 	await _still_steps()
+	await _valley()
 	await _hut()
 	if _fails.is_empty():
 		print("NARROW LEDGE OK")
